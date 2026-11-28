@@ -64,6 +64,7 @@ export interface CanvasState {
 
   clickedKey: string | null;
   hoveredKey: string | null;
+  activeSectionKey: string | null;
 
   isSplit: boolean;
   rightKeys: Set<string>;
@@ -119,6 +120,7 @@ export interface CanvasState {
 
   setClickedKey: (key: string | null) => void;
   setHoveredKey: (key: string | null) => void;
+  setActiveSectionKey: (key: string | null) => void;
   toggleCollapseKey: (key: string) => void;
   setCollapsedKeys: (keys: Set<string>) => void;
   collapseAll: (keys: string[]) => void;
@@ -187,6 +189,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
   isCanvasFloating: false,
   clickedKey: null,
   hoveredKey: null,
+  activeSectionKey: null,
 
   isSplit: false,
   rightKeys: new Set<string>(),
@@ -543,6 +546,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
 
   setClickedKey: (key) => set({ clickedKey: key }),
   setHoveredKey: (key) => set({ hoveredKey: key }),
+  setActiveSectionKey: (key) => set({ activeSectionKey: key }),
 
   toggleCollapseKey: (key) =>
     set((state) => {

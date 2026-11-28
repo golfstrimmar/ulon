@@ -18,6 +18,8 @@ import {
   findNodeByCriteria,
   isPointInsideElement,
   splitWorkspaceNodes,
+  getNodeKey,
+  findRootAncestorKey,
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import { DB_KEY } from "@/app/plaza/components/CanvasArea/constants/theme";
 import {
@@ -38,6 +40,7 @@ export function useCanvasArea() {
   const currentJson = useCanvasStore((s) => s.currentJson);
   const isSplit = useCanvasStore((s) => s.isSplit);
   const rightKeys = useCanvasStore((s) => s.rightKeys);
+  const activeSectionKey = useCanvasStore((s) => s.activeSectionKey);
 
   // ─────🔹 Контроллеры DnD и Marquee
   useCanvasDnD();
@@ -148,7 +151,12 @@ export function useCanvasArea() {
   // ─────🔹 Слушаем клики из PreviewArea
   useEffect(() => {
     const handleSelectFromPreview = (e: any) => {
-      if (e.detail?.source === "modal-properties") return;
+      if (
+        e.detail?.source === "modal-properties" ||
+        e.detail?.source === "canvas-node-card"
+      ) {
+        return;
+      }
 
       const store = useCanvasStore.getState();
       const currentTree = store.currentJson;
@@ -159,8 +167,32 @@ export function useCanvasArea() {
         return;
       }
 
-      if (target && target._key !== store.clickedKey) {
-        store.setClickedKey(target._key ?? null);
+      if (target && target._key) {
+        const rootKey = findRootAncestorKey(currentTree, target._key);
+        if (rootKey) {
+          store.setActiveSectionKey(rootKey);
+          // Если корневой узел был свёрнут, разворачиваем его
+          if (store.collapsedKeys.has(rootKey)) {
+            const nextCollapsed = new Set(store.collapsedKeys);
+            nextCollapsed.delete(rootKey);
+            store.setCollapsedKeys(nextCollapsed);
+          }
+        }
+
+        if (target._key !== store.clickedKey) {
+          store.setClickedKey(target._key);
+        }
+
+        setTimeout(() => {
+          const cardEl = document.querySelector(
+            `[data-node-key="${target._key}"]`,
+          );
+          cardEl?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+            inline: "center",
+          });
+        }, 120);
       }
     };
 

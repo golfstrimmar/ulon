@@ -16,6 +16,7 @@ import {
 } from "@heroicons/react/24/outline";
 import ButtonAddSwiper from "@/app/plaza/components/CanvasArea/components/ButtonAddSwiper";
 import ButtonAiSiteBuilder from "@/app/plaza/components/CanvasArea/components/ButtonAiSiteBuilder";
+import { SectionsExplorer } from "./components/SectionsExplorer";
 
 function getHeaderOffset(): number {
   if (typeof document === "undefined") return 56;
@@ -51,6 +52,7 @@ export default function AsideCanvas() {
   );
 
   const [mounted, setMounted] = useState(false);
+  const [activeTab, setActiveTab] = useState<"sections" | "elements">("sections");
   const [isDragging, setIsDragging] = useState(false);
   const [floatingPos, setFloatingPos] = useState<{ x: number; y: number }>({
     x: 8,
@@ -171,8 +173,8 @@ export default function AsideCanvas() {
       }
       className={
         isAsideFloating
-          ? "fixed z-[45] w-48 shrink-0 bg-zinc-900 border border-indigo-500/40 rounded-md p-1 flex flex-col justify-between shadow-2xl select-none overflow-hidden will-change-transform"
-          : "w-48 h-full min-h-[460px] shrink-0 bg-zinc-900 border border-zinc-800 rounded-sm p-1 flex flex-col justify-between shadow-xl select-none overflow-hidden"
+          ? "fixed z-[45] w-56 shrink-0 bg-zinc-900 border border-indigo-500/40 rounded-md p-1.5 flex flex-col justify-between shadow-2xl select-none overflow-hidden will-change-transform"
+          : "w-56 h-full min-h-[460px] shrink-0 bg-zinc-900 border border-zinc-800 rounded-sm p-1.5 flex flex-col justify-between shadow-xl select-none overflow-hidden"
       }
     >
       {isAsideFloating && (
@@ -250,148 +252,183 @@ export default function AsideCanvas() {
           </div>
         </div>
 
-        {/* 📍 Маркер места вставки */}
-        <div className="flex items-center gap-1">
+        {/* Переключатель вкладок сайдбара */}
+        <div className="grid grid-cols-2 p-0.5 rounded bg-zinc-950 border border-zinc-800 text-[11px] font-mono font-bold">
           <button
             type="button"
-            onClick={hasMarker ? handleRemoveMarker : handleToggleArmMarker}
-            title={
-              hasMarker
-                ? "Убрать маркер с канваса (при нажатии кнопок ниже маркер заменится)"
-                : isArmingMarker
-                  ? "Отменить выбор места для маркера (Esc)"
-                  : "Поставить маркер: нажмите, затем кликните по любой ноде на канвасе"
-            }
-            className={`flex-1 px-2 py-1 rounded text-[11px] font-mono font-bold border transition cursor-pointer flex items-center justify-center gap-1 ${
-              hasMarker
-                ? "bg-rose-950/70 border-rose-400 text-rose-200 shadow-[0_0_10px_rgba(251,113,133,0.35)]"
-                : isArmingMarker
-                  ? "bg-rose-600 border-rose-300 text-white shadow-[0_0_12px_rgba(244,63,94,0.6)] animate-pulse"
-                  : "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 hover:border-rose-400/60 text-zinc-200"
+            onClick={() => setActiveTab("sections")}
+            title="Корневые блоки страницы: header, main, section, aside, footer, div..."
+            className={`py-1 rounded flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              activeTab === "sections"
+                ? "bg-zinc-800 text-emerald-300 shadow-sm border border-emerald-500/40"
+                : "text-zinc-400 hover:text-zinc-200"
             }`}
           >
-            <span>📍</span>
-            <span>
-              {hasMarker
-                ? "Marker ON ✕"
-                : isArmingMarker
-                  ? "Кликни ноду ✕"
-                  : "+ Marker"}
-            </span>
+            <span>📂</span>
+            <span>Блоки</span>
           </button>
-
           <button
             type="button"
-            onClick={handleToggleKeepMarker}
-            title={
-              keepMarkerAfterInsert
-                ? "Закреплено: маркер остаётся после вставки (можно вставлять подряд)"
-                : "Одноразовый: маркер исчезает после вставки ноды"
-            }
-            className={`px-1.5 py-1 rounded text-[11px] border transition cursor-pointer ${
-              keepMarkerAfterInsert
-                ? "bg-amber-950/80 border-amber-400 text-amber-200"
-                : "bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-zinc-200"
+            onClick={() => setActiveTab("elements")}
+            className={`py-1 rounded flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              activeTab === "elements"
+                ? "bg-zinc-800 text-amber-300 shadow-sm border border-amber-500/40"
+                : "text-zinc-400 hover:text-zinc-200"
             }`}
           >
-            📌
+            <span>🧩</span>
+            <span>Элементы</span>
           </button>
         </div>
 
-        {/* ⚡ AI Styler Mode Toggle */}
-        <button
-          type="button"
-          onClick={toggleStyleTransplantMode}
-          title={
-            isStyleTransplantMode
-              ? "Выключить режим AI Стилизации (Styler)"
-              : "Включить режим AI Стилизации: левая панель - донор Figma, правая - пресет"
-          }
-          className={`w-full px-2 py-1.5 rounded text-[11px] font-mono font-bold border transition cursor-pointer flex items-center justify-between gap-1 ${
-            isStyleTransplantMode
-              ? "bg-purple-950/80 border-purple-400 text-purple-200 shadow-[0_0_12px_rgba(168,85,247,0.4)] animate-pulse"
-              : "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 hover:border-purple-400/60 text-zinc-200"
-          }`}
-        >
-          <span className="flex items-center gap-1.5">
-            <span className="text-purple-400">⚡</span>
-            <span>AI Styler</span>
-          </span>
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              isStyleTransplantMode
-                ? "bg-purple-400 animate-ping"
-                : "bg-zinc-600"
-            }`}
-          />
-        </button>
-
-        <ButtonAiSiteBuilder />
-
-        <ButtonAddImg />
-        <ButtonAddContainer />
-        <ButtonAddSwiper />
-        <div className="space-y-1">
-          {ELEMENT_FOLDERS.map((folder) => {
-            const isOpen = openFolders.has(folder.name);
-            return (
-              <div key={folder.name} className="space-y-1">
-                <button
-                  type="button"
-                  onClick={() => toggleFolder(folder.name)}
-                  className="admin-btn !justify-between"
-                >
-                  <span className="flex items-center gap-1.5 truncate">
-                    <span>{isOpen ? "📂" : "📁"}</span>
-                    <span className="font-mono">{folder.name}</span>
-                  </span>
-                  <span className="text-[12px] text-zinc-500 font-mono">
-                    {isOpen ? "−" : "+"}
-                  </span>
-                </button>
-                <AnimatePresence>
-                  {isOpen && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0, y: 0 }}
-                      animate={{ height: "auto", opacity: 1, y: 0 }}
-                      exit={{ height: 0, opacity: 0, y: 0 }}
-                      transition={{ duration: 0.2, ease: "easeInOut" }}
-                      className="pl-3 py-0.5 space-y-1 border-l border-zinc-800/80"
-                    >
-                      <div className="flex flex-col gap-1">
-                        {folder.items.map((item) => (
-                          <button
-                            type="button"
-                            key={item.path}
-                            onClick={() => handleAppendFromPath(item.path)}
-                            className="admin-btn"
-                          >
-                            {item.name}
-                          </button>
-                        ))}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="space-y-1 pt-1.5 border-t border-zinc-800">
-          <div className="grid grid-cols-2 gap-1">
-            {ROOT_TAGS.map((tag) => (
+        {activeTab === "sections" ? (
+          <SectionsExplorer />
+        ) : (
+          <div className="space-y-2.5">
+            {/* 📍 Маркер места вставки */}
+            <div className="flex items-center gap-1">
               <button
                 type="button"
-                key={tag.path}
-                onClick={() => handleAppendFromPath(tag.path)}
-                className="admin-btn !font-bold !text-[11px]"
+                onClick={hasMarker ? handleRemoveMarker : handleToggleArmMarker}
+                title={
+                  hasMarker
+                    ? "Убрать маркер с канваса (при нажатии кнопок ниже маркер заменится)"
+                    : isArmingMarker
+                      ? "Отменить выбор места для маркера (Esc)"
+                      : "Поставить маркер: нажмите, затем кликните по любой ноде на канвасе"
+                }
+                className={`flex-1 px-2 py-1 rounded text-[11px] font-mono font-bold border transition cursor-pointer flex items-center justify-center gap-1 ${
+                  hasMarker
+                    ? "bg-rose-950/70 border-rose-400 text-rose-200 shadow-[0_0_10px_rgba(251,113,133,0.35)]"
+                    : isArmingMarker
+                      ? "bg-rose-600 border-rose-300 text-white shadow-[0_0_12px_rgba(244,63,94,0.6)] animate-pulse"
+                      : "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 hover:border-rose-400/60 text-zinc-200"
+                }`}
               >
-                {tag.name}
+                <span>📍</span>
+                <span>
+                  {hasMarker
+                    ? "Marker ON ✕"
+                    : isArmingMarker
+                      ? "Кликни ноду ✕"
+                      : "+ Marker"}
+                </span>
               </button>
-            ))}
+
+              <button
+                type="button"
+                onClick={handleToggleKeepMarker}
+                title={
+                  keepMarkerAfterInsert
+                    ? "Закреплено: маркер остаётся после вставки (можно вставлять подряд)"
+                    : "Одноразовый: маркер исчезает после вставки ноды"
+                }
+                className={`px-1.5 py-1 rounded text-[11px] border transition cursor-pointer ${
+                  keepMarkerAfterInsert
+                    ? "bg-amber-950/80 border-amber-400 text-amber-200"
+                    : "bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                📌
+              </button>
+            </div>
+
+            {/* ⚡ AI Styler Mode Toggle */}
+            <button
+              type="button"
+              onClick={toggleStyleTransplantMode}
+              title={
+                isStyleTransplantMode
+                  ? "Выключить режим AI Стилизации (Styler)"
+                  : "Включить режим AI Стилизации: левая панель - донор Figma, правая - пресет"
+              }
+              className={`w-full px-2 py-1.5 rounded text-[11px] font-mono font-bold border transition cursor-pointer flex items-center justify-between gap-1 ${
+                isStyleTransplantMode
+                  ? "bg-purple-950/80 border-purple-400 text-purple-200 shadow-[0_0_12px_rgba(168,85,247,0.4)] animate-pulse"
+                  : "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 hover:border-purple-400/60 text-zinc-200"
+              }`}
+            >
+              <span className="flex items-center gap-1.5">
+                <span className="text-purple-400">⚡</span>
+                <span>AI Styler</span>
+              </span>
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  isStyleTransplantMode
+                    ? "bg-purple-400 animate-ping"
+                    : "bg-zinc-600"
+                }`}
+              />
+            </button>
+
+            <ButtonAiSiteBuilder />
+
+            <ButtonAddImg />
+            <ButtonAddContainer />
+            <ButtonAddSwiper />
+            <div className="space-y-1">
+              {ELEMENT_FOLDERS.map((folder) => {
+                const isOpen = openFolders.has(folder.name);
+                return (
+                  <div key={folder.name} className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => toggleFolder(folder.name)}
+                      className="admin-btn !justify-between"
+                    >
+                      <span className="flex items-center gap-1.5 truncate">
+                        <span>{isOpen ? "📂" : "📁"}</span>
+                        <span className="font-mono">{folder.name}</span>
+                      </span>
+                      <span className="text-[12px] text-zinc-500 font-mono">
+                        {isOpen ? "−" : "+"}
+                      </span>
+                    </button>
+                    <AnimatePresence>
+                      {isOpen && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0, y: 0 }}
+                          animate={{ height: "auto", opacity: 1, y: 0 }}
+                          exit={{ height: 0, opacity: 0, y: 0 }}
+                          transition={{ duration: 0.2, ease: "easeInOut" }}
+                          className="pl-3 py-0.5 space-y-1 border-l border-zinc-800/80"
+                        >
+                          <div className="flex flex-col gap-1">
+                            {folder.items.map((item) => (
+                              <button
+                                type="button"
+                                key={item.path}
+                                onClick={() => handleAppendFromPath(item.path)}
+                                className="admin-btn"
+                              >
+                                {item.name}
+                              </button>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="space-y-1 pt-1.5 border-t border-zinc-800">
+              <div className="grid grid-cols-2 gap-1">
+                {ROOT_TAGS.map((tag) => (
+                  <button
+                    type="button"
+                    key={tag.path}
+                    onClick={() => handleAppendFromPath(tag.path)}
+                    className="admin-btn !font-bold !text-[11px]"
+                  >
+                    {tag.name}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </aside>
   );

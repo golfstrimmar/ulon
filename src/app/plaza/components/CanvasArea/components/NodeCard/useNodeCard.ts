@@ -265,6 +265,13 @@ export function useNodeCard({ node, depth }: UseNodeCardOptions) {
       if (clickTimeoutRef.current) clearTimeout(clickTimeoutRef.current);
       clickTimeoutRef.current = setTimeout(() => {
         useCanvasStore.getState().setClickedKey(key);
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("plaza-node-selected", {
+              detail: { key, _key: key, source: "canvas-node-card" },
+            }),
+          );
+        }
         clickTimeoutRef.current = null;
       }, 300);
     },

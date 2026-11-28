@@ -27,6 +27,24 @@ export function sanitizeCssBody(css: string): string {
 export const getNodeKey = (node: HtmlNode | null | undefined): string =>
   node?._key || (node as any)?.id || "";
 
+export function findRootAncestorKey(
+  tree: HtmlNode[],
+  targetKey: string,
+): string | null {
+  if (!Array.isArray(tree) || !targetKey) return null;
+  for (const rootNode of tree) {
+    const rootKey = getNodeKey(rootNode);
+    if (rootKey === targetKey) return rootKey;
+    if (
+      Array.isArray(rootNode.children) &&
+      Boolean(findNodeInTree(rootNode.children, targetKey))
+    ) {
+      return rootKey;
+    }
+  }
+  return null;
+}
+
 export function isMarkerNode(node: HtmlNode | null | undefined): boolean {
   return Boolean(node?.attributes?.[PLAZA_MARKER_ATTR] === "true");
 }
