@@ -14,6 +14,11 @@ import {
 import { syncColorsFromScssToDb } from "@/store/figmaColorStorage";
 
 import {
+  extractClassSnippet,
+  hasClassInScss,
+  updateClassInGlobalScss,
+} from "@/lib/scssCompiler";
+import {
   findNodeInTree,
   collectAllDescendantKeys,
   collectAllTreeKeys,
@@ -22,6 +27,7 @@ import {
   duplicateNodesGroup,
   mergeDonorIntoTarget,
   applyBemClassesToSection,
+  isSyntheticNodeClass,
   fillTemplateWithDonors,
   fillSingleSlotInPlace,
   fillMultipleSlotsInPlace,
@@ -540,10 +546,89 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
           ? [clickedKey]
           : [null];
 
+    const oldSyntheticByKey = new Map<string, string[]>();
+    const collectOld = (list: HtmlNode[]) => {
+      for (const n of list) {
+        const k = n._key || "";
+        const syns = (n.class || "")
+          .trim()
+          .split(/\s+/)
+          .filter((c) => c && isSyntheticNodeClass(c));
+        if (k && syns.length > 0) oldSyntheticByKey.set(k, syns);
+        if (Array.isArray(n.children)) collectOld(n.children);
+      }
+    };
+    collectOld(currentJson);
+
     let updated = currentJson;
     for (const key of targetKeys) {
       updated = applyBemClassesToSection(updated, key);
     }
+
+    if (oldSyntheticByKey.size > 0) {
+      const usedInUpdated = new Set<string>();
+      const collectUsed = (list: HtmlNode[]) => {
+        for (const n of list) {
+          (n.class || "")
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .forEach((c) => usedInUpdated.add(c));
+          if (Array.isArray(n.children)) collectUsed(n.children);
+        }
+      };
+      collectUsed(updated);
+
+      const rawScss = (await getGlobalScss().catch(() => "")) || "";
+      let currentScss = rawScss;
+
+      const migrateWalk = (list: HtmlNode[]) => {
+        for (const n of list) {
+          const k = n._key || "";
+          const oldSyns = k ? oldSyntheticByKey.get(k) : undefined;
+          if (oldSyns && oldSyns.length > 0) {
+            const newClasses = (n.class || "")
+              .trim()
+              .split(/\s+/)
+              .filter(Boolean);
+            const targetBem =
+              newClasses.find((c) => c.includes("__")) || newClasses[0];
+
+            for (const oldCls of oldSyns) {
+              if (newClasses.includes(oldCls)) continue;
+              if (
+                targetBem &&
+                hasClassInScss(currentScss, oldCls) &&
+                !hasClassInScss(currentScss, targetBem)
+              ) {
+                const snippet = extractClassSnippet(currentScss, oldCls);
+                const body = snippet
+                  .replace(/^[^{]*\{/, "")
+                  .replace(/\}[^}]*$/, "");
+                currentScss = updateClassInGlobalScss(
+                  currentScss,
+                  targetBem,
+                  `.${targetBem} {${body}}`,
+                );
+              }
+              if (!usedInUpdated.has(oldCls)) {
+                currentScss = updateClassInGlobalScss(currentScss, oldCls, "");
+              }
+            }
+          }
+          if (Array.isArray(n.children)) migrateWalk(n.children);
+        }
+      };
+      migrateWalk(updated);
+
+      if (currentScss !== rawScss) {
+        await saveGlobalScss(currentScss);
+        window.dispatchEvent(
+          new CustomEvent("plaza-styles-updated", { detail: currentScss }),
+        );
+      }
+    }
+
     await get().persist(updated);
   },
 
@@ -1180,7 +1265,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
 
           const isDuplicatingActiveSection = Boolean(
             state.activeSectionKey &&
-              draggedKeys.includes(state.activeSectionKey),
+            draggedKeys.includes(state.activeSectionKey),
           );
 
           return {

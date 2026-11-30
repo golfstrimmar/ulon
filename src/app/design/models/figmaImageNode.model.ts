@@ -151,7 +151,7 @@ export function createHtmlNodeFromImage(item: {
   return {
     tag: "div",
     text: "",
-    class: "",
+    class: "img-box",
     style: `${sizeParts.join("; ")};`,
     attributes: {},
     ...(item.figmaMeta ? ({ _figma: item.figmaMeta } as any) : {}),

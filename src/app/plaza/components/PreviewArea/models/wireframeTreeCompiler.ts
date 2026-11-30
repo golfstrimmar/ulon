@@ -4,6 +4,7 @@ import {
   applyBemClassesToSection,
   applyDonorToSlot,
   getNodeKey,
+  isSyntheticNodeClass,
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import {
   resolveHeadingTagByFontSize,
@@ -857,7 +858,10 @@ export function applySectionClassAndExtractScss(
   const classOccurrenceCounter = new Map<string, number>();
 
   function extractAndClean(node: HtmlNode): HtmlNode {
-    const clsList = (node.class || "").trim().split(/\s+/).filter(Boolean);
+    const clsList = (node.class || "")
+      .trim()
+      .split(/\s+/)
+      .filter((c) => Boolean(c) && !isSyntheticNodeClass(c));
     const hasFontClass = clsList.some((c) => c.startsWith("font-"));
     const isServiceIs = clsList.includes("is");
 

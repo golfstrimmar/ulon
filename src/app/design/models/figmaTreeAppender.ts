@@ -155,7 +155,17 @@ function extractAndStripNodeStyles(
 
         let primaryCls = classNames.length > 0 ? classNames[0] : "";
         if (!primaryCls) {
-          primaryCls = `node-${(node._key || Math.random().toString(36).slice(2, 8)).replace(/[^a-zA-Z0-9_-]/g, "")}`;
+          const rawName = String((node as any)._figma?.name || "")
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9_-]+/g, "-")
+            .replace(/^-+|-+$/g, "");
+          primaryCls =
+            rawName && !/^\d/.test(rawName)
+              ? rawName
+              : node.tag
+                ? `el-${node.tag.toLowerCase()}`
+                : "el-box";
           classNames.push(primaryCls);
         }
 

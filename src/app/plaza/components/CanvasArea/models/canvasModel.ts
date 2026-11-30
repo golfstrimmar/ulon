@@ -943,7 +943,7 @@ export function mergeDonorIntoTarget(
       donor.class
         .trim()
         .split(/\s+/)
-        .filter(Boolean)
+        .filter((cls) => Boolean(cls) && !isSyntheticNodeClass(cls))
         .forEach((cls) => currentClasses.add(cls));
     }
 
@@ -1025,7 +1025,17 @@ const IGNORED_SVG_TAGS = new Set([
   "fedropshadow",
 ]);
 
+export function isSyntheticNodeClass(cls: string): boolean {
+  const c = cls.trim();
+  return (
+    /^node-[a-z0-9_]*\d{10,}[a-z0-9_-]*$/i.test(c) ||
+    /^img-box(?:--\d+)?$/i.test(c) ||
+    /^el-[a-z0-9]+(?:--\d+)?$/i.test(c)
+  );
+}
+
 function isUtilityOrFontClass(cls: string): boolean {
+  if (isSyntheticNodeClass(cls)) return true;
   const lower = cls.toLowerCase();
   return (
     lower.startsWith("font-") ||
@@ -1210,8 +1220,11 @@ function appendBemClass(
   existingClasses: string[],
   generatedClass: string,
 ): string {
-  if (!generatedClass) return existingClasses.join(" ");
-  const updated = new Set(existingClasses);
+  const baseClasses = generatedClass
+    ? existingClasses.filter((cls) => !isSyntheticNodeClass(cls))
+    : existingClasses;
+  if (!generatedClass) return baseClasses.join(" ");
+  const updated = new Set(baseClasses);
   updated.add(generatedClass);
   return Array.from(updated).join(" ");
 }
@@ -1855,13 +1868,16 @@ export function applyDonorToSlot(
   }
 
   const classes = new Set<string>(
-    (slotNode.class || "").trim().split(/\s+/).filter(Boolean),
+    (slotNode.class || "")
+      .trim()
+      .split(/\s+/)
+      .filter((c) => Boolean(c) && !isSyntheticNodeClass(c)),
   );
   if (donorNode.class) {
     donorNode.class
       .trim()
       .split(/\s+/)
-      .filter(Boolean)
+      .filter((c) => Boolean(c) && !isSyntheticNodeClass(c))
       .forEach((c) => classes.add(c));
   }
   const nextClass = Array.from(classes).join(" ");

@@ -22,6 +22,7 @@ import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanva
 import {
   collectAllDescendantKeys,
   findNodeInTree,
+  isSyntheticNodeClass,
   removeNodesByKeys,
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import {
@@ -485,6 +486,18 @@ export default function TracingWireframeOverlay({
 
       const usedDonorKeys = new Set<string>();
       const donorMap = new Map<string, HtmlNode>();
+      const donorSyntheticClasses = new Set<string>();
+
+      const collectDonorSynthetic = (n: HtmlNode) => {
+        (n.class || "")
+          .trim()
+          .split(/\s+/)
+          .filter((c) => c && isSyntheticNodeClass(c))
+          .forEach((c) => donorSyntheticClasses.add(c));
+        if (Array.isArray(n.children)) {
+          n.children.forEach(collectDonorSynthetic);
+        }
+      };
 
       for (const box of boxes) {
         if (box.donorKey) {
@@ -492,6 +505,7 @@ export default function TracingWireframeOverlay({
           if (donorNode) {
             donorMap.set(box.donorKey, donorNode);
             usedDonorKeys.add(box.donorKey);
+            collectDonorSynthetic(donorNode);
           }
         }
         if (box.consumedDonorKeys) {
@@ -510,10 +524,12 @@ export default function TracingWireframeOverlay({
       }
 
       let generatedClassesCount = 0;
+      const pendingScssMap = new Map<string, string>();
+      let colorVarsForEmbed: string[] = [];
 
       if (sectionClassName.trim()) {
-        const colorVars = await getColorVariables().catch(() => []);
-        const colorMap = buildColorMap(colorVars || []);
+        colorVarsForEmbed = await getColorVariables().catch(() => []);
+        const colorMap = buildColorMap(colorVarsForEmbed || []);
 
         const { nodes: bemNodes, classStylesMap } =
           applySectionClassAndExtractScss(
@@ -523,30 +539,7 @@ export default function TracingWireframeOverlay({
           );
         generatedNodes = bemNodes;
         generatedClassesCount = classStylesMap.size;
-
-        if (classStylesMap.size > 0) {
-          let currentScss = (await getGlobalScss().catch(() => "")) || "";
-
-          if (colorVars.length > 0) {
-            currentScss = embedColorVariablesIntoScss(currentScss, colorVars);
-          }
-
-          for (const [cls, scssProps] of classStylesMap.entries()) {
-            const fullSnippet = `.${cls} {\n${scssProps}\n}`;
-            currentScss = updateClassInGlobalScss(
-              currentScss,
-              cls,
-              fullSnippet,
-            );
-          }
-
-          await saveGlobalScss(currentScss);
-          if (typeof window !== "undefined") {
-            window.dispatchEvent(
-              new CustomEvent("plaza-styles-updated", { detail: currentScss }),
-            );
-          }
-        }
+        classStylesMap.forEach((v, k) => pendingScssMap.set(k, v));
       }
 
       const treeWithoutDonors =
@@ -555,6 +548,53 @@ export default function TracingWireframeOverlay({
           : currentTree;
 
       const nextTree = [...treeWithoutDonors, ...generatedNodes];
+
+      if (pendingScssMap.size > 0 || donorSyntheticClasses.size > 0) {
+        const rawScss = (await getGlobalScss().catch(() => "")) || "";
+        let currentScss = rawScss;
+
+        if (colorVarsForEmbed.length > 0) {
+          currentScss = embedColorVariablesIntoScss(
+            currentScss,
+            colorVarsForEmbed,
+          );
+        }
+
+        for (const [cls, scssProps] of pendingScssMap.entries()) {
+          const fullSnippet = `.${cls} {\n${scssProps}\n}`;
+          currentScss = updateClassInGlobalScss(currentScss, cls, fullSnippet);
+        }
+
+        if (donorSyntheticClasses.size > 0) {
+          const usedInNextTree = new Set<string>();
+          const collectUsed = (list: HtmlNode[]) => {
+            for (const n of list) {
+              (n.class || "")
+                .trim()
+                .split(/\s+/)
+                .filter(Boolean)
+                .forEach((c) => usedInNextTree.add(c));
+              if (Array.isArray(n.children)) collectUsed(n.children);
+            }
+          };
+          collectUsed(nextTree);
+
+          for (const synCls of donorSyntheticClasses) {
+            if (!usedInNextTree.has(synCls)) {
+              currentScss = updateClassInGlobalScss(currentScss, synCls, "");
+            }
+          }
+        }
+
+        if (currentScss !== rawScss) {
+          await saveGlobalScss(currentScss);
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(
+              new CustomEvent("plaza-styles-updated", { detail: currentScss }),
+            );
+          }
+        }
+      }
 
       if (store.isSplit) {
         const newKeys: string[] = [];
