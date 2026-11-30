@@ -1,7 +1,11 @@
 import type { HtmlNode } from "@/types/HtmlNode";
-import { buildFigmaBoundsAttributes } from "./figmaImageNode.model";
 import { generateNodeKey } from "@/store/htmlTree";
 import { getFontBaseClassName } from "../utils/figmaCssUtils";
+import {
+  extractCssBoxFromSvgString,
+  extractSvgsFromJson,
+  type FigmaSvgItem,
+} from "./figmaSvgNode.model";
 
 export interface FigmaTextItem {
   id: string;
@@ -14,7 +18,18 @@ export interface FigmaTextItem {
   letterSpacing: string | number;
   textAlign: string;
   color: string;
-  backgroundColor?: string;
+  backgroundColor?: string | null;
+  border?: string;
+  borderBottom?: string;
+  borderLeft?: string;
+  borderWidth?: number | string;
+  borderStyle?: string;
+  borderColor?: string;
+  borderRadius?: number | string;
+  boxShadow?: string;
+  shadow?: string;
+  shadows?: FigmaShadowItem[];
+  effects?: FigmaShadowItem[];
   className: string;
   section?: string;
   sectionId?: string;
@@ -26,6 +41,38 @@ export interface FigmaTextItem {
   height?: number;
   pageX?: number;
   pageY?: number;
+}
+
+export interface FigmaRgbaColor {
+  r: number;
+  g: number;
+  b: number;
+  a?: number;
+}
+
+export interface FigmaShadowItem {
+  type?: string;
+  x?: number;
+  y?: number;
+  offsetX?: number;
+  offsetY?: number;
+  offset?: { x?: number; y?: number };
+  blur?: number;
+  blurRadius?: number;
+  radius?: number;
+  spread?: number;
+  spreadRadius?: number;
+  color?: string | FigmaRgbaColor;
+  opacity?: number;
+  inset?: boolean;
+  visible?: boolean;
+}
+
+export interface FigmaStrokeItem {
+  type?: string;
+  visible?: boolean;
+  color?: string | FigmaRgbaColor;
+  opacity?: number;
 }
 
 export interface FigmaStructureItem {
@@ -40,7 +87,27 @@ export interface FigmaStructureItem {
   letterSpacing?: string | number;
   textAlign?: string;
   color?: string;
-  backgroundColor?: string;
+  backgroundColor?: string | null;
+  border?: string;
+  borderBottom?: string;
+  borderLeft?: string;
+  borderWidth?: number | string;
+  borderStyle?: string;
+  borderColor?: string | FigmaRgbaColor;
+  borderRadius?: number | string | number[];
+  cornerRadius?: number;
+  rectangleCornerRadii?: number[];
+  topLeftRadius?: number;
+  topRightRadius?: number;
+  bottomRightRadius?: number;
+  bottomLeftRadius?: number;
+  strokes?: FigmaStrokeItem[];
+  strokeWeight?: number;
+  dashPattern?: number[];
+  boxShadow?: string;
+  shadow?: string;
+  shadows?: FigmaShadowItem[];
+  effects?: FigmaShadowItem[];
   className?: string;
   section?: string;
   sectionId?: string;
@@ -56,7 +123,7 @@ export interface FigmaStructureItem {
   children?: FigmaStructureItem[];
 }
 
-export type ColorVariableMap = Map<string, string>; // hex (lowercase) -> "var(--color-1)"
+export type ColorVariableMap = Map<string, string>;
 
 const PRESERVED_NON_HEADING_TAGS = new Set([
   "a",
@@ -256,9 +323,6 @@ export function resolveSemanticTextTag(params: {
   return rawTag || (params.hasChildren ? "div" : "p");
 }
 
-/**
- * Парсит массив переменных из базы в мапу: hex -> "var(--color-1)" | "$color-1"
- */
 export function buildColorMap(variables: string[]): ColorVariableMap {
   const map = new Map<string, string>();
   variables.forEach((entry) => {
@@ -275,12 +339,57 @@ export function buildColorMap(variables: string[]): ColorVariableMap {
   return map;
 }
 
-function resolveColorWithMap(
+export function resolveColorWithMap(
   rawColor: string,
   colorMap: ColorVariableMap,
 ): string {
   const hex = rawColor.trim().toLowerCase();
   return colorMap.get(hex) ?? rawColor;
+}
+
+function normalizeAnyColor(
+  raw: string | FigmaRgbaColor | undefined,
+  extraOpacity?: number,
+  colorMap?: ColorVariableMap,
+): string | null {
+  if (!raw) return null;
+  if (typeof raw === "object") {
+    const r = Math.round(Math.max(0, Math.min(1, raw.r ?? 0)) * 255);
+    const g = Math.round(Math.max(0, Math.min(1, raw.g ?? 0)) * 255);
+    const b = Math.round(Math.max(0, Math.min(1, raw.b ?? 0)) * 255);
+    const a =
+      Math.round(
+        Math.max(0, Math.min(1, (raw.a ?? 1) * (extraOpacity ?? 1))) * 100,
+      ) / 100;
+    if (a >= 1) {
+      const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+      return colorMap ? resolveColorWithMap(hex, colorMap) : hex;
+    }
+    return `rgba(${r}, ${g}, ${b}, ${a})`;
+  }
+  const str = String(raw).trim();
+  if (!str || str.toLowerCase() === "none") return null;
+  if (extraOpacity !== undefined && extraOpacity < 1) {
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(str);
+    if (m) {
+      const h =
+        m[1].length === 3
+          ? m[1]
+              .split("")
+              .map((c) => c + c)
+              .join("")
+          : m[1];
+      const r = parseInt(h.slice(0, 2), 16);
+      const g = parseInt(h.slice(2, 4), 16);
+      const b = parseInt(h.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${Math.round(extraOpacity * 100) / 100})`;
+    }
+  }
+  return colorMap
+    ? str.replace(/#[0-9a-fA-F]{3,8}\b/g, (hex) =>
+        resolveColorWithMap(hex, colorMap),
+      )
+    : str;
 }
 
 function sortByFigmaId(items: FigmaStructureItem[]): FigmaStructureItem[] {
@@ -330,6 +439,199 @@ export function createHtmlNodeFromText(
   return createHtmlNodeFromStructureItem(item, colorMap);
 }
 
+export function formatBorderFromMeta(
+  item: {
+    border?: string;
+    borderWidth?: number | string;
+    borderStyle?: string;
+    borderColor?: string | FigmaRgbaColor;
+    strokes?: FigmaStrokeItem[];
+    strokeWeight?: number;
+    dashPattern?: number[];
+  },
+  colorMap?: ColorVariableMap,
+): string | null {
+  if (typeof item.border === "string" && item.border.trim()) {
+    const raw = item.border.trim();
+    if (raw.toLowerCase() === "none" || raw === "0" || raw === "0px") {
+      return null;
+    }
+    return colorMap
+      ? raw.replace(/#[0-9a-fA-F]{3,8}\b/g, (hex) =>
+          resolveColorWithMap(hex, colorMap),
+        )
+      : raw;
+  }
+
+  const visibleStroke = Array.isArray(item.strokes)
+    ? item.strokes.find((s) => s && s.visible !== false && s.color)
+    : undefined;
+
+  const rawWidth = item.borderWidth ?? item.strokeWeight;
+  const numericWidth =
+    typeof rawWidth === "number"
+      ? rawWidth
+      : typeof rawWidth === "string"
+        ? parseFloat(rawWidth)
+        : undefined;
+
+  if (
+    numericWidth !== undefined &&
+    (!Number.isFinite(numericWidth) || numericWidth <= 0)
+  ) {
+    return null;
+  }
+
+  if (
+    numericWidth !== undefined ||
+    item.borderColor !== undefined ||
+    visibleStroke !== undefined
+  ) {
+    const w =
+      numericWidth !== undefined && Number.isFinite(numericWidth)
+        ? `${Math.max(1, Math.round(numericWidth))}px`
+        : "1px";
+
+    const style =
+      item.borderStyle?.trim() ||
+      (Array.isArray(item.dashPattern) && item.dashPattern.length > 0
+        ? "dashed"
+        : "solid");
+
+    if (style.toLowerCase() === "none") return null;
+
+    const color =
+      normalizeAnyColor(item.borderColor, undefined, colorMap) ??
+      (visibleStroke
+        ? normalizeAnyColor(
+            visibleStroke.color,
+            visibleStroke.opacity,
+            colorMap,
+          )
+        : null) ??
+      "#000000";
+
+    return `${w} ${style} ${color}`;
+  }
+
+  return null;
+}
+
+export function formatBorderRadiusFromMeta(
+  raw?: number | string | number[],
+  item?: {
+    cornerRadius?: number;
+    rectangleCornerRadii?: number[];
+    topLeftRadius?: number;
+    topRightRadius?: number;
+    bottomRightRadius?: number;
+    bottomLeftRadius?: number;
+  },
+): string | null {
+  const source = raw ?? item?.cornerRadius ?? item?.rectangleCornerRadii;
+
+  if (Array.isArray(source) && source.length === 4) {
+    const [tl, tr, br, bl] = source.map((n) =>
+      Math.max(0, Math.round(Number(n) || 0)),
+    );
+    if (tl === 0 && tr === 0 && br === 0 && bl === 0) return null;
+    if (tl === tr && tr === br && br === bl) return `${tl}px`;
+    return `${tl}px ${tr}px ${br}px ${bl}px`;
+  }
+
+  if (
+    source === undefined &&
+    item &&
+    (item.topLeftRadius !== undefined ||
+      item.topRightRadius !== undefined ||
+      item.bottomRightRadius !== undefined ||
+      item.bottomLeftRadius !== undefined)
+  ) {
+    const tl = Math.max(0, Math.round(item.topLeftRadius || 0));
+    const tr = Math.max(0, Math.round(item.topRightRadius || 0));
+    const br = Math.max(0, Math.round(item.bottomRightRadius || 0));
+    const bl = Math.max(0, Math.round(item.bottomLeftRadius || 0));
+    if (tl === 0 && tr === 0 && br === 0 && bl === 0) return null;
+    if (tl === tr && tr === br && br === bl) return `${tl}px`;
+    return `${tl}px ${tr}px ${br}px ${bl}px`;
+  }
+
+  if (source === undefined || source === null || source === "") return null;
+  if (typeof source === "number") {
+    return source > 0 ? `${Math.round(source)}px` : null;
+  }
+
+  const trimmed = String(source).trim();
+  if (!trimmed || trimmed === "0" || trimmed === "0px") return null;
+  if (/^\d+(?:\.\d+)?$/.test(trimmed))
+    return `${Math.round(Number(trimmed))}px`;
+  if (/^(?:\d+(?:\.\d+)?\s+){1,3}\d+(?:\.\d+)?$/.test(trimmed)) {
+    return trimmed
+      .split(/\s+/)
+      .map((n) => `${Math.round(Number(n))}px`)
+      .join(" ");
+  }
+  return trimmed;
+}
+
+export function formatBoxShadowFromMeta(
+  item: {
+    boxShadow?: string;
+    shadow?: string;
+    shadows?: FigmaShadowItem[];
+    effects?: FigmaShadowItem[];
+  },
+  colorMap?: ColorVariableMap,
+): string | null {
+  const rawDirect =
+    typeof item.boxShadow === "string"
+      ? item.boxShadow
+      : typeof item.shadow === "string"
+        ? item.shadow
+        : "";
+  const direct = rawDirect.trim();
+  if (direct && direct !== "none") {
+    return colorMap
+      ? direct.replace(/#[0-9a-fA-F]{3,8}\b/g, (hex) =>
+          resolveColorWithMap(hex, colorMap),
+        )
+      : direct;
+  }
+
+  const list =
+    Array.isArray(item.shadows) && item.shadows.length > 0
+      ? item.shadows
+      : Array.isArray(item.effects)
+        ? item.effects
+        : [];
+
+  const parts: string[] = [];
+  for (const s of list) {
+    if (!s || s.visible === false) continue;
+    const type = (s.type || "").replace(/-/g, "_").toUpperCase();
+    if (type && type !== "DROP_SHADOW" && type !== "INNER_SHADOW") continue;
+
+    const x = Math.round(s.offset?.x ?? s.offsetX ?? s.x ?? 0);
+    const y = Math.round(s.offset?.y ?? s.offsetY ?? s.y ?? 0);
+    const blur = Math.max(
+      0,
+      Math.round(s.blur ?? s.blurRadius ?? s.radius ?? 0),
+    );
+    const spread = Math.round(s.spread ?? s.spreadRadius ?? 0);
+    const color =
+      normalizeAnyColor(s.color, s.opacity, colorMap) || "rgba(0, 0, 0, 0.25)";
+    const inset = s.inset || type === "INNER_SHADOW" ? "inset " : "";
+
+    parts.push(
+      spread !== 0
+        ? `${inset}${x}px ${y}px ${blur}px ${spread}px ${color}`
+        : `${inset}${x}px ${y}px ${blur}px ${color}`,
+    );
+  }
+
+  return parts.length > 0 ? parts.join(", ") : null;
+}
+
 export function createHtmlNodeFromStructureItem(
   item: FigmaStructureItem,
   colorMap: ColorVariableMap,
@@ -361,6 +663,40 @@ export function createHtmlNodeFromStructureItem(
     styles.push(
       `background-color: ${resolveColorWithMap(item.backgroundColor, colorMap)}`,
     );
+  }
+
+  const borderVal = formatBorderFromMeta(item, colorMap);
+  if (borderVal) {
+    styles.push(`border: ${borderVal}`);
+  } else if (item.borderBottom) {
+    styles.push(
+      `border-bottom: ${
+        colorMap
+          ? item.borderBottom.replace(/#[0-9a-fA-F]{3,8}\b/g, (h) =>
+              resolveColorWithMap(h, colorMap),
+            )
+          : item.borderBottom
+      }`,
+    );
+  } else if (item.borderLeft) {
+    styles.push(
+      `border-left: ${
+        colorMap
+          ? item.borderLeft.replace(/#[0-9a-fA-F]{3,8}\b/g, (h) =>
+              resolveColorWithMap(h, colorMap),
+            )
+          : item.borderLeft
+      }`,
+    );
+  }
+
+  const radiusVal = formatBorderRadiusFromMeta(item.borderRadius, item);
+  if (radiusVal) {
+    styles.push(`border-radius: ${radiusVal}`);
+  }
+  const shadowVal = formatBoxShadowFromMeta(item, colorMap);
+  if (shadowVal) {
+    styles.push(`box-shadow: ${shadowVal}`);
   }
 
   const inlineStyles = styles.length > 0 ? styles.join("; ") + ";" : "";
@@ -429,6 +765,330 @@ export function createHtmlNodeFromStructureItem(
       ? ({ _figma: figmaMeta } as any)
       : {}),
   };
+}
+
+interface RawBoxCandidate {
+  id: string;
+  name?: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  pageX?: number;
+  pageY?: number;
+  sectionId?: string;
+  backgroundColor?: string;
+  border?: string;
+  borderBottom?: string;
+  borderLeft?: string;
+  borderRadius?: string;
+  boxShadow?: string;
+}
+
+function isSameRect(
+  a: { x?: number; y?: number; width?: number; height?: number },
+  b: { x: number; y: number; width: number; height: number },
+  tol = 4,
+): boolean {
+  if (
+    a.x === undefined ||
+    a.y === undefined ||
+    a.width === undefined ||
+    a.height === undefined
+  ) {
+    return false;
+  }
+  return (
+    Math.abs(a.x - b.x) <= tol &&
+    Math.abs(a.y - b.y) <= tol &&
+    Math.abs(a.width - b.width) <= tol * 2 &&
+    Math.abs(a.height - b.height) <= tol * 2
+  );
+}
+
+function applyBoxCssToStructureItem(
+  target: FigmaStructureItem,
+  box: RawBoxCandidate,
+  overwrite: boolean,
+) {
+  if (box.backgroundColor && (overwrite || !target.backgroundColor)) {
+    target.backgroundColor = box.backgroundColor;
+  }
+  if (box.border && (overwrite || !target.border)) {
+    target.border = box.border;
+  }
+  if (box.borderBottom && (overwrite || !target.borderBottom)) {
+    target.borderBottom = box.borderBottom;
+  }
+  if (box.borderLeft && (overwrite || !target.borderLeft)) {
+    target.borderLeft = box.borderLeft;
+  }
+  if (box.borderRadius && (overwrite || !target.borderRadius)) {
+    target.borderRadius = box.borderRadius;
+  }
+  if (box.boxShadow && (overwrite || !target.boxShadow)) {
+    target.boxShadow = box.boxShadow;
+  }
+}
+
+function extractRawImagesBounds(rawJson: string): Array<{
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  sectionId?: string;
+}> {
+  try {
+    const parsed = JSON.parse(rawJson);
+    const list = Array.isArray(parsed)
+      ? parsed.flatMap((s: any) => (Array.isArray(s?.images) ? s.images : []))
+      : Array.isArray(parsed?.images)
+        ? parsed.images
+        : [];
+    return list
+      .filter(
+        (img: any) =>
+          img &&
+          typeof img.x === "number" &&
+          typeof img.y === "number" &&
+          typeof img.width === "number" &&
+          typeof img.height === "number",
+      )
+      .map((img: any) => ({
+        x: img.x,
+        y: img.y,
+        width: img.width,
+        height: img.height,
+        sectionId: img.sectionId,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+function extractShapesCandidates(rawJson: string): RawBoxCandidate[] {
+  try {
+    const parsed = JSON.parse(rawJson);
+    const rawShapes = Array.isArray(parsed)
+      ? parsed.flatMap((s: any) => (Array.isArray(s?.shapes) ? s.shapes : []))
+      : Array.isArray(parsed?.shapes)
+        ? parsed.shapes
+        : [];
+
+    const result: RawBoxCandidate[] = [];
+    for (const sh of rawShapes) {
+      if (!sh || typeof sh !== "object") continue;
+      const border = formatBorderFromMeta(sh) || undefined;
+      const borderRadius =
+        formatBorderRadiusFromMeta(sh.borderRadius, sh) || undefined;
+      const boxShadow = formatBoxShadowFromMeta(sh) || undefined;
+      const bg =
+        typeof sh.backgroundColor === "string"
+          ? sh.backgroundColor
+          : typeof sh.fill === "string"
+            ? sh.fill
+            : undefined;
+      if (!bg && !border && !boxShadow) continue;
+      if (
+        typeof sh.x !== "number" ||
+        typeof sh.y !== "number" ||
+        typeof sh.width !== "number" ||
+        typeof sh.height !== "number"
+      ) {
+        continue;
+      }
+      result.push({
+        id: sh.id || `shape_${result.length}`,
+        name: sh.name,
+        x: sh.x,
+        y: sh.y,
+        width: sh.width,
+        height: sh.height,
+        pageX: sh.pageX,
+        pageY: sh.pageY,
+        sectionId: sh.sectionId,
+        backgroundColor: bg,
+        border,
+        borderRadius,
+        boxShadow,
+      });
+    }
+    return result;
+  } catch {
+    return [];
+  }
+}
+
+export function enrichStructureWithSvgAndShapes(
+  structureItems: FigmaStructureItem[],
+  rawJson: string,
+): FigmaStructureItem[] {
+  if (!rawJson || structureItems.length === 0) return structureItems;
+
+  const cloned: FigmaStructureItem[] = JSON.parse(
+    JSON.stringify(structureItems),
+  );
+  const svgItems: FigmaSvgItem[] = extractSvgsFromJson(rawJson);
+  const shapeCandidates = extractShapesCandidates(rawJson);
+  const imageBounds = extractRawImagesBounds(rawJson);
+
+  const candidates: RawBoxCandidate[] = [...shapeCandidates];
+  for (const svg of svgItems) {
+    if (
+      typeof svg.x !== "number" ||
+      typeof svg.y !== "number" ||
+      typeof svg.width !== "number" ||
+      typeof svg.height !== "number"
+    ) {
+      continue;
+    }
+    const extracted = extractCssBoxFromSvgString(svg.content);
+    if (!extracted) continue;
+
+    candidates.push({
+      id: svg.id,
+      name: svg.name,
+      x: svg.x,
+      y: svg.y,
+      width: svg.width,
+      height: svg.height,
+      pageX: svg.pageX,
+      pageY: svg.pageY,
+      sectionId: svg.sectionId,
+      backgroundColor: extracted.backgroundColor,
+      border: extracted.border,
+      borderBottom: extracted.borderBottom,
+      borderLeft: extracted.borderLeft,
+      borderRadius: extracted.borderRadius,
+      boxShadow: extracted.boxShadow,
+    });
+  }
+
+  if (candidates.length === 0) return cloned;
+
+  const flatNodes: Array<{
+    item: FigmaStructureItem;
+    rootId: string;
+    isContainer: boolean;
+  }> = [];
+
+  function walkStruct(items: FigmaStructureItem[], rootId?: string) {
+    for (const it of items) {
+      const rId = rootId || it.id;
+      const isContainer =
+        (it.tag || "").toLowerCase() === "div" ||
+        (it.tag || "").toLowerCase() === "section" ||
+        (Array.isArray(it.children) && it.children.length > 0);
+      flatNodes.push({ item: it, rootId: rId, isContainer });
+      if (Array.isArray(it.children) && it.children.length > 0) {
+        walkStruct(it.children, rId);
+      }
+    }
+  }
+  walkStruct(cloned);
+
+  const consumedIds = new Set<string>();
+
+  for (const box of candidates) {
+    const exactMatch = flatNodes.find(({ item, rootId, isContainer }) => {
+      if (!isContainer) return false;
+      if (
+        box.sectionId &&
+        rootId !== box.sectionId &&
+        item.id !== box.sectionId
+      ) {
+        return false;
+      }
+      return isSameRect(item, box, 4);
+    });
+
+    if (exactMatch) {
+      applyBoxCssToStructureItem(exactMatch.item, box, true);
+      consumedIds.add(box.id);
+    }
+  }
+
+  for (const box of candidates) {
+    if (consumedIds.has(box.id)) continue;
+
+    const nearMatch = flatNodes.find(({ item, rootId, isContainer }) => {
+      if (!isContainer) return false;
+      if (
+        !box.sectionId ||
+        (rootId !== box.sectionId && item.id !== box.sectionId)
+      ) {
+        return false;
+      }
+      if (
+        item.x === undefined ||
+        item.y === undefined ||
+        item.width === undefined ||
+        item.height === undefined
+      ) {
+        return false;
+      }
+      return (
+        Math.abs(box.x - item.x) <= 4 &&
+        Math.abs(box.y - item.y) <= 4 &&
+        box.width >= item.width * 0.88 &&
+        box.height >= item.height * 0.88
+      );
+    });
+
+    if (nearMatch) {
+      applyBoxCssToStructureItem(nearMatch.item, box, false);
+      consumedIds.add(box.id);
+    }
+  }
+
+  for (const box of candidates) {
+    if (consumedIds.has(box.id)) continue;
+    const matchesImg = imageBounds.some(
+      (img) =>
+        (!box.sectionId || !img.sectionId || box.sectionId === img.sectionId) &&
+        isSameRect(img, box, 4),
+    );
+    if (matchesImg) {
+      consumedIds.add(box.id);
+    }
+  }
+
+  for (const box of candidates) {
+    if (consumedIds.has(box.id)) continue;
+
+    const divNode: FigmaStructureItem = {
+      id: box.id,
+      name: box.name || "box",
+      tag: "div",
+      x: box.x,
+      y: box.y,
+      width: box.width,
+      height: box.height,
+      pageX: box.pageX,
+      pageY: box.pageY,
+      sectionId: box.sectionId,
+      backgroundColor: box.backgroundColor,
+      border: box.border,
+      borderBottom: box.borderBottom,
+      borderLeft: box.borderLeft,
+      borderRadius: box.borderRadius,
+      boxShadow: box.boxShadow,
+      children: [],
+    };
+
+    const parentSection = box.sectionId
+      ? cloned.find((s) => s.id === box.sectionId)
+      : undefined;
+
+    if (parentSection) {
+      parentSection.children = parentSection.children || [];
+      parentSection.children.unshift(divNode);
+    } else {
+      cloned.push(divNode);
+    }
+  }
+
+  return cloned;
 }
 
 export function extractStructureFromJson(

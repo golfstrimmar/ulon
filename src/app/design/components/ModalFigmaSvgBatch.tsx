@@ -9,10 +9,7 @@ import {
   svgStringToBase64,
   type FigmaSvgItem,
 } from "../models/figmaSvgNode.model";
-import {
-  buildFigmaBoundsAttributes,
-  type FigmaBoundsMeta,
-} from "../models/figmaImageNode.model";
+import { type FigmaBoundsMeta } from "../models/figmaImageNode.model";
 
 interface ProcessedSvgItem {
   id: string;
@@ -45,23 +42,21 @@ export default function ModalFigmaSvgBatch({
 
   const [svgItems, setSvgItems] = useState<ProcessedSvgItem[]>([]);
 
-  // Режим сохранения
   const [outputMode, setOutputMode] = useState<
     "inline-wrapper" | "image-datauri"
   >("inline-wrapper");
+  const [useFigmaSizes, setUseFigmaSizes] = useState<boolean>(true);
   const [targetHeight, setTargetHeight] = useState<number>(24);
   const [targetWidth, setTargetWidth] = useState<number>(24);
   const [lockAspectRatio, setLockAspectRatio] = useState<boolean>(true);
   const [wrapperClass, setWrapperClass] = useState<string>("svg-wrapper");
 
-  // Цветовой режим
   const [colorMode, setColorMode] = useState<
     "original" | "currentcolor" | "custom"
   >("original");
   const [customColor, setCustomColor] = useState<string>("#2563eb");
   const [isSaving, setIsSaving] = useState(false);
 
-  // Парсинг одного SVG из Figma
   const parseFigmaSvg = useCallback(
     (
       raw: string,
@@ -113,14 +108,16 @@ export default function ModalFigmaSvgBatch({
     [],
   );
 
-  // Инициализация при открытии модалки
   useEffect(() => {
     if (!isOpen) {
       didFocusOnOpenRef.current = false;
       return;
     }
 
-    if (rawSvgs.length === 0) return;
+    if (rawSvgs.length === 0) {
+      setSvgItems([]);
+      return;
+    }
 
     const parsedList: ProcessedSvgItem[] = rawSvgs
       .map((item) =>
@@ -157,36 +154,43 @@ export default function ModalFigmaSvgBatch({
     setSvgItems((prev) => prev.map((it) => ({ ...it, selected: val })));
   };
 
-  // Построение готовых HtmlNode с учётом выбранных стилей, цветов и Figma-координат
   const buildFinalNodes = useCallback((): HtmlNode[] => {
     const selected = svgItems.filter((i) => i.selected);
 
     return selected.map((item): HtmlNode => {
       const key = `svg_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-      const boundsAttrs = buildFigmaBoundsAttributes(item.figmaMeta);
+      const itemW =
+        useFigmaSizes && item.figmaMeta?.width
+          ? Math.max(1, Math.round(item.figmaMeta.width))
+          : targetWidth;
+      const itemH =
+        useFigmaSizes && item.figmaMeta?.height
+          ? Math.max(1, Math.round(item.figmaMeta.height))
+          : targetHeight;
 
-      // 1. Режим <img src="data:image/svg+xml;base64,...">
       if (outputMode === "image-datauri") {
         const dataUri = svgStringToBase64(item.rawClean);
         return {
           tag: "img",
           text: "",
           class: "svg-img",
-          style: `width: ${targetWidth}px; height: ${targetHeight}px; display: inline-block; vertical-align: middle;`,
+          style: `width: ${itemW}px; height: ${itemH}px; display: inline-block; vertical-align: middle;`,
           attributes: {
-            ...(item.figmaMeta ? ({ _figma: item.figmaMeta } as any) : {}),
+            src: dataUri,
+            alt: item.name.replace(/\.svg$/i, ""),
           },
+          ...(item.figmaMeta ? ({ _figma: item.figmaMeta } as any) : {}),
           children: [],
           _key: key,
         };
       }
 
-      // 2. Режим Inline <i class="svg-wrapper"><svg></i>
       const clonedNode: HtmlNode = JSON.parse(JSON.stringify(item.baseNode));
+      clonedNode.class = "svg-wrapper__icon";
       clonedNode.attributes = clonedNode.attributes || {};
       clonedNode.attributes["width"] = "100%";
       clonedNode.attributes["height"] = "100%";
-      clonedNode.style = "";
+      clonedNode.style = "width: 100%; height: 100%; display: block;";
 
       if (colorMode === "currentcolor") {
         if (
@@ -220,10 +224,9 @@ export default function ModalFigmaSvgBatch({
         tag: "i",
         text: "",
         class: wrapperClass.trim() || "svg-wrapper",
-        style: `display: inline-block; line-height: 0; vertical-align: middle; width: ${targetWidth}px; height: ${targetHeight}px; svg { width: 100%; height: 100%; display: block; }`,
-        attributes: {
-          ...(item.figmaMeta ? ({ _figma: item.figmaMeta } as any) : {}),
-        },
+        style: `display: inline-block; line-height: 0; vertical-align: middle; width: ${itemW}px; height: ${itemH}px;`,
+        attributes: {},
+        ...(item.figmaMeta ? ({ _figma: item.figmaMeta } as any) : {}),
         children: [clonedNode],
         _key: key,
       };
@@ -231,6 +234,7 @@ export default function ModalFigmaSvgBatch({
   }, [
     svgItems,
     outputMode,
+    useFigmaSizes,
     targetWidth,
     targetHeight,
     colorMode,
@@ -259,7 +263,6 @@ export default function ModalFigmaSvgBatch({
 
   const selectedCount = svgItems.filter((i) => i.selected).length;
 
-  // Переводим фокус прямо на кнопку Save, как только модалка открыта и кнопка активна
   useEffect(() => {
     if (!isOpen || selectedCount === 0 || didFocusOnOpenRef.current) return;
 
@@ -278,7 +281,6 @@ export default function ModalFigmaSvgBatch({
     await handleSave();
   };
 
-  // Enter в любой точке модалки кликает основную кнопку Save
   useEffect(() => {
     if (!isOpen) return;
 
@@ -484,80 +486,96 @@ export default function ModalFigmaSvgBatch({
                 {/* Dimensions */}
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between text-xs text-zinc-300">
-                    <span>Target Dimensions:</span>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={useFigmaSizes}
+                        onChange={(e) => setUseFigmaSizes(e.target.checked)}
+                        className="accent-amber-500 cursor-pointer"
+                      />
+                      <span>Original Figma Sizes (w × h)</span>
+                    </label>
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setLockAspectRatio(!lockAspectRatio)}
-                        className={`px-2 py-0.5 rounded text-[11px] border transition cursor-pointer ${
-                          lockAspectRatio
-                            ? "bg-amber-600/20 border-amber-500 text-amber-300 font-semibold"
-                            : "bg-zinc-800 border-zinc-700 text-zinc-400"
-                        }`}
-                      >
-                        {lockAspectRatio ? "🔒 Square (1:1)" : "🔓 Free"}
-                      </button>
-                      <span className="font-mono text-amber-400 font-semibold">
-                        {targetWidth} × {targetHeight} px
-                      </span>
+                      {!useFigmaSizes && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setLockAspectRatio(!lockAspectRatio)}
+                            className={`px-2 py-0.5 rounded text-[11px] border transition cursor-pointer ${
+                              lockAspectRatio
+                                ? "bg-amber-600/20 border-amber-500 text-amber-300 font-semibold"
+                                : "bg-zinc-800 border-zinc-700 text-zinc-400"
+                            }`}
+                          >
+                            {lockAspectRatio ? "🔒 Square (1:1)" : "🔓 Free"}
+                          </button>
+                          <span className="font-mono text-amber-400 font-semibold">
+                            {targetWidth} × {targetHeight} px
+                          </span>
+                        </>
+                      )}
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-1.5">
-                      <div className="flex justify-between text-[11px] text-zinc-400 font-mono">
-                        <span>Height:</span>
-                        <span>{targetHeight}px</span>
+                  {!useFigmaSizes && (
+                    <>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="flex flex-col gap-1.5">
+                          <div className="flex justify-between text-[11px] text-zinc-400 font-mono">
+                            <span>Height:</span>
+                            <span>{targetHeight}px</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="12"
+                            max="120"
+                            value={targetHeight}
+                            onChange={(e) =>
+                              handleHeightChange(parseInt(e.target.value, 10))
+                            }
+                            className="h-1.5 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-amber-500"
+                          />
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                          <div className="flex justify-between text-[11px] text-zinc-400 font-mono">
+                            <span>Width:</span>
+                            <span>{targetWidth}px</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="12"
+                            max="120"
+                            value={targetWidth}
+                            onChange={(e) =>
+                              handleWidthChange(parseInt(e.target.value, 10))
+                            }
+                            className="h-1.5 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-amber-500"
+                          />
+                        </div>
                       </div>
-                      <input
-                        type="range"
-                        min="12"
-                        max="120"
-                        value={targetHeight}
-                        onChange={(e) =>
-                          handleHeightChange(parseInt(e.target.value, 10))
-                        }
-                        className="h-1.5 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-amber-500"
-                      />
-                    </div>
 
-                    <div className="flex flex-col gap-1.5">
-                      <div className="flex justify-between text-[11px] text-zinc-400 font-mono">
-                        <span>Width:</span>
-                        <span>{targetWidth}px</span>
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                        <span className="text-[11px] text-zinc-500 mr-1">
+                          Presets:
+                        </span>
+                        {PRESET_HEIGHTS.map((h) => (
+                          <button
+                            type="button"
+                            key={h}
+                            onClick={() => handleHeightChange(h)}
+                            className={`px-2 py-0.5 rounded text-[11px] font-mono transition cursor-pointer ${
+                              targetHeight === h
+                                ? "bg-amber-600 text-white font-bold"
+                                : "bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
+                            }`}
+                          >
+                            {h}px
+                          </button>
+                        ))}
                       </div>
-                      <input
-                        type="range"
-                        min="12"
-                        max="120"
-                        value={targetWidth}
-                        onChange={(e) =>
-                          handleWidthChange(parseInt(e.target.value, 10))
-                        }
-                        className="h-1.5 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-amber-500"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span className="text-[11px] text-zinc-500 mr-1">
-                      Presets:
-                    </span>
-                    {PRESET_HEIGHTS.map((h) => (
-                      <button
-                        type="button"
-                        key={h}
-                        onClick={() => handleHeightChange(h)}
-                        className={`px-2 py-0.5 rounded text-[11px] font-mono transition cursor-pointer ${
-                          targetHeight === h
-                            ? "bg-amber-600 text-white font-bold"
-                            : "bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
-                        }`}
-                      >
-                        {h}px
-                      </button>
-                    ))}
-                  </div>
+                    </>
+                  )}
                 </div>
 
                 {/* Color Mode */}

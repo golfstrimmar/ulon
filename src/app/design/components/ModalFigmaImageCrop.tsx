@@ -30,6 +30,7 @@ interface ProcessedImageItem {
   selected: boolean;
   isCropped?: boolean;
   figmaMeta?: FigmaBoundsMeta;
+  styleMeta?: FigmaImageItem;
 }
 
 interface CropBox {
@@ -225,6 +226,7 @@ export default function ModalFigmaImageCrop({
               sectionWidth: raw.sectionWidth,
               sectionHeight: raw.sectionHeight,
             },
+            styleMeta: raw,
           };
         }),
       );
@@ -653,6 +655,7 @@ export default function ModalFigmaImageCrop({
           width: item.activeMeta.width,
           height: item.activeMeta.height,
           figmaMeta: syncedMeta,
+          styleMeta: item.styleMeta,
         });
       });
 

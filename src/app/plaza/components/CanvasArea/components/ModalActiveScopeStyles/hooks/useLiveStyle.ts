@@ -27,18 +27,8 @@ export function useLiveStyle() {
       let valStr = String(rawValue).trim();
       if (typeof rawValue === "number") {
         valStr = prop === "opacity" ? String(rawValue) : `${rawValue}px`;
-      } else {
-        // Если передали строку без единиц для размера — добавляем px
-        if (
-          prop !== "opacity" &&
-          !valStr.includes("px") &&
-          !valStr.includes("%") &&
-          !valStr.includes("vh") &&
-          !valStr.includes("vw") &&
-          !valStr.includes("auto")
-        ) {
-          valStr = `${valStr}px`;
-        }
+      } else if (prop !== "opacity" && /^-?\d+(?:\.\d+)?$/.test(valStr)) {
+        valStr = `${valStr}px`;
       }
 
       const cssRule = `.${cleanClass} { ${prop}: ${valStr} !important; }`;

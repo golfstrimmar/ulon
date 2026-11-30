@@ -4,6 +4,7 @@ import { useState, useMemo, useCallback } from "react";
 import type { HtmlNode } from "@/types/HtmlNode";
 import {
   extractSvgsFromJson,
+  isCssBoxSvg,
   type FigmaSvgItem,
 } from "../models/figmaSvgNode.model";
 import { appendNodesToTree } from "../models/figmaTreeAppender";
@@ -12,7 +13,7 @@ export function useFigmaSvgController(rawJson: string) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const svgs: FigmaSvgItem[] = useMemo(() => {
-    return extractSvgsFromJson(rawJson);
+    return extractSvgsFromJson(rawJson).filter((item) => !isCssBoxSvg(item));
   }, [rawJson]);
 
   const saveSvgsToTree = useCallback(async (nodes: HtmlNode[]) => {

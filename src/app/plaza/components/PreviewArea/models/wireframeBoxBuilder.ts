@@ -144,31 +144,76 @@ export function buildWireframeBoxesFromTree(
     };
   });
 
-  // 2. Фоновые SVG-прямоугольники -> div-контейнеры (или слияние с секцией)
+  // 2. Фоновые SVG-прямоугольники -> div-контейнеры (или слияние с секцией / картинкой)
   const absorbedKeys = new Set<string>();
   const tol = Math.max(4, Math.round(4 * scale));
+  const svgCssCache = new Map<string, string>();
 
   for (const item of initialItems) {
     if (!item.entry.isSvgShape) continue;
+    const css = extractCssFromSvgNode(item.entry.node);
+    if (css) svgCssCache.set(item.entry.key, css);
+  }
 
-    const matchingSection = initialItems.find(
+  // Проход 1: точное совпадение с контейнерами и картинками
+  for (const item of initialItems) {
+    const extractedCss = svgCssCache.get(item.entry.key);
+    if (!extractedCss) continue;
+
+    const exactTarget = initialItems.find(
       (other) =>
         other !== item &&
-        other.entry.isContainerNode &&
+        (other.entry.isContainerNode || other.entry.isImageBlock) &&
         isSameBounds(item.rect, other.rect, tol),
     );
 
-    const extractedCss = extractCssFromSvgNode(item.entry.node);
-
-    if (matchingSection) {
-      if (extractedCss) {
-        matchingSection.box.style = mergeInlineStyles(
-          matchingSection.box.style,
-          extractedCss,
+    if (exactTarget) {
+      exactTarget.box.style = mergeInlineStyles(
+        exactTarget.box.style,
+        extractedCss,
+      );
+      if (
+        exactTarget.entry.isImageBlock &&
+        /border-radius\s*:/i.test(extractedCss)
+      ) {
+        exactTarget.box.style = mergeInlineStyles(
+          exactTarget.box.style,
+          "overflow: hidden;",
         );
       }
-      matchingSection.box.consumedDonorKeys = [
-        ...(matchingSection.box.consumedDonorKeys || []),
+      exactTarget.box.consumedDonorKeys = [
+        ...(exactTarget.box.consumedDonorKeys || []),
+        item.entry.key,
+      ];
+      absorbedKeys.add(item.entry.key);
+    }
+  }
+
+  // Проход 2: дублирующие подложки в той же точке секции и самостоятельные CSS-блоки
+  for (const item of initialItems) {
+    if (absorbedKeys.has(item.entry.key)) continue;
+    const extractedCss = svgCssCache.get(item.entry.key);
+    if (!extractedCss) continue;
+
+    const nearContainer = initialItems.find(
+      (other) =>
+        other !== item &&
+        other.entry.isContainerNode &&
+        other.entry.sectionId &&
+        other.entry.sectionId === item.entry.sectionId &&
+        Math.abs(item.rect.x - other.rect.x) <= tol &&
+        Math.abs(item.rect.y - other.rect.y) <= tol &&
+        item.rect.width >= other.rect.width * 0.88 &&
+        item.rect.height >= other.rect.height * 0.88,
+    );
+
+    if (nearContainer) {
+      nearContainer.box.style = mergeInlineStyles(
+        extractedCss,
+        nearContainer.box.style,
+      );
+      nearContainer.box.consumedDonorKeys = [
+        ...(nearContainer.box.consumedDonorKeys || []),
         item.entry.key,
       ];
       absorbedKeys.add(item.entry.key);
@@ -185,21 +230,19 @@ export function buildWireframeBoxesFromTree(
           item.rect.width * item.rect.height * 0.9,
     ).length;
 
-    if (containedCount >= 1) {
-      item.isExplicitContainer = true;
-      item.box = {
-        id: item.box.id,
-        x: item.rect.x,
-        y: item.rect.y,
-        width: item.rect.width,
-        height: item.rect.height,
-        scale,
-        tag: "div",
-        style: extractedCss || undefined,
-        consumedDonorKeys: [item.entry.key],
-        sortPriority: 3,
-      };
-    }
+    item.isExplicitContainer = containedCount >= 1;
+    item.box = {
+      id: item.box.id,
+      x: item.rect.x,
+      y: item.rect.y,
+      width: item.rect.width,
+      height: item.rect.height,
+      scale,
+      tag: "div",
+      style: extractedCss,
+      consumedDonorKeys: [item.entry.key],
+      sortPriority: containedCount >= 1 ? 3 : 0,
+    };
   }
 
   if (absorbedKeys.size > 0) {
@@ -599,7 +642,6 @@ export function buildWireframeBoxesFromTree(
       return;
     }
 
-    // Проверяем, есть ли явные повторяющиеся мотивы или 2D-сетка карточек
     const cardGrid = detectUniformCardGrid(yBands, scale);
     if (cardGrid) {
       const useParentAsUl = canConvertBoxToUl(parentBox);
@@ -657,7 +699,6 @@ export function buildWireframeBoxesFromTree(
       return;
     }
 
-    // Макро-разбиение по крупным зазорам, чтобы не разрывать мелкие пары внутри колонки/строки
     const xGaps = measureBandGaps(xCols, "x", scale);
     const yGaps = measureBandGaps(yBands, "y", scale);
     const medGapX = medianGap(xGaps);

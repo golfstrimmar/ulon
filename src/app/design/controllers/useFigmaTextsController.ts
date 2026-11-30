@@ -10,6 +10,7 @@ import {
   createHtmlNodeFromStructureItem,
   extractTextsFromJson,
   extractStructureFromJson,
+  enrichStructureWithSvgAndShapes,
   flattenStructureTexts,
   type ColorVariableMap,
   type FigmaTextItem,
@@ -66,10 +67,14 @@ export function useFigmaTextsController() {
       }
 
       try {
-        const structureItems = extractStructureFromJson(rawJson);
+        const rawStructureItems = extractStructureFromJson(rawJson);
         const textItems = extractTextsFromJson(rawJson);
 
-        if (structureItems.length > 0) {
+        if (rawStructureItems.length > 0) {
+          const structureItems = enrichStructureWithSvgAndShapes(
+            rawStructureItems,
+            rawJson,
+          );
           const generatedNodes = structureItems.map((item) =>
             createHtmlNodeFromStructureItem(item, colorMap),
           );
@@ -117,7 +122,6 @@ export function useFigmaTextsController() {
     [colorMap],
   );
 
-  // Добавление одной ноды в дерево (стили и :root переменные синхронизируются в appendNodesToTree)
   const appendSingleNode = async (node: HtmlNode) => {
     if (!node._key) return;
     setSavingKey(node._key);
@@ -132,7 +136,6 @@ export function useFigmaTextsController() {
     }
   };
 
-  // Добавление всех сформированных нод в дерево
   const appendAllNodes = async () => {
     if (nodes.length === 0) return;
     setSavingKey("all");

@@ -6,6 +6,8 @@ import { useModalActiveScopeStylesController } from "./controllers/useModalActiv
 import { DisplayControl } from "./components/DisplayControl";
 import { UnifiedBoxControl } from "./components/UnifiedBoxControl";
 import { ColorControl } from "./components/ColorControl";
+import { BorderControl } from "./components/BorderControl";
+import { ShadowControl } from "./components/ShadowControl";
 import { TypographyControl } from "./components/TypographyControl";
 import { PositionControl } from "./components/PositionControl";
 import { TransformControl } from "./components/TransformControl";
@@ -109,6 +111,16 @@ export default function ModalActiveScopeStyles({
           onApplySnippet={handleScopedApplySnippet}
         />
         <ColorControl
+          currentClass={currentClass}
+          currentScssText={effectiveScssText}
+          onApplySnippet={handleScopedApplySnippet}
+        />
+        <BorderControl
+          currentClass={currentClass}
+          currentScssText={effectiveScssText}
+          onApplySnippet={handleScopedApplySnippet}
+        />
+        <ShadowControl
           currentClass={currentClass}
           currentScssText={effectiveScssText}
           onApplySnippet={handleScopedApplySnippet}

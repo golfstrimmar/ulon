@@ -16,9 +16,21 @@ import {
   formatCssDeclarations,
   computeCssPropertiesDiff,
   extractClassPropertiesFromScss,
+  splitStylesIntoFontAndElement,
 } from "../utils/figmaCssUtils";
 
 const DEFAULT_TREE_ID = "plaza_tree";
+
+const RESETTABLE_VISUAL_DEFAULTS: Record<string, string> = {
+  border: "none",
+  "border-top": "none",
+  "border-right": "none",
+  "border-bottom": "none",
+  "border-left": "none",
+  "border-radius": "0",
+  "box-shadow": "none",
+  "background-color": "transparent",
+};
 
 function purgeEmptyRules(scss: string): string {
   if (!scss) return "";
@@ -34,7 +46,6 @@ function findExistingModifier(
   classStylesMap: Map<string, string>,
   currentScss: string,
 ): string | null {
-  // 1. Проверяем в текущем Map новой пачки
   for (const [k, v] of classStylesMap.entries()) {
     if (
       k.startsWith(`${primaryCls}--`) &&
@@ -44,7 +55,6 @@ function findExistingModifier(
     }
   }
 
-  // 2. Проверяем в существующем globalScss
   if (currentScss) {
     const escaped = escapeRegex(primaryCls);
     const modRegex = new RegExp(
@@ -53,7 +63,6 @@ function findExistingModifier(
     );
     let match: RegExpExecArray | null;
     const checked = new Set<string>();
-
     const targetProps = parseCssDeclarations(targetDiffFormatted);
 
     while ((match = modRegex.exec(currentScss)) !== null) {
@@ -110,15 +119,75 @@ function getNextModifierClass(
   return `${primaryCls}--${nextNum}`;
 }
 
-/**
- * Выносит inline `style` в `classStylesMap`:
- * - Первый узел с классом `primaryCls` сохраняет свои свойства как базовые в `classStylesMap`.
- * - Последующие узлы с тем же классом сравниваются с базовым классом (из пачки или из globalScss).
- * - Если свойства совпадают — модификатор НЕ создается, нода сохраняет `primaryCls`.
- * - Если свойства отличаются — создается модификатор `--2`, в который записывается **СТРОГО ДЕЛЬТА**
- *   (только отличающиеся или добавленные свойства).
- * - Полностью очищает `style` на ноде.
- */
+function registerClassProps(
+  primaryCls: string,
+  targetProps: Map<string, string>,
+  classNames: string[],
+  classStylesMap: Map<string, string>,
+  classOccurrenceCounter: Map<string, number>,
+  currentScss: string,
+) {
+  if (targetProps.size === 0) return;
+
+  let baseProps: Map<string, string>;
+  if (classStylesMap.has(primaryCls)) {
+    baseProps = parseCssDeclarations(classStylesMap.get(primaryCls)!);
+  } else {
+    baseProps = extractClassPropertiesFromScss(currentScss, primaryCls);
+  }
+
+  if (baseProps.size === 0) {
+    classStylesMap.set(primaryCls, formatCssDeclarations(targetProps));
+    return;
+  }
+
+  if (primaryCls === "is") return;
+
+  const diff = computeCssPropertiesDiff(baseProps, targetProps);
+  for (const [baseProp] of baseProps.entries()) {
+    if (!targetProps.has(baseProp) && RESETTABLE_VISUAL_DEFAULTS[baseProp]) {
+      diff.set(baseProp, RESETTABLE_VISUAL_DEFAULTS[baseProp]);
+    }
+  }
+
+  if (diff.size > 0) {
+    const diffFormatted = formatCssDeclarations(diff);
+    const matchedMod = findExistingModifier(
+      primaryCls,
+      diffFormatted,
+      classStylesMap,
+      currentScss,
+    );
+
+    if (matchedMod) {
+      if (!classNames.includes(matchedMod)) {
+        classNames.push(matchedMod);
+      }
+    } else {
+      const newModClass = getNextModifierClass(
+        primaryCls,
+        currentScss,
+        classStylesMap,
+        classOccurrenceCounter,
+      );
+      classStylesMap.set(newModClass, diffFormatted);
+      classNames.push(newModClass);
+    }
+  }
+}
+
+function deriveElementClassName(node: HtmlNode, suffix = "box"): string {
+  const rawName = String((node as any)._figma?.name || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (rawName && !/^\d/.test(rawName)) {
+    return rawName;
+  }
+  return node.tag ? `el-${node.tag.toLowerCase()}` : `el-${suffix}`;
+}
+
 function extractAndStripNodeStyles(
   node: HtmlNode,
   classStylesMap: Map<string, string>,
@@ -129,7 +198,6 @@ function extractAndStripNodeStyles(
   let nextStyle = (node.style || "").trim();
 
   if (nextStyle) {
-    // Если это вложенный SCSS (например `.is -> img { ... }`)
     if (nextStyle.includes("{")) {
       const scssProps = `  ${nextStyle}`;
       const classNames = nextClass
@@ -155,61 +223,58 @@ function extractAndStripNodeStyles(
 
         let primaryCls = classNames.length > 0 ? classNames[0] : "";
         if (!primaryCls) {
-          const rawName = String((node as any)._figma?.name || "")
-            .trim()
-            .toLowerCase()
-            .replace(/[^a-z0-9_-]+/g, "-")
-            .replace(/^-+|-+$/g, "");
-          primaryCls =
-            rawName && !/^\d/.test(rawName)
-              ? rawName
-              : node.tag
-                ? `el-${node.tag.toLowerCase()}`
-                : "el-box";
+          primaryCls = deriveElementClassName(node);
           classNames.push(primaryCls);
         }
 
-        // Получаем существующие свойства этого класса
-        let baseProps: Map<string, string>;
-        if (classStylesMap.has(primaryCls)) {
-          baseProps = parseCssDeclarations(classStylesMap.get(primaryCls)!);
-        } else {
-          baseProps = extractClassPropertiesFromScss(currentScss, primaryCls);
-        }
+        const isAutoFontBase = /^font-\d+-\d+$/.test(primaryCls);
+        if (isAutoFontBase) {
+          const { fontProps, elementProps } =
+            splitStylesIntoFontAndElement(currentProps);
+          const hasBlockDecor =
+            elementProps.has("border") ||
+            elementProps.has("border-radius") ||
+            elementProps.has("box-shadow") ||
+            elementProps.has("background-color");
 
-        if (baseProps.size === 0) {
-          // Базового класса еще нет — регистрируем его со всеми его свойствами
-          classStylesMap.set(primaryCls, formatCssDeclarations(currentProps));
-        } else if (primaryCls !== "is") {
-          // Базовый класс уже есть — ВЫЧИСЛЯЕМ ДЕЛЬТУ
-          const diff = computeCssPropertiesDiff(baseProps, currentProps);
-
-          if (diff.size > 0) {
-            // Записываем в модификатор СТРОГО ДЕЛЬТУ отличающихся свойств
-            const diffFormatted = formatCssDeclarations(diff);
-            const matchedMod = findExistingModifier(
+          if (hasBlockDecor) {
+            registerClassProps(
               primaryCls,
-              diffFormatted,
+              fontProps,
+              classNames,
               classStylesMap,
+              classOccurrenceCounter,
               currentScss,
             );
-
-            if (matchedMod) {
-              if (!classNames.includes(matchedMod)) {
-                classNames.push(matchedMod);
-              }
-            } else {
-              const newModClass = getNextModifierClass(
-                primaryCls,
-                currentScss,
-                classStylesMap,
-                classOccurrenceCounter,
-              );
-              classStylesMap.set(newModClass, diffFormatted);
-              classNames.push(newModClass);
-            }
+            const elemCls = deriveElementClassName(node, "card");
+            if (!classNames.includes(elemCls)) classNames.push(elemCls);
+            registerClassProps(
+              elemCls,
+              elementProps,
+              classNames,
+              classStylesMap,
+              classOccurrenceCounter,
+              currentScss,
+            );
+          } else {
+            registerClassProps(
+              primaryCls,
+              currentProps,
+              classNames,
+              classStylesMap,
+              classOccurrenceCounter,
+              currentScss,
+            );
           }
-          // Если diff.size === 0 — свойства идентичны базовому классу, модификатор не создаем!
+        } else {
+          registerClassProps(
+            primaryCls,
+            currentProps,
+            classNames,
+            classStylesMap,
+            classOccurrenceCounter,
+            currentScss,
+          );
         }
 
         nextClass = classNames.join(" ");
@@ -246,7 +311,6 @@ export async function appendNodesToTree(
   const rawNodesToAdd = Array.isArray(newNodes) ? newNodes : [newNodes];
   if (rawNodesToAdd.length === 0) return [];
 
-  // 1. Загружаем существующий глобальный SCSS и :root переменные
   const [rawScss, colorVars] = await Promise.all([
     getGlobalScss().catch(() => ""),
     getColorVariables().catch(() => []),
@@ -257,10 +321,8 @@ export async function appendNodesToTree(
     currentScss = embedColorVariablesIntoScss(currentScss, colorVars);
   }
 
-  // Очищаем пустые селекторы (если они были сохранены ранее)
   currentScss = purgeEmptyRules(currentScss);
 
-  // 2. Обрабатываем ноды: выносим inline styles, дедуплицируем свойства с вычислением дельты
   const classStylesMap = new Map<string, string>();
   const classOccurrenceCounter = new Map<string, number>();
 
@@ -273,7 +335,6 @@ export async function appendNodesToTree(
     ),
   );
 
-  // 3. Сохраняем ноды в дерево IndexedDB
   let currentTree = await getHtmlJson(DEFAULT_TREE_ID);
   let targetId = DEFAULT_TREE_ID;
 
@@ -306,7 +367,6 @@ export async function appendNodesToTree(
 
   await saveHtmlJson(targetId, nextTree);
 
-  // 4. Синхронизируем новые и обновленные классы в глобальный SCSS
   try {
     if (classStylesMap.size > 0) {
       for (const [cls, scssProps] of classStylesMap.entries()) {
@@ -330,7 +390,6 @@ export async function appendNodesToTree(
     console.error("Ошибка синхронизации SCSS стилей для нод:", scssErr);
   }
 
-  // 5. Оповещаем всю систему об обновлении дерева
   if (typeof window !== "undefined") {
     window.dispatchEvent(
       new CustomEvent("plaza-tree-updated", { detail: nextTree }),

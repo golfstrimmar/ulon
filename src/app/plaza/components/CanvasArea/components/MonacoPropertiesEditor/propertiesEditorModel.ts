@@ -245,6 +245,28 @@ export function cleanConflictingProperties(
     newPropertyNames.push("margin");
   }
 
+  if (newPropertyNames.includes("border")) {
+    newPropertyNames.push(
+      "border-top",
+      "border-right",
+      "border-bottom",
+      "border-left",
+      "border-width",
+      "border-style",
+      "border-color",
+    );
+  }
+
+  if (
+    newPropertyNames.some((p) =>
+      ["border-top", "border-right", "border-bottom", "border-left"].includes(
+        p,
+      ),
+    )
+  ) {
+    newPropertyNames.push("border");
+  }
+
   if (newPropertyNames.includes("gap")) {
     newPropertyNames.push("row-gap", "column-gap");
   }

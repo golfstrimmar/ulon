@@ -28,6 +28,7 @@ interface PreparedFigmaContext {
     { css: string; consumedKeys: string[] }
   >;
   absorbedSvgKeys: Set<string>;
+  svgCssBoxesMap: Map<string, string>;
   scale: number;
   originX: number;
   originY: number;
@@ -153,24 +154,71 @@ function prepareFigmaContext(
     string,
     { css: string; consumedKeys: string[] }
   >();
+  const svgCssBoxesMap = new Map<string, string>();
+
   const containerEntries = entries.filter((e) => e.isContainerNode);
+  const imageEntries = entries.filter((e) => e.isImageBlock);
+  const svgCssCache = new Map<string, string>();
 
   for (const item of entries) {
     if (!item.isSvgShape) continue;
+    const css = extractCssFromSvgNode(item.node);
+    if (css) svgCssCache.set(item.key, css);
+  }
+
+  // Проход 1: точное совпадение SVG-подложек с контейнерами и картинками
+  for (const item of entries) {
+    const extractedCss = svgCssCache.get(item.key);
+    if (!extractedCss) continue;
+
     const itemRect = toScreenRect(item);
+    const exactTarget =
+      containerEntries.find((other) =>
+        isSameBounds(itemRect, toScreenRect(other), tol),
+      ) ||
+      imageEntries.find((other) =>
+        isSameBounds(itemRect, toScreenRect(other), tol),
+      );
 
-    const matchingContainer = containerEntries.find((other) =>
-      isSameBounds(itemRect, toScreenRect(other), tol),
-    );
-    const extractedCss = extractCssFromSvgNode(item.node);
-
-    if (matchingContainer) {
-      const prev = absorbedSvgByContainerKey.get(matchingContainer.key) || {
+    if (exactTarget) {
+      const prev = absorbedSvgByContainerKey.get(exactTarget.key) || {
         css: "",
         consumedKeys: [],
       };
-      absorbedSvgByContainerKey.set(matchingContainer.key, {
+      absorbedSvgByContainerKey.set(exactTarget.key, {
         css: mergeInlineStyles(prev.css, extractedCss),
+        consumedKeys: [...prev.consumedKeys, item.key],
+      });
+      absorbedSvgKeys.add(item.key);
+    }
+  }
+
+  // Проход 2: дублирующие подложки секций, групповые плашки и пустые CSS-плашки
+  for (const item of entries) {
+    if (absorbedSvgKeys.has(item.key)) continue;
+    const extractedCss = svgCssCache.get(item.key);
+    if (!extractedCss) continue;
+
+    const itemRect = toScreenRect(item);
+
+    const nearContainer = containerEntries.find((other) => {
+      if (!other.sectionId || other.sectionId !== item.sectionId) return false;
+      const oRect = toScreenRect(other);
+      return (
+        Math.abs(itemRect.x - oRect.x) <= tol &&
+        Math.abs(itemRect.y - oRect.y) <= tol &&
+        itemRect.width >= oRect.width * 0.88 &&
+        itemRect.height >= oRect.height * 0.88
+      );
+    });
+
+    if (nearContainer) {
+      const prev = absorbedSvgByContainerKey.get(nearContainer.key) || {
+        css: "",
+        consumedKeys: [],
+      };
+      absorbedSvgByContainerKey.set(nearContainer.key, {
+        css: mergeInlineStyles(extractedCss, prev.css),
         consumedKeys: [...prev.consumedKeys, item.key],
       });
       absorbedSvgKeys.add(item.key);
@@ -203,6 +251,8 @@ function prepareFigmaContext(
         consumedKeys: [...prev.consumedKeys, item.key],
       });
       absorbedSvgKeys.add(item.key);
+    } else {
+      svgCssBoxesMap.set(item.key, extractedCss);
     }
   }
 
@@ -216,6 +266,7 @@ function prepareFigmaContext(
     containerEntries,
     absorbedSvgByContainerKey,
     absorbedSvgKeys,
+    svgCssBoxesMap,
     scale,
     originX,
     originY,
@@ -371,19 +422,22 @@ export function buildWireframeBoxesFromAiPlan(
   const nextId = (prefix: string) =>
     `${prefix}_${stamp}_${seq++}_${Math.random().toString(36).substring(2, 6)}`;
 
-  // 1. Создаём WireframeBox для всех листовых элементов
+  // 1. Создаём WireframeBox для всех листовых элементов (SVG-плашки сразу превращаем в div со стилями)
   const leafBoxByKey = new Map<string, WireframeBox>();
   for (const e of ctx.leafEntries) {
     const rect = ctx.toScreenRect(e);
+    const cssBoxStyle = ctx.svgCssBoxesMap.get(e.key);
     leafBoxByKey.set(e.key, {
-      id: nextId("ai_leaf"),
+      id: nextId(cssBoxStyle ? "ai_css_box" : "ai_leaf"),
       x: rect.x,
       y: rect.y,
       width: rect.width,
       height: rect.height,
       scale: ctx.scale,
-      tag: "",
-      donorKey: e.key,
+      tag: cssBoxStyle ? "div" : "",
+      style: cssBoxStyle || undefined,
+      donorKey: cssBoxStyle ? undefined : e.key,
+      consumedDonorKeys: cssBoxStyle ? [e.key] : undefined,
       sortPriority: 0,
     });
   }
@@ -544,13 +598,33 @@ export function buildWireframeBoxesFromAiPlan(
     nonEmptyGroupBoxes[0] ||
     Array.from(leafBoxByKey.values())[0];
 
-  // 5. Подтягиваем стили фоновых SVG-подложек
+  // 5. Подтягиваем стили фоновых SVG-подложек к контейнерам и картинкам
   const tol = Math.max(4, Math.round(4 * ctx.scale));
   for (const [key, svgInfo] of ctx.absorbedSvgByContainerKey.entries()) {
     const entry = ctx.entries.find((e) => e.key === key);
     if (!entry) continue;
-    const entryRect = ctx.toScreenRect(entry);
 
+    if (entry.isImageBlock) {
+      const leafImg = leafBoxByKey.get(key);
+      if (leafImg) {
+        if (svgInfo.css) {
+          leafImg.style = mergeInlineStyles(leafImg.style, svgInfo.css);
+          if (/border-radius\s*:/i.test(svgInfo.css)) {
+            leafImg.style = mergeInlineStyles(
+              leafImg.style,
+              "overflow: hidden;",
+            );
+          }
+        }
+        leafImg.consumedDonorKeys = [
+          ...(leafImg.consumedDonorKeys || []),
+          ...svgInfo.consumedKeys,
+        ];
+        continue;
+      }
+    }
+
+    const entryRect = ctx.toScreenRect(entry);
     const matchingGroup = nonEmptyGroupBoxes.find((gb) =>
       isSameBounds(entryRect, gb, tol),
     );

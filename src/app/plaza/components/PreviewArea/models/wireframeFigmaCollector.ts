@@ -29,61 +29,521 @@ export function isSvgDonorNode(node: HtmlNode): boolean {
   return false;
 }
 
-export function extractCssFromSvgNode(node: HtmlNode): string {
-  const styles: string[] = [];
-  let bg = "";
-  let border = "";
-  let borderRadius = "";
+interface SvgNodeAdapter {
+  tag: string;
+  attr: (name: string) => string | undefined;
+  children: () => SvgNodeAdapter[];
+}
+
+function wrapHtmlSvgNode(node: HtmlNode): SvgNodeAdapter {
+  return {
+    tag: (node.tag || "").trim().toLowerCase(),
+    attr: (name: string) => {
+      const attrs = node.attributes;
+      if (!attrs) return undefined;
+      if (attrs[name] !== undefined) return attrs[name];
+      const lower = name.toLowerCase();
+      for (const [k, v] of Object.entries(attrs)) {
+        if (k.toLowerCase() === lower) return v;
+      }
+      return undefined;
+    },
+    children: () =>
+      Array.isArray(node.children) ? node.children.map(wrapHtmlSvgNode) : [],
+  };
+}
+
+function wrapDomSvgElement(el: Element): SvgNodeAdapter {
+  return {
+    tag: el.tagName.trim().toLowerCase(),
+    attr: (name: string) => {
+      const direct = el.getAttribute(name);
+      if (direct !== null) return direct;
+      if (name === "xlink:href") {
+        return (
+          el.getAttribute("href") ??
+          el.getAttributeNS("http://www.w3.org/1999/xlink", "href") ??
+          undefined
+        );
+      }
+      const lower = name.toLowerCase();
+      for (let i = 0; i < el.attributes.length; i++) {
+        if (el.attributes[i].name.toLowerCase() === lower) {
+          return el.attributes[i].value;
+        }
+      }
+      return undefined;
+    },
+    children: () => Array.from(el.children).map(wrapDomSvgElement),
+  };
+}
+
+function svgColorWithOpacity(
+  hexOrColor: string,
+  opacityRaw?: string | null,
+): string {
+  const clean = hexOrColor.trim();
+  const normalized =
+    clean.toLowerCase() === "white"
+      ? "#ffffff"
+      : clean.toLowerCase() === "black"
+        ? "#000000"
+        : clean;
+
+  const op =
+    opacityRaw !== undefined && opacityRaw !== null
+      ? parseFloat(opacityRaw)
+      : 1;
+  if (isNaN(op) || op >= 1) return normalized;
+
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(normalized);
+  if (m) {
+    const h =
+      m[1].length === 3
+        ? m[1]
+            .split("")
+            .map((c) => c + c)
+            .join("")
+        : m[1];
+    const r = parseInt(h.slice(0, 2), 16);
+    const g = parseInt(h.slice(2, 4), 16);
+    const b = parseInt(h.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${Math.round(op * 100) / 100})`;
+  }
+  return normalized;
+}
+
+function analyzeRectPath(d: string): {
+  width: number;
+  height: number;
+  isHorizontalLine: boolean;
+  isVerticalLine: boolean;
+  borderRadius: string | null;
+} | null {
+  const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?/g);
+  if (!tokens) return null;
+
+  let idx = 0;
+  const nextNum = () => parseFloat(tokens[idx++]);
+  const hasNum = () => idx < tokens.length && !/^[a-zA-Z]$/.test(tokens[idx]);
+
+  let cx = 0;
+  let cy = 0;
+  let sx = 0;
+  let sy = 0;
+  let subpathCount = 0;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  const pushPt = (x: number, y: number) => {
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+  };
+
+  const curves: {
+    start: { x: number; y: number };
+    end: { x: number; y: number };
+  }[] = [];
+  let cmd = "";
+
+  while (idx < tokens.length) {
+    if (/^[a-zA-Z]$/.test(tokens[idx])) {
+      cmd = tokens[idx++];
+    }
+
+    switch (cmd) {
+      case "M":
+      case "m": {
+        subpathCount++;
+        if (subpathCount > 1) return null;
+        const x = nextNum() + (cmd === "m" ? cx : 0);
+        const y = nextNum() + (cmd === "m" ? cy : 0);
+        cx = sx = x;
+        cy = sy = y;
+        pushPt(x, y);
+        cmd = cmd === "M" ? "L" : "l";
+        while (hasNum()) {
+          const lx = nextNum() + (cmd === "l" ? cx : 0);
+          const ly = nextNum() + (cmd === "l" ? cy : 0);
+          if (Math.abs(lx - cx) > 0.6 && Math.abs(ly - cy) > 0.6) return null;
+          cx = lx;
+          cy = ly;
+          pushPt(cx, cy);
+        }
+        break;
+      }
+      case "L":
+      case "l": {
+        while (hasNum()) {
+          const x = nextNum() + (cmd === "l" ? cx : 0);
+          const y = nextNum() + (cmd === "l" ? cy : 0);
+          if (Math.abs(x - cx) > 0.6 && Math.abs(y - cy) > 0.6) return null;
+          cx = x;
+          cy = y;
+          pushPt(cx, cy);
+        }
+        break;
+      }
+      case "H":
+      case "h": {
+        while (hasNum()) {
+          cx = nextNum() + (cmd === "h" ? cx : 0);
+          pushPt(cx, cy);
+        }
+        break;
+      }
+      case "V":
+      case "v": {
+        while (hasNum()) {
+          cy = nextNum() + (cmd === "v" ? cy : 0);
+          pushPt(cx, cy);
+        }
+        break;
+      }
+      case "C":
+      case "c": {
+        while (hasNum()) {
+          const rx = cmd === "c" ? cx : 0;
+          const ry = cmd === "c" ? cy : 0;
+          nextNum();
+          nextNum();
+          nextNum();
+          nextNum();
+          const x = nextNum() + rx;
+          const y = nextNum() + ry;
+          curves.push({ start: { x: cx, y: cy }, end: { x, y } });
+          cx = x;
+          cy = y;
+          pushPt(cx, cy);
+        }
+        break;
+      }
+      case "A":
+      case "a": {
+        while (hasNum()) {
+          const rx = cmd === "a" ? cx : 0;
+          const ry = cmd === "a" ? cy : 0;
+          nextNum();
+          nextNum();
+          nextNum();
+          nextNum();
+          nextNum();
+          const x = nextNum() + rx;
+          const y = nextNum() + ry;
+          curves.push({ start: { x: cx, y: cy }, end: { x, y } });
+          cx = x;
+          cy = y;
+          pushPt(cx, cy);
+        }
+        break;
+      }
+      case "Z":
+      case "z": {
+        if (Math.abs(sx - cx) > 0.6 && Math.abs(sy - cy) > 0.6) return null;
+        cx = sx;
+        cy = sy;
+        break;
+      }
+      default:
+        return null;
+    }
+  }
+
+  if (curves.length > 4) return null;
+
+  const width = maxX - minX;
+  const height = maxY - minY;
+  const isHorizontalLine = curves.length === 0 && width > 4 && height <= 1.5;
+  const isVerticalLine = curves.length === 0 && height > 4 && width <= 1.5;
+
+  if (!isHorizontalLine && !isVerticalLine && (width <= 0 || height <= 0)) {
+    return null;
+  }
+
+  let tl = 0;
+  let tr = 0;
+  let br = 0;
+  let bl = 0;
+
+  for (const c of curves) {
+    const r = Math.round(
+      Math.min(Math.abs(c.end.x - c.start.x), Math.abs(c.end.y - c.start.y)),
+    );
+    if (r <= 0) continue;
+
+    const midX = (c.start.x + c.end.x) / 2;
+    const midY = (c.start.y + c.end.y) / 2;
+    const isLeft = midX - minX < maxX - midX;
+    const isTop = midY - minY < maxY - midY;
+
+    if (isTop && isLeft) tl = r;
+    else if (isTop && !isLeft) tr = r;
+    else if (!isTop && !isLeft) br = r;
+    else bl = r;
+  }
+
+  let borderRadius: string | null = null;
+  if (tl > 0 || tr > 0 || br > 0 || bl > 0) {
+    if (tl === tr && tr === br && br === bl) {
+      borderRadius = tl >= Math.min(width, height) / 2 - 1 ? "50%" : `${tl}px`;
+    } else {
+      borderRadius = `${tl}px ${tr}px ${br}px ${bl}px`;
+    }
+  }
+
+  return { width, height, isHorizontalLine, isVerticalLine, borderRadius };
+}
+
+function parseFilterShadows(filterEl: SvgNodeAdapter): string[] {
+  const shadows: string[] = [];
+  let dx = 0;
+  let dy = 0;
+  let blur = 0;
+  let spread = 0;
+  let isInset = false;
+
+  const reset = () => {
+    dx = 0;
+    dy = 0;
+    blur = 0;
+    spread = 0;
+    isInset = false;
+  };
+
+  for (const child of filterEl.children()) {
+    const t = child.tag;
+    if (t === "fedropshadow") {
+      const sdx = Math.round(parseFloat(child.attr("dx") || "0") || 0);
+      const sdy = Math.round(parseFloat(child.attr("dy") || "0") || 0);
+      const std = parseFloat(child.attr("stdDeviation") || "0") || 0;
+      const sblur = Math.max(0, Math.round(std * 2));
+      const color = svgColorWithOpacity(
+        child.attr("flood-color") || "#000000",
+        child.attr("flood-opacity"),
+      );
+      shadows.push(`${sdx}px ${sdy}px ${sblur}px ${color}`);
+    } else if (t === "fecolormatrix") {
+      if (child.attr("in") === "SourceAlpha") {
+        reset();
+        continue;
+      }
+      const vals = (child.attr("values") || "")
+        .trim()
+        .split(/\s+/)
+        .map(Number);
+      if (vals.length >= 20 && vals.every((n) => !Number.isNaN(n))) {
+        const r = Math.round(Math.max(0, Math.min(1, vals[4])) * 255);
+        const g = Math.round(Math.max(0, Math.min(1, vals[9])) * 255);
+        const b = Math.round(Math.max(0, Math.min(1, vals[14])) * 255);
+        const a =
+          Math.round(Math.max(0, Math.min(1, vals[18] + vals[19])) * 100) /
+          100;
+        if (a > 0) {
+          const parts = [
+            ...(isInset ? ["inset"] : []),
+            `${dx}px`,
+            `${dy}px`,
+            `${blur}px`,
+            ...(spread !== 0 ? [`${spread}px`] : []),
+            `rgba(${r}, ${g}, ${b}, ${a})`,
+          ];
+          shadows.push(parts.join(" "));
+        }
+        reset();
+      }
+    } else if (t === "feoffset") {
+      dx = Math.round(parseFloat(child.attr("dx") || "0") || 0);
+      dy = Math.round(parseFloat(child.attr("dy") || "0") || 0);
+    } else if (t === "fegaussianblur") {
+      const std = parseFloat(child.attr("stdDeviation") || "0") || 0;
+      blur = Math.max(0, Math.round(std * 2));
+    } else if (t === "femorphology") {
+      const rad = Math.round(parseFloat(child.attr("radius") || "0") || 0);
+      spread = child.attr("operator") === "erode" ? -rad : rad;
+    } else if (t === "fecomposite") {
+      if (child.attr("operator") === "arithmetic") isInset = true;
+    } else if (t === "feblend") {
+      if ((child.attr("result") || "").toLowerCase().includes("innershadow")) {
+        isInset = true;
+      }
+    }
+  }
+
+  return shadows;
+}
+
+function extractCssFromSvgRoot(svgRoot: SvgNodeAdapter): string {
+  const defsMap = new Map<string, SvgNodeAdapter>();
+  const filtersMap = new Map<string, string[]>();
+  const drawables: { el: SvgNodeAdapter; groupFilter?: string }[] = [];
+
+  function indexDefs(n: SvgNodeAdapter) {
+    const id = n.attr("id");
+    if (id) {
+      if (n.tag === "filter") {
+        const sh = parseFilterShadows(n);
+        if (sh.length > 0) filtersMap.set(id, sh);
+      } else {
+        defsMap.set(id, n);
+      }
+    }
+    for (const ch of n.children()) indexDefs(ch);
+  }
+
+  function collectDrawables(
+    n: SvgNodeAdapter,
+    insideHidden = false,
+    groupFilter?: string,
+  ) {
+    if (
+      n.tag === "mask" ||
+      n.tag === "defs" ||
+      n.tag === "clippath" ||
+      n.tag === "filter"
+    ) {
+      insideHidden = true;
+    }
+
+    const nextFilter = n.attr("filter") || groupFilter;
+
+    if (
+      !insideHidden &&
+      (n.tag === "path" ||
+        n.tag === "rect" ||
+        n.tag === "circle" ||
+        n.tag === "line" ||
+        n.tag === "use")
+    ) {
+      drawables.push({ el: n, groupFilter: nextFilter });
+    }
+
+    for (const ch of n.children()) {
+      collectDrawables(ch, insideHidden, nextFilter);
+    }
+  }
+
+  indexDefs(svgRoot);
+  collectDrawables(svgRoot);
+  if (drawables.length === 0) return "";
 
   const isPaintColor = (val?: string) =>
     Boolean(val && val !== "none" && !val.trim().startsWith("url("));
 
-  function inspectSvgHtmlNode(n: HtmlNode, insideMask = false) {
-    const t = (n.tag || "").toLowerCase();
-    if (t === "mask" || t === "defs" || t === "clippath") {
-      insideMask = true;
-    }
-    if (!insideMask && (t === "path" || t === "rect")) {
-      const attrs = n.attributes || {};
-      const fill = attrs.fill;
-      const stroke = attrs.stroke;
-      const strokeWidthRaw = attrs["stroke-width"] || attrs.strokeWidth;
+  let bg = "";
+  let border = "";
+  let borderBottom = "";
+  let borderLeft = "";
+  let borderRadius = "";
+  const shadows: string[] = [];
 
-      if (!bg && isPaintColor(fill)) {
-        bg = fill === "white" ? "#ffffff" : fill!;
-      }
-      if (!border && isPaintColor(stroke)) {
-        const sw = parseFloat(strokeWidthRaw || "1");
-        const hasMask = Boolean(attrs.mask);
-        const finalWidth = Math.max(
-          1,
-          Math.round(hasMask && sw >= 2 ? sw / 2 : sw),
-        );
-        border = `${finalWidth}px solid ${stroke}`;
-      }
-      if (!borderRadius) {
-        if (attrs.rx) {
-          const r = Math.round(parseFloat(attrs.rx));
-          if (r > 0) borderRadius = `${r}px`;
-        } else if (attrs.d) {
-          const m = /^M\s*0\s+(\d+(?:\.\d+)?)\s*C\s*0\s+/i.exec(attrs.d.trim());
-          if (m) {
-            const r = Math.round(parseFloat(m[1]));
-            if (r > 0 && r <= 64) borderRadius = `${r}px`;
-          }
-        }
-      }
+  for (const { el, groupFilter } of drawables) {
+    let source = el;
+    if (el.tag === "use") {
+      const href = el.attr("xlink:href") || el.attr("href") || "";
+      const refId = href.startsWith("#") ? href.slice(1) : "";
+      const target = refId ? defsMap.get(refId) : undefined;
+      if (!target) return "";
+      source = target;
     }
-    if (Array.isArray(n.children)) {
-      for (const ch of n.children) inspectSvgHtmlNode(ch, insideMask);
+
+    const getAttr = (name: string) => el.attr(name) ?? source.attr(name);
+
+    let isHLine = false;
+    let isVLine = false;
+
+    if (source.tag === "rect") {
+      if (!borderRadius) {
+        const rx = parseFloat(source.attr("rx") || "0");
+        if (rx > 0) borderRadius = `${Math.round(rx)}px`;
+      }
+    } else if (source.tag === "circle") {
+      borderRadius = "50%";
+    } else if (source.tag === "line") {
+      const x1 = parseFloat(source.attr("x1") || "0");
+      const y1 = parseFloat(source.attr("y1") || "0");
+      const x2 = parseFloat(source.attr("x2") || "0");
+      const y2 = parseFloat(source.attr("y2") || "0");
+      isHLine = Math.abs(y2 - y1) <= 1.5 && Math.abs(x2 - x1) > 4;
+      isVLine = Math.abs(x2 - x1) <= 1.5 && Math.abs(y2 - y1) > 4;
+      if (!isHLine && !isVLine) return "";
+    } else if (source.tag === "path") {
+      const analyzed = analyzeRectPath(source.attr("d") || "");
+      if (!analyzed) {
+        return "";
+      }
+      isHLine = analyzed.isHorizontalLine;
+      isVLine = analyzed.isVerticalLine;
+      if (!borderRadius && analyzed.borderRadius) {
+        borderRadius = analyzed.borderRadius;
+      }
+    } else {
+      return "";
+    }
+
+    const fill = getAttr("fill");
+    if (!bg && isPaintColor(fill)) {
+      bg = svgColorWithOpacity(fill!, getAttr("fill-opacity"));
+    }
+
+    const stroke = getAttr("stroke");
+    if (isPaintColor(stroke)) {
+      const sw = parseFloat(getAttr("stroke-width") || "1");
+      const hasMask = Boolean(getAttr("mask"));
+      const finalWidth = Math.max(
+        1,
+        Math.round(hasMask && sw >= 2 ? sw / 2 : sw),
+      );
+      const dash = getAttr("stroke-dasharray");
+      const lineStyle = dash && dash !== "none" ? "dashed" : "solid";
+      const strokeColor = svgColorWithOpacity(
+        stroke!,
+        getAttr("stroke-opacity"),
+      );
+      const rule = `${finalWidth}px ${lineStyle} ${strokeColor}`;
+
+      if (isHLine && !borderBottom) borderBottom = rule;
+      else if (isVLine && !borderLeft) borderLeft = rule;
+      else if (!border) border = rule;
+    }
+
+    const filterAttr = getAttr("filter") || groupFilter || "";
+    const fm = /url\(#([^)]+)\)/.exec(filterAttr);
+    if (fm) {
+      const parsed = filtersMap.get(fm[1]);
+      if (parsed) shadows.push(...parsed);
     }
   }
 
+  const styles: string[] = [];
+  if (bg && (bg.toLowerCase() !== "#ffffff" || border || shadows.length > 0)) {
+    styles.push(`background-color: ${bg}`);
+  }
+  if (border) styles.push(`border: ${border}`);
+  else if (borderBottom) styles.push(`border-bottom: ${borderBottom}`);
+  else if (borderLeft) styles.push(`border-left: ${borderLeft}`);
+
+  if (borderRadius) styles.push(`border-radius: ${borderRadius}`);
+  if (shadows.length > 0) {
+    styles.push(`box-shadow: ${Array.from(new Set(shadows)).join(", ")}`);
+  }
+
+  return styles.length > 0 ? `${styles.join("; ")};` : "";
+}
+
+export function extractCssFromSvgNode(node: HtmlNode): string {
   const tag = (node.tag || "").toLowerCase();
+
   if (tag === "i" && Array.isArray(node.children)) {
-    for (const ch of node.children) inspectSvgHtmlNode(ch, false);
+    const svgChild = node.children.find(
+      (c) => (c.tag || "").toLowerCase() === "svg",
+    );
+    if (svgChild) return extractCssFromSvgRoot(wrapHtmlSvgNode(svgChild));
   } else if (tag === "svg") {
-    inspectSvgHtmlNode(node, false);
+    return extractCssFromSvgRoot(wrapHtmlSvgNode(node));
   } else if (tag === "img" && typeof DOMParser !== "undefined") {
     const src = node.attributes?.src || "";
     try {
@@ -102,54 +562,15 @@ export function extractCssFromSvgNode(node: HtmlNode): string {
 
       if (svgText) {
         const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
-        const shapes = doc.querySelectorAll("path, rect");
-        shapes.forEach((el) => {
-          if (el.closest("mask, defs, clipPath")) return;
-          const fill = el.getAttribute("fill") || undefined;
-          const stroke = el.getAttribute("stroke") || undefined;
-          const swRaw = el.getAttribute("stroke-width");
-          if (!bg && isPaintColor(fill)) {
-            bg = fill === "white" ? "#ffffff" : fill!;
-          }
-          if (!border && isPaintColor(stroke)) {
-            const sw = parseFloat(swRaw || "1");
-            const hasMask = Boolean(el.getAttribute("mask"));
-            const finalWidth = Math.max(
-              1,
-              Math.round(hasMask && sw >= 2 ? sw / 2 : sw),
-            );
-            border = `${finalWidth}px solid ${stroke}`;
-          }
-          if (!borderRadius) {
-            const rx = el.getAttribute("rx");
-            const d = el.getAttribute("d");
-            if (rx) {
-              const r = Math.round(parseFloat(rx));
-              if (r > 0) borderRadius = `${r}px`;
-            } else if (d) {
-              const m = /^M\s*0\s+(\d+(?:\.\d+)?)\s*C\s*0\s+/i.exec(d.trim());
-              if (m) {
-                const r = Math.round(parseFloat(m[1]));
-                if (r > 0 && r <= 64) borderRadius = `${r}px`;
-              }
-            }
-          }
-        });
+        const svgEl = doc.querySelector("svg");
+        if (svgEl) return extractCssFromSvgRoot(wrapDomSvgElement(svgEl));
       }
     } catch {
-      // ignore SVG parse fallback errors
+      return "";
     }
   }
 
-  if (bg && bg.toLowerCase() !== "#ffffff" && bg.toLowerCase() !== "#fff") {
-    styles.push(`background-color: ${bg}`);
-  } else if (bg && border) {
-    styles.push(`background-color: ${bg}`);
-  }
-  if (border) styles.push(`border: ${border}`);
-  if (borderRadius) styles.push(`border-radius: ${borderRadius}`);
-
-  return styles.length > 0 ? `${styles.join("; ")};` : "";
+  return "";
 }
 
 export function collectFigmaNodesFromTree(
