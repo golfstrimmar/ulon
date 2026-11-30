@@ -11,7 +11,10 @@ import { CanvasDragGhost } from "@/app/plaza/components/CanvasArea/components/Ca
 import { CanvasToolbar } from "@/app/plaza/components/CanvasArea/components/CanvasToolbar";
 import AsideCanvas from "@/app/plaza/components/CanvasArea/components/AsideCanvas/AsideCanvas";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
-import { getNodeKey } from "@/app/plaza/components/CanvasArea/models/canvasModel";
+import {
+  getNodeKey,
+  findNodeInTree,
+} from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import type { HtmlNode } from "@/types/HtmlNode";
 import { ProjectManagerModal } from "@/app/plaza/components/ProjectManager/ProjectManagerModal";
 
@@ -37,6 +40,13 @@ export function CanvasArea() {
   const toggleStyleTransplantMode = useCanvasStore(
     (s) => s.toggleStyleTransplantMode,
   );
+  const activeSectionKey = useCanvasStore((s) => s.activeSectionKey);
+  const setActiveSectionKey = useCanvasStore((s) => s.setActiveSectionKey);
+
+  const isolatedNode = React.useMemo(() => {
+    if (!activeSectionKey) return null;
+    return findNodeInTree(currentJson, activeSectionKey);
+  }, [currentJson, activeSectionKey]);
 
   const [isProjectsOpen, setIsProjectsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -165,6 +175,38 @@ export function CanvasArea() {
         onDragMove={handleWindowDragMove}
         onDragEnd={handleWindowDragEnd}
       />
+
+      {/* ПЛАШКА РЕЖИМА ИЗОЛЯЦИИ СЕКЦИИ/НОДЫ */}
+      {activeSectionKey && isolatedNode && (
+        <div className="bg-zinc-900/95 border-b border-emerald-500/50 px-3 py-1.5 flex items-center justify-between text-xs font-mono text-emerald-200 shrink-0 shadow-lg">
+          <div className="flex items-center gap-2 truncate">
+            <span className="text-emerald-400 font-bold flex items-center gap-1">
+              <span>🎯</span>
+              <span>Изолированная секция:</span>
+            </span>
+            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-[11px]">
+              &lt;{isolatedNode.tag || "div"}&gt;
+              {isolatedNode.class
+                ? ` .${isolatedNode.class.trim().split(/\s+/)[0]}`
+                : ""}
+            </span>
+            <span className="text-zinc-500 text-[11px] hidden md:inline truncate">
+              {isolatedNode.text
+                ? `"${isolatedNode.text.slice(0, 25)}"`
+                : "Только эта секция на канвасе"}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveSectionKey(null)}
+            title="Показать всю простынь (все блоки страницы)"
+            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white border border-zinc-700 hover:border-emerald-500/50 text-[11px] font-bold cursor-pointer flex items-center gap-1.5 transition active:scale-95 shrink-0 shadow-sm"
+          >
+            <span>🌐</span>
+            <span>Показать всё</span>
+          </button>
+        </div>
+      )}
 
       {/* ПЛАШКА РЕЖИМА РАССТАНОВКИ МАРКЕРА */}
       {isArmingMarker && (

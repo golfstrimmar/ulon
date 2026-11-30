@@ -665,6 +665,26 @@ export default function ModalFigmaImageCrop({
     }
   };
 
+  // Enter → Save to Canvas
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.key === "Enter" &&
+        !isSaving &&
+        !isCompressing &&
+        imageItems.some((i) => i.selected) &&
+        !(e.target instanceof HTMLInputElement) &&
+        !(e.target instanceof HTMLTextAreaElement) &&
+        !(e.target instanceof HTMLSelectElement)
+      ) {
+        handleSaveToTree();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, isSaving, isCompressing, imageItems, handleSaveToTree]);
+
   const selectedItems = imageItems.filter((i) => i.selected);
   const totalOriginalBytes = selectedItems.reduce(
     (sum, i) => sum + i.originalMeta.bytes,

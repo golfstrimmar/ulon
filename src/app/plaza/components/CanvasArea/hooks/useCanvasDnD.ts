@@ -105,20 +105,7 @@ export function useCanvasDnD() {
         return;
       }
 
-      // 2.3. Попадание в свободную область холста
-      const workspaceEl = elements
-        .map((el) => el.closest(".plaza-workspace"))
-        .find(Boolean);
-      const currentTree = useCanvasStore.getState().currentJson;
-      if (workspaceEl && currentTree.length > 0) {
-        const lastRoot = currentTree[currentTree.length - 1];
-        useCanvasStore.getState().setDropTarget({
-          key: lastRoot._key || "",
-          position: "after",
-        });
-        return;
-      }
-
+      // 2.3. Попадание в свободную область холста (отмена цели сброса)
       useCanvasStore.getState().setDropTarget(null);
     };
 

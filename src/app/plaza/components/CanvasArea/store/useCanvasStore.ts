@@ -101,6 +101,7 @@ export interface CanvasState {
 
   potentialDrag: PotentialDrag | null;
   draggedKeys: string[];
+  isDragging: boolean;
   dropTarget: DropTarget | null;
   dragMousePos: { x: number; y: number } | null;
 
@@ -175,6 +176,7 @@ export interface CanvasState {
   startDragNode: (key: string, clientX: number, clientY: number) => void;
   setPotentialDrag: (drag: PotentialDrag | null) => void;
   setDraggedKeys: (keys: string[]) => void;
+  setIsDragging: (val: boolean) => void;
   setDropTarget: (target: DropTarget | null) => void;
   setDragMousePos: (pos: { x: number; y: number } | null) => void;
   commitDrop: () => Promise<void>;
@@ -218,6 +220,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
 
   potentialDrag: null,
   draggedKeys: [],
+  isDragging: false,
   dropTarget: null,
   dragMousePos: null,
 
@@ -1123,6 +1126,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
 
   setPotentialDrag: (drag) => set({ potentialDrag: drag }),
   setDraggedKeys: (keys) => set({ draggedKeys: keys }),
+  setIsDragging: (val) => set({ isDragging: val }),
   setDropTarget: (target) => set({ dropTarget: target }),
   setDragMousePos: (pos) => set({ dragMousePos: pos }),
 
@@ -1174,13 +1178,22 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
             }
           }
 
+          const isDuplicatingActiveSection = Boolean(
+            state.activeSectionKey &&
+              draggedKeys.includes(state.activeSectionKey),
+          );
+
           return {
             collapsedKeys: nextCollapsed,
             rightKeys: nextRight,
+            activeSectionKey: isDuplicatingActiveSection
+              ? null
+              : state.activeSectionKey,
           };
         });
 
         await get().persist(updated);
+        get().showHud("Узел продублирован!", "success");
       } else {
         const updated = moveNodesGroup(
           currentJson,
@@ -1189,6 +1202,7 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
           dropTarget.position,
         );
         await get().persist(updated);
+        get().showHud("Узел перемещён!", "success");
       }
     }
 

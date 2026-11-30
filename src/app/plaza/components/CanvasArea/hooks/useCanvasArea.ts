@@ -19,6 +19,7 @@ import {
   isPointInsideElement,
   splitWorkspaceNodes,
   getNodeKey,
+  findNodeInTree,
   findRootAncestorKey,
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import { DB_KEY } from "@/app/plaza/components/CanvasArea/constants/theme";
@@ -51,6 +52,13 @@ export function useCanvasArea() {
     () => splitWorkspaceNodes(currentJson, rightKeys, isSplit),
     [currentJson, rightKeys, isSplit],
   );
+
+  // ─────🔹 Изоляция выбранной секции/ноды на канвасе
+  const displayedLeftNodes = useMemo(() => {
+    if (!activeSectionKey) return leftNodes;
+    const target = findNodeInTree(leftNodes, activeSectionKey);
+    return target ? [target] : leftNodes;
+  }, [leftNodes, activeSectionKey]);
 
   // ─────🔹 Загрузка при монтировании
   const jsonDownload = async () => {
@@ -281,7 +289,7 @@ export function useCanvasArea() {
     containerRef,
     leftPaneRef,
     rightPaneRef,
-    leftNodes,
+    leftNodes: displayedLeftNodes,
     rightNodes,
     handleMarqueePointerDown: marquee.handleMarqueePointerDown,
   };

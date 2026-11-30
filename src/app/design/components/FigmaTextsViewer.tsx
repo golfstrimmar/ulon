@@ -48,7 +48,7 @@ function NodeCard({
           )}
           {childrenList.length > 0 && (
             <span className="text-xs text-zinc-400">
-              ({childrenList.length} вложенных)
+              ({childrenList.length} nested)
             </span>
           )}
           <span className="font-mono text-xs text-zinc-500">
@@ -66,7 +66,7 @@ function NodeCard({
               : "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-zinc-200"
           }`}
         >
-          {isSaved ? "Добавлено!" : "В дерево"}
+          {isSaved ? "Added!" : "Add to Tree"}
         </button>
       </div>
 
@@ -126,16 +126,16 @@ export function FigmaTextsViewer({ rawJson }: FigmaTextsViewerProps) {
       {/* Color variables indicator */}
       <div className="flex items-center justify-between text-xs text-zinc-400 bg-zinc-900 border border-zinc-800 rounded-lg px-4 py-2.5">
         <span>
-          База цветовых переменных:{" "}
+          Color variables database:{" "}
           <strong className="text-zinc-200">
-            {isColorsLoaded ? `Загружено (${colorMapSize})` : "Загрузка..."}
+            {isColorsLoaded ? `Loaded (${colorMapSize})` : "Loading..."}
           </strong>
         </span>
       </div>
 
       {error && (
         <p className="text-xs text-red-400 bg-red-950/40 border border-red-900/50 rounded-lg p-2.5">
-          ⚠️ Ошибка: {error}
+          ⚠️ Error: {error}
         </p>
       )}
 
@@ -144,7 +144,7 @@ export function FigmaTextsViewer({ rawJson }: FigmaTextsViewerProps) {
         <section className="flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-zinc-100">
-              Сформированные блоки/ноды ({nodes.length})
+              Generated blocks/nodes ({nodes.length})
             </h2>
             <button
               type="button"
@@ -152,9 +152,7 @@ export function FigmaTextsViewer({ rawJson }: FigmaTextsViewerProps) {
               disabled={savingKey === "all"}
               className="text-xs bg-blue-600 hover:bg-blue-500 disabled:bg-blue-800 text-white font-medium px-3.5 py-1.5 rounded-lg border border-blue-400/20 transition shadow-sm"
             >
-              {savingKey === "all"
-                ? "Добавлено в дерево!"
-                : "Добавить всё в дерево"}
+              {savingKey === "all" ? "Added to Tree!" : "Add All to Tree"}
             </button>
           </div>
 

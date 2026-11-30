@@ -52,7 +52,9 @@ export default function AsideCanvas() {
   );
 
   const [mounted, setMounted] = useState(false);
-  const [activeTab, setActiveTab] = useState<"sections" | "elements">("sections");
+  const [activeTab, setActiveTab] = useState<"sections" | "elements">(
+    "sections",
+  );
   const [isDragging, setIsDragging] = useState(false);
   const [floatingPos, setFloatingPos] = useState<{ x: number; y: number }>({
     x: 8,
@@ -173,8 +175,8 @@ export default function AsideCanvas() {
       }
       className={
         isAsideFloating
-          ? "fixed z-[45] w-56 shrink-0 bg-zinc-900 border border-indigo-500/40 rounded-md p-1.5 flex flex-col justify-between shadow-2xl select-none overflow-hidden will-change-transform"
-          : "w-56 h-full min-h-[460px] shrink-0 bg-zinc-900 border border-zinc-800 rounded-sm p-1.5 flex flex-col justify-between shadow-xl select-none overflow-hidden"
+          ? "fixed z-[45] min-w-56 shrink-0 bg-zinc-900 border border-indigo-500/40 rounded-md p-1.5 flex flex-col justify-between shadow-2xl select-none overflow-hidden will-change-transform"
+          : " min-w-56 h-full min-h-[460px] shrink-0 bg-zinc-900 border border-zinc-800 rounded-sm p-1.5 flex flex-col justify-between shadow-xl select-none overflow-hidden"
       }
     >
       {isAsideFloating && (

@@ -275,7 +275,7 @@ export function removeNodeFromTree(
   function filterNodes(list: HtmlNode[]): HtmlNode[] {
     const result: HtmlNode[] = [];
     for (const node of list) {
-      if (node._key === targetKey) {
+      if (node._key === targetKey || (node as any).id === targetKey) {
         removed = node;
         continue;
       }

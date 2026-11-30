@@ -39,7 +39,7 @@ export function FigmaJsonInput({
   const [activeFragmentId, setActiveFragmentId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Модальное окно названия фрагмента
+  // Fragment name modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [pendingJson, setPendingJson] = useState<string | null>(null);
   const [fragmentName, setFragmentName] = useState("");
@@ -49,7 +49,7 @@ export function FigmaJsonInput({
 
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // 🔹 Контроллер картинок из JSON
+  // 🔹 Images controller from JSON
   const {
     images,
     imagesCount,
@@ -59,7 +59,7 @@ export function FigmaJsonInput({
     saveImagesToTree,
   } = useFigmaImagesController(value);
 
-  // 🔹 Контроллер SVG из JSON
+  // 🔹 SVG controller from JSON
   const {
     svgs,
     svgsCount,
@@ -74,7 +74,7 @@ export function FigmaJsonInput({
       const list = await getAllFragments();
       setFragments(list);
     } catch (err) {
-      console.error("Ошибка при загрузке фрагментов из базы:", err);
+      console.error("Failed to load fragments from database:", err);
     } finally {
       setIsLoading(false);
     }
@@ -122,7 +122,7 @@ export function FigmaJsonInput({
       }
       await loadFragments();
     } catch (err) {
-      console.error("Ошибка при удалении фрагмента:", err);
+      console.error("Failed to delete fragment:", err);
     }
   };
 
@@ -178,7 +178,7 @@ export function FigmaJsonInput({
 
     const trimmedName = fragmentName.trim();
     if (!trimmedName) {
-      setNameError("Обязательно укажите название фрагмента!");
+      setNameError("Fragment name is required!");
       inputRef.current?.focus();
       return;
     }
@@ -196,8 +196,8 @@ export function FigmaJsonInput({
       setNameError(null);
       await loadFragments();
     } catch (err) {
-      console.error("Ошибка сохранения фрагмента в базу:", err);
-      setNameError("Ошибка при сохранении в базу данных");
+      console.error("Failed to save fragment to database:", err);
+      setNameError("Failed to save to database");
     } finally {
       setIsSaving(false);
     }
@@ -220,14 +220,14 @@ export function FigmaJsonInput({
   return (
     <section className="flex flex-col gap-4 w-full">
       {/* =========================================================================
-          ПЛАШКА БАНКА СОХРАНЕННЫХ JSON ФРАГМЕНТОВ
+          SAVED JSON FRAGMENTS BANK PANEL
           ========================================================================= */}
       <div className="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3 shadow-md backdrop-blur-sm">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <FolderIcon className="w-5 h-5 text-blue-400" />
             <h3 className="text-sm font-semibold text-zinc-100">
-              Банк JSON фрагментов
+              JSON Fragments Bank
             </h3>
             <span className="text-xs px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700/50">
               {fragments.length}
@@ -238,7 +238,7 @@ export function FigmaJsonInput({
             {activeFragment && (
               <span className="flex items-center gap-1.5 text-xs text-blue-400 bg-blue-950/40 border border-blue-800/50 px-2.5 py-1 rounded-lg">
                 <CheckCircleIcon className="w-4 h-4 text-blue-400" />
-                Активен:{" "}
+                Active:{" "}
                 <span className="font-semibold text-zinc-100">
                   {activeFragment.name}
                 </span>
@@ -248,24 +248,24 @@ export function FigmaJsonInput({
               type="button"
               onClick={handleClear}
               className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-zinc-100 border border-zinc-700/60 transition"
-              title="Создать / вставить новый фрагмент"
+              title="Create / paste new fragment"
             >
               <PlusIcon className="w-3.5 h-3.5" />
-              Новый
+              New
             </button>
           </div>
         </div>
 
-        {/* Список кнопок фрагментов */}
+        {/* Fragment buttons list */}
         <div className="min-h-[42px] flex items-center">
           {isLoading ? (
-            <div className="text-xs text-zinc-500 py-1">Загрузка банка...</div>
+            <div className="text-xs text-zinc-500 py-1">Loading bank...</div>
           ) : fragments.length === 0 ? (
             <div className="text-xs text-zinc-500 py-1 flex items-center gap-2">
-              <span>📭 Банк пуст.</span>
+              <span>📭 Bank is empty.</span>
               <span>
-                Вставьте JSON из Figma ниже — откроется запрос названия для
-                сохранения в базу.
+                Paste Figma JSON below — a prompt will open to name and save it
+                to the database.
               </span>
             </div>
           ) : (
@@ -285,7 +285,7 @@ export function FigmaJsonInput({
                       type="button"
                       onClick={() => handleSelectFragment(frag)}
                       className="px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
-                      title={`Загрузить: ${frag.name} (${new Date(frag.createdAt).toLocaleDateString()})`}
+                      title={`Load: ${frag.name} (${new Date(frag.createdAt).toLocaleDateString()})`}
                     >
                       <DocumentDuplicateIcon
                         className={`w-3.5 h-3.5 ${
@@ -307,7 +307,7 @@ export function FigmaJsonInput({
                           ? "hover:bg-blue-700 text-blue-200 hover:text-white"
                           : "hover:bg-red-500/20 text-zinc-500 hover:text-red-400"
                       }`}
-                      title={`Удалить «${frag.name}» из базы`}
+                      title={`Delete "${frag.name}" from database`}
                     >
                       <TrashIcon className="w-3.5 h-3.5" />
                     </button>
@@ -320,7 +320,7 @@ export function FigmaJsonInput({
       </div>
 
       {/* =========================================================================
-          ПОЛЕ ВВОДА FIGMA PLUGIN JSON
+          FIGMA PLUGIN JSON INPUT
           ========================================================================= */}
       <div
         onDragOver={handleDragOver}
@@ -346,7 +346,7 @@ export function FigmaJsonInput({
           </label>
 
           <div className="flex items-center gap-2">
-            {/* 🖼️ КНОПКА КАРТИНОК ИЗ JSON */}
+            {/* 🖼️ IMAGES FROM JSON BUTTON */}
             {hasImages && (
               <button
                 type="button"
@@ -359,7 +359,7 @@ export function FigmaJsonInput({
               </button>
             )}
 
-            {/* ⚡ КНОПКА SVG ИЗ JSON */}
+            {/* ⚡ SVGS FROM JSON BUTTON */}
             {hasSvgs && (
               <button
                 type="button"
@@ -378,7 +378,7 @@ export function FigmaJsonInput({
                 onClick={() => initiateNewFragment(value)}
                 className="text-xs px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium transition cursor-pointer"
               >
-                Сохранить в банк
+                Save to Bank
               </button>
             )}
             {value && (
@@ -403,7 +403,7 @@ export function FigmaJsonInput({
               setActiveFragmentId(null);
               onChange(e.target.value);
             }}
-            placeholder="Вставьте JSON из плагина Figma (Ctrl+V) или перетащите файл сюда..."
+            placeholder="Paste JSON from the Figma plugin (Ctrl+V) or drag and drop a file here..."
             className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-4 font-mono text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-zinc-600 resize-y"
           />
 
@@ -411,7 +411,7 @@ export function FigmaJsonInput({
             <div className="absolute inset-0 bg-blue-950/80 border-2 border-dashed border-blue-400 rounded-xl flex flex-col items-center justify-center gap-2 pointer-events-none text-blue-200">
               <ArrowUpTrayIcon className="w-8 h-8 animate-bounce" />
               <span className="text-sm font-semibold">
-                Отпустите файл для загрузки в банк
+                Drop file to load into bank
               </span>
             </div>
           )}
@@ -419,10 +419,10 @@ export function FigmaJsonInput({
 
         <div className="flex items-center justify-between text-xs text-zinc-500">
           <span>
-            💡 Вставьте JSON фрагмент (Ctrl+V) — картинки и SVG распознаются
-            автоматически.
+            💡 Paste a JSON fragment (Ctrl+V) — images and SVGs are detected
+            automatically.
           </span>
-          {value && <span>Размер: {(value.length / 1024).toFixed(1)} КБ</span>}
+          {value && <span>Size: {(value.length / 1024).toFixed(1)} KB</span>}
         </div>
 
         {error && (
@@ -432,7 +432,7 @@ export function FigmaJsonInput({
         )}
       </div>
 
-      {/* Модалка картинок */}
+      {/* Images modal */}
       <ModalFigmaImageCrop
         isOpen={isImagesModalOpen}
         setIsOpen={setIsImagesModalOpen}
@@ -440,7 +440,7 @@ export function FigmaJsonInput({
         onSaveNodes={saveImagesToTree}
       />
 
-      {/* Модалка SVG */}
+      {/* SVGs modal */}
       <ModalFigmaSvgBatch
         isOpen={isSvgModalOpen}
         setIsOpen={setIsSvgModalOpen}
@@ -448,7 +448,7 @@ export function FigmaJsonInput({
         onSaveNodes={saveSvgsToTree}
       />
 
-      {/* Модальное окно названия фрагмента */}
+      {/* Fragment name modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-150">
           <div
@@ -462,11 +462,10 @@ export function FigmaJsonInput({
               </div>
               <div className="flex flex-col gap-1">
                 <h3 className="text-base font-semibold text-zinc-100">
-                  Сохранение нового фрагмента
+                  Save New Fragment
                 </h3>
                 <p className="text-xs text-zinc-400">
-                  Пожалуйста, задайте название для сохранения этого JSON
-                  фрагмента в базе IndexedDB.
+                  Please enter a name to save this JSON fragment in IndexedDB.
                 </p>
               </div>
             </div>
@@ -477,7 +476,7 @@ export function FigmaJsonInput({
                   htmlFor="fragment-name-input"
                   className="text-xs font-semibold text-zinc-300"
                 >
-                  Название фрагмента <span className="text-red-400">*</span>
+                  Fragment Name <span className="text-red-400">*</span>
                 </label>
                 <input
                   id="fragment-name-input"
@@ -488,7 +487,7 @@ export function FigmaJsonInput({
                     setFragmentName(e.target.value);
                     if (nameError) setNameError(null);
                   }}
-                  placeholder="Например: Hero секция, Карточка товара, Футер..."
+                  placeholder="e.g., Hero section, Product card, Footer..."
                   className={`w-full bg-zinc-950 border rounded-xl px-4 py-2.5 text-sm text-zinc-100 focus:outline-none transition ${
                     nameError
                       ? "border-red-500 ring-2 ring-red-500/20"
@@ -500,8 +499,8 @@ export function FigmaJsonInput({
                   <span className="text-xs text-red-400">{nameError}</span>
                 ) : (
                   <span className="text-[11px] text-zinc-500">
-                    Пока название не введено, переход к работе с фрагментом
-                    заблокирован.
+                    Proceeding with the fragment is blocked until a name is
+                    entered.
                   </span>
                 )}
               </div>
@@ -509,13 +508,13 @@ export function FigmaJsonInput({
               {pendingJson && (
                 <div className="bg-zinc-950/80 border border-zinc-800 rounded-xl p-3 flex flex-col gap-1 text-[11px] text-zinc-400">
                   <div className="flex justify-between">
-                    <span>Размер JSON:</span>
+                    <span>JSON Size:</span>
                     <span className="font-mono text-zinc-200">
-                      {(pendingJson.length / 1024).toFixed(1)} КБ
+                      {(pendingJson.length / 1024).toFixed(1)} KB
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Количество символов:</span>
+                    <span>Character Count:</span>
                     <span className="font-mono text-zinc-200">
                       {pendingJson.length.toLocaleString()}
                     </span>
@@ -530,14 +529,14 @@ export function FigmaJsonInput({
                   disabled={isSaving}
                   className="px-4 py-2 text-xs rounded-xl text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition cursor-pointer"
                 >
-                  Отмена
+                  Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving || !fragmentName.trim()}
                   className="px-5 py-2 text-xs rounded-xl bg-blue-600 hover:bg-blue-500 disabled:bg-zinc-800 disabled:text-zinc-600 text-white font-medium transition cursor-pointer disabled:cursor-not-allowed shadow-md shadow-blue-900/30 flex items-center gap-1.5"
                 >
-                  {isSaving ? "Сохранение..." : "Сохранить в базу"}
+                  {isSaving ? "Saving..." : "Save to Database"}
                 </button>
               </div>
             </form>

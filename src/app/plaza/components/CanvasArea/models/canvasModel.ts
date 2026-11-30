@@ -756,7 +756,7 @@ export function insertNodesAdjacent(
 ): HtmlNode[] {
   const result: HtmlNode[] = [];
   for (const node of nodes) {
-    if (node._key === targetKey) {
+    if (getNodeKey(node) === targetKey) {
       if (position === "before") {
         result.push(...nodesToInsert);
         result.push(node);
@@ -789,7 +789,7 @@ export function insertNodesInside(
   nodesToInsert: HtmlNode[],
 ): HtmlNode[] {
   return nodes.map((node) => {
-    if (node._key === targetKey) {
+    if (getNodeKey(node) === targetKey) {
       return {
         ...node,
         children: [
@@ -1812,8 +1812,10 @@ export function cloneTemplateWithKeyMapping(
     keyMap.set(oldKey, newKey);
   }
 
+  const { id: _unusedId, ...rest } = node as any;
+
   return {
-    ...node,
+    ...rest,
     _key: newKey,
     children: Array.isArray(node.children)
       ? node.children.map((child) => cloneTemplateWithKeyMapping(child, keyMap))
