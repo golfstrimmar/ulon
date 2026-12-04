@@ -1,0 +1,407 @@
+import type { StateCreator } from "zustand";
+import type { HtmlNode } from "@/types/HtmlNode";
+import { isDescendant } from "@/store/htmlTree";
+import {
+  findNodeInTree,
+  collectAllDescendantKeys,
+  collectAllTreeKeys,
+  fillTemplateWithDonors,
+  fillSingleSlotInPlace,
+  fillMultipleSlotsInPlace,
+  applyDonorToSlot,
+  mutateNodeInTree,
+  removeNodesByKeys,
+  splitWorkspaceNodes,
+  ensureUniqueKeys,
+} from "@/app/plaza/components/CanvasArea/models/canvasModel";
+import { blendPresetStyleAction } from "@/actions/blendPresetStyleAction";
+import type { CanvasState, TemplateAndAiSlice } from "../canvasStore.types";
+
+function collectSubtreeKeys(tree: HtmlNode[], keys: string[]): string[] {
+  const allSubtreeKeys: string[] = [];
+  for (const k of keys) {
+    const subtree = findNodeInTree(tree, k);
+    if (subtree) {
+      allSubtreeKeys.push(...collectAllDescendantKeys(subtree));
+    } else {
+      allSubtreeKeys.push(k);
+    }
+  }
+  return allSubtreeKeys;
+}
+
+export const createTemplateAndAiSlice: StateCreator<
+  CanvasState,
+  [],
+  [],
+  TemplateAndAiSlice
+> = (set, get) => ({
+  isSplit: false,
+  rightKeys: new Set<string>(),
+  isDonorMode: false,
+
+  isTemplateMode: false,
+  templateSlotKeys: [],
+
+  isStyleTransplantMode: false,
+  isBlendingStyles: false,
+
+  armedDonorKey: null,
+
+  toggleSplitMode: () =>
+    set((state) => ({
+      isSplit: !state.isSplit,
+      rightKeys: !state.isSplit ? state.rightKeys : new Set(),
+      isTemplateMode: !state.isSplit ? state.isTemplateMode : false,
+      templateSlotKeys: !state.isSplit ? state.templateSlotKeys : [],
+      isStyleTransplantMode: !state.isSplit
+        ? state.isStyleTransplantMode
+        : false,
+    })),
+
+  toggleStyleTransplantMode: () => {
+    const nextMode = !get().isStyleTransplantMode;
+    set((state) => ({
+      isStyleTransplantMode: nextMode,
+      isSplit: nextMode ? true : state.isSplit,
+    }));
+    get().showHud(
+      nextMode
+        ? "AI Styler: Слева — донор Figma, Справа — пресет. Нажмите 'Перенести стили'."
+        : "AI Styler: выключен",
+      "info",
+    );
+  },
+
+  blendStylesFromPanes: async () => {
+    const { currentJson, rightKeys, isSplit, isBlendingStyles } = get();
+    if (isBlendingStyles) return false;
+
+    const { leftNodes, rightNodes } = splitWorkspaceNodes(
+      currentJson,
+      rightKeys,
+      isSplit,
+    );
+
+    if (leftNodes.length === 0) {
+      get().showHud("В левой панели (донор) нет элементов!", "warning");
+      return false;
+    }
+
+    if (rightNodes.length === 0) {
+      get().showHud("В правой панели (пресет) нет элементов!", "warning");
+      return false;
+    }
+
+    set({ isBlendingStyles: true });
+    get().showHud("AI переносит стили с донора на пресет...", "info");
+
+    try {
+      const res = await blendPresetStyleAction({
+        donorNode: leftNodes,
+        presetNode: rightNodes,
+      });
+
+      if (!res.success || !res.styledPreset || res.styledPreset.length === 0) {
+        set({ isBlendingStyles: false });
+        get().showHud(res.error || "Ошибка переноса стилей", "warning");
+        return false;
+      }
+
+      const newRightNodes = ensureUniqueKeys(res.styledPreset);
+      const newRightKeys = collectAllTreeKeys(newRightNodes);
+      const nextTree = [...leftNodes, ...newRightNodes];
+
+      set({
+        rightKeys: newRightKeys,
+        isBlendingStyles: false,
+      });
+
+      await get().persist(nextTree, true);
+      get().showHud("Стили успешно перенесены в пресет!", "success");
+      return true;
+    } catch (err: unknown) {
+      console.error("[useCanvasStore] blendStylesFromPanes error:", err);
+      set({ isBlendingStyles: false });
+      const msg =
+        err instanceof Error ? err.message : "Ошибка при выполнении стилизации";
+      get().showHud(msg, "warning");
+      return false;
+    }
+  },
+
+  toggleDonorMode: () =>
+    set((state) => ({ isDonorMode: !state.isDonorMode })),
+
+  setDonorMode: (val) => set({ isDonorMode: val }),
+
+  setRightKeys: (keys) =>
+    set((state) => ({
+      rightKeys: typeof keys === "function" ? keys(state.rightKeys) : keys,
+    })),
+
+  moveKeysToRightPane: (keys) => {
+    const allSubtreeKeys = collectSubtreeKeys(get().currentJson, keys);
+    set((state) => {
+      const next = new Set(state.rightKeys);
+      for (const k of allSubtreeKeys) next.add(k);
+      return { rightKeys: next };
+    });
+  },
+
+  moveKeysToLeftPane: (keys) => {
+    const allSubtreeKeys = collectSubtreeKeys(get().currentJson, keys);
+    set((state) => {
+      const next = new Set(state.rightKeys);
+      for (const k of allSubtreeKeys) next.delete(k);
+      return {
+        rightKeys: next,
+        templateSlotKeys: state.templateSlotKeys.filter(
+          (slotKey) => !allSubtreeKeys.includes(slotKey),
+        ),
+      };
+    });
+  },
+
+  setArmedDonorKey: (key) => set({ armedDonorKey: key }),
+
+  applyArmedDonorToTarget: async (targetKey: string) => {
+    const { currentJson, armedDonorKey, rightKeys } = get();
+    if (!armedDonorKey || !targetKey || armedDonorKey === targetKey) {
+      return false;
+    }
+
+    const donorNode = findNodeInTree(currentJson, armedDonorKey);
+    const targetNode = findNodeInTree(currentJson, targetKey);
+    if (!donorNode || !targetNode) {
+      set({ armedDonorKey: null });
+      return false;
+    }
+
+    if (
+      isDescendant(donorNode, targetKey) ||
+      isDescendant(targetNode, armedDonorKey)
+    ) {
+      get().showHud("Cannot merge parent with its own descendant", "warning");
+      return false;
+    }
+
+    const nextTargetNode = applyDonorToSlot(targetNode, donorNode);
+
+    const addedRightKeys: string[] = [];
+    if (
+      rightKeys.has(targetKey) &&
+      (!targetNode.children || targetNode.children.length === 0) &&
+      Array.isArray(nextTargetNode.children) &&
+      nextTargetNode.children.length > 0
+    ) {
+      for (const child of nextTargetNode.children) {
+        addedRightKeys.push(...collectAllDescendantKeys(child));
+      }
+    }
+
+    const updatedTree = mutateNodeInTree(
+      currentJson,
+      targetKey,
+      () => nextTargetNode,
+    );
+    const nextTree = removeNodesByKeys(updatedTree, new Set([armedDonorKey]));
+
+    set((state) => {
+      const nextRight = new Set(state.rightKeys);
+      nextRight.delete(armedDonorKey);
+      for (const k of addedRightKeys) {
+        nextRight.add(k);
+      }
+      return {
+        rightKeys: nextRight,
+        armedDonorKey: null,
+        templateSlotKeys: state.templateSlotKeys.filter(
+          (k) => k !== armedDonorKey,
+        ),
+        clickedKey:
+          state.clickedKey === armedDonorKey ? null : state.clickedKey,
+        hoveredKey:
+          state.hoveredKey === armedDonorKey ? null : state.hoveredKey,
+      };
+    });
+
+    get().showHud("Donor applied!", "success");
+    await get().persist(nextTree);
+    return true;
+  },
+
+  toggleTemplateMode: () => {
+    const nextMode = !get().isTemplateMode;
+    set((state) => ({
+      isTemplateMode: nextMode,
+      isSplit: nextMode ? true : state.isSplit,
+      templateSlotKeys: nextMode ? state.templateSlotKeys : [],
+    }));
+    get().showHud(
+      nextMode
+        ? "Template mode: ON. Click nodes in Right Pane to assign slots [1], [2]..."
+        : "Template mode: OFF",
+      "info",
+    );
+  },
+
+  toggleTemplateSlot: (key: string) => {
+    if (!key) return;
+    set((state) => {
+      const existingIdx = state.templateSlotKeys.indexOf(key);
+      const updated =
+        existingIdx !== -1
+          ? state.templateSlotKeys.filter((k) => k !== key)
+          : [...state.templateSlotKeys, key];
+      return { templateSlotKeys: updated };
+    });
+  },
+
+  clearTemplateSlots: () => set({ templateSlotKeys: [] }),
+
+  fillTemplateFromDonors: async (donorKeys: string[]) => {
+    const { currentJson, rightKeys, templateSlotKeys } = get();
+
+    if (templateSlotKeys.length === 0) {
+      get().showHud(
+        "No slots assigned in template! Click nodes in Right Pane first.",
+        "warning",
+      );
+      return false;
+    }
+
+    if (rightKeys.size === 0) {
+      get().showHud("Right pane template is empty!", "warning");
+      return false;
+    }
+
+    const result = fillTemplateWithDonors(
+      currentJson,
+      rightKeys,
+      templateSlotKeys,
+      donorKeys,
+    );
+
+    if (!result) return false;
+
+    if (result.warning) {
+      get().showHud(result.warning, "warning");
+    } else {
+      get().showHud(
+        `Template populated successfully (${result.usedCount} slots)!`,
+        "success",
+      );
+    }
+
+    await get().persist(result.nextTree);
+    return true;
+  },
+
+  fillNextTemplateSlot: async (donorKey: string) => {
+    const { currentJson, rightKeys, templateSlotKeys } = get();
+
+    if (templateSlotKeys.length === 0) {
+      get().showHud(
+        "No slots assigned! Click nodes in Right Pane first.",
+        "warning",
+      );
+      return false;
+    }
+
+    const targetSlotKey = templateSlotKeys[0];
+    const result = fillSingleSlotInPlace(
+      currentJson,
+      rightKeys,
+      targetSlotKey,
+      donorKey,
+    );
+
+    if (!result) return false;
+
+    const remainingSlots = templateSlotKeys.slice(1);
+
+    set((state) => {
+      const nextRight = new Set(state.rightKeys);
+      for (const k of result.addedRightKeys) {
+        nextRight.add(k);
+      }
+      return {
+        rightKeys: nextRight,
+        templateSlotKeys: remainingSlots,
+        clickedKey: state.clickedKey === donorKey ? null : state.clickedKey,
+        hoveredKey: state.hoveredKey === donorKey ? null : state.hoveredKey,
+      };
+    });
+
+    if (remainingSlots.length === 0) {
+      get().showHud("All template slots filled!", "success");
+    } else {
+      get().showHud(
+        `Filled slot! ${remainingSlots.length} slot(s) remaining`,
+        "info",
+      );
+    }
+
+    await get().persist(result.nextTree);
+    return true;
+  },
+
+  fillTemplateSlotsBatch: async (donorKeys: string[]) => {
+    const { currentJson, rightKeys, templateSlotKeys } = get();
+
+    if (templateSlotKeys.length === 0 || donorKeys.length === 0) {
+      return false;
+    }
+
+    const result = fillMultipleSlotsInPlace(
+      currentJson,
+      rightKeys,
+      templateSlotKeys,
+      donorKeys,
+    );
+
+    if (!result) return false;
+
+    const usedSet = new Set(result.usedDonorKeys);
+
+    set((state) => {
+      const nextRight = new Set(state.rightKeys);
+      for (const k of result.addedRightKeys) {
+        nextRight.add(k);
+      }
+      return {
+        rightKeys: nextRight,
+        templateSlotKeys: result.remainingSlotKeys,
+        clickedKey:
+          state.clickedKey && usedSet.has(state.clickedKey)
+            ? null
+            : state.clickedKey,
+        hoveredKey:
+          state.hoveredKey && usedSet.has(state.hoveredKey)
+            ? null
+            : state.hoveredKey,
+      };
+    });
+
+    if (result.excessCount > 0) {
+      get().showHud(
+        `Filled ${result.filledCount} slot(s). ${result.excessCount} excess donor(s) skipped.`,
+        "warning",
+      );
+    } else if (result.remainingSlotKeys.length === 0) {
+      get().showHud(
+        `Filled ${result.filledCount} slot(s). All template slots filled!`,
+        "success",
+      );
+    } else {
+      get().showHud(
+        `Filled ${result.filledCount} slot(s)! ${result.remainingSlotKeys.length} remaining`,
+        "info",
+      );
+    }
+
+    await get().persist(result.nextTree);
+    return true;
+  },
+});

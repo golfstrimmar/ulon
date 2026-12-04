@@ -9,7 +9,6 @@ import {
   getFontsSettings,
 } from "@/store/htmlStorage";
 import { getColorVariables } from "@/store/figmaColorStorage";
-import { compileScssToCss } from "@/lib/scssCompiler";
 import {
   DB_KEY,
   renderTree,
@@ -19,78 +18,15 @@ import {
   removeFont,
   toggleDefaultFont,
 } from "@/app/plaza/components/PreviewArea/models/previewModel";
+import {
+  resolvePreviewNodes,
+  normalizeColorVars,
+  compileScssWithColors,
+  buildRootColorTokensText,
+  injectStyleTag,
+  injectBundleScripts,
+} from "@/app/plaza/components/PreviewArea/models/previewAreaUtils";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
-import { findNodeInTree } from "@/app/plaza/components/CanvasArea/models/canvasModel";
-
-function filterVisibleNodes(
-  nodes: HtmlNode[],
-  collapsedKeys: Set<string>,
-): HtmlNode[] {
-  if (!Array.isArray(nodes) || nodes.length === 0) return [];
-  if (!collapsedKeys || collapsedKeys.size === 0) return nodes;
-
-  const result: HtmlNode[] = [];
-  for (const node of nodes) {
-    const key = node._key || (node as any)?.id || "";
-    if (key && collapsedKeys.has(key)) {
-      continue;
-    }
-
-    if (Array.isArray(node.children) && node.children.length > 0) {
-      result.push({
-        ...node,
-        children: filterVisibleNodes(node.children, collapsedKeys),
-      });
-    } else {
-      result.push(node);
-    }
-  }
-
-  return result;
-}
-
-function resolvePreviewNodes(
-  fullNodes: HtmlNode[],
-  collapsedKeys: Set<string>,
-  activeSectionKey: string | null,
-): HtmlNode[] {
-  if (!Array.isArray(fullNodes) || fullNodes.length === 0) return [];
-
-  let scopedNodes = fullNodes;
-  if (activeSectionKey) {
-    const isolated = findNodeInTree(fullNodes, activeSectionKey);
-    if (isolated) {
-      scopedNodes = [isolated];
-    }
-  }
-
-  return filterVisibleNodes(scopedNodes, collapsedKeys);
-}
-
-function getScssOnlyColorDefs(variables: string[]): string {
-  return variables
-    .filter((v) => typeof v === "string" && v.trim().startsWith("$"))
-    .join("\n");
-}
-
-function buildRootColorTokensText(variables: string[]): string {
-  const lines = variables
-    .map((item) => {
-      if (!item || typeof item !== "string") return null;
-      const trimmed = item.trim().replace(/;$/, "");
-      if (!trimmed) return null;
-      const match = trimmed.match(/^(\$[\w-]+|--[\w-]+)\s*:\s*([^;/]+)/);
-      if (match) {
-        const varName = match[1].replace(/^\$/, "--");
-        return `  ${varName}: ${match[2].trim()};`;
-      }
-      return `  ${trimmed};`;
-    })
-    .filter(Boolean);
-
-  if (lines.length === 0) return "";
-  return `:root {\n${lines.join("\n")}\n}`;
-}
 
 export function usePreviewArea() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -121,7 +57,6 @@ export function usePreviewArea() {
   const [scriptsJs, setScriptsJs] = useState<Record<string, string>>({});
 
   const [currentBodyHtml, setCurrentBodyHtml] = useState<string>("");
-
   const colorVariablesRef = useRef<string[]>([]);
 
   const rebuildEntireIframe = useCallback(
@@ -161,12 +96,9 @@ export function usePreviewArea() {
         collapsed,
         activeSection,
       );
-      const nextHtml =
-        visibleNodes.length > 0 ? renderTree(visibleNodes) : "";
+      const nextHtml = visibleNodes.length > 0 ? renderTree(visibleNodes) : "";
 
-      if (nextHtml === currentBodyHtmlRef.current) {
-        return;
-      }
+      if (nextHtml === currentBodyHtmlRef.current) return;
 
       currentBodyHtmlRef.current = nextHtml;
       setCurrentBodyHtml(nextHtml);
@@ -175,19 +107,7 @@ export function usePreviewArea() {
       const iframeDoc = iframeRef.current?.contentDocument;
       if (iframeDoc && iframeDoc.body && nextHtml.trim()) {
         iframeDoc.body.innerHTML = nextHtml;
-
-        const rawJs =
-          scriptsJsRef.current.__bundle__ ||
-          Object.values(scriptsJsRef.current).join("\n\n");
-        const code = (rawJs || "").trim();
-        if (code) {
-          iframeDoc.getElementById("compiled-bundle-scripts")?.remove();
-          const script = iframeDoc.createElement("script");
-          script.id = "compiled-bundle-scripts";
-          script.textContent = code;
-          iframeDoc.body.appendChild(script);
-        }
-
+        injectBundleScripts(iframeDoc, scriptsJsRef.current);
         return;
       }
 
@@ -196,121 +116,89 @@ export function usePreviewArea() {
     [rebuildEntireIframe],
   );
 
-  async function initPreview() {
-    try {
-      const [rawTree, dbScss, dbScripts, dbFonts, dbColors] = await Promise.all(
-        [
-          getHtmlJson(DB_KEY).catch(() => null),
-          getGlobalScss().catch(() => ""),
-          getScriptsJs().catch(() => ({})),
-          getFontsSettings().catch(() => ({ fonts: [], defaultFont: "" })),
-          getColorVariables().catch(() => []),
-        ],
-      );
-
-      const loadedScripts = dbScripts || {};
-      const loadedFonts = dbFonts?.fonts || [];
-      const loadedDefaultFont = dbFonts?.defaultFont || "";
-
-      const loadedColors: string[] = Array.isArray(dbColors)
-        ? dbColors
-        : dbColors &&
-            typeof dbColors === "object" &&
-            Array.isArray((dbColors as any).variables)
-          ? (dbColors as any).variables
-          : [];
-
-      colorVariablesRef.current = loadedColors;
-
-      setFontEntries(loadedFonts);
-      fontEntriesRef.current = loadedFonts;
-      setDefaultFont(loadedDefaultFont);
-      defaultFontRef.current = loadedDefaultFont;
-      setScriptsJs(loadedScripts);
-      scriptsJsRef.current = loadedScripts;
-
-      const colorDefs = getScssOnlyColorDefs(loadedColors);
-      const scssWithColors = colorDefs
-        ? `${colorDefs}\n${dbScss || ""}`
-        : dbScss || "";
-
-      const css = await compileScssToCss(scssWithColors);
-      setCompiledCss(css);
-      compiledCssRef.current = css;
-
-      let initialHtml = "";
-      const storeNodes = useCanvasStore.getState().currentJson;
-      const targetData =
-        storeNodes && storeNodes.length > 0 ? storeNodes : rawTree;
-      if (targetData) {
-        const nodes: HtmlNode[] = Array.isArray(targetData)
-          ? targetData
-          : [targetData];
-        latestFullNodesRef.current = nodes;
-        const visibleNodes = resolvePreviewNodes(
-          nodes,
-          useCanvasStore.getState().collapsedKeys,
-          useCanvasStore.getState().activeSectionKey,
-        );
-        if (visibleNodes.length > 0) {
-          initialHtml = renderTree(visibleNodes);
-        }
-      } else {
-        latestFullNodesRef.current = [];
-      }
-
-      currentBodyHtmlRef.current = initialHtml;
-      setCurrentBodyHtml(initialHtml);
-      setIsEmpty(!initialHtml.trim());
-      setSrcDoc(
-        buildDocument({
-          bodyHtml: initialHtml,
-          fontEntries: loadedFonts,
-          defaultFont: loadedDefaultFont,
-          globalCss: css,
-          scriptsJs: loadedScripts,
-          colorVariables: loadedColors,
-        }),
-      );
-      isInitializedRef.current = true;
-    } catch (err) {
-      console.error("[usePreviewArea] IndexedDB init preview error:", err);
-    }
-  }
-
   useEffect(() => {
-    initPreview();
-  }, []);
+    async function initPreview() {
+      try {
+        const [rawTree, dbScss, dbScripts, dbFonts, dbColors] =
+          await Promise.all([
+            getHtmlJson(DB_KEY).catch(() => null),
+            getGlobalScss().catch(() => ""),
+            getScriptsJs().catch(() => ({})),
+            getFontsSettings().catch(() => ({ fonts: [], defaultFont: "" })),
+            getColorVariables().catch(() => []),
+          ]);
+
+        const loadedScripts = dbScripts || {};
+        const loadedFonts = dbFonts?.fonts || [];
+        const loadedDefaultFont = dbFonts?.defaultFont || "";
+        const loadedColors = normalizeColorVars(dbColors);
+
+        colorVariablesRef.current = loadedColors;
+        setFontEntries(loadedFonts);
+        fontEntriesRef.current = loadedFonts;
+        setDefaultFont(loadedDefaultFont);
+        defaultFontRef.current = loadedDefaultFont;
+        setScriptsJs(loadedScripts);
+        scriptsJsRef.current = loadedScripts;
+
+        const css = await compileScssWithColors(dbScss || "", loadedColors);
+        setCompiledCss(css);
+        compiledCssRef.current = css;
+
+        let initialHtml = "";
+        const storeNodes = useCanvasStore.getState().currentJson;
+        const targetData =
+          storeNodes && storeNodes.length > 0 ? storeNodes : rawTree;
+        if (targetData) {
+          const nodes: HtmlNode[] = Array.isArray(targetData)
+            ? targetData
+            : [targetData];
+          latestFullNodesRef.current = nodes;
+          const visibleNodes = resolvePreviewNodes(
+            nodes,
+            useCanvasStore.getState().collapsedKeys,
+            useCanvasStore.getState().activeSectionKey,
+          );
+          if (visibleNodes.length > 0) {
+            initialHtml = renderTree(visibleNodes);
+          }
+        } else {
+          latestFullNodesRef.current = [];
+        }
+
+        rebuildEntireIframe(
+          initialHtml,
+          loadedFonts,
+          loadedDefaultFont,
+          css,
+          loadedScripts,
+          loadedColors,
+        );
+        isInitializedRef.current = true;
+      } catch (err) {
+        console.error("[usePreviewArea] IndexedDB init preview error:", err);
+      }
+    }
+
+    void initPreview();
+  }, [rebuildEntireIframe]);
 
   useEffect(() => {
     const handleTreeUpdate = (e: Event) => {
-      const customEvent = e as CustomEvent<any>;
-      const detail = customEvent.detail;
-
+      const detail = (e as CustomEvent<any>).detail;
       const nodes: HtmlNode[] = Array.isArray(detail)
         ? detail
         : Array.isArray(detail?.nodes)
           ? detail.nodes
           : [];
-
       latestFullNodesRef.current = nodes;
       applyNodesToPreview(nodes, useCanvasStore.getState().collapsedKeys);
     };
 
-    window.addEventListener("plaza-tree-updated", handleTreeUpdate);
-    return () =>
-      window.removeEventListener("plaza-tree-updated", handleTreeUpdate);
-  }, [applyNodesToPreview]);
-
-  useEffect(() => {
     const handleCollapsedUpdate = (e: Event) => {
-      const customEvent = e as CustomEvent<{
-        collapsedKeys?: Set<string>;
-      }>;
       const nextCollapsed =
-        customEvent.detail?.collapsedKeys ??
-        useCanvasStore.getState().collapsedKeys;
-
+        (e as CustomEvent<{ collapsedKeys?: Set<string> }>).detail
+          ?.collapsedKeys ?? useCanvasStore.getState().collapsedKeys;
       const storeNodes = useCanvasStore.getState().currentJson;
       const fullNodes =
         storeNodes.length > 0 ? storeNodes : latestFullNodesRef.current;
@@ -318,24 +206,13 @@ export function usePreviewArea() {
       applyNodesToPreview(fullNodes, nextCollapsed);
     };
 
-    window.addEventListener("plaza-collapsed-updated", handleCollapsedUpdate);
-    return () =>
-      window.removeEventListener(
-        "plaza-collapsed-updated",
-        handleCollapsedUpdate,
-      );
-  }, [applyNodesToPreview]);
-
-  useEffect(() => {
     const handleActiveSectionUpdate = (e: Event) => {
-      const customEvent = e as CustomEvent<{
-        activeSectionKey?: string | null;
-      }>;
+      const detail = (e as CustomEvent<{ activeSectionKey?: string | null }>)
+        .detail;
       const nextActiveSectionKey =
-        customEvent.detail?.activeSectionKey !== undefined
-          ? customEvent.detail.activeSectionKey
+        detail?.activeSectionKey !== undefined
+          ? detail.activeSectionKey
           : useCanvasStore.getState().activeSectionKey;
-
       const storeNodes = useCanvasStore.getState().currentJson;
       const fullNodes =
         storeNodes.length > 0 ? storeNodes : latestFullNodesRef.current;
@@ -347,15 +224,24 @@ export function usePreviewArea() {
       );
     };
 
+    window.addEventListener("plaza-tree-updated", handleTreeUpdate);
+    window.addEventListener("plaza-collapsed-updated", handleCollapsedUpdate);
     window.addEventListener(
       "plaza-active-section-updated",
       handleActiveSectionUpdate,
     );
-    return () =>
+
+    return () => {
+      window.removeEventListener("plaza-tree-updated", handleTreeUpdate);
+      window.removeEventListener(
+        "plaza-collapsed-updated",
+        handleCollapsedUpdate,
+      );
       window.removeEventListener(
         "plaza-active-section-updated",
         handleActiveSectionUpdate,
       );
+    };
   }, [applyNodesToPreview]);
 
   useEffect(() => {
@@ -367,31 +253,24 @@ export function usePreviewArea() {
 
   useEffect(() => {
     const handleStylesUpdate = async (e: Event) => {
-      const customEvent = e as CustomEvent<string | Record<string, string>>;
-      let rawScss = "";
-      if (typeof customEvent.detail === "string") {
-        rawScss = customEvent.detail;
-      } else if (customEvent.detail && typeof customEvent.detail === "object") {
-        rawScss = Object.values(customEvent.detail).join("\n\n");
-      }
+      const detail = (e as CustomEvent<string | Record<string, string>>).detail;
+      const rawScss =
+        typeof detail === "string"
+          ? detail
+          : detail && typeof detail === "object"
+            ? Object.values(detail).join("\n\n")
+            : "";
 
-      const colorDefs = getScssOnlyColorDefs(colorVariablesRef.current);
-      const scssWithColors = colorDefs ? `${colorDefs}\n${rawScss}` : rawScss;
-
-      const css = await compileScssToCss(scssWithColors);
+      const css = await compileScssWithColors(
+        rawScss,
+        colorVariablesRef.current,
+      );
       setCompiledCss(css);
       compiledCssRef.current = css;
 
       const iframeDoc = iframeRef.current?.contentDocument;
       if (iframeDoc && iframeDoc.head) {
-        const oldTag = iframeDoc.getElementById("compiled-classes-styles");
-        if (oldTag) oldTag.remove();
-
-        const newStyleTag = iframeDoc.createElement("style");
-        newStyleTag.id = "compiled-classes-styles";
-        newStyleTag.textContent = css;
-        iframeDoc.head.appendChild(newStyleTag);
-
+        injectStyleTag(iframeDoc, "compiled-classes-styles", css);
         iframeDoc.getElementById("__plaza_live_quick_style__")?.remove();
         document.getElementById("__plaza_live_quick_style__")?.remove();
         return;
@@ -405,55 +284,28 @@ export function usePreviewArea() {
       );
     };
 
-    window.addEventListener("plaza-styles-updated", handleStylesUpdate);
-    return () =>
-      window.removeEventListener("plaza-styles-updated", handleStylesUpdate);
-  }, [rebuildEntireIframe]);
-
-  useEffect(() => {
     const handleColorsUpdate = async (e: Event) => {
-      const customEvent = e as CustomEvent<any>;
+      const detail = (e as CustomEvent<any>).detail;
       const rawColors =
-        customEvent.detail !== undefined
-          ? customEvent.detail
+        detail !== undefined
+          ? detail
           : await getColorVariables().catch(() => []);
-
-      const normalizedColors: string[] = Array.isArray(rawColors)
-        ? rawColors
-        : rawColors &&
-            typeof rawColors === "object" &&
-            Array.isArray(rawColors.variables)
-          ? rawColors.variables
-          : [];
-
+      const normalizedColors = normalizeColorVars(rawColors);
       colorVariablesRef.current = normalizedColors;
 
       const rawScss = await getGlobalScss().catch(() => "");
-      const colorDefs = getScssOnlyColorDefs(normalizedColors);
-      const scssWithColors = colorDefs
-        ? `${colorDefs}\n${rawScss || ""}`
-        : rawScss || "";
-
-      const css = await compileScssToCss(scssWithColors);
+      const css = await compileScssWithColors(rawScss || "", normalizedColors);
       setCompiledCss(css);
       compiledCssRef.current = css;
 
       const iframeDoc = iframeRef.current?.contentDocument;
       if (iframeDoc && iframeDoc.head) {
-        iframeDoc.getElementById("figma-color-tokens")?.remove();
-        const tokensCss = buildRootColorTokensText(normalizedColors);
-        if (tokensCss) {
-          const tokensTag = iframeDoc.createElement("style");
-          tokensTag.id = "figma-color-tokens";
-          tokensTag.textContent = tokensCss;
-          iframeDoc.head.appendChild(tokensTag);
-        }
-
-        iframeDoc.getElementById("compiled-classes-styles")?.remove();
-        const newStyleTag = iframeDoc.createElement("style");
-        newStyleTag.id = "compiled-classes-styles";
-        newStyleTag.textContent = css;
-        iframeDoc.head.appendChild(newStyleTag);
+        injectStyleTag(
+          iframeDoc,
+          "figma-color-tokens",
+          buildRootColorTokensText(normalizedColors),
+        );
+        injectStyleTag(iframeDoc, "compiled-classes-styles", css);
         return;
       }
 
@@ -467,42 +319,23 @@ export function usePreviewArea() {
       );
     };
 
-    window.addEventListener("figma_colors:saved", handleColorsUpdate);
-    return () =>
-      window.removeEventListener("figma_colors:saved", handleColorsUpdate);
-  }, [rebuildEntireIframe]);
-
-  useEffect(() => {
     const handleScriptsUpdate = (e: Event) => {
-      const customEvent = e as CustomEvent<string | Record<string, string>>;
-      let nextScripts: Record<string, string> = {};
-
-      if (typeof customEvent.detail === "string") {
-        nextScripts = customEvent.detail
-          ? { __bundle__: customEvent.detail }
-          : {};
-      } else if (customEvent.detail && typeof customEvent.detail === "object") {
-        nextScripts = customEvent.detail;
-      }
+      const detail = (e as CustomEvent<string | Record<string, string>>).detail;
+      const nextScripts: Record<string, string> =
+        typeof detail === "string"
+          ? detail
+            ? { __bundle__: detail }
+            : {}
+          : detail && typeof detail === "object"
+            ? detail
+            : {};
 
       setScriptsJs(nextScripts);
       scriptsJsRef.current = nextScripts;
 
-      const rawJs =
-        nextScripts.__bundle__ || Object.values(nextScripts).join("\n\n");
-      const newCode = (rawJs || "").trim();
-
       const iframeDoc = iframeRef.current?.contentDocument;
-
       if (iframeDoc && iframeDoc.body) {
-        iframeDoc.getElementById("compiled-bundle-scripts")?.remove();
-
-        if (newCode) {
-          const script = iframeDoc.createElement("script");
-          script.id = "compiled-bundle-scripts";
-          script.textContent = newCode;
-          iframeDoc.body.appendChild(script);
-        }
+        injectBundleScripts(iframeDoc, nextScripts);
         return;
       }
 
@@ -515,19 +348,12 @@ export function usePreviewArea() {
       );
     };
 
-    window.addEventListener("plaza-scripts-updated", handleScriptsUpdate);
-    return () =>
-      window.removeEventListener("plaza-scripts-updated", handleScriptsUpdate);
-  }, [rebuildEntireIframe]);
-
-  useEffect(() => {
     const handleFontsSync = (e: Event) => {
-      const customEvent = e as CustomEvent<{
-        fonts: string[];
-        defaultFont: string;
-      }>;
-      if (!customEvent.detail) return;
-      const { fonts, defaultFont: nextDef } = customEvent.detail;
+      const detail = (
+        e as CustomEvent<{ fonts: string[]; defaultFont: string }>
+      ).detail;
+      if (!detail) return;
+      const { fonts, defaultFont: nextDef } = detail;
 
       setFontEntries(fonts);
       fontEntriesRef.current = fonts;
@@ -537,12 +363,24 @@ export function usePreviewArea() {
       rebuildEntireIframe(currentBodyHtmlRef.current, fonts, nextDef);
     };
 
+    window.addEventListener("plaza-styles-updated", handleStylesUpdate);
+    window.addEventListener("figma_colors:saved", handleColorsUpdate);
+    window.addEventListener("plaza-scripts-updated", handleScriptsUpdate);
     window.addEventListener("plaza-fonts-updated", handleFontsSync);
-    return () =>
+
+    return () => {
+      window.removeEventListener("plaza-styles-updated", handleStylesUpdate);
+      window.removeEventListener("figma_colors:saved", handleColorsUpdate);
+      window.removeEventListener("plaza-scripts-updated", handleScriptsUpdate);
       window.removeEventListener("plaza-fonts-updated", handleFontsSync);
+    };
   }, [rebuildEntireIframe]);
 
-  const broadcastFonts = (fonts: string[], defFont: string) => {
+  const syncFontsState = (fonts: string[], defFont: string) => {
+    setFontEntries(fonts);
+    fontEntriesRef.current = fonts;
+    setDefaultFont(defFont);
+    defaultFontRef.current = defFont;
     window.dispatchEvent(
       new CustomEvent("plaza-fonts-updated", {
         detail: { fonts, defaultFont: defFont },
@@ -563,25 +401,14 @@ export function usePreviewArea() {
   const handleAddFont = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!newFontInput.trim()) return;
-
     const result = await addFont(fontEntries, newFontInput, defaultFont);
-    setFontEntries(result.fonts);
-    fontEntriesRef.current = result.fonts;
-    setDefaultFont(result.defaultFont);
-    defaultFontRef.current = result.defaultFont;
     setNewFontInput("");
-
-    broadcastFonts(result.fonts, result.defaultFont);
+    syncFontsState(result.fonts, result.defaultFont);
   };
 
   const handleRemoveFont = async (fontToRemove: string) => {
     const result = await removeFont(fontEntries, fontToRemove, defaultFont);
-    setFontEntries(result.fonts);
-    fontEntriesRef.current = result.fonts;
-    setDefaultFont(result.defaultFont);
-    defaultFontRef.current = result.defaultFont;
-
-    broadcastFonts(result.fonts, result.defaultFont);
+    syncFontsState(result.fonts, result.defaultFont);
   };
 
   const handleSetDefaultFont = async (fontName: string) => {
@@ -590,10 +417,7 @@ export function usePreviewArea() {
       defaultFont,
       fontName,
     );
-    setDefaultFont(nextDefault);
-    defaultFontRef.current = nextDefault;
-
-    broadcastFonts(fontEntries, nextDefault);
+    syncFontsState(fontEntries, nextDefault);
   };
 
   const detectedFamilies = extractFontFamilies(fontEntries);

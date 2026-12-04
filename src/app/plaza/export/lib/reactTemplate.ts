@@ -97,8 +97,6 @@ export function buildIndexHtml(spriteContainer = ""): string {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Plaza React App</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   </head>
   <body class="bg-white text-zinc-900">
 ${spriteContainer ? `    ${spriteContainer}\n` : ""}

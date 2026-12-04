@@ -6,7 +6,7 @@
     "style": "",
     "children": [],
     "attributes": {
-      "src": "https://res.cloudinary.com/dke0nudcz/raw/upload/v1753721011/subtitles.vtt",
+      "src": "/demo/subtitles.vtt",
       "kind": "subtitles",
       "label": "English",
       "srclang": "en"

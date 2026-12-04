@@ -416,12 +416,10 @@ function buildProductionHtml({
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/golfstrimmar/ulon-design-tokens@latest/colors.css" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/golfstrimmar/ulon-design-tokens@latest/typography.css" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/golfstrimmar/ulon-design-tokens@latest/null.css"/>
+  <script src="assets/vendor/tailwindcss.js"></script>
+  <link rel="stylesheet" href="assets/tokens/colors.css" />
+  <link rel="stylesheet" href="assets/tokens/typography.css" />
+  <link rel="stylesheet" href="assets/tokens/null.css" />
 ${fontsHtml ? "\n  " + fontsHtml : ""}
   <script>
     tailwind.config = {
@@ -486,12 +484,10 @@ function buildPreviewDoc({
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/golfstrimmar/ulon-design-tokens@latest/colors.css" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/golfstrimmar/ulon-design-tokens@latest/typography.css" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/golfstrimmar/ulon-design-tokens@latest/null.css"/>
+  <script src="/vendor/tailwindcss.js"></script>
+  <link rel="stylesheet" href="/api/tokens/colors.css" />
+  <link rel="stylesheet" href="/api/tokens/typography.css" />
+  <link rel="stylesheet" href="/api/tokens/null.css" />
 ${fontsHtml ? "\n  " + fontsHtml : ""}
   <script>
     tailwind.config = {
@@ -673,8 +669,58 @@ export async function buildProductionBundle(
   const { productionHtml: productionBodyHtml, assets: imageAssets } =
     await extractAndProcessAssets(bodyHtmlWithSprite);
 
-  // 3. Формируем список файлов для папки assets/ (растровые изображения + sprite.svg)
+  // 3. Формируем список файлов для папки assets/ (растровые изображения + sprite.svg + локальные токены и Tailwind)
   const allAssets: BundleAsset[] = [...imageAssets];
+  const localVendorFiles: Array<{
+    url: string;
+    name: string;
+    path: string;
+    mimeType: string;
+  }> = [
+    {
+      url: "/vendor/tailwindcss.js",
+      name: "tailwindcss.js",
+      path: "assets/vendor/tailwindcss.js",
+      mimeType: "application/javascript",
+    },
+    {
+      url: "/api/tokens/colors.css",
+      name: "colors.css",
+      path: "assets/tokens/colors.css",
+      mimeType: "text/css",
+    },
+    {
+      url: "/api/tokens/typography.css",
+      name: "typography.css",
+      path: "assets/tokens/typography.css",
+      mimeType: "text/css",
+    },
+    {
+      url: "/api/tokens/null.css",
+      name: "null.css",
+      path: "assets/tokens/null.css",
+      mimeType: "text/css",
+    },
+  ];
+
+  await Promise.all(
+    localVendorFiles.map(async (item) => {
+      try {
+        const res = await fetch(item.url);
+        if (!res.ok) return;
+        const blob = await res.blob();
+        allAssets.push({
+          name: item.name,
+          path: item.path,
+          blob,
+          size: blob.size,
+          mimeType: item.mimeType,
+        });
+      } catch {
+        // Ignore if unavailable during offline/SSR context
+      }
+    }),
+  );
   if (symbolCount > 0 && standaloneSpriteSvg) {
     const spriteBlob = new Blob([standaloneSpriteSvg], {
       type: "image/svg+xml",

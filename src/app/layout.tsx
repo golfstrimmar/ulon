@@ -28,10 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        <link
-          rel="stylesheet"
-          href="https://cdn.jsdelivr.net/gh/golfstrimmar/ulon-design-tokens@main/colors.css"
-        />
+        <link rel="stylesheet" href="/api/tokens/colors.css" />
       </head>
 
       <body

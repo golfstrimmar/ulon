@@ -49,16 +49,22 @@ export default function ModalFonts() {
           >
             <div className="flex-1 flex flex-col gap-1">
               <label className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 font-semibold">
-                Insert the tag &lt;link rel="stylesheet" ...&gt; or the font
-                URL:
+                Insert &lt;link rel="stylesheet" ...&gt; or @font-face CSS (avoid external CDNs for DSGVO):
               </label>
               <textarea
                 value={newFontInput}
                 onChange={(e) => setNewFontInput(e.target.value)}
                 rows={2}
-                placeholder={`<link href="https://fonts.googleapis.com/css2?family=Lobster&display=swap" rel="stylesheet">`}
+                placeholder={`<link href="/fonts/my-font.css" rel="stylesheet">`}
                 className="w-full px-2.5 py-1.5 text-xs font-mono rounded bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-zinc-100 placeholder-zinc-600 transition resize-none custom-scrollbar"
               />
+              {/https?:\/\//i.test(newFontInput) && (
+                <p className="text-[11px] text-amber-400 bg-amber-950/40 border border-amber-500/30 rounded px-2 py-1">
+                  DSGVO warning: external font URLs expose visitor IP addresses
+                  to third-party servers. For production in Germany/EU, host
+                  fonts locally (@font-face / .woff2).
+                </p>
+              )}
             </div>
             <button
               type="submit"

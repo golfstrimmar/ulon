@@ -1,0 +1,413 @@
+import type { StateCreator } from "zustand";
+import type { HtmlNode } from "@/types/HtmlNode";
+import { DB_KEY } from "@/app/plaza/components/CanvasArea/constants/theme";
+import { deleteNodeFromArray } from "@/store/htmlTree";
+import {
+  saveHtmlJson,
+  deleteHtmlJson,
+  getGlobalScss,
+  saveGlobalScss,
+  getGlobalJs,
+  saveGlobalJs,
+} from "@/store/htmlStorage";
+import { syncColorsFromScssToDb } from "@/store/figmaColorStorage";
+import {
+  extractClassSnippet,
+  hasClassInScss,
+  updateClassInGlobalScss,
+} from "@/lib/scssCompiler";
+import {
+  findNodeInTree,
+  collectAllDescendantKeys,
+  normalizeSelectedKeys,
+  applyBemClassesToSection,
+  isSyntheticNodeClass,
+  removeNodesByKeys,
+  prepareAppendedNodes,
+  mergeScssWithoutDuplicates,
+  mergeScriptsWithoutDuplicates,
+  findMarkerKeyInTree,
+} from "@/app/plaza/components/CanvasArea/models/canvasModel";
+import {
+  type CanvasState,
+  type TreeHistorySlice,
+  emitCollapsedUpdated,
+  emitActiveSectionUpdated,
+} from "../canvasStore.types";
+
+async function syncTreeToDbAndNotify(
+  nodes: HtmlNode[],
+  source = "canvas-area",
+) {
+  if (nodes.length > 0) {
+    await saveHtmlJson(DB_KEY, nodes);
+  } else {
+    await deleteHtmlJson(DB_KEY);
+  }
+  window.dispatchEvent(
+    new CustomEvent("plaza-tree-updated", {
+      detail: { nodes, source },
+    }),
+  );
+}
+
+function pruneRemovedKeys(state: CanvasState, removedSet: Set<string>) {
+  const nextSelected = new Set(state.selectedKeys);
+  const nextRight = new Set(state.rightKeys);
+  const nextCollapsed = new Set(state.collapsedKeys);
+  removedSet.forEach((k) => {
+    nextSelected.delete(k);
+    nextRight.delete(k);
+    nextCollapsed.delete(k);
+  });
+
+  return {
+    selectedKeys: nextSelected,
+    rightKeys: nextRight,
+    collapsedKeys: nextCollapsed,
+    templateSlotKeys: state.templateSlotKeys.filter(
+      (k) => !removedSet.has(k),
+    ),
+    clickedKey: removedSet.has(state.clickedKey || "")
+      ? null
+      : state.clickedKey,
+    hoveredKey: removedSet.has(state.hoveredKey || "")
+      ? null
+      : state.hoveredKey,
+    armedDonorKey: removedSet.has(state.armedDonorKey || "")
+      ? null
+      : state.armedDonorKey,
+  };
+}
+
+export const createTreeHistorySlice: StateCreator<
+  CanvasState,
+  [],
+  [],
+  TreeHistorySlice
+> = (set, get) => ({
+  currentJson: [],
+  historyStack: [],
+  futureStack: [],
+  canUndo: false,
+  canRedo: false,
+
+  setCurrentJson: (nodes) => set({ currentJson: nodes }),
+
+  recordSnapshot: () => {
+    const current = get().currentJson;
+    const snapshot = JSON.parse(JSON.stringify(current));
+    set((state) => ({
+      historyStack: [...state.historyStack.slice(-49), snapshot],
+      futureStack: [],
+      canUndo: true,
+      canRedo: false,
+    }));
+  },
+
+  persist: async (next, recordHistory = true) => {
+    if (recordHistory) {
+      get().recordSnapshot();
+    }
+
+    set({ currentJson: next });
+
+    try {
+      await syncTreeToDbAndNotify(next);
+    } catch (e) {
+      console.error("[useCanvasStore] Persist error:", e);
+    }
+  },
+
+  deleteNode: async (key: string) => {
+    const current = get().currentJson;
+    const targetNode = findNodeInTree(current, key);
+    const removedSet = new Set(
+      targetNode ? collectAllDescendantKeys(targetNode) : [key],
+    );
+    const next = deleteNodeFromArray(current, key);
+
+    set((state) => pruneRemovedKeys(state, removedSet));
+    await get().persist(next);
+  },
+
+  deleteSelectedNodes: async () => {
+    const { currentJson, selectedKeys } = get();
+    if (selectedKeys.size === 0) return;
+
+    const orderedKeys = normalizeSelectedKeys(currentJson, selectedKeys);
+    if (orderedKeys.length === 0) return;
+
+    const removedAllKeys = new Set<string>();
+    for (const k of orderedKeys) {
+      const node = findNodeInTree(currentJson, k);
+      if (node) {
+        collectAllDescendantKeys(node).forEach((id) => removedAllKeys.add(id));
+      } else {
+        removedAllKeys.add(k);
+      }
+    }
+
+    const next = removeNodesByKeys(currentJson, new Set(orderedKeys));
+
+    set((state) => ({
+      ...pruneRemovedKeys(state, removedAllKeys),
+      selectedKeys: new Set(),
+    }));
+    await get().persist(next);
+  },
+
+  undo: async () => {
+    const { historyStack, futureStack, currentJson } = get();
+    if (historyStack.length === 0) return;
+
+    const previousState = historyStack[historyStack.length - 1];
+    const newHistory = historyStack.slice(0, -1);
+    const newFuture = [JSON.parse(JSON.stringify(currentJson)), ...futureStack];
+
+    set({
+      currentJson: previousState,
+      historyStack: newHistory,
+      futureStack: newFuture,
+      canUndo: newHistory.length > 0,
+      canRedo: true,
+    });
+
+    await syncTreeToDbAndNotify(previousState);
+  },
+
+  redo: async () => {
+    const { historyStack, futureStack, currentJson } = get();
+    if (futureStack.length === 0) return;
+
+    const nextState = futureStack[0];
+    const newFuture = futureStack.slice(1);
+    const newHistory = [
+      ...historyStack,
+      JSON.parse(JSON.stringify(currentJson)),
+    ];
+
+    set({
+      currentJson: nextState,
+      historyStack: newHistory,
+      futureStack: newFuture,
+      canUndo: true,
+      canRedo: newFuture.length > 0,
+    });
+
+    await syncTreeToDbAndNotify(nextState);
+  },
+
+  applyBemClasses: async () => {
+    const { currentJson, clickedKey, selectedKeys } = get();
+    const targetKeys =
+      selectedKeys.size > 0
+        ? Array.from(selectedKeys)
+        : clickedKey
+          ? [clickedKey]
+          : [null];
+
+    const oldSyntheticByKey = new Map<string, string[]>();
+    const collectOld = (list: HtmlNode[]) => {
+      for (const n of list) {
+        const k = n._key || "";
+        const syns = (n.class || "")
+          .trim()
+          .split(/\s+/)
+          .filter((c) => c && isSyntheticNodeClass(c));
+        if (k && syns.length > 0) oldSyntheticByKey.set(k, syns);
+        if (Array.isArray(n.children)) collectOld(n.children);
+      }
+    };
+    collectOld(currentJson);
+
+    let updated = currentJson;
+    for (const key of targetKeys) {
+      updated = applyBemClassesToSection(updated, key);
+    }
+
+    if (oldSyntheticByKey.size > 0) {
+      const usedInUpdated = new Set<string>();
+      const collectUsed = (list: HtmlNode[]) => {
+        for (const n of list) {
+          (n.class || "")
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .forEach((c) => usedInUpdated.add(c));
+          if (Array.isArray(n.children)) collectUsed(n.children);
+        }
+      };
+      collectUsed(updated);
+
+      const rawScss = (await getGlobalScss().catch(() => "")) || "";
+      let currentScss = rawScss;
+
+      const migrateWalk = (list: HtmlNode[]) => {
+        for (const n of list) {
+          const k = n._key || "";
+          const oldSyns = k ? oldSyntheticByKey.get(k) : undefined;
+          if (oldSyns && oldSyns.length > 0) {
+            const newClasses = (n.class || "")
+              .trim()
+              .split(/\s+/)
+              .filter(Boolean);
+            const targetBem =
+              newClasses.find((c) => c.includes("__")) || newClasses[0];
+
+            for (const oldCls of oldSyns) {
+              if (newClasses.includes(oldCls)) continue;
+              if (
+                targetBem &&
+                hasClassInScss(currentScss, oldCls) &&
+                !hasClassInScss(currentScss, targetBem)
+              ) {
+                const snippet = extractClassSnippet(currentScss, oldCls);
+                const body = snippet
+                  .replace(/^[^{]*\{/, "")
+                  .replace(/\}[^}]*$/, "");
+                currentScss = updateClassInGlobalScss(
+                  currentScss,
+                  targetBem,
+                  `.${targetBem} {${body}}`,
+                );
+              }
+              if (!usedInUpdated.has(oldCls)) {
+                currentScss = updateClassInGlobalScss(currentScss, oldCls, "");
+              }
+            }
+          }
+          if (Array.isArray(n.children)) migrateWalk(n.children);
+        }
+      };
+      migrateWalk(updated);
+
+      if (currentScss !== rawScss) {
+        await saveGlobalScss(currentScss);
+        window.dispatchEvent(
+          new CustomEvent("plaza-styles-updated", { detail: currentScss }),
+        );
+      }
+    }
+
+    await get().persist(updated);
+  },
+
+  clearCanvasTree: async () => {
+    await deleteHtmlJson(DB_KEY);
+    const nextCollapsed = new Set<string>();
+    set({
+      currentJson: [],
+      rightKeys: new Set(),
+      templateSlotKeys: [],
+      clickedKey: null,
+      hoveredKey: null,
+      activeSectionKey: null,
+      armedDonorKey: null,
+      selectedKeys: new Set(),
+      collapsedKeys: nextCollapsed,
+    });
+    emitCollapsedUpdated(nextCollapsed);
+    emitActiveSectionUpdated(null);
+    window.dispatchEvent(
+      new CustomEvent("plaza-tree-updated", {
+        detail: { nodes: [], source: "aside-canvas" },
+      }),
+    );
+  },
+
+  appendRawNodes: async (raw: HtmlNode | HtmlNode[]) => {
+    try {
+      const { currentJson, isSplit, rightKeys, keepMarkerAfterInsert } = get();
+      const markerKey = findMarkerKeyInTree(currentJson);
+      const markerInRightPane = Boolean(markerKey && rightKeys.has(markerKey));
+
+      const {
+        nextTree,
+        extractedScss,
+        extractedScripts,
+        addedRightKeys,
+        replacedMarkerKey,
+      } = prepareAppendedNodes(currentJson, raw, isSplit, {
+        markerKey,
+        keepMarker: keepMarkerAfterInsert,
+        markerInRightPane,
+      });
+
+      if (extractedScss) {
+        const currentScss = (await getGlobalScss().catch(() => "")) || "";
+        const nextScss = mergeScssWithoutDuplicates(currentScss, extractedScss);
+        if (nextScss !== currentScss) {
+          await saveGlobalScss(nextScss);
+          window.dispatchEvent(
+            new CustomEvent("plaza-styles-updated", { detail: nextScss }),
+          );
+        }
+        void syncColorsFromScssToDb(extractedScss);
+      }
+
+      if (extractedScripts.length > 0) {
+        const currentJs = (await getGlobalJs().catch(() => "")) || "";
+        const nextBundle = mergeScriptsWithoutDuplicates(
+          currentJs,
+          extractedScripts,
+        );
+        if (nextBundle !== currentJs) {
+          await saveGlobalJs(nextBundle);
+          window.dispatchEvent(
+            new CustomEvent("plaza-scripts-updated", { detail: nextBundle }),
+          );
+        }
+      }
+
+      if (
+        addedRightKeys.length > 0 ||
+        (replacedMarkerKey && !keepMarkerAfterInsert)
+      ) {
+        set((state) => {
+          const next = new Set(state.rightKeys);
+          if (replacedMarkerKey && !keepMarkerAfterInsert) {
+            next.delete(replacedMarkerKey);
+          }
+          addedRightKeys.forEach((k) => next.add(k));
+          return {
+            rightKeys: next,
+            clickedKey:
+              replacedMarkerKey &&
+              !keepMarkerAfterInsert &&
+              state.clickedKey === replacedMarkerKey
+                ? null
+                : state.clickedKey,
+          };
+        });
+      }
+
+      if (replacedMarkerKey) {
+        get().showHud(
+          keepMarkerAfterInsert
+            ? "Вставлено перед маркером!"
+            : "Маркер заменён новой нодой!",
+          "success",
+        );
+      }
+
+      await get().persist(nextTree);
+      return true;
+    } catch (e) {
+      console.error("[useCanvasStore] appendRawNodes error:", e);
+      return false;
+    }
+  },
+
+  appendNodesFromPath: async (path: string) => {
+    try {
+      const res = await fetch(path);
+      if (!res.ok) return false;
+      const raw = await res.json();
+      return await get().appendRawNodes(raw);
+    } catch (e) {
+      console.error(`Error adding from ${path}:`, e);
+      return false;
+    }
+  },
+});

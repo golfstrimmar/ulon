@@ -28,7 +28,7 @@
                 "attributes": {
                   "id": "nature-player",
                   "controls": "",
-                  "data-poster": "https://images.pexels.com/photos/3408744/pexels-photo-3408744.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1",
+                  "data-poster": "/demo/poster-1.jpg",
                   "playsinline": ""
                 },
                 "children": [
@@ -38,7 +38,7 @@
                     "class": "",
                     "style": "",
                     "attributes": {
-                      "src": "https://vjs.zencdn.net/v/oceans.mp4",
+                      "src": "/demo/sample.mp4",
                       "type": "video/mp4"
                     },
                     "children": []
@@ -53,7 +53,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: nature-video */\n(function () {\n  const plyrCss = 'https://cdn.plyr.io/3.7.8/plyr.css';\n  const plyrJs = 'https://cdn.plyr.io/3.7.8/plyr.js';\n  function loadScript(id, src, cb) {\n    if (typeof Plyr !== 'undefined') { cb(); return; }\n    let s = document.getElementById(id);\n    if (!s) {\n      s = document.createElement('script');\n      s.id = id;\n      s.src = src;\n      s.onload = cb;\n      document.head.appendChild(s);\n    } else {\n      s.addEventListener('load', cb);\n    }\n  }\n  function initPlayer() {\n    document.querySelectorAll('.nature-video .video-player').forEach(function (v) {\n      if (v.dataset.initialized === 'true' || v.plyr) return;\n      v.dataset.initialized = 'true';\n      new Plyr(v, {\n        controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'captions', 'settings', 'pip', 'airplay', 'fullscreen'],\n        ratio: '16:9',\n        autoplay: false\n      });\n    });\n  }\n  if (!document.getElementById('plyr-css')) {\n    const l = document.createElement('link');\n    l.id = 'plyr-css';\n    l.rel = 'stylesheet';\n    l.href = plyrCss;\n    document.head.appendChild(l);\n  }\n  loadScript('plyr-js', plyrJs, function () {\n    if (document.readyState === 'loading') {\n      document.addEventListener('DOMContentLoaded', initPlayer);\n    } else {\n      initPlayer();\n    }\n    setTimeout(initPlayer, 300);\n  });\n})();\n/* @end: nature-video */",
+    "text": "/* @component: nature-video */\n(function () {\n  const plyrCss = '/vendor/plyr/plyr.css';\n  const plyrJs = '/vendor/plyr/plyr.js';\n  function loadScript(id, src, cb) {\n    if (typeof Plyr !== 'undefined') { cb(); return; }\n    let s = document.getElementById(id);\n    if (!s) {\n      s = document.createElement('script');\n      s.id = id;\n      s.src = src;\n      s.onload = cb;\n      document.head.appendChild(s);\n    } else {\n      s.addEventListener('load', cb);\n    }\n  }\n  function initPlayer() {\n    document.querySelectorAll('.nature-video .video-player').forEach(function (v) {\n      if (v.dataset.initialized === 'true' || v.plyr) return;\n      v.dataset.initialized = 'true';\n      new Plyr(v, {\n        controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'captions', 'settings', 'pip', 'airplay', 'fullscreen'],\n        ratio: '16:9',\n        autoplay: false\n      });\n    });\n  }\n  if (!document.getElementById('plyr-css')) {\n    const l = document.createElement('link');\n    l.id = 'plyr-css';\n    l.rel = 'stylesheet';\n    l.href = plyrCss;\n    document.head.appendChild(l);\n  }\n  loadScript('plyr-js', plyrJs, function () {\n    if (document.readyState === 'loading') {\n      document.addEventListener('DOMContentLoaded', initPlayer);\n    } else {\n      initPlayer();\n    }\n    setTimeout(initPlayer, 300);\n  });\n})();\n/* @end: nature-video */",
     "class": "",
     "style": "",
     "attributes": {},

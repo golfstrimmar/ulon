@@ -1,163 +1,32 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ButtonClose from "@/components/ButtonClose";
-import { generateAiSiteAction } from "@/actions/generateAiSiteAction";
-import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
-import { clearColorVariables } from "@/store/figmaColorStorage";
+import { PRESET_CHIPS, THEME_OPTIONS } from "./aiSiteBuilderPresets";
+import { useModalAiSiteBuilder } from "./useModalAiSiteBuilder";
 
 interface ModalAiSiteBuilderProps {
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
 }
 
-const PRESET_CHIPS = [
-  {
-    label: "💈 Барбершоп",
-    prompt:
-      "Стильный брутальный лендинг для барбершопа: классические стрижки, моделирование бороды, цены, мастера, отзывы клиентов и форма онлайн-записи.",
-  },
-  {
-    label: "🏋️ Фитнес-клуб",
-    prompt:
-      "Современный лендинг фитнес-клуба премиум класса: направления тренировок, тарифные планы с табами, тренерский состав, частые вопросы и заявка на пробное занятие.",
-  },
-  {
-    label: "☕ Кофейня",
-    prompt:
-      "Уютный сайт кофейни и обжарочной: авторские напитки, свежая выпечка, сорта зерна, атмосфера, отзывы гостей и заказ столика.",
-  },
-  {
-    label: "💻 SaaS / IT",
-    prompt:
-      "Высококонверсионный лендинг для B2B SaaS платформы автоматизации: ключевые возможности, тарифы (Start, Pro, Enterprise), отзывы клиентов, FAQ и демо-доступ.",
-  },
-  {
-    label: "🚗 Автосервис",
-    prompt:
-      "Надежный лендинг автосервиса и детейлинг-центра: перечень услуг, цены на ТО, гарантии, отзывы автовладельцев и запись на диагностику.",
-  },
-];
-
-const THEME_OPTIONS = [
-  {
-    id: "emerald",
-    name: "🌿 Изумрудный эко",
-    desc: "Свежая палитра: мятный фон, изумрудный акцент #10b981 и темная хвоя",
-  },
-  {
-    id: "dark",
-    name: "🌙 Тёмный премиум",
-    desc: "Глубокий тёмный фон #090d16 с золотисто-янтарным акцентом #f59e0b",
-  },
-  {
-    id: "light-blue",
-    name: "💎 Светлый деловой",
-    desc: "Белоснежный чистый фон, графитовый текст и сапфировый акцент #2563eb",
-  },
-  {
-    id: "purple",
-    name: "⚡ Неоновый фиолетовый",
-    desc: "Тёмный стиль #09090b с фиолетовым неоном #8b5cf6",
-  },
-  {
-    id: "warm-orange",
-    name: "🍂 Тёплый крафт",
-    desc: "Тёплый фон, кофейные заголовки и терракотовый акцент #ea580c",
-  },
-  {
-    id: "auto",
-    name: "✨ Авто (по смыслу)",
-    desc: "AI автоматически подберёт цвета под тематику вашего бизнеса",
-  },
-];
-
 export default function ModalAiSiteBuilder({
   isOpen,
   setIsOpen,
 }: ModalAiSiteBuilderProps) {
-  const [prompt, setPrompt] = useState("");
-  const [selectedTheme, setSelectedTheme] = useState("emerald");
-  const [clearCanvasFirst, setClearCanvasFirst] = useState(true);
-  const [loading, setLoading] = useState(false);
-  const [stepText, setStepText] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      setError(null);
-    } else {
-      document.body.style.overflow = "unset";
-      setLoading(false);
-    }
-    return () => {
-      document.body.style.overflow = "unset";
-    };
-  }, [isOpen]);
-
-  const handleGenerate = async () => {
-    const cleanPrompt = prompt.trim();
-    if (!cleanPrompt) {
-      setError(
-        "Пожалуйста, опишите сайт или выберите один из готовых шаблонов выше.",
-      );
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-    setStepText("🧠 Проектирую структуру и цветовую палитру...");
-
-    const stepTimer1 = setTimeout(() => {
-      setStepText("✍️ Генерирую заголовки, описания и контент...");
-    }, 1200);
-
-    const stepTimer2 = setTimeout(() => {
-      setStepText("🎨 Стилизую модули, кнопки, фоны и шрифты...");
-    }, 2400);
-
-    try {
-      const res = await generateAiSiteAction({
-        prompt: cleanPrompt,
-        themeStyle: selectedTheme,
-      });
-
-      clearTimeout(stepTimer1);
-      clearTimeout(stepTimer2);
-
-      if (!res.success || !res.nodes) {
-        setError(
-          res.error || "Не удалось сгенерировать сайт. Попробуйте снова.",
-        );
-        setLoading(false);
-        return;
-      }
-
-      setStepText("🚀 Вставляю готовый сайт на холст...");
-
-      if (clearCanvasFirst) {
-        await useCanvasStore.getState().clearCanvasTree();
-        await clearColorVariables();
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(
-            new CustomEvent("figma_colors:saved", { detail: [] }),
-          );
-        }
-      }
-
-      await useCanvasStore.getState().appendRawNodes(res.nodes);
-
-      setLoading(false);
-      setIsOpen(false);
-    } catch (err: any) {
-      clearTimeout(stepTimer1);
-      clearTimeout(stepTimer2);
-      setError(err?.message || "Произошла ошибка при сборке.");
-      setLoading(false);
-    }
-  };
+  const {
+    prompt,
+    setPrompt,
+    selectedTheme,
+    setSelectedTheme,
+    clearCanvasFirst,
+    setClearCanvasFirst,
+    loading,
+    stepText,
+    error,
+    handleGenerate,
+  } = useModalAiSiteBuilder(isOpen, setIsOpen);
 
   return (
     <AnimatePresence>
@@ -227,6 +96,10 @@ export default function ModalAiSiteBuilder({
                   placeholder="Например: Лендинг для частной стоматологии. Услуги (лечение, имплантация, отбеливание), тарифы в табах, врачи, блок часто задаваемых вопросов и форма записи на бесплатный осмотр..."
                   className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-700/80 rounded-lg text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 resize-none transition-all disabled:opacity-50"
                 />
+                <p className="text-[11px] text-zinc-500">
+                  Генерация выполняется через Google Gemini API. Не вводите в
+                  промпт персональные данные (имена, email, телефоны).
+                </p>
               </div>
 
               {/* Theme Selector */}
@@ -310,7 +183,7 @@ export default function ModalAiSiteBuilder({
                 <button
                   type="button"
                   disabled={loading}
-                  onClick={handleGenerate}
+                  onClick={() => void handleGenerate()}
                   className="px-5 py-2 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
@@ -332,15 +205,15 @@ export default function ModalAiSiteBuilder({
                         <path
                           className="opacity-75"
                           fill="currentColor"
-                          d="M4 12a8 8 0 018-8v8H4z"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                         />
                       </svg>
                       Сборка...
                     </>
                   ) : (
                     <>
-                      <span>✨</span>
-                      <span>Собрать сайт</span>
+                      <span>⚡</span>
+                      <span>Сгенерировать сайт</span>
                     </>
                   )}
                 </button>

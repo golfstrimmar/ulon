@@ -33,7 +33,7 @@
                     "class": "slide-player",
                     "style": ".plyr { height: 100%; width: 100%; } .plyr__poster { background-size: cover; } .plyr__controls, .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; transition: opacity 0.4s ease, visibility 0.4s ease !important; }",
                     "attributes": {
-                      "poster": "https://images.pexels.com/photos/3408744/pexels-photo-3408744.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1",
+                      "poster": "/demo/poster-1.jpg",
                       "controls": "",
                       "playsinline": ""
                     },
@@ -44,7 +44,7 @@
                         "class": "",
                         "style": "",
                         "attributes": {
-                          "src": "https://media.w3.org/2010/05/sintel/trailer.mp4",
+                          "src": "/demo/sample.mp4",
                           "type": "video/mp4"
                         },
                         "children": []
@@ -66,7 +66,7 @@
                     "class": "slide-player",
                     "style": ".plyr { height: 100%; width: 100%; } .plyr__poster { background-size: cover; } .plyr__controls, .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; transition: opacity 0.4s ease, visibility 0.4s ease !important; }",
                     "attributes": {
-                      "poster": "https://images.pexels.com/photos/1001682/pexels-photo-1001682.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1",
+                      "poster": "/demo/poster-2.jpg",
                       "controls": "",
                       "playsinline": ""
                     },
@@ -77,7 +77,7 @@
                         "class": "",
                         "style": "",
                         "attributes": {
-                          "src": "https://vjs.zencdn.net/v/oceans.mp4",
+                          "src": "/demo/sample.mp4",
                           "type": "video/mp4"
                         },
                         "children": []
@@ -99,7 +99,7 @@
                     "class": "slide-player",
                     "style": ".plyr { height: 100%; width: 100%; } .plyr__poster { background-size: cover; } .plyr__controls, .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; transition: opacity 0.4s ease, visibility 0.4s ease !important; }",
                     "attributes": {
-                      "poster": "https://images.pexels.com/photos/1108099/pexels-photo-1108099.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1",
+                      "poster": "/demo/poster-3.jpg",
                       "controls": "",
                       "playsinline": ""
                     },
@@ -110,7 +110,7 @@
                         "class": "",
                         "style": "",
                         "attributes": {
-                          "src": "https://vjs.zencdn.net/v/oceans.mp4",
+                          "src": "/demo/sample.mp4",
                           "type": "video/mp4"
                         },
                         "children": []
@@ -132,7 +132,7 @@
                     "class": "slide-player",
                     "style": ".plyr { height: 100%; width: 100%; } .plyr__poster { background-size: cover; } .plyr__controls, .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; transition: opacity 0.4s ease, visibility 0.4s ease !important; }",
                     "attributes": {
-                      "poster": "https://images.pexels.com/photos/3408744/pexels-photo-3408744.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1",
+                      "poster": "/demo/poster-1.jpg",
                       "controls": "",
                       "playsinline": ""
                     },
@@ -143,7 +143,7 @@
                         "class": "",
                         "style": "",
                         "attributes": {
-                          "src": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+                          "src": "/demo/sample.mp4",
                           "type": "video/mp4"
                         },
                         "children": []
@@ -165,7 +165,7 @@
                     "class": "slide-player",
                     "style": ".plyr { height: 100%; width: 100%; } .plyr__poster { background-size: cover; } .plyr__controls, .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; transition: opacity 0.4s ease, visibility 0.4s ease !important; }",
                     "attributes": {
-                      "poster": "https://images.pexels.com/photos/414612/pexels-photo-414612.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1",
+                      "poster": "/demo/poster-4.jpg",
                       "controls": "",
                       "playsinline": ""
                     },
@@ -176,7 +176,7 @@
                         "class": "",
                         "style": "",
                         "attributes": {
-                          "src": "https://www.w3schools.com/html/movie.mp4",
+                          "src": "/demo/sample.mp4",
                           "type": "video/mp4"
                         },
                         "children": []
@@ -198,7 +198,7 @@
                     "class": "slide-player",
                     "style": ".plyr { height: 100%; width: 100%; } .plyr__poster { background-size: cover; } .plyr__controls, .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; transition: opacity 0.4s ease, visibility 0.4s ease !important; }",
                     "attributes": {
-                      "poster": "https://images.pexels.com/photos/1108099/pexels-photo-1108099.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1",
+                      "poster": "/demo/poster-3.jpg",
                       "controls": "",
                       "playsinline": ""
                     },
@@ -209,7 +209,7 @@
                         "class": "",
                         "style": "",
                         "attributes": {
-                          "src": "https://media.w3.org/2010/05/sintel/trailer.mp4",
+                          "src": "/demo/sample.mp4",
                           "type": "video/mp4"
                         },
                         "children": []
@@ -256,7 +256,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: video-gallery-slider */\n(function () {\n  const libs = {\n    swiper: {\n      js: 'https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js',\n      css: 'https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css'\n    },\n    plyr: {\n      js: 'https://cdn.plyr.io/3.7.8/plyr.js',\n      css: 'https://cdn.plyr.io/3.7.8/plyr.css'\n    }\n  };\n  function loadLib(id, js, css, cb) {\n    let s = document.getElementById(id);\n    if (!s) {\n      const l = document.createElement('link');\n      l.rel = 'stylesheet';\n      l.href = css;\n      document.head.appendChild(l);\n      s = document.createElement('script');\n      s.id = id;\n      s.src = js;\n      s.onload = cb;\n      document.head.appendChild(s);\n    } else if (s.dataset.loaded === 'true' || (id.indexOf('swiper') !== -1 && typeof Swiper !== 'undefined') || (id.indexOf('plyr') !== -1 && typeof Plyr !== 'undefined')) {\n      cb();\n    } else {\n      s.addEventListener('load', cb);\n    }\n  }\n  function initSliderFull() {\n    document.querySelectorAll('.slider-full').forEach(function (container) {\n      if (container.dataset.initialized === 'true') return;\n      container.dataset.initialized = 'true';\n      const swiperNode = container.querySelector('.sliderFull');\n      if (!swiperNode) return;\n      new Swiper(swiperNode, {\n        slidesPerView: 1,\n        spaceBetween: 20,\n        loop: true,\n        observer: true,\n        observeParents: true,\n        pagination: {\n          el: container.querySelector('.swiper-pagination'),\n          clickable: true\n        },\n        navigation: {\n          nextEl: container.querySelector('.swiper-button-next'),\n          prevEl: container.querySelector('.swiper-button-prev')\n        },\n        breakpoints: {\n          768: { slidesPerView: 2 },\n          1200: { slidesPerView: 3 }\n        }\n      });\n      setTimeout(function () {\n        const videos = container.querySelectorAll('.slide-player');\n        videos.forEach(function (v) {\n          if (v && !v.plyr && !v.closest('.plyr')) {\n            new Plyr(v, {\n              autoplay: false,\n              controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'fullscreen']\n            });\n          }\n        });\n      }, 500);\n    });\n  }\n  loadLib('swiper-full-v11', libs.swiper.js, libs.swiper.css, function () {\n    loadLib('plyr-full-v3', libs.plyr.js, libs.plyr.css, function () {\n      if (document.readyState === 'loading') {\n        document.addEventListener('DOMContentLoaded', initSliderFull);\n      } else {\n        initSliderFull();\n      }\n      setTimeout(initSliderFull, 300);\n    });\n  });\n})();\n/* @end: video-gallery-slider */",
+    "text": "/* @component: video-gallery-slider */\n(function () {\n  const libs = {\n    swiper: {\n      js: '/vendor/swiper/swiper-bundle.min.js',\n      css: '/vendor/swiper/swiper-bundle.min.css'\n    },\n    plyr: {\n      js: '/vendor/plyr/plyr.js',\n      css: '/vendor/plyr/plyr.css'\n    }\n  };\n  function loadLib(id, js, css, cb) {\n    let s = document.getElementById(id);\n    if (!s) {\n      const l = document.createElement('link');\n      l.rel = 'stylesheet';\n      l.href = css;\n      document.head.appendChild(l);\n      s = document.createElement('script');\n      s.id = id;\n      s.src = js;\n      s.onload = cb;\n      document.head.appendChild(s);\n    } else if (s.dataset.loaded === 'true' || (id.indexOf('swiper') !== -1 && typeof Swiper !== 'undefined') || (id.indexOf('plyr') !== -1 && typeof Plyr !== 'undefined')) {\n      cb();\n    } else {\n      s.addEventListener('load', cb);\n    }\n  }\n  function initSliderFull() {\n    document.querySelectorAll('.slider-full').forEach(function (container) {\n      if (container.dataset.initialized === 'true') return;\n      container.dataset.initialized = 'true';\n      const swiperNode = container.querySelector('.sliderFull');\n      if (!swiperNode) return;\n      new Swiper(swiperNode, {\n        slidesPerView: 1,\n        spaceBetween: 20,\n        loop: true,\n        observer: true,\n        observeParents: true,\n        pagination: {\n          el: container.querySelector('.swiper-pagination'),\n          clickable: true\n        },\n        navigation: {\n          nextEl: container.querySelector('.swiper-button-next'),\n          prevEl: container.querySelector('.swiper-button-prev')\n        },\n        breakpoints: {\n          768: { slidesPerView: 2 },\n          1200: { slidesPerView: 3 }\n        }\n      });\n      setTimeout(function () {\n        const videos = container.querySelectorAll('.slide-player');\n        videos.forEach(function (v) {\n          if (v && !v.plyr && !v.closest('.plyr')) {\n            new Plyr(v, {\n              autoplay: false,\n              controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'fullscreen']\n            });\n          }\n        });\n      }, 500);\n    });\n  }\n  loadLib('swiper-full-v11', libs.swiper.js, libs.swiper.css, function () {\n    loadLib('plyr-full-v3', libs.plyr.js, libs.plyr.css, function () {\n      if (document.readyState === 'loading') {\n        document.addEventListener('DOMContentLoaded', initSliderFull);\n      } else {\n        initSliderFull();\n      }\n      setTimeout(initSliderFull, 300);\n    });\n  });\n})();\n/* @end: video-gallery-slider */",
     "class": "",
     "style": "",
     "attributes": {},
