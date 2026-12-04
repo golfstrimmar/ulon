@@ -106,17 +106,7 @@ export function usePreviewHeight({
         Math.ceil(maxBottom + bodyPaddingBottom + 40),
       );
 
-      setIframeHeight((prev) => {
-        if (prev !== finalHeight) {
-          const delta = finalHeight - prev;
-          if (typeof window !== "undefined" && window.scrollY > 150) {
-            requestAnimationFrame(() => {
-              window.scrollBy({ top: delta, behavior: "instant" });
-            });
-          }
-        }
-        return prev !== finalHeight ? finalHeight : prev;
-      });
+      setIframeHeight((prev) => (prev !== finalHeight ? finalHeight : prev));
     };
 
     update();

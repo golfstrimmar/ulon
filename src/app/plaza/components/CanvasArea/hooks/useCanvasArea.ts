@@ -178,14 +178,11 @@ export function useCanvasArea() {
 
       if (target && target._key) {
         const rootKey = findRootAncestorKey(currentTree, target._key);
-        if (rootKey) {
-          store.setActiveSectionKey(rootKey);
+        if (rootKey && store.collapsedKeys.has(rootKey)) {
           // Если корневой узел был свёрнут, разворачиваем его
-          if (store.collapsedKeys.has(rootKey)) {
-            const nextCollapsed = new Set(store.collapsedKeys);
-            nextCollapsed.delete(rootKey);
-            store.setCollapsedKeys(nextCollapsed);
-          }
+          const nextCollapsed = new Set(store.collapsedKeys);
+          nextCollapsed.delete(rootKey);
+          store.setCollapsedKeys(nextCollapsed);
         }
 
         if (target._key !== store.clickedKey) {
