@@ -80,7 +80,7 @@ export default function ModalNodeProperties({
         {/* Кнопка закрытия */}
         <button
           type="button"
-          onMouseEnter={() => {
+          onClick={() => {
             window.dispatchEvent(new CustomEvent("plaza-node-deselected"));
             onClose();
           }}

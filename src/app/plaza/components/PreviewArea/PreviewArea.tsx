@@ -5,7 +5,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import dynamic from "next/dynamic";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
 
-import { usePreviewArea } from "@/app/plaza/components/PreviewArea/hooks/usePreviewArea";
+import {
+  PreviewAreaContext,
+  usePreviewAreaProviderState,
+} from "@/app/plaza/components/PreviewArea/hooks/usePreviewArea";
 import { usePixelPerfect } from "@/app/plaza/components/PreviewArea/hooks/usePixelPerfect";
 import { useBreakpoint } from "@/app/plaza/components/PreviewArea/hooks/useBreakpoint";
 import { usePreviewHeight } from "@/app/plaza/components/PreviewArea/hooks/usePreviewHeight";
@@ -40,8 +43,9 @@ const ModalPixelPerfect = dynamic(
 );
 
 export function PreviewArea() {
+  const previewState = usePreviewAreaProviderState();
   const { iframeRef, srcDoc, isEmpty, isCollapsed, setIsCollapsed } =
-    usePreviewArea();
+    previewState;
 
   const {
     image: overlayImage,
@@ -82,6 +86,7 @@ export function PreviewArea() {
   const { boxModelData } = useBoxModelHighlight({
     iframeRef,
     containerRef: screenContainerRef,
+    isEmpty,
   });
 
   const { effectiveHeight, initHeightMeasurement, setNaturalImgHeight } =
@@ -100,11 +105,14 @@ export function PreviewArea() {
     srcDoc,
   });
 
+  const highlightCleanupRef = useRef<(() => void) | null>(null);
+
   const handleLoad = useCallback(() => {
     const doc = iframeRef.current?.contentDocument;
     if (!doc) return;
 
-    initHighlighting(doc);
+    highlightCleanupRef.current?.();
+    highlightCleanupRef.current = initHighlighting(doc) ?? null;
     initHeightMeasurement(doc);
   }, [iframeRef, initHighlighting, initHeightMeasurement]);
 
@@ -128,6 +136,8 @@ export function PreviewArea() {
 
     return () => {
       iframe.removeEventListener("load", onLoad);
+      highlightCleanupRef.current?.();
+      highlightCleanupRef.current = null;
     };
   }, [srcDoc, handleLoad, iframeRef]);
 
@@ -149,7 +159,8 @@ export function PreviewArea() {
   );
 
   return (
-    <div className="w-full flex flex-col border border-zinc-800 rounded-xl overflow-hidden bg-zinc-900 shadow-xl">
+    <PreviewAreaContext.Provider value={previewState}>
+      <div className="w-full flex flex-col border border-zinc-800 rounded-xl overflow-hidden bg-zinc-900 shadow-xl">
       {/* Top Controls Bar */}
       <div className="flex items-center justify-between px-2 py-1 border-b border-zinc-800 bg-zinc-900/80 shrink-0 gap-2 flex-wrap">
         <div className="flex items-center justify-between gap-2 w-full">
@@ -352,7 +363,6 @@ export function PreviewArea() {
                     title="iframe Prev"
                     sandbox="allow-scripts allow-same-origin allow-modals allow-forms"
                     className="w-full border-0 bg-white block relative z-10 transition-[height] duration-200 ease-out"
-                    onLoad={handleLoad}
                     style={{
                       height: effectiveHeight,
                       minHeight: effectiveHeight,
@@ -369,7 +379,8 @@ export function PreviewArea() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+      </div>
+    </PreviewAreaContext.Provider>
   );
 }
 

@@ -29,8 +29,13 @@ export default function Toggle({
 
   return (
     <label className="flex items-center gap-2 cursor-pointer select-none">
+      <input
+        type="checkbox"
+        className="sr-only"
+        checked={value}
+        onChange={(e) => onChange(e.target.checked)}
+      />
       <div
-        onClick={() => onChange(!value)}
         className={`relative w-9 h-5 rounded-full border transition-colors cursor-pointer ${
           value ? c.track : "bg-zinc-700 border-zinc-600"
         }`}

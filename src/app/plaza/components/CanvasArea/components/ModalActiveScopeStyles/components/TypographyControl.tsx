@@ -46,7 +46,21 @@ export function TypographyControl({
   // Извлекаем числовые свойства (size, line-height, letter-spacing)
   useEffect(() => {
     const existing = extractNumericProp(prop, currentScssText);
-    setVal(existing || LIMITS[prop].defaultVal);
+    if (existing) {
+      setVal(existing);
+      return;
+    }
+    if (prop === "line-height") {
+      const unitlessMatch = currentScssText.match(
+        /line-height\s*:\s*([0-9]+(?:\.[0-9]+)?)\s*(?:;|}|$)/i,
+      );
+      if (unitlessMatch) {
+        const fontSize = extractNumericProp("font-size", currentScssText) || 16;
+        setVal(Math.round(parseFloat(unitlessMatch[1]) * fontSize));
+        return;
+      }
+    }
+    setVal(LIMITS[prop].defaultVal);
   }, [prop, currentScssText, extractNumericProp]);
 
   // 🔹 Извлекаем текущий font-weight из SCSS
@@ -66,7 +80,7 @@ export function TypographyControl({
 
   const handleWeightChange = (newWeight: string) => {
     setWeight(newWeight);
-    applyLiveStyle(currentClass, "font-weight", Number(newWeight) as any);
+    applyLiveStyle(currentClass, "font-weight", Number(newWeight));
     onApplySnippet(`font-weight: ${newWeight};`);
   };
 
@@ -119,7 +133,23 @@ export function TypographyControl({
           setVal(n);
           applyLiveStyle(currentClass, prop, n);
         }}
-        onPointerUp={() => onApplySnippet(`${prop}: ${val}px;`)}
+        onPointerUp={(e) =>
+          onApplySnippet(
+            `${prop}: ${(e.currentTarget as HTMLInputElement).value}px;`,
+          )
+        }
+        onBlur={(e) =>
+          onApplySnippet(
+            `${prop}: ${(e.currentTarget as HTMLInputElement).value}px;`,
+          )
+        }
+        onKeyUp={(e) => {
+          if (e.key.startsWith("Arrow")) {
+            onApplySnippet(
+              `${prop}: ${(e.currentTarget as HTMLInputElement).value}px;`,
+            );
+          }
+        }}
         className="w-full h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-purple-500"
       />
 

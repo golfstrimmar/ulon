@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import {
   saveHtmlJson,
@@ -22,6 +22,7 @@ import {
   ensureUniqueKeys,
   mergeScssWithoutDuplicates,
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
+import { collectAllTreeKeys } from "@/app/plaza/components/CanvasArea/models/canvas/treeUtils";
 import type { FolderItem } from "./projectManager.types";
 import {
   getFoldersAction,
@@ -50,6 +51,8 @@ function notifyActiveProjectChange() {
 export function useProjectManager() {
   const [folders, setFolders] = useState<FolderItem[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+  const activeFolderIdRef = useRef<string | null>(null);
+  activeFolderIdRef.current = activeFolderId;
   const [activeCloudProject, setActiveCloudProject] =
     useState<ActiveCloudProject | null>(globalActiveProject);
   const [isLoading, setIsLoading] = useState(false);
@@ -81,19 +84,21 @@ export function useProjectManager() {
       const list = res.folders || [];
       setFolders(list);
 
-      if (!activeFolderId && list.length > 0) {
+      if (!activeFolderIdRef.current && list.length > 0) {
         if (globalActiveProject?.folderId) {
           setActiveFolderId(globalActiveProject.folderId);
         } else {
           setActiveFolderId(list[0].id);
         }
       }
-    } catch (err: any) {
-      setActionError(err.message || "Failed to load folders");
+    } catch (err: unknown) {
+      setActionError(
+        err instanceof Error ? err.message : "Failed to load folders",
+      );
     } finally {
       setIsLoading(false);
     }
-  }, [activeFolderId]);
+  }, []);
 
   useEffect(() => {
     fetchFolders();
@@ -268,10 +273,11 @@ export function useProjectManager() {
       const incomingJs = (project.js || "").trim();
 
       // 1. Гарантируем уникальные ключи для входящих нод (исключаем коллизии с уже стоящими на холсте)
-      const incomingNodes = ensureUniqueKeys(incomingRawNodes);
+      const currentTree = useCanvasStore.getState().currentJson;
+      const existingKeys = collectAllTreeKeys(currentTree);
+      const incomingNodes = ensureUniqueKeys(incomingRawNodes, existingKeys);
 
       // 2. 🎯 ДОБАВЛЯЕМ В КОНЕЦ: объединяем текущее дерево с новыми нодами
-      const currentTree = useCanvasStore.getState().currentJson;
       const nextTree = [...currentTree, ...incomingNodes];
 
       // 3. Берем текущие стили и скрипты и объединяем их без дубликатов
@@ -298,15 +304,14 @@ export function useProjectManager() {
         saveGlobalJs(nextJs),
       ]);
 
-      // 5. Синхронизируем цвета: сбрасываем чужие цвета и загружаем цвета открытого проекта
-      const incomingColors = extractColorVariablesFromScss(project.scss || "");
-      await clearColorVariables();
-      if (incomingColors.length > 0) {
-        await saveColorVariables(incomingColors);
+      // 5. Синхронизируем цвета из объединённого SCSS, не затирая цвета уже имеющихся секций
+      const mergedColors = extractColorVariablesFromScss(nextScss);
+      if (mergedColors.length > 0) {
+        await saveColorVariables(mergedColors);
       }
       if (typeof window !== "undefined") {
         window.dispatchEvent(
-          new CustomEvent("figma_colors:saved", { detail: incomingColors }),
+          new CustomEvent("figma_colors:saved", { detail: mergedColors }),
         );
       }
 

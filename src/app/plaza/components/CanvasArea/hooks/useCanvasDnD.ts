@@ -152,7 +152,7 @@ export function useCanvasDnD() {
           state.setPotentialDrag(null);
           state.setDraggedKeys(keysToDrag);
           hasDraggedRef.current = true;
-          document.body.style.cursor = "default";
+          document.body.style.cursor = "";
         }
       }
 

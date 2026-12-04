@@ -70,6 +70,7 @@ export function ShadowControl({
   const [spread, setSpread] = useState(0);
   const [hex, setHex] = useState("#000000");
   const [alpha, setAlpha] = useState(0.2);
+  const [customColor, setCustomColor] = useState<string | null>(null);
   const [inset, setInset] = useState(false);
 
   const { applyLiveStyle } = useLiveStyle();
@@ -100,6 +101,10 @@ export function ShadowControl({
         `#${toHex(rgbaMatch[1])}${toHex(rgbaMatch[2])}${toHex(rgbaMatch[3])}`,
       );
       if (rgbaMatch[4] !== undefined) setAlpha(parseFloat(rgbaMatch[4]));
+      setCustomColor(null);
+    } else {
+      const customMatch = raw.match(/(var\([^)]+\)|\$[a-zA-Z0-9_-]+|#[0-9a-f]{3,8})/i);
+      setCustomColor(customMatch ? customMatch[1] : null);
     }
   }, [currentClass, currentScssText]);
 
@@ -112,11 +117,13 @@ export function ShadowControl({
       nHex: string,
       nAlpha: number,
       nInset: boolean,
+      nCustomColor: string | null = customColor,
     ) => {
       const prefix = nInset ? "inset " : "";
-      return `${prefix}${nx}px ${ny}px ${nBlur}px ${nSpread}px ${hexToRgba(nHex, nAlpha)}`;
+      const colorPart = nCustomColor || hexToRgba(nHex, nAlpha);
+      return `${prefix}${nx}px ${ny}px ${nBlur}px ${nSpread}px ${colorPart}`;
     },
-    [],
+    [customColor],
   );
 
   const commit = (
@@ -127,8 +134,18 @@ export function ShadowControl({
     nHex = hex,
     nAlpha = alpha,
     nInset = inset,
+    nCustomColor: string | null = customColor,
   ) => {
-    const val = buildShadowValue(nx, ny, nBlur, nSpread, nHex, nAlpha, nInset);
+    const val = buildShadowValue(
+      nx,
+      ny,
+      nBlur,
+      nSpread,
+      nHex,
+      nAlpha,
+      nInset,
+      nCustomColor,
+    );
     applyLiveStyle(currentClass, "box-shadow", val);
     onApplySnippet(`box-shadow: ${val};`);
   };
@@ -141,8 +158,18 @@ export function ShadowControl({
     nHex: string,
     nAlpha: number,
     nInset: boolean,
+    nCustomColor: string | null = customColor,
   ) => {
-    const val = buildShadowValue(nx, ny, nBlur, nSpread, nHex, nAlpha, nInset);
+    const val = buildShadowValue(
+      nx,
+      ny,
+      nBlur,
+      nSpread,
+      nHex,
+      nAlpha,
+      nInset,
+      nCustomColor,
+    );
     applyLiveStyle(currentClass, "box-shadow", val);
   };
 
@@ -196,7 +223,8 @@ export function ShadowControl({
               setHex(p.hex);
               setAlpha(p.alpha);
               setInset(p.inset);
-              commit(p.x, p.y, p.blur, p.spread, p.hex, p.alpha, p.inset);
+              setCustomColor(null);
+              commit(p.x, p.y, p.blur, p.spread, p.hex, p.alpha, p.inset, null);
             }}
             className="py-0.5 rounded text-[9.5px] font-mono bg-zinc-900 hover:bg-indigo-600 border border-zinc-800 text-zinc-300 hover:text-white transition cursor-pointer"
           >
@@ -296,7 +324,8 @@ export function ShadowControl({
           onChange={(e) => {
             const c = e.target.value;
             setHex(c);
-            commit(x, y, blur, spread, c, alpha, inset);
+            setCustomColor(null);
+            commit(x, y, blur, spread, c, alpha, inset, null);
           }}
           className="w-6 h-6 rounded border border-zinc-700 bg-zinc-900 cursor-pointer shrink-0"
           title="Цвет тени"
@@ -313,9 +342,10 @@ export function ShadowControl({
           onInput={(e) => {
             const a = Number((e.target as HTMLInputElement).value);
             setAlpha(a);
-            liveUpdate(x, y, blur, spread, hex, a, inset);
+            setCustomColor(null);
+            liveUpdate(x, y, blur, spread, hex, a, inset, null);
           }}
-          onPointerUp={() => commit()}
+          onPointerUp={() => commit(x, y, blur, spread, hex, alpha, inset, null)}
           className="flex-1 h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
         />
       </div>

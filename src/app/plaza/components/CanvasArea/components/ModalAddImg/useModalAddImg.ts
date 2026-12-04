@@ -41,7 +41,19 @@ export function useModalAddImg({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewContainerRef = useRef<HTMLDivElement>(null);
 
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+      dragCleanupRef.current = null;
+    };
+  }, []);
+
   const handleResetAll = useCallback(() => {
+    dragCleanupRef.current?.();
+    dragCleanupRef.current = null;
+    imageItemsRef.current = [];
     setImageItems([]);
     setActiveId(null);
     setQuality(0.85);
@@ -88,10 +100,13 @@ export function useModalAddImg({
     [],
   );
 
+  const imageItemsRef = useRef<ImageItem[]>(imageItems);
+  imageItemsRef.current = imageItems;
+
   useEffect(() => {
-    if (imageItems.length === 0) return;
+    if (imageItemsRef.current.length === 0) return;
     const timeout = setTimeout(() => {
-      void recompressAll(imageItems, quality, outputFormat);
+      void recompressAll(imageItemsRef.current, quality, outputFormat);
     }, 150);
     return () => clearTimeout(timeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -230,13 +245,18 @@ export function useModalAddImg({
         });
       };
 
-      const handlePointerUp = () => {
+      const cleanup = () => {
         window.removeEventListener("pointermove", handlePointerMove);
-        window.removeEventListener("pointerup", handlePointerUp);
+        window.removeEventListener("pointerup", cleanup);
+        window.removeEventListener("pointercancel", cleanup);
+        if (dragCleanupRef.current === cleanup) dragCleanupRef.current = null;
       };
 
+      dragCleanupRef.current?.();
+      dragCleanupRef.current = cleanup;
       window.addEventListener("pointermove", handlePointerMove);
-      window.addEventListener("pointerup", handlePointerUp);
+      window.addEventListener("pointerup", cleanup);
+      window.addEventListener("pointercancel", cleanup);
     },
     [crop],
   );
@@ -292,13 +312,18 @@ export function useModalAddImg({
         });
       };
 
-      const handlePointerUp = () => {
+      const cleanup = () => {
         window.removeEventListener("pointermove", handlePointerMove);
-        window.removeEventListener("pointerup", handlePointerUp);
+        window.removeEventListener("pointerup", cleanup);
+        window.removeEventListener("pointercancel", cleanup);
+        if (dragCleanupRef.current === cleanup) dragCleanupRef.current = null;
       };
 
+      dragCleanupRef.current?.();
+      dragCleanupRef.current = cleanup;
       window.addEventListener("pointermove", handlePointerMove);
-      window.addEventListener("pointerup", handlePointerUp);
+      window.addEventListener("pointerup", cleanup);
+      window.addEventListener("pointercancel", cleanup);
     },
     [crop],
   );

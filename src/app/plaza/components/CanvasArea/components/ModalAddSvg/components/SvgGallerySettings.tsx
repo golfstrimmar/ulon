@@ -32,6 +32,14 @@ interface SvgGallerySettingsProps {
   onWidthChange: (w: number) => void;
 }
 
+function sanitizeSvgForPreview(rawSvg: string): string {
+  return rawSvg
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+    .replace(/<foreignObject[\s\S]*?>[\s\S]*?<\/foreignObject>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/javascript:/gi, "");
+}
+
 export function SvgGallerySettings({
   svgItems,
   selectedCount,
@@ -138,7 +146,9 @@ export function SvgGallerySettings({
                         ? "#ffffff"
                         : undefined,
                 }}
-                dangerouslySetInnerHTML={{ __html: item.rawClean }}
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeSvgForPreview(item.rawClean),
+                }}
               />
             </div>
 

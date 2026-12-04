@@ -138,6 +138,10 @@ export function TransformControl({
               handleXChange(Number((e.target as HTMLInputElement).value))
             }
             onPointerUp={handleCommit}
+        onBlur={handleCommit}
+        onKeyUp={(e) => {
+          if (e.key.startsWith("Arrow")) handleCommit();
+        }}
             className="w-full h-1 bg-zinc-800 rounded appearance-none cursor-pointer accent-fuchsia-500"
           />
         </div>
@@ -157,6 +161,10 @@ export function TransformControl({
               handleYChange(Number((e.target as HTMLInputElement).value))
             }
             onPointerUp={handleCommit}
+        onBlur={handleCommit}
+        onKeyUp={(e) => {
+          if (e.key.startsWith("Arrow")) handleCommit();
+        }}
             className="w-full h-1 bg-zinc-800 rounded appearance-none cursor-pointer accent-fuchsia-500"
           />
         </div>

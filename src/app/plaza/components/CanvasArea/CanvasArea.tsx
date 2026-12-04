@@ -292,10 +292,12 @@ export function CanvasArea() {
         persist={persist}
         onClose={() => setClickedKey(null)}
       />
-      <ProjectManagerModal
-        isOpen={isProjectsOpen}
-        onClose={() => setIsProjectsOpen(false)}
-      />
+      {isProjectsOpen && (
+        <ProjectManagerModal
+          isOpen={isProjectsOpen}
+          onClose={() => setIsProjectsOpen(false)}
+        />
+      )}
       <CanvasDragGhost />
       <CanvasMarqueeOverlay />
     </div>

@@ -124,10 +124,10 @@ export function UnifiedBoxControl({
 
     if (activeProp === "opacity") {
       setOpacityVal(n);
-      applyLiveStyle(currentClass, "opacity", String(n) as any);
+      applyLiveStyle(currentClass, "opacity", String(n));
     } else {
       setVal(n);
-      applyLiveStyle(currentClass, propName, `${n}px` as any);
+      applyLiveStyle(currentClass, propName, `${n}px`);
     }
   };
 
@@ -415,6 +415,10 @@ export function UnifiedBoxControl({
         }
         onPointerUp={handleSliderCommit}
         onPointerCancel={handleSliderCommit}
+        onBlur={handleSliderCommit}
+        onKeyUp={(e) => {
+          if (e.key.startsWith("Arrow")) handleSliderCommit();
+        }}
         className="ubc-range w-full h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer"
       />
     </div>

@@ -188,11 +188,10 @@ export function updateGlobalScssFromMultiClass(
   // Если какой-то класс был полностью очищен из текста редактора
   for (const rawCls of nodeClasses) {
     const cls = rawCls.trim().replace(/^\./, "");
-    if (
-      cls &&
-      !processedClasses.has(cls) &&
-      !multiClassText.includes(`.${cls}`)
-    ) {
+    if (!cls || processedClasses.has(cls)) continue;
+    const escaped = cls.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const exactClassRegex = new RegExp(`\\.${escaped}(?![a-zA-Z0-9_-])`);
+    if (!exactClassRegex.test(multiClassText)) {
       nextScss = updateClassInGlobalScss(nextScss, cls, "");
     }
   }
@@ -290,16 +289,22 @@ export function cleanConflictingProperties(
     );
   }
 
-  let lines = existingCss.split("\n");
+  const hasOuterWrapper = /^\s*\./.test(existingCss);
+  const targetDepth = hasOuterWrapper ? 1 : 0;
+  let braceDepth = 0;
 
-  lines = lines.filter((line) => {
+  const filteredLines = existingCss.split("\n").filter((line) => {
     const trimmed = line.trim();
-    if (
-      !trimmed ||
-      trimmed.startsWith(".") ||
-      trimmed.startsWith("&") ||
-      trimmed === "}"
-    ) {
+    const openBraces = (trimmed.match(/\{/g) || []).length;
+    const closeBraces = (trimmed.match(/\}/g) || []).length;
+    const currentDepth = braceDepth;
+    braceDepth = Math.max(0, braceDepth + openBraces - closeBraces);
+
+    if (openBraces > 0 || closeBraces > 0 || currentDepth !== targetDepth) {
+      return true;
+    }
+
+    if (!trimmed || trimmed.startsWith("/*") || trimmed.startsWith("//")) {
       return true;
     }
 
@@ -313,7 +318,7 @@ export function cleanConflictingProperties(
     return true;
   });
 
-  return lines.join("\n");
+  return filteredLines.join("\n");
 }
 
 /**

@@ -236,6 +236,65 @@ export interface SvgSpriteResult {
  * заменяет использование на <svg ...><use href="#id" xlink:href="#id"></use></svg>,
  * а также формирует контейнер спрайта для вставки в body и отдельный файл sprite.svg.
  */
+/**
+ * Находит следующий верхнеуровневый <svg ...>...</svg> с учётом вложенных <svg>.
+ */
+function findNextTopLevelSvg(
+  html: string,
+  fromIndex: number,
+): {
+  index: number;
+  endIndex: number;
+  fullMatch: string;
+  tagAttrs: string;
+  innerContent: string;
+} | null {
+  const openRe = /<svg\b([^>]*)>/gi;
+  openRe.lastIndex = fromIndex;
+  const openMatch = openRe.exec(html);
+  if (!openMatch) return null;
+
+  const startIndex = openMatch.index;
+  const tagAttrs = openMatch[1];
+  const contentStart = openRe.lastIndex;
+
+  // Самозакрывающийся <svg ... />
+  if (/\/\s*$/.test(tagAttrs)) {
+    return {
+      index: startIndex,
+      endIndex: contentStart,
+      fullMatch: openMatch[0],
+      tagAttrs: tagAttrs.replace(/\/\s*$/, ""),
+      innerContent: "",
+    };
+  }
+
+  const tokenRe = /<svg\b[^>]*>|<\/svg>/gi;
+  tokenRe.lastIndex = contentStart;
+  let depth = 1;
+  let token: RegExpExecArray | null;
+
+  while ((token = tokenRe.exec(html)) !== null) {
+    if (token[0].toLowerCase().startsWith("</svg")) {
+      depth--;
+      if (depth === 0) {
+        const endIndex = tokenRe.lastIndex;
+        return {
+          index: startIndex,
+          endIndex,
+          fullMatch: html.slice(startIndex, endIndex),
+          tagAttrs,
+          innerContent: html.slice(contentStart, token.index),
+        };
+      }
+    } else if (!/\/\s*>$/.test(token[0])) {
+      depth++;
+    }
+  }
+
+  return null;
+}
+
 export function extractAndProcessSvgSprite(html: string): SvgSpriteResult {
   if (!html) {
     return {
@@ -246,24 +305,23 @@ export function extractAndProcessSvgSprite(html: string): SvgSpriteResult {
     };
   }
 
-  const svgTagRegex = /<svg\b([^>]*?)>([\s\S]*?)<\/svg>/gi;
   const symbols: string[] = [];
   const contentToSymbolId = new Map<string, string>();
   const usedIds = new Set<string>();
 
   let lastIndex = 0;
   let bodyHtml = "";
-  let match: RegExpExecArray | null;
+  let match: ReturnType<typeof findNextTopLevelSvg>;
   let iconCounter = 1;
 
-  while ((match = svgTagRegex.exec(html)) !== null) {
-    const fullMatch = match[0];
-    const tagAttrs = match[1];
-    const innerContent = match[2];
+  while ((match = findNextTopLevelSvg(html, lastIndex)) !== null) {
+    const fullMatch = match.fullMatch;
+    const tagAttrs = match.tagAttrs;
+    const innerContent = match.innerContent;
 
     // Добавляем HTML до текущего совпадения
     bodyHtml += html.slice(lastIndex, match.index);
-    lastIndex = svgTagRegex.lastIndex;
+    lastIndex = match.endIndex;
 
     // Если этот svg уже содержит <use>, оставляем как есть
     if (/<use\b/i.test(innerContent)) {
@@ -703,6 +761,46 @@ export async function buildProductionBundle(
     },
   ];
 
+  const combinedSource = `${rawBodyHtml}\n${rawJs || ""}`;
+  if (combinedSource.includes("/vendor/swiper/")) {
+    localVendorFiles.push(
+      {
+        url: "/vendor/swiper/swiper-bundle.min.css",
+        name: "swiper-bundle.min.css",
+        path: "assets/vendor/swiper/swiper-bundle.min.css",
+        mimeType: "text/css",
+      },
+      {
+        url: "/vendor/swiper/swiper-bundle.min.js",
+        name: "swiper-bundle.min.js",
+        path: "assets/vendor/swiper/swiper-bundle.min.js",
+        mimeType: "application/javascript",
+      },
+    );
+  }
+  if (combinedSource.includes("/vendor/plyr/")) {
+    localVendorFiles.push(
+      {
+        url: "/vendor/plyr/plyr.css",
+        name: "plyr.css",
+        path: "assets/vendor/plyr/plyr.css",
+        mimeType: "text/css",
+      },
+      {
+        url: "/vendor/plyr/plyr.js",
+        name: "plyr.js",
+        path: "assets/vendor/plyr/plyr.js",
+        mimeType: "application/javascript",
+      },
+      {
+        url: "/vendor/plyr/plyr.svg",
+        name: "plyr.svg",
+        path: "assets/vendor/plyr/plyr.svg",
+        mimeType: "image/svg+xml",
+      },
+    );
+  }
+
   await Promise.all(
     localVendorFiles.map(async (item) => {
       try {
@@ -754,8 +852,11 @@ export async function buildProductionBundle(
     spriteContainer,
   });
 
-  // JS
-  const js = buildProductionJs(rawJs || "");
+  // JS (для ZIP переписываем /vendor/ на assets/vendor/, для previewDoc оставляем /vendor/)
+  const previewJs = buildProductionJs(rawJs || "");
+  const js = buildProductionJs(
+    (rawJs || "").replace(/(['"])\/vendor\//g, "$1assets/vendor/"),
+  );
 
   // Preview doc (со встроенным спрайтом для iframe и рабочими blob-ссылками)
   const previewDoc = buildPreviewDoc({
@@ -763,7 +864,7 @@ export async function buildProductionBundle(
     fontEntries,
     defaultFont,
     css,
-    js,
+    js: previewJs,
     spriteContainer,
   });
 

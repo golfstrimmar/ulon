@@ -124,8 +124,61 @@ export function splitTopLevelCssBlocks(scss: string): {
   let startIdx = 0;
   const len = scss.length;
 
+  let inSingle = false;
+  let inDouble = false;
+  let inBlockComment = false;
+  let inLineComment = false;
+
   for (let i = 0; i < len; i++) {
     const char = scss[i];
+    const nextChar = scss[i + 1];
+
+    if (inLineComment) {
+      if (char === "\n") inLineComment = false;
+      continue;
+    }
+    if (inBlockComment) {
+      if (char === "*" && nextChar === "/") {
+        inBlockComment = false;
+        i++;
+      }
+      continue;
+    }
+    if (inSingle) {
+      if (char === "\\" && nextChar) {
+        i++;
+      } else if (char === "'") {
+        inSingle = false;
+      }
+      continue;
+    }
+    if (inDouble) {
+      if (char === "\\" && nextChar) {
+        i++;
+      } else if (char === '"') {
+        inDouble = false;
+      }
+      continue;
+    }
+
+    if (char === "/" && nextChar === "*") {
+      inBlockComment = true;
+      i++;
+      continue;
+    }
+    if (char === "/" && nextChar === "/") {
+      inLineComment = true;
+      i++;
+      continue;
+    }
+    if (char === "'") {
+      inSingle = true;
+      continue;
+    }
+    if (char === '"') {
+      inDouble = true;
+      continue;
+    }
 
     if (char === "{") {
       if (depth === 0) {
@@ -242,6 +295,10 @@ export function mergeScssWithoutDuplicates(
   return result.trim();
 }
 
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export function mergeScriptsWithoutDuplicates(
   currentBundle: string,
   incomingScripts: { name: string; code: string }[],
@@ -252,6 +309,7 @@ export function mergeScriptsWithoutDuplicates(
 
   for (const script of incomingScripts) {
     const name = script.name.trim();
+    const safeName = escapeRegExp(name);
     const cleanCode = script.code
       .replace(/\/\*\s*@component:\s*.*?\*\//g, "")
       .replace(/\/\*\s*@end:\s*.*?\*\//g, "")
@@ -260,7 +318,7 @@ export function mergeScriptsWithoutDuplicates(
     if (!cleanCode) continue;
 
     const blockRegex = new RegExp(
-      `\\/\\*\\s*@component:\\s*${name}\\s*\\*\\/[\\s\\S]*?\\/\\*\\s*@end:\\s*${name}\\s*\\*\\/`,
+      `\\/\\*\\s*@component:\\s*${safeName}\\s*\\*\\/[\\s\\S]*?\\/\\*\\s*@end:\\s*${safeName}\\s*\\*\\/`,
       "g",
     );
 

@@ -201,6 +201,10 @@ export function PositionControl({
           handleSliderInput(Number((e.target as HTMLInputElement).value))
         }
         onPointerUp={handleSliderCommit}
+        onBlur={handleSliderCommit}
+        onKeyUp={(e) => {
+          if (e.key.startsWith("Arrow")) handleSliderCommit();
+        }}
         className="w-full h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
       />
     </div>

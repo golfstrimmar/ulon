@@ -2,7 +2,7 @@
 
 import React, { useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import Editor from "@monaco-editor/react";
+import Editor, { type OnMount } from "@monaco-editor/react";
 import ButtonClose from "@/components/ButtonClose";
 import Spinner from "@/components/Spinner";
 import { useTokensManager } from "@/app/plaza/components/CanvasArea/components/ModalTokens/hooks/useTokensManager";
@@ -32,12 +32,14 @@ export default function ModalTokens({ isOpen, setIsOpen }: ModalTokensProps) {
     handleClearAllTokens,
   } = useTokensManager(isOpen);
 
-  const editorRef = useRef<any>(null);
+  const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
+  const handleSaveRef = useRef<() => Promise<void>>(async () => {});
+  handleSaveRef.current = handleSave;
 
-  const handleEditorDidMount = (editor: any, monaco: any) => {
+  const handleEditorDidMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
-      handleSave();
+      void handleSaveRef.current();
     });
   };
 

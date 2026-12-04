@@ -30,6 +30,7 @@ export default function ModalJsonHtml({
   }, [openModalJson]);
 
   useEffect(() => {
+    if (!openModalJson) return;
     const run = async () => {
       try {
         const result = await getAllHtmlJson();

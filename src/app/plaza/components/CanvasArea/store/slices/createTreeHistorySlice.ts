@@ -28,6 +28,7 @@ import {
   mergeScriptsWithoutDuplicates,
   findMarkerKeyInTree,
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
+import { collectAllTreeKeys } from "@/app/plaza/components/CanvasArea/models/canvas/treeUtils";
 import {
   type CanvasState,
   type TreeHistorySlice,
@@ -158,12 +159,31 @@ export const createTreeHistorySlice: StateCreator<
   },
 
   undo: async () => {
-    const { historyStack, futureStack, currentJson } = get();
+    const {
+      historyStack,
+      futureStack,
+      currentJson,
+      clickedKey,
+      hoveredKey,
+      activeSectionKey,
+      armedDonorKey,
+      selectedKeys,
+      rightKeys,
+    } = get();
     if (historyStack.length === 0) return;
 
     const previousState = historyStack[historyStack.length - 1];
+    const validKeys = collectAllTreeKeys(previousState);
     const newHistory = historyStack.slice(0, -1);
-    const newFuture = [JSON.parse(JSON.stringify(currentJson)), ...futureStack];
+    const newFuture = [
+      JSON.parse(JSON.stringify(currentJson)),
+      ...futureStack,
+    ].slice(0, 50);
+
+    const nextActiveSection =
+      activeSectionKey && validKeys.has(activeSectionKey)
+        ? activeSectionKey
+        : null;
 
     set({
       currentJson: previousState,
@@ -171,21 +191,45 @@ export const createTreeHistorySlice: StateCreator<
       futureStack: newFuture,
       canUndo: newHistory.length > 0,
       canRedo: true,
+      clickedKey: clickedKey && validKeys.has(clickedKey) ? clickedKey : null,
+      hoveredKey: hoveredKey && validKeys.has(hoveredKey) ? hoveredKey : null,
+      activeSectionKey: nextActiveSection,
+      armedDonorKey:
+        armedDonorKey && validKeys.has(armedDonorKey) ? armedDonorKey : null,
+      selectedKeys: new Set([...selectedKeys].filter((k) => validKeys.has(k))),
+      rightKeys: new Set([...rightKeys].filter((k) => validKeys.has(k))),
     });
+    emitActiveSectionUpdated(nextActiveSection);
 
     await syncTreeToDbAndNotify(previousState);
   },
 
   redo: async () => {
-    const { historyStack, futureStack, currentJson } = get();
+    const {
+      historyStack,
+      futureStack,
+      currentJson,
+      clickedKey,
+      hoveredKey,
+      activeSectionKey,
+      armedDonorKey,
+      selectedKeys,
+      rightKeys,
+    } = get();
     if (futureStack.length === 0) return;
 
     const nextState = futureStack[0];
+    const validKeys = collectAllTreeKeys(nextState);
     const newFuture = futureStack.slice(1);
     const newHistory = [
       ...historyStack,
       JSON.parse(JSON.stringify(currentJson)),
     ];
+
+    const nextActiveSection =
+      activeSectionKey && validKeys.has(activeSectionKey)
+        ? activeSectionKey
+        : null;
 
     set({
       currentJson: nextState,
@@ -193,7 +237,15 @@ export const createTreeHistorySlice: StateCreator<
       futureStack: newFuture,
       canUndo: true,
       canRedo: newFuture.length > 0,
+      clickedKey: clickedKey && validKeys.has(clickedKey) ? clickedKey : null,
+      hoveredKey: hoveredKey && validKeys.has(hoveredKey) ? hoveredKey : null,
+      activeSectionKey: nextActiveSection,
+      armedDonorKey:
+        armedDonorKey && validKeys.has(armedDonorKey) ? armedDonorKey : null,
+      selectedKeys: new Set([...selectedKeys].filter((k) => validKeys.has(k))),
+      rightKeys: new Set([...rightKeys].filter((k) => validKeys.has(k))),
     });
+    emitActiveSectionUpdated(nextActiveSection);
 
     await syncTreeToDbAndNotify(nextState);
   },
@@ -294,6 +346,7 @@ export const createTreeHistorySlice: StateCreator<
   },
 
   clearCanvasTree: async () => {
+    get().recordSnapshot();
     await deleteHtmlJson(DB_KEY);
     const nextCollapsed = new Set<string>();
     set({

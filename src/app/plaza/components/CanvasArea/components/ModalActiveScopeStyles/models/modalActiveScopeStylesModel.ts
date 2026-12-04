@@ -76,14 +76,78 @@ export function wrapSnippetWithScope({
 }
 
 /**
+ * Удаляет вложенные блоки { ... } из базового SCSS-текста, оставляя только верхнеуровневые свойства
+ */
+function stripNestedBlocks(scssText: string): string {
+  const trimmed = scssText.trim();
+  if (!trimmed) return "";
+
+  // Снимаем внешнюю обёртку .className { ... }, если она есть
+  let body = trimmed;
+  if (/^\.[a-zA-Z0-9_-]/.test(trimmed)) {
+    const openIdx = trimmed.indexOf("{");
+    const closeIdx = trimmed.lastIndexOf("}");
+    if (openIdx !== -1 && closeIdx > openIdx) {
+      body = trimmed.slice(openIdx + 1, closeIdx);
+    }
+  }
+
+  // Оставляем только верхнеуровневые объявления, вырезая вложенные блоки { ... }
+  let out = "";
+  let depth = 0;
+  let stmtStart = 0;
+  let inSingle = false;
+  let inDouble = false;
+
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    const prev = body[i - 1];
+
+    if (inSingle) {
+      if (ch === "'" && prev !== "\\") inSingle = false;
+      continue;
+    }
+    if (inDouble) {
+      if (ch === '"' && prev !== "\\") inDouble = false;
+      continue;
+    }
+    if (ch === "'") {
+      inSingle = true;
+      continue;
+    }
+    if (ch === '"') {
+      inDouble = true;
+      continue;
+    }
+
+    if (ch === "{") {
+      depth++;
+    } else if (ch === "}") {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) stmtStart = i + 1;
+    } else if (ch === ";" && depth === 0) {
+      out += body.slice(stmtStart, i + 1);
+      stmtStart = i + 1;
+    }
+  }
+
+  if (depth === 0 && stmtStart < body.length) {
+    out += body.slice(stmtStart);
+  }
+
+  return out.trim();
+}
+
+/**
  * Извлекает SCSS правила для активного скоупа
  */
 export function extractEffectiveScssText(
   currentScssText: string,
-  activeScope: string
+  activeScope: string,
 ): string {
-  if (!currentScssText || activeScope === "base") {
-    return currentScssText;
+  if (!currentScssText) return "";
+  if (activeScope === "base") {
+    return stripNestedBlocks(currentScssText);
   }
-  return extractNestedSnippet(currentScssText, activeScope) || currentScssText;
+  return extractNestedSnippet(currentScssText, activeScope) || "";
 }

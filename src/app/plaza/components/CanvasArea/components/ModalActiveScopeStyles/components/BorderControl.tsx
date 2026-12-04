@@ -58,7 +58,9 @@ export function BorderControl({
     const sMatch = val.match(/\b(solid|dashed|dotted|double|none)\b/i);
     if (sMatch) setStyleType(sMatch[1].toLowerCase() as BorderStyleType);
 
-    const cMatch = val.match(/(#[0-9a-f]{3,8}|rgba?\([^)]+\)|var\([^)]+\))/i);
+    const cMatch = val.match(
+      /(#[0-9a-f]{3,8}|rgba?\([^)]+\)|var\([^)]+\)|\$[a-zA-Z0-9_-]+)/i,
+    );
     if (cMatch) setColor(cMatch[1]);
   }, [currentClass, currentScssText, propName]);
 

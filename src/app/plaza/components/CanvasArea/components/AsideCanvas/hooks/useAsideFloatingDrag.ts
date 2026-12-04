@@ -77,7 +77,11 @@ export function useAsideFloatingDrag(isAsideFloating: boolean) {
         maxY,
       };
 
-      e.currentTarget.setPointerCapture(e.pointerId);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture is unavailable
+      }
       setIsDragging(true);
     },
     [],

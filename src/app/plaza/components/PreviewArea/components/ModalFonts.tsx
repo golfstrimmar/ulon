@@ -1,16 +1,11 @@
 "use client";
-import React, {
-  useState,
-  useEffect,
-  useMemo,
-  useLayoutEffect,
-  useRef,
-} from "react";
+import React from "react";
 import { usePreviewArea } from "@/app/plaza/components/PreviewArea/hooks/usePreviewArea";
 import { motion, AnimatePresence } from "framer-motion";
 //  ─────🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹──────
 export default function ModalFonts() {
   const {
+    isFontsPanelOpen,
     newFontInput,
     setNewFontInput,
     fontEntries,
@@ -20,19 +15,6 @@ export default function ModalFonts() {
     handleRemoveFont,
     handleSetDefaultFont,
   } = usePreviewArea();
-  const [isFontsPanelOpen, setIsFontsPanelOpen] = useState<boolean>(false);
-
-  useEffect(() => {
-    const handleFontsPanel = (event: Event) => {
-      const customEvent = event as CustomEvent<boolean>;
-      setIsFontsPanelOpen(customEvent.detail);
-    };
-
-    window.addEventListener("preview-fontspanel", handleFontsPanel);
-    return () => {
-      window.removeEventListener("preview-fontspanel", handleFontsPanel);
-    };
-  }, []);
   return (
     <AnimatePresence>
       {isFontsPanelOpen && (

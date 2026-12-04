@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { normalizeSelectedKeys } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 
@@ -9,6 +9,16 @@ interface UseCanvasMarqueeOptions {
 }
 
 export function useCanvasMarquee({ containerRef }: UseCanvasMarqueeOptions) {
+  const marqueeCleanupRef = useRef<(() => void) | null>(null);
+  const rafIdRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null) cancelAnimationFrame(rafIdRef.current);
+      marqueeCleanupRef.current?.();
+      marqueeCleanupRef.current = null;
+    };
+  }, []);
   const handleMarqueePointerDown = useCallback(
     (e: React.PointerEvent) => {
       if (e.button !== 0) return;
@@ -141,6 +151,7 @@ export function useCanvasMarquee({ containerRef }: UseCanvasMarqueeOptions) {
         window.removeEventListener("pointermove", handlePointerMove);
         window.removeEventListener("pointerup", handlePointerUp);
         window.removeEventListener("pointercancel", handlePointerUp);
+        marqueeCleanupRef.current = null;
 
         const store = useCanvasStore.getState();
         store.setSelectionBox(null);
@@ -154,6 +165,13 @@ export function useCanvasMarquee({ containerRef }: UseCanvasMarqueeOptions) {
           store.clearSelection();
           void store.fillTemplateSlotsBatch(donorKeys);
         }
+      };
+
+      marqueeCleanupRef.current?.();
+      marqueeCleanupRef.current = () => {
+        window.removeEventListener("pointermove", handlePointerMove);
+        window.removeEventListener("pointerup", handlePointerUp);
+        window.removeEventListener("pointercancel", handlePointerUp);
       };
 
       window.addEventListener("pointermove", handlePointerMove);

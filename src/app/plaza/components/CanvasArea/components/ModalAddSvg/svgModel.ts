@@ -95,6 +95,9 @@ export function domToHtmlNode(el: Element): HtmlNode {
     const attr = el.attributes[i];
     if (attr.name === "class" || attr.name === "style") continue;
     const lowerAttrName = attr.name.toLowerCase();
+    // Блокируем XSS-атрибуты (onload, onclick, onerror...) и javascript:-ссылки
+    if (lowerAttrName.startsWith("on")) continue;
+    if (/^\s*javascript:/i.test(attr.value)) continue;
     const attrName = SVG_ATTR_CASING[lowerAttrName] || attr.name;
     attributes[attrName] = attr.value;
   }
@@ -102,7 +105,8 @@ export function domToHtmlNode(el: Element): HtmlNode {
   const children: HtmlNode[] = [];
   for (let i = 0; i < el.children.length; i++) {
     const child = el.children[i];
-    if (child.tagName.toLowerCase() === "script") continue;
+    const childTag = child.tagName.toLowerCase();
+    if (childTag === "script" || childTag === "foreignobject") continue;
     children.push(domToHtmlNode(child));
   }
 

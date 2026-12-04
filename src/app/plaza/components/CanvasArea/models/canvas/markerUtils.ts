@@ -2,6 +2,7 @@ import type { HtmlNode } from "@/types/HtmlNode";
 import {
   getNodeKey,
   ensureUniqueKeys,
+  collectAllTreeKeys,
   collectAllDescendantKeys,
 } from "./treeUtils";
 import { extractStylesAndScriptsFromNodes } from "./stylesAndScriptsUtils";
@@ -91,7 +92,8 @@ export function prepareAppendedNodes(
   const { cleanNodes, extractedScss, extractedScripts } =
     extractStylesAndScriptsFromNodes(nodes);
 
-  const nodesWithUniqueKeys = ensureUniqueKeys(cleanNodes);
+  const existingKeys = collectAllTreeKeys(currentTree);
+  const nodesWithUniqueKeys = ensureUniqueKeys(cleanNodes, existingKeys);
 
   let nextTree: HtmlNode[];
   let replacedMarkerKey: string | null = null;

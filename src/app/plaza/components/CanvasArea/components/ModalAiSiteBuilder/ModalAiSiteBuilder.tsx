@@ -56,7 +56,7 @@ export default function ModalAiSiteBuilder({
                   </p>
                 </div>
               </div>
-              <ButtonClose setClose={setIsOpen} />
+              {!loading && <ButtonClose setClose={setIsOpen} />}
             </div>
 
             {/* Body */}

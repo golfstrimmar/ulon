@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import Editor from "@monaco-editor/react";
+import Editor, { type OnMount } from "@monaco-editor/react";
 import { getGlobalJs, saveGlobalJs } from "@/store/htmlStorage";
 import { scriptsHistory } from "@/lib/scriptsHistory";
 import ButtonUndoRedoJs from "@/components/ButtonUndoRedoJs";
@@ -16,7 +16,7 @@ export default function ModalJs({ openModalJs, setOpenModalJs }: ModalJsProps) {
   const [jsCode, setJsCode] = useState<string>("");
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isSaved, setIsSaved] = useState<boolean>(false);
-  const editorRef = useRef<any>(null);
+  const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
 
   // 1. Загружаем бандл при открытии модалки
   useEffect(() => {
@@ -70,10 +70,13 @@ export default function ModalJs({ openModalJs, setOpenModalJs }: ModalJsProps) {
     }
   };
 
-  const handleEditorDidMount = (editor: any, monaco: any) => {
+  const handleSaveRef = useRef<() => Promise<void>>(async () => {});
+  handleSaveRef.current = handleSave;
+
+  const handleEditorDidMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
-      handleSave();
+      void handleSaveRef.current();
     });
   };
 

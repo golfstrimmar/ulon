@@ -23,7 +23,7 @@ export function downloadFile(filename: string, content: string): void {
     download: filename,
   });
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /**
@@ -39,13 +39,13 @@ export async function downloadZip(bundle: ProductionBundle): Promise<void> {
     zip.file("scripts.js", bundle.js);
   }
 
-  // Добавляем папку assets с изображениями
+  // Добавляем ассеты по их относительному пути (assets/...)
   if (bundle.assets && bundle.assets.length > 0) {
-    const assetsFolder = zip.folder("assets");
-    if (assetsFolder) {
-      for (const asset of bundle.assets) {
-        assetsFolder.file(asset.name, asset.blob);
-      }
+    for (const asset of bundle.assets) {
+      const targetPath = asset.path
+        ? asset.path.replace(/^\/+/, "")
+        : `assets/${asset.name}`;
+      zip.file(targetPath, asset.blob);
     }
   }
 
@@ -59,7 +59,7 @@ export async function downloadZip(bundle: ProductionBundle): Promise<void> {
     download: "production-build.zip",
   });
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 
@@ -111,11 +111,14 @@ export async function downloadReactZip({
     }
   }
 
-  // 7. src/assets/ — картинки и спрайт из бандла
+  // 7. public/assets/ — картинки, спрайт и статика для Vite
   if (bundle.assets && bundle.assets.length > 0) {
-    const assetsFolder = srcFolder.folder("assets")!;
+    const publicFolder = zip.folder("public")!;
     for (const asset of bundle.assets) {
-      assetsFolder.file(asset.name, asset.blob);
+      const targetPath = asset.path
+        ? asset.path.replace(/^\/+/, "")
+        : `assets/${asset.name}`;
+      publicFolder.file(targetPath, asset.blob);
     }
   }
 
@@ -130,5 +133,5 @@ export async function downloadReactZip({
     download: "react-project.zip",
   });
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -108,7 +108,11 @@ export const createTemplateAndAiSlice: StateCreator<
         return false;
       }
 
-      const newRightNodes = ensureUniqueKeys(res.styledPreset);
+      const existingLeftKeys = collectAllTreeKeys(leftNodes);
+      const newRightNodes = ensureUniqueKeys(
+        res.styledPreset,
+        existingLeftKeys,
+      );
       const newRightKeys = collectAllTreeKeys(newRightNodes);
       const nextTree = [...leftNodes, ...newRightNodes];
 

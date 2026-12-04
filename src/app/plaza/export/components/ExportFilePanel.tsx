@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import Editor from "@monaco-editor/react";
 
 interface ExportFilePanelProps {

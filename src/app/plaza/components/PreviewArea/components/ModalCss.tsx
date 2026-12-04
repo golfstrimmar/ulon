@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import Editor from "@monaco-editor/react";
+import Editor, { type OnMount } from "@monaco-editor/react";
 import { getGlobalScss, saveGlobalScss } from "@/store/htmlStorage";
 import { styleHistory } from "@/lib/styleHistory";
 import Spinner from "@/components/Spinner";
@@ -23,7 +23,7 @@ export default function ModalCss({
 
   const [canUndo, setCanUndo] = useState<boolean>(false);
   const [canRedo, setCanRedo] = useState<boolean>(false);
-  const editorRef = useRef<any>(null);
+  const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
 
   // Загрузка начального кода и подписка на состояние истории
   useEffect(() => {
@@ -101,10 +101,13 @@ export default function ModalCss({
     }
   };
 
-  const handleEditorDidMount = (editor: any, monaco: any) => {
+  const handleSaveRef = useRef<() => Promise<void>>(async () => {});
+  handleSaveRef.current = () => handleSave();
+
+  const handleEditorDidMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
-      handleSave();
+      void handleSaveRef.current();
     });
   };
 

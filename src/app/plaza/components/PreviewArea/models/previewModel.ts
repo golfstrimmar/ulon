@@ -247,6 +247,7 @@ export function buildDocument({
        background: #ffffff;
        color: #171717;
        min-height: 100%;
+       ${defaultFont ? `font-family: '${defaultFont}', sans-serif;` : ""}
      }
      ${helperClasses}
 

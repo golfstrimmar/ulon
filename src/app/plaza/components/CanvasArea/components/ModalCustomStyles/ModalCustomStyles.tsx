@@ -97,9 +97,7 @@ export default function ModalCustomStyles({
     <div className="relative flex items-center gap-1.5 flex-wrap">
       {/* ── PSEUDO-ELEMENTS ── */}
       <div className="flex items-center gap-1 flex-wrap">
-        {presentPseudos
-          .filter((p) => !QUICK_PSEUDOS.includes(p))
-          .map((pseudo) => {
+        {presentPseudos.map((pseudo) => {
             const isCurrentActive = isOpen && activeScope === pseudo;
             return (
               <button
@@ -147,15 +145,7 @@ export default function ModalCustomStyles({
 
       {/* ── BREAKPOINTS / MEDIA QUERIES ── */}
       <div className="flex items-center gap-1 flex-wrap">
-        {presentMediaQueries
-          .filter(
-            (q) =>
-              !QUICK_BREAKPOINTS.some(
-                (bp) =>
-                  normalizeMediaQuery(bp.mediaQuery) === normalizeMediaQuery(q),
-              ),
-          )
-          .map((query) => {
+        {presentMediaQueries.map((query) => {
             const isCurrentActive =
               isOpen &&
               normalizeMediaQuery(activeScope) === normalizeMediaQuery(query);

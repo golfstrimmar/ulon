@@ -1,6 +1,7 @@
 import type { HtmlNode } from "@/types/HtmlNode";
 import { findNodeInTree } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import { compileScssToCss } from "@/lib/scssCompiler";
+import { prepareScriptsForExecution } from "@/lib/jsCompiler";
 
 export function filterVisibleNodes(
   nodes: HtmlNode[],
@@ -106,7 +107,7 @@ export function injectBundleScripts(
 ) {
   doc.getElementById("compiled-bundle-scripts")?.remove();
   const rawJs = scripts.__bundle__ || Object.values(scripts).join("\n\n");
-  const code = (rawJs || "").trim();
+  const code = prepareScriptsForExecution(rawJs || "");
   if (!code) return;
   const script = doc.createElement("script");
   script.id = "compiled-bundle-scripts";

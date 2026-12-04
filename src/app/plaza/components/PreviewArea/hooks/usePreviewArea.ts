@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+  createContext,
+  useContext,
+} from "react";
 import type { HtmlNode } from "@/types/HtmlNode";
 import {
   getHtmlJson,
@@ -28,7 +35,7 @@ import {
 } from "@/app/plaza/components/PreviewArea/models/previewAreaUtils";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 
-export function usePreviewArea() {
+export function usePreviewAreaProviderState() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const currentBodyHtmlRef = useRef<string>("");
   const latestFullNodesRef = useRef<HtmlNode[]>([]);
@@ -107,6 +114,12 @@ export function usePreviewArea() {
       const iframeDoc = iframeRef.current?.contentDocument;
       if (iframeDoc && iframeDoc.body && nextHtml.trim()) {
         iframeDoc.body.innerHTML = nextHtml;
+        const clickedKey = useCanvasStore.getState().clickedKey;
+        if (clickedKey) {
+          iframeDoc
+            .querySelector(`[data-node-key="${CSS.escape(clickedKey)}"]`)
+            ?.classList.add("plaza-node-selected");
+        }
         injectBundleScripts(iframeDoc, scriptsJsRef.current);
         return;
       }
@@ -426,9 +439,21 @@ export function usePreviewArea() {
     scriptsJs[k]?.trim(),
   ).length;
 
+  const getFullDocumentHtml = useCallback(() => {
+    return buildDocument({
+      bodyHtml: currentBodyHtmlRef.current,
+      fontEntries: fontEntriesRef.current,
+      defaultFont: defaultFontRef.current,
+      globalCss: compiledCssRef.current,
+      scriptsJs: scriptsJsRef.current,
+      colorVariables: colorVariablesRef.current,
+    });
+  }, []);
+
   return {
     iframeRef,
     srcDoc,
+    getFullDocumentHtml,
     isEmpty,
     isCollapsed,
     setIsCollapsed,
@@ -447,4 +472,19 @@ export function usePreviewArea() {
     handleRemoveFont,
     handleSetDefaultFont,
   };
+}
+
+export type PreviewAreaContextValue = ReturnType<
+  typeof usePreviewAreaProviderState
+>;
+
+export const PreviewAreaContext =
+  createContext<PreviewAreaContextValue | null>(null);
+
+export function usePreviewArea(): PreviewAreaContextValue {
+  const ctx = useContext(PreviewAreaContext);
+  if (!ctx) {
+    throw new Error("usePreviewArea must be used inside PreviewAreaContext.Provider");
+  }
+  return ctx;
 }

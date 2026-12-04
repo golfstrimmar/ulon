@@ -111,6 +111,7 @@ export function useMonacoPropertiesEditor({
             "[useMonacoPropertiesEditor] Invalid JSON attributes:",
             err,
           );
+          return;
         }
       } else {
         // mode === "styles": сохраняем все отредактированные классы в globalScss

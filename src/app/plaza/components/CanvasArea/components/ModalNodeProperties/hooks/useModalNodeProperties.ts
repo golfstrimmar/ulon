@@ -10,6 +10,7 @@ import {
   saveGlobalJs,
 } from "@/store/htmlStorage";
 import { mergeScriptsWithoutDuplicates } from "@/app/plaza/components/CanvasArea/models/canvasModel";
+import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import { styleHistory } from "@/lib/styleHistory";
 import { scriptsHistory } from "@/lib/scriptsHistory";
 
@@ -140,7 +141,8 @@ export function useModalNodeProperties({
   ) => {
     if (!clickedKey) return;
     const patch: Partial<HtmlNode> = { [field]: value };
-    const next = currentJsonRef.current.map((root) =>
+    const latestTree = useCanvasStore.getState().currentJson;
+    const next = latestTree.map((root) =>
       updateNodeByKey(root, clickedKey, patch),
     );
     await persist(next);
@@ -149,7 +151,8 @@ export function useModalNodeProperties({
   const handleClearNodeStyle = async () => {
     if (!clickedKey) return;
     const patch: Partial<HtmlNode> = { style: "" };
-    const next = currentJsonRef.current.map((root) =>
+    const latestTree = useCanvasStore.getState().currentJson;
+    const next = latestTree.map((root) =>
       updateNodeByKey(root, clickedKey, patch),
     );
     await persist(next);

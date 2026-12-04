@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { generateAiSiteAction } from "@/actions/generateAiSiteAction";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import { clearColorVariables } from "@/store/figmaColorStorage";
@@ -15,6 +15,7 @@ export function useModalAiSiteBuilder(
   const [loading, setLoading] = useState(false);
   const [stepText, setStepText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const activeTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
     if (isOpen) {
@@ -22,10 +23,14 @@ export function useModalAiSiteBuilder(
       setError(null);
     } else {
       document.body.style.overflow = "unset";
+      activeTimersRef.current.forEach(clearTimeout);
+      activeTimersRef.current = [];
       setLoading(false);
     }
     return () => {
       document.body.style.overflow = "unset";
+      activeTimersRef.current.forEach(clearTimeout);
+      activeTimersRef.current = [];
     };
   }, [isOpen]);
 
@@ -49,6 +54,8 @@ export function useModalAiSiteBuilder(
     const stepTimer2 = setTimeout(() => {
       setStepText("🎨 Стилизую модули, кнопки, фоны и шрифты...");
     }, 2400);
+
+    activeTimersRef.current.push(stepTimer1, stepTimer2);
 
     try {
       const res = await generateAiSiteAction({

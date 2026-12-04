@@ -123,18 +123,18 @@ export function applySectionClassAndExtractScss(
 
             if (!classStylesMap.has(bemClass)) {
               classStylesMap.set(bemClass, scssBody);
-            } else if (
-              classStylesMap.get(bemClass) !== scssBody &&
-              !isServiceIs
-            ) {
+              nextStyle = "";
+            } else if (classStylesMap.get(bemClass) === scssBody) {
+              nextStyle = "";
+            } else if (!isServiceIs) {
               const modClass = `${bemClass}--${count}`;
               classStylesMap.set(modClass, scssBody);
               nextClassList = [...clsList, modClass];
+              nextStyle = "";
             }
           }
         }
       }
-      nextStyle = "";
     }
 
     return {

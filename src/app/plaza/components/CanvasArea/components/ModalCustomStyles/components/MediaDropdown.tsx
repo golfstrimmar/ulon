@@ -55,7 +55,11 @@ export function MediaDropdown({
   return createPortal(
     <div
       ref={contentRef}
-      style={{ left: coords.left, bottom: 0 }}
+      style={{
+        left: coords.left,
+        bottom: coords.bottom,
+        maxHeight: coords.maxHeight,
+      }}
       className="fixed z-[99999] w-72 bg-zinc-900/95 border border-zinc-700 rounded-lg shadow-2xl p-2 flex flex-col gap-1.5 backdrop-blur-md select-none animate-in fade-in zoom-in-95 duration-100"
     >
       <span className="text-[10px] font-mono text-zinc-400 font-bold px-1">

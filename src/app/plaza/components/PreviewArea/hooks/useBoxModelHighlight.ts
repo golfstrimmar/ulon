@@ -8,11 +8,13 @@ import { findNodeInTree } from "@/app/plaza/components/CanvasArea/models/canvasM
 interface UseBoxModelHighlightOptions {
   iframeRef: React.RefObject<HTMLIFrameElement | null>;
   containerRef?: React.RefObject<HTMLDivElement | null>;
+  isEmpty?: boolean;
 }
 
 export function useBoxModelHighlight({
   iframeRef,
   containerRef,
+  isEmpty = false,
 }: UseBoxModelHighlightOptions) {
   const [boxModelData, setBoxModelData] = useState<BoxModelData | null>(null);
   const currentKeyRef = useRef<string | null>(null);
@@ -83,7 +85,7 @@ export function useBoxModelHighlight({
           }
 
           // Если нашли элемент фоллбэком — вешаем на него ключ для мгновенных повторных наведений
-          if (targetEl && targetEl instanceof Element) {
+          if (targetEl && targetEl.nodeType === 1) {
             targetEl.setAttribute("data-node-key", key);
           }
         }
@@ -236,7 +238,7 @@ export function useBoxModelHighlight({
         win.removeEventListener("resize", handleScrollOrResize);
       }
     };
-  }, [iframeRef, measureAndSetKey]);
+  }, [iframeRef, measureAndSetKey, isEmpty]);
 
   return {
     boxModelData,

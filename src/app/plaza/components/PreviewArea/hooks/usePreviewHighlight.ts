@@ -186,7 +186,7 @@ export function usePreviewHighlight({
         const payload: SelectionPayload = {
           key,
           tag: nodeEl.tagName.toLowerCase(),
-          className: nodeEl.className || "",
+          className: nodeEl.getAttribute("class") || "",
           text: nodeEl.textContent?.trim() || "",
         };
 

@@ -173,23 +173,29 @@ export function DisplayControl({
 
   const handleDisplayClick = (mode: DisplayMode) => {
     const isPaneMode = mode === "flex" || mode === "grid";
-    const isTogglingOff = isPaneMode
-      ? openPane === mode
-      : activeDisplay === mode;
 
     if (isPaneMode) {
-      setOpenPane(isTogglingOff ? null : mode);
-    } else {
-      setOpenPane(null);
+      if (activeDisplay === mode) {
+        // Повторный клик по активной вкладке flex/grid только сворачивает/разворачивает подпанель
+        setOpenPane(openPane === mode ? null : mode);
+        return;
+      }
+      setOpenPane(mode);
+      setActiveDisplay(mode);
+      applyLiveStyle(currentClass, "display", mode);
+      onApplySnippet(`display: ${mode};`);
+      return;
     }
 
+    setOpenPane(null);
+    const isTogglingOff = activeDisplay === mode;
     if (isTogglingOff) {
       setActiveDisplay(null);
       removeLiveStyle();
       onApplySnippet("display: initial;");
     } else {
       setActiveDisplay(mode);
-      applyLiveStyle(currentClass, "display", mode as any);
+      applyLiveStyle(currentClass, "display", mode);
       onApplySnippet(`display: ${mode};`);
     }
   };

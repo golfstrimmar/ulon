@@ -3,10 +3,7 @@ import { buildProductionBundle } from "../models/productionBuilder";
 import type { TabId, ProductionBundle } from "../models/types";
 import { TABS } from "../lib/constants";
 import { downloadFile, downloadZip, downloadReactZip } from "../lib/downloadUtils";
-import {
-  generateReactProjectAction,
-  type GeneratedComponent,
-} from "@/actions/reactGenerator.actions";
+import { generateReactProjectAction } from "@/actions/reactGenerator.actions";
 
 export type ReactExportStatus =
   | "idle"

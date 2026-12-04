@@ -10,7 +10,7 @@ const ModalHtml = dynamic(
 
 //  ─────🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹──────
 export default function ButtonHtml() {
-  const { srcDoc, isEmpty } = usePreviewArea();
+  const { getFullDocumentHtml, isEmpty } = usePreviewArea();
   const [openModalHtml, setOpenModalHtml] = useState<boolean>(false);
 
   const htmlCount = !isEmpty ? 1 : 0;
@@ -45,7 +45,7 @@ export default function ButtonHtml() {
       <ModalHtml
         openModalHtml={openModalHtml}
         setOpenModalHtml={setOpenModalHtml}
-        srcDoc={srcDoc}
+        srcDoc={openModalHtml ? getFullDocumentHtml() : ""}
       />
     </>
   );

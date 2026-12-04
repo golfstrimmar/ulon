@@ -1,6 +1,18 @@
 import { useCallback, useEffect } from "react";
 import { LIVE_STYLE_ID } from "@/app/plaza/components/CanvasArea/constants/theme";
 
+const UNITLESS_CSS_PROPS = new Set([
+  "opacity",
+  "z-index",
+  "font-weight",
+  "line-height",
+  "flex-grow",
+  "flex-shrink",
+  "order",
+  "zoom",
+  "scale",
+]);
+
 export function useLiveStyle() {
   const extractNumericProp = useCallback(
     (propName: string, scssText: string): number => {
@@ -23,11 +35,12 @@ export function useLiveStyle() {
       // Очищаем селектор от лишних точек и пробелов
       const cleanClass = selector.trim().replace(/^\./, "").split(/\s+/)[0];
 
-      // Форматируем значение: не допускаем pxpx и не пишем px для opacity
+      // Форматируем значение: не допускаем pxpx и не пишем px для безразмерных свойств
       let valStr = String(rawValue).trim();
+      const isUnitless = UNITLESS_CSS_PROPS.has(prop.toLowerCase());
       if (typeof rawValue === "number") {
-        valStr = prop === "opacity" ? String(rawValue) : `${rawValue}px`;
-      } else if (prop !== "opacity" && /^-?\d+(?:\.\d+)?$/.test(valStr)) {
+        valStr = isUnitless ? String(rawValue) : `${rawValue}px`;
+      } else if (!isUnitless && /^-?\d+(?:\.\d+)?$/.test(valStr)) {
         valStr = `${valStr}px`;
       }
 

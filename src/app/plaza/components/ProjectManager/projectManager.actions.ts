@@ -15,6 +15,10 @@ async function getAuthUserId(): Promise<string> {
   return session.user.id;
 }
 
+function getErrorMessage(err: unknown, fallback = "Unexpected error"): string {
+  return err instanceof Error ? err.message : fallback;
+}
+
 // ─── 1. ПАПКИ (FOLDERS) ───
 
 export async function getFoldersAction(): Promise<{
@@ -55,9 +59,12 @@ export async function getFoldersAction(): Promise<{
     }));
 
     return { success: true, folders };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("getFoldersAction error:", err);
-    return { success: false, error: err.message || "Failed to load folders" };
+    return {
+      success: false,
+      error: getErrorMessage(err, "Failed to load folders"),
+    };
   }
 }
 
@@ -84,8 +91,8 @@ export async function createFolderAction(name: string): Promise<{
     });
 
     return { success: true, folder };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
@@ -98,14 +105,15 @@ export async function renameFolderAction(
     const name = newName.trim();
     if (!name) throw new Error("Folder name is required");
 
-    await prisma.folder.updateMany({
+    const result = await prisma.folder.updateMany({
       where: { id, userId },
       data: { name },
     });
+    if (result.count === 0) throw new Error("Folder not found");
 
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
@@ -114,12 +122,13 @@ export async function deleteFolderAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const userId = await getAuthUserId();
-    await prisma.folder.deleteMany({
+    const result = await prisma.folder.deleteMany({
       where: { id, userId },
     });
+    if (result.count === 0) throw new Error("Folder not found");
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
@@ -128,7 +137,7 @@ export async function deleteFolderAction(
 export async function saveProjectAction(data: {
   name: string;
   folderId: string;
-  htmlJson: any;
+  htmlJson: unknown;
   scss?: string;
   js?: string;
 }): Promise<{ success: boolean; project?: any; error?: string }> {
@@ -139,6 +148,9 @@ export async function saveProjectAction(data: {
     const trimmedName = name.trim();
     if (!trimmedName) throw new Error("Project name is required");
     if (!folderId) throw new Error("Target folder is required");
+    if (htmlJson !== undefined && !Array.isArray(htmlJson)) {
+      throw new Error("Invalid project tree format");
+    }
 
     // Проверяем принадлежность папки
     const folder = await prisma.folder.findFirst({
@@ -158,8 +170,8 @@ export async function saveProjectAction(data: {
     });
 
     return { success: true, project };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
@@ -187,8 +199,8 @@ export async function loadProjectAction(id: string): Promise<{
     };
 
     return { success: true, project };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
@@ -196,13 +208,16 @@ export async function updateProjectAction(
   id: string,
   data: {
     name?: string;
-    htmlJson?: any;
+    htmlJson?: unknown;
     scss?: string;
     js?: string;
   },
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const userId = await getAuthUserId();
+    if (data.htmlJson !== undefined && !Array.isArray(data.htmlJson)) {
+      throw new Error("Invalid project tree format");
+    }
 
     const updateData: any = {
       updatedAt: new Date(),
@@ -212,14 +227,15 @@ export async function updateProjectAction(
     if (data.scss !== undefined) updateData.scss = data.scss;
     if (data.js !== undefined) updateData.js = data.js;
 
-    await prisma.project.updateMany({
+    const result = await prisma.project.updateMany({
       where: { id, userId },
       data: updateData,
     });
+    if (result.count === 0) throw new Error("Project not found");
 
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }
 
@@ -228,11 +244,12 @@ export async function deleteProjectAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const userId = await getAuthUserId();
-    await prisma.project.deleteMany({
+    const result = await prisma.project.deleteMany({
       where: { id, userId },
     });
+    if (result.count === 0) throw new Error("Project not found");
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err) };
   }
 }

@@ -76,9 +76,43 @@ export function useTokensManager(isOpen: boolean) {
     };
   }, []);
 
+  const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
+    };
+  }, []);
+
+  const scheduleTokenPersist = useCallback(
+    (nextFullScss: string, parsedLength?: number) => {
+      if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
+      persistTimerRef.current = setTimeout(async () => {
+        try {
+          await saveGlobalScss(nextFullScss);
+          styleHistory.record(nextFullScss);
+          window.dispatchEvent(
+            new CustomEvent("plaza-styles-updated", { detail: nextFullScss }),
+          );
+          if (parsedLength === 0) {
+            await clearColorVariables();
+            window.dispatchEvent(
+              new CustomEvent("figma_colors:saved", { detail: [] }),
+            );
+          } else {
+            void syncColorsFromScssToDb(nextFullScss);
+          }
+        } catch (err) {
+          console.error("[useTokensManager] Save error:", err);
+        }
+      }, 250);
+    },
+    [],
+  );
+
   // 2. Обновление токена из визуального контрола (слайдер / пикер / инпут)
   const handleUpdateTokenValue = useCallback(
-    async (tokenName: string, nextValue: string) => {
+    (tokenName: string, nextValue: string) => {
       const currentFullScss = scssRef.current;
       const nextFullScss = updateTokenInScss(
         currentFullScss,
@@ -86,6 +120,7 @@ export function useTokensManager(isOpen: boolean) {
         nextValue,
       );
 
+      scssRef.current = nextFullScss;
       setGlobalScss(nextFullScss);
       const rootInfo = extractRootBlock(nextFullScss);
       if (rootInfo) {
@@ -93,48 +128,27 @@ export function useTokensManager(isOpen: boolean) {
         setTokens(parseTokensFromRootText(rootInfo.rootText));
       }
 
-      try {
-        await saveGlobalScss(nextFullScss);
-        styleHistory.record(nextFullScss);
-        window.dispatchEvent(
-          new CustomEvent("plaza-styles-updated", { detail: nextFullScss }),
-        );
-        void syncColorsFromScssToDb(nextFullScss);
-      } catch (err) {
-        console.error("[useTokensManager] Save error:", err);
-      }
+      scheduleTokenPersist(nextFullScss);
     },
-    [],
+    [scheduleTokenPersist],
   );
 
   // 3. Изменение текста :root напрямую в Monaco Editor
-  const handleMonacoRootChange = useCallback(async (newRootText: string) => {
-    setRootText(newRootText);
-    const parsed = parseTokensFromRootText(newRootText);
-    setTokens(parsed);
+  const handleMonacoRootChange = useCallback(
+    (newRootText: string) => {
+      setRootText(newRootText);
+      const parsed = parseTokensFromRootText(newRootText);
+      setTokens(parsed);
 
-    const currentFullScss = scssRef.current;
-    const nextFullScss = replaceRootInScss(currentFullScss, newRootText);
-    setGlobalScss(nextFullScss);
+      const currentFullScss = scssRef.current;
+      const nextFullScss = replaceRootInScss(currentFullScss, newRootText);
+      scssRef.current = nextFullScss;
+      setGlobalScss(nextFullScss);
 
-    try {
-      await saveGlobalScss(nextFullScss);
-      styleHistory.record(nextFullScss);
-      window.dispatchEvent(
-        new CustomEvent("plaza-styles-updated", { detail: nextFullScss }),
-      );
-      if (parsed.length === 0) {
-        await clearColorVariables();
-        window.dispatchEvent(
-          new CustomEvent("figma_colors:saved", { detail: [] }),
-        );
-      } else {
-        void syncColorsFromScssToDb(nextFullScss);
-      }
-    } catch (err) {
-      console.error("[useTokensManager] Monaco sync error:", err);
-    }
-  }, []);
+      scheduleTokenPersist(nextFullScss, parsed.length);
+    },
+    [scheduleTokenPersist],
+  );
 
   // 4. Ручное сохранение
   const handleSave = async () => {
