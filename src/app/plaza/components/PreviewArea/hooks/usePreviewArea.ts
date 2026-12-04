@@ -20,18 +20,51 @@ import {
   toggleDefaultFont,
 } from "@/app/plaza/components/PreviewArea/models/previewModel";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
+import { findNodeInTree } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 
-function filterVisibleRootNodes(
+function filterVisibleNodes(
   nodes: HtmlNode[],
   collapsedKeys: Set<string>,
 ): HtmlNode[] {
   if (!Array.isArray(nodes) || nodes.length === 0) return [];
   if (!collapsedKeys || collapsedKeys.size === 0) return nodes;
 
-  return nodes.filter((node) => {
+  const result: HtmlNode[] = [];
+  for (const node of nodes) {
     const key = node._key || (node as any)?.id || "";
-    return !key || !collapsedKeys.has(key);
-  });
+    if (key && collapsedKeys.has(key)) {
+      continue;
+    }
+
+    if (Array.isArray(node.children) && node.children.length > 0) {
+      result.push({
+        ...node,
+        children: filterVisibleNodes(node.children, collapsedKeys),
+      });
+    } else {
+      result.push(node);
+    }
+  }
+
+  return result;
+}
+
+function resolvePreviewNodes(
+  fullNodes: HtmlNode[],
+  collapsedKeys: Set<string>,
+  activeSectionKey: string | null,
+): HtmlNode[] {
+  if (!Array.isArray(fullNodes) || fullNodes.length === 0) return [];
+
+  let scopedNodes = fullNodes;
+  if (activeSectionKey) {
+    const isolated = findNodeInTree(fullNodes, activeSectionKey);
+    if (isolated) {
+      scopedNodes = [isolated];
+    }
+  }
+
+  return filterVisibleNodes(scopedNodes, collapsedKeys);
 }
 
 function getScssOnlyColorDefs(variables: string[]): string {
@@ -67,6 +100,7 @@ export function usePreviewArea() {
 
   const currentJson = useCanvasStore((s) => s.currentJson);
   const collapsedKeys = useCanvasStore((s) => s.collapsedKeys);
+  const activeSectionKey = useCanvasStore((s) => s.activeSectionKey);
 
   const [srcDoc, setSrcDoc] = useState<string>("");
   const [isEmpty, setIsEmpty] = useState<boolean>(true);
@@ -117,12 +151,18 @@ export function usePreviewArea() {
   );
 
   const applyNodesToPreview = useCallback(
-    (fullNodes: HtmlNode[], collapsed: Set<string>) => {
-      const visibleNodes = filterVisibleRootNodes(fullNodes, collapsed);
-      const nodesToRender =
-        visibleNodes.length > 0 ? visibleNodes : fullNodes;
+    (
+      fullNodes: HtmlNode[],
+      collapsed: Set<string>,
+      activeSection: string | null = useCanvasStore.getState().activeSectionKey,
+    ) => {
+      const visibleNodes = resolvePreviewNodes(
+        fullNodes,
+        collapsed,
+        activeSection,
+      );
       const nextHtml =
-        nodesToRender.length > 0 ? renderTree(nodesToRender) : "";
+        visibleNodes.length > 0 ? renderTree(visibleNodes) : "";
 
       if (nextHtml === currentBodyHtmlRef.current) {
         return;
@@ -133,7 +173,7 @@ export function usePreviewArea() {
       setIsEmpty(!nextHtml.trim());
 
       const iframeDoc = iframeRef.current?.contentDocument;
-      if (iframeDoc && iframeDoc.body) {
+      if (iframeDoc && iframeDoc.body && nextHtml.trim()) {
         iframeDoc.body.innerHTML = nextHtml;
 
         const rawJs =
@@ -207,14 +247,13 @@ export function usePreviewArea() {
           ? targetData
           : [targetData];
         latestFullNodesRef.current = nodes;
-        const visibleNodes = filterVisibleRootNodes(
+        const visibleNodes = resolvePreviewNodes(
           nodes,
           useCanvasStore.getState().collapsedKeys,
+          useCanvasStore.getState().activeSectionKey,
         );
-        const nodesToRender =
-          visibleNodes.length > 0 ? visibleNodes : nodes;
-        if (nodesToRender.length > 0) {
-          initialHtml = renderTree(nodesToRender);
+        if (visibleNodes.length > 0) {
+          initialHtml = renderTree(visibleNodes);
         }
       } else {
         latestFullNodesRef.current = [];
@@ -264,11 +303,67 @@ export function usePreviewArea() {
   }, [applyNodesToPreview]);
 
   useEffect(() => {
+    const handleCollapsedUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent<{
+        collapsedKeys?: Set<string>;
+      }>;
+      const nextCollapsed =
+        customEvent.detail?.collapsedKeys ??
+        useCanvasStore.getState().collapsedKeys;
+
+      const storeNodes = useCanvasStore.getState().currentJson;
+      const fullNodes =
+        storeNodes.length > 0 ? storeNodes : latestFullNodesRef.current;
+      latestFullNodesRef.current = fullNodes;
+      applyNodesToPreview(fullNodes, nextCollapsed);
+    };
+
+    window.addEventListener("plaza-collapsed-updated", handleCollapsedUpdate);
+    return () =>
+      window.removeEventListener(
+        "plaza-collapsed-updated",
+        handleCollapsedUpdate,
+      );
+  }, [applyNodesToPreview]);
+
+  useEffect(() => {
+    const handleActiveSectionUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent<{
+        activeSectionKey?: string | null;
+      }>;
+      const nextActiveSectionKey =
+        customEvent.detail?.activeSectionKey !== undefined
+          ? customEvent.detail.activeSectionKey
+          : useCanvasStore.getState().activeSectionKey;
+
+      const storeNodes = useCanvasStore.getState().currentJson;
+      const fullNodes =
+        storeNodes.length > 0 ? storeNodes : latestFullNodesRef.current;
+      latestFullNodesRef.current = fullNodes;
+      applyNodesToPreview(
+        fullNodes,
+        useCanvasStore.getState().collapsedKeys,
+        nextActiveSectionKey,
+      );
+    };
+
+    window.addEventListener(
+      "plaza-active-section-updated",
+      handleActiveSectionUpdate,
+    );
+    return () =>
+      window.removeEventListener(
+        "plaza-active-section-updated",
+        handleActiveSectionUpdate,
+      );
+  }, [applyNodesToPreview]);
+
+  useEffect(() => {
     if (!isInitializedRef.current) return;
     const fullNodes =
       currentJson.length > 0 ? currentJson : latestFullNodesRef.current;
-    applyNodesToPreview(fullNodes, collapsedKeys);
-  }, [currentJson, collapsedKeys, applyNodesToPreview]);
+    applyNodesToPreview(fullNodes, collapsedKeys, activeSectionKey);
+  }, [currentJson, collapsedKeys, activeSectionKey, applyNodesToPreview]);
 
   useEffect(() => {
     const handleStylesUpdate = async (e: Event) => {

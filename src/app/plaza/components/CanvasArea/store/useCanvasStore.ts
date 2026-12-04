@@ -46,6 +46,26 @@ import {
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import { blendPresetStyleAction } from "@/actions/blendPresetStyleAction";
 
+function emitCollapsedUpdated(collapsedKeys: Set<string>) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("plaza-collapsed-updated", {
+        detail: { collapsedKeys },
+      }),
+    );
+  }
+}
+
+function emitActiveSectionUpdated(activeSectionKey: string | null) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("plaza-active-section-updated", {
+        detail: { activeSectionKey },
+      }),
+    );
+  }
+}
+
 export interface DropTarget {
   key: string;
   position: "self" | "before" | "after" | "inside" | "donor";
@@ -634,19 +654,29 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
 
   setClickedKey: (key) => set({ clickedKey: key }),
   setHoveredKey: (key) => set({ hoveredKey: key }),
-  setActiveSectionKey: (key) => set({ activeSectionKey: key }),
+  setActiveSectionKey: (key) => {
+    set({ activeSectionKey: key });
+    emitActiveSectionUpdated(key);
+  },
 
-  toggleCollapseKey: (key) =>
-    set((state) => {
-      const next = new Set(state.collapsedKeys);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return { collapsedKeys: next };
-    }),
+  toggleCollapseKey: (key) => {
+    const next = new Set(get().collapsedKeys);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    set({ collapsedKeys: next });
+    emitCollapsedUpdated(next);
+  },
 
-  setCollapsedKeys: (keys) => set({ collapsedKeys: keys }),
+  setCollapsedKeys: (keys) => {
+    set({ collapsedKeys: keys });
+    emitCollapsedUpdated(keys);
+  },
 
-  collapseAll: (keys) => set({ collapsedKeys: new Set(keys) }),
+  collapseAll: (keys) => {
+    const next = new Set(keys);
+    set({ collapsedKeys: next });
+    emitCollapsedUpdated(next);
+  },
 
   toggleSplitMode: () =>
     set((state) => ({
@@ -1043,23 +1073,32 @@ export const useCanvasStore = create<CanvasState>((set, get) => ({
 
   toggleCollapseAll: () => {
     const { currentJson, collapsedKeys } = get();
+    const nextCollapsed = computeToggledCollapsedKeys(
+      currentJson,
+      collapsedKeys,
+    );
     set({
-      collapsedKeys: computeToggledCollapsedKeys(currentJson, collapsedKeys),
+      collapsedKeys: nextCollapsed,
     });
+    emitCollapsedUpdated(nextCollapsed);
   },
 
   clearCanvasTree: async () => {
     await deleteHtmlJson(DB_KEY);
+    const nextCollapsed = new Set<string>();
     set({
       currentJson: [],
       rightKeys: new Set(),
       templateSlotKeys: [],
       clickedKey: null,
       hoveredKey: null,
+      activeSectionKey: null,
       armedDonorKey: null,
       selectedKeys: new Set(),
-      collapsedKeys: new Set(),
+      collapsedKeys: nextCollapsed,
     });
+    emitCollapsedUpdated(nextCollapsed);
+    emitActiveSectionUpdated(null);
     window.dispatchEvent(
       new CustomEvent("plaza-tree-updated", {
         detail: { nodes: [], source: "aside-canvas" },

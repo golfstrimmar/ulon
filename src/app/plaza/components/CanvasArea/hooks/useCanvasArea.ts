@@ -161,7 +161,8 @@ export function useCanvasArea() {
     const handleSelectFromPreview = (e: any) => {
       if (
         e.detail?.source === "modal-properties" ||
-        e.detail?.source === "canvas-node-card"
+        e.detail?.source === "canvas-node-card" ||
+        e.detail?.source === "blocks-explorer"
       ) {
         return;
       }
@@ -190,17 +191,6 @@ export function useCanvasArea() {
         if (target._key !== store.clickedKey) {
           store.setClickedKey(target._key);
         }
-
-        setTimeout(() => {
-          const cardEl = document.querySelector(
-            `[data-node-key="${target._key}"]`,
-          );
-          cardEl?.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-            inline: "center",
-          });
-        }, 120);
       }
     };
 

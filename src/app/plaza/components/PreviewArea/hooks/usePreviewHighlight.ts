@@ -91,15 +91,6 @@ export function usePreviewHighlight({
 
       if (targetEl) {
         targetEl.classList.add("plaza-node-selected");
-        try {
-          targetEl.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-            inline: "nearest",
-          });
-        } catch {
-          // ignore
-        }
       }
     },
     [iframeRef, ensureStylesInjected],
