@@ -9,12 +9,13 @@ import {
 } from "../models/figmaSvgNode.model";
 import { appendNodesToTree } from "../models/figmaTreeAppender";
 
-export function useFigmaSvgController(rawJson: string) {
+export function useFigmaSvgController(rawJson: string, parsedJson?: unknown) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const svgs: FigmaSvgItem[] = useMemo(() => {
-    return extractSvgsFromJson(rawJson).filter((item) => !isCssBoxSvg(item));
-  }, [rawJson]);
+    const source = parsedJson !== undefined ? parsedJson : rawJson;
+    return extractSvgsFromJson(source).filter((item) => !isCssBoxSvg(item));
+  }, [rawJson, parsedJson]);
 
   const saveSvgsToTree = useCallback(async (nodes: HtmlNode[]) => {
     if (nodes.length === 0) return;

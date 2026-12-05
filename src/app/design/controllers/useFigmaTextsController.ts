@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import type { HtmlNode } from "@/types/HtmlNode";
 import { getColorVariables } from "@/store/figmaColorStorage";
 import { setPixelPerfectImage } from "@/app/plaza/components/PreviewArea/hooks/usePixelPerfect";
 import {
@@ -11,34 +10,48 @@ import {
   extractTextsFromJson,
   extractStructureFromJson,
   enrichStructureWithSvgAndShapes,
-  flattenStructureTexts,
   type ColorVariableMap,
-  type FigmaTextItem,
+  type FigmaHtmlNode,
 } from "../models/figmaTextNode.model";
 import { appendNodesToTree } from "../models/figmaTreeAppender";
 
 export function useFigmaTextsController() {
-  const [nodes, setNodes] = useState<HtmlNode[]>([]);
+  const [nodes, setNodes] = useState<FigmaHtmlNode[]>([]);
   const [colorMap, setColorMap] = useState<ColorVariableMap>(new Map());
   const [error, setError] = useState<string | null>(null);
   const [isColorsLoaded, setIsColorsLoaded] = useState(false);
   const [savingKey, setSavingKey] = useState<string | null>(null);
 
-  const currentTextItemsRef = useRef<FigmaTextItem[]>([]);
+  const isMountedRef = useRef(true);
+  const appendTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (appendTimerRef.current) {
+        clearTimeout(appendTimerRef.current);
+        appendTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const loadColors = useCallback(async () => {
     try {
       const vars = await getColorVariables();
+      if (!isMountedRef.current) return;
       setColorMap(buildColorMap(vars || []));
       setIsColorsLoaded(true);
     } catch (err) {
       console.error("Failed to load color variables:", err);
-      setError("Не удалось загрузить цвета из базы");
+      if (isMountedRef.current) {
+        setError("Не удалось загрузить цвета из базы");
+      }
     }
   }, []);
 
   useEffect(() => {
-    loadColors();
+    void loadColors();
 
     const handleColorsSaved = (event: Event) => {
       const customEvent = event as CustomEvent<string[]>;
@@ -46,7 +59,7 @@ export function useFigmaTextsController() {
         setColorMap(buildColorMap(customEvent.detail));
         setIsColorsLoaded(true);
       } else {
-        loadColors();
+        void loadColors();
       }
     };
 
@@ -57,23 +70,27 @@ export function useFigmaTextsController() {
   }, [loadColors]);
 
   const processJson = useCallback(
-    (rawJson: string) => {
+    (input: string | unknown) => {
       setError(null);
 
-      if (!rawJson.trim()) {
+      if (
+        input === null ||
+        input === undefined ||
+        (typeof input === "string" && !input.trim())
+      ) {
         setNodes([]);
-        currentTextItemsRef.current = [];
         return;
       }
 
       try {
-        const rawStructureItems = extractStructureFromJson(rawJson);
-        const textItems = extractTextsFromJson(rawJson);
+        const parsed = typeof input === "string" ? JSON.parse(input) : input;
+        const rawStructureItems = extractStructureFromJson(parsed);
+        const textItems = extractTextsFromJson(parsed);
 
         if (rawStructureItems.length > 0) {
           const structureItems = enrichStructureWithSvgAndShapes(
             rawStructureItems,
-            rawJson,
+            parsed,
           );
           const generatedNodes = structureItems.map((item) =>
             createHtmlNodeFromStructureItem(item, colorMap),
@@ -87,11 +104,6 @@ export function useFigmaTextsController() {
             ).catch(() => {});
           }
 
-          currentTextItemsRef.current =
-            textItems.length > 0
-              ? textItems
-              : flattenStructureTexts(structureItems);
-
           setNodes(generatedNodes);
           return;
         }
@@ -101,11 +113,8 @@ export function useFigmaTextsController() {
             "В переданном JSON не найден массив 'structure' или 'texts'",
           );
           setNodes([]);
-          currentTextItemsRef.current = [];
           return;
         }
-
-        currentTextItemsRef.current = textItems;
 
         const generatedNodes = textItems.map((item) =>
           createHtmlNodeFromText(item, colorMap),
@@ -116,43 +125,46 @@ export function useFigmaTextsController() {
         console.error("JSON parsing error:", err);
         setError("Ошибка парсинга JSON: проверьте формат входных данных");
         setNodes([]);
-        currentTextItemsRef.current = [];
       }
     },
     [colorMap],
   );
 
-  const appendSingleNode = async (node: HtmlNode) => {
+  const appendSingleNode = useCallback(async (node: FigmaHtmlNode) => {
     if (!node._key) return;
     setSavingKey(node._key);
 
     try {
       await appendNodesToTree(node);
+      if (!isMountedRef.current) return;
       setNodes((prev) => prev.filter((n) => n._key !== node._key));
       setSavingKey(null);
     } catch (err) {
       console.error("Ошибка сохранения ноды в базу:", err);
-      setSavingKey(null);
+      if (isMountedRef.current) setSavingKey(null);
     }
-  };
+  }, []);
 
-  const appendAllNodes = async () => {
+  const appendAllNodes = useCallback(async () => {
     if (nodes.length === 0) return;
     setSavingKey("all");
 
     try {
       await appendNodesToTree(nodes);
+      if (!isMountedRef.current) return;
 
-      setTimeout(() => {
+      if (appendTimerRef.current) clearTimeout(appendTimerRef.current);
+      appendTimerRef.current = setTimeout(() => {
+        if (!isMountedRef.current) return;
         setNodes([]);
-        currentTextItemsRef.current = [];
         setSavingKey(null);
+        appendTimerRef.current = null;
       }, 500);
     } catch (err) {
       console.error("Ошибка сохранения всех нод в базу:", err);
-      setSavingKey(null);
+      if (isMountedRef.current) setSavingKey(null);
     }
-  };
+  }, [nodes]);
 
   return {
     nodes,

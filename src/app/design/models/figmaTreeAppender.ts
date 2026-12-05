@@ -9,15 +9,16 @@ import {
   getColorVariables,
   embedColorVariablesIntoScss,
 } from "@/store/figmaColorStorage";
-import { updateClassInGlobalScss, escapeRegex } from "@/lib/scssCompiler";
+import { updateClassInGlobalScss } from "@/lib/scssCompiler";
+import { generateNodeKey } from "@/store/htmlTree";
 import type { HtmlNode } from "@/types/HtmlNode";
 import {
   parseCssDeclarations,
   formatCssDeclarations,
   computeCssPropertiesDiff,
-  extractClassPropertiesFromScss,
   splitStylesIntoFontAndElement,
 } from "../utils/figmaCssUtils";
+import type { FigmaHtmlNode } from "./figmaTextNode.model";
 
 const DEFAULT_TREE_ID = "plaza_tree";
 
@@ -32,6 +33,12 @@ const RESETTABLE_VISUAL_DEFAULTS: Record<string, string> = {
   "background-color": "transparent",
 };
 
+interface ScssClassIndex {
+  basePropsByClass: Map<string, Map<string, string>>;
+  modifiersByBase: Map<string, Map<string, Map<string, string>>>;
+  maxModNumberByBase: Map<string, number>;
+}
+
 function purgeEmptyRules(scss: string): string {
   if (!scss) return "";
   return scss
@@ -40,83 +47,132 @@ function purgeEmptyRules(scss: string): string {
     .trim();
 }
 
-function findExistingModifier(
-  primaryCls: string,
-  targetDiffFormatted: string,
-  classStylesMap: Map<string, string>,
-  currentScss: string,
-): string | null {
-  for (const [k, v] of classStylesMap.entries()) {
-    if (
-      k.startsWith(`${primaryCls}--`) &&
-      v.trim() === targetDiffFormatted.trim()
-    ) {
-      return k;
-    }
+/**
+ * Индексирует все верхнеуровневые `.class { ... }` правила из `scss` за один линейный проход,
+ * исключая повторное сканирование регулярными выражениями на каждый узел.
+ */
+function buildScssClassIndex(scss: string): ScssClassIndex {
+  const basePropsByClass = new Map<string, Map<string, string>>();
+  const modifiersByBase = new Map<string, Map<string, Map<string, string>>>();
+  const maxModNumberByBase = new Map<string, number>();
+
+  if (!scss || !scss.trim()) {
+    return { basePropsByClass, modifiersByBase, maxModNumberByBase };
   }
 
-  if (currentScss) {
-    const escaped = escapeRegex(primaryCls);
-    const modRegex = new RegExp(
-      `(^|\\n)[ \\t]*\\.${escaped}--([a-zA-Z0-9_-]+)`,
-      "g",
-    );
-    let match: RegExpExecArray | null;
-    const checked = new Set<string>();
-    const targetProps = parseCssDeclarations(targetDiffFormatted);
+  let depth = 0;
+  let blockStart = 0;
+  let openBraceIdx = -1;
+  let inSingle = false;
+  let inDouble = false;
+  let inBlockComment = false;
+  let inLineComment = false;
 
-    while ((match = modRegex.exec(currentScss)) !== null) {
-      const candidateName = `${primaryCls}--${match[2]}`;
-      if (checked.has(candidateName)) continue;
-      checked.add(candidateName);
+  for (let i = 0; i < scss.length; i++) {
+    const ch = scss[i];
+    const next = scss[i + 1];
 
-      const existingProps = extractClassPropertiesFromScss(
-        currentScss,
-        candidateName,
-      );
-      if (existingProps.size === targetProps.size) {
-        const diff1 = computeCssPropertiesDiff(existingProps, targetProps);
-        const diff2 = computeCssPropertiesDiff(targetProps, existingProps);
-        if (diff1.size === 0 && diff2.size === 0) {
-          return candidateName;
+    if (inLineComment) {
+      if (ch === "\n") inLineComment = false;
+      continue;
+    }
+    if (inBlockComment) {
+      if (ch === "*" && next === "/") {
+        inBlockComment = false;
+        i++;
+      }
+      continue;
+    }
+    if (inSingle) {
+      if (ch === "\\" && next) i++;
+      else if (ch === "'") inSingle = false;
+      continue;
+    }
+    if (inDouble) {
+      if (ch === "\\" && next) i++;
+      else if (ch === '"') inDouble = false;
+      continue;
+    }
+
+    if (ch === "/" && next === "*") {
+      inBlockComment = true;
+      i++;
+      continue;
+    }
+    if (ch === "/" && next === "/") {
+      inLineComment = true;
+      i++;
+      continue;
+    }
+    if (ch === "'") {
+      inSingle = true;
+      continue;
+    }
+    if (ch === '"') {
+      inDouble = true;
+      continue;
+    }
+
+    if (ch === "{") {
+      if (depth === 0) openBraceIdx = i;
+      depth++;
+    } else if (ch === "}") {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0 && openBraceIdx !== -1) {
+        const selector = scss
+          .slice(blockStart, openBraceIdx)
+          .replace(/\/\*[\s\S]*?\*\//g, "")
+          .trim();
+        const body = scss.slice(openBraceIdx + 1, i);
+        blockStart = i + 1;
+        openBraceIdx = -1;
+
+        const clsMatch = selector.match(/^\.([a-zA-Z0-9_-]+)$/);
+        if (!clsMatch) continue;
+
+        const clsName = clsMatch[1];
+        const parsedProps = parseCssDeclarations(body);
+        basePropsByClass.set(clsName, parsedProps);
+
+        const modIdx = clsName.indexOf("--");
+        if (modIdx > 0) {
+          const baseCls = clsName.slice(0, modIdx);
+          const suffix = clsName.slice(modIdx + 2);
+          let modMap = modifiersByBase.get(baseCls);
+          if (!modMap) {
+            modMap = new Map();
+            modifiersByBase.set(baseCls, modMap);
+          }
+          modMap.set(clsName, parsedProps);
+
+          const num = parseInt(suffix, 10);
+          if (!isNaN(num)) {
+            const prevMax = maxModNumberByBase.get(baseCls) ?? 1;
+            if (num > prevMax) maxModNumberByBase.set(baseCls, num);
+          }
         }
       }
     }
   }
 
-  return null;
+  return { basePropsByClass, modifiersByBase, maxModNumberByBase };
 }
 
-function getNextModifierClass(
-  primaryCls: string,
-  currentScss: string,
-  classStylesMap: Map<string, string>,
-  occurrenceCounter: Map<string, number>,
-): string {
-  if (!occurrenceCounter.has(primaryCls)) {
-    let maxNum = 1;
-    for (const k of classStylesMap.keys()) {
-      if (k.startsWith(`${primaryCls}--`)) {
-        const suffix = k.slice(`${primaryCls}--`.length);
-        const n = parseInt(suffix, 10);
-        if (!isNaN(n) && n > maxNum) maxNum = n;
-      }
+function arePropertyMapsEqual(
+  a: Map<string, string>,
+  b: Map<string, string>,
+): boolean {
+  if (a.size !== b.size) return false;
+  for (const [k, v] of a.entries()) {
+    const bv = b.get(k);
+    if (
+      bv === undefined ||
+      bv.trim().toLowerCase() !== v.trim().toLowerCase()
+    ) {
+      return false;
     }
-    if (currentScss) {
-      const escaped = escapeRegex(primaryCls);
-      const modRegex = new RegExp(`(^|\\n)[ \\t]*\\.${escaped}--(\\d+)`, "g");
-      let match: RegExpExecArray | null;
-      while ((match = modRegex.exec(currentScss)) !== null) {
-        const n = parseInt(match[2], 10);
-        if (!isNaN(n) && n > maxNum) maxNum = n;
-      }
-    }
-    occurrenceCounter.set(primaryCls, maxNum);
   }
-
-  const nextNum = (occurrenceCounter.get(primaryCls) || 1) + 1;
-  occurrenceCounter.set(primaryCls, nextNum);
-  return `${primaryCls}--${nextNum}`;
+  return true;
 }
 
 function registerClassProps(
@@ -124,60 +180,55 @@ function registerClassProps(
   targetProps: Map<string, string>,
   classNames: string[],
   classStylesMap: Map<string, string>,
-  classOccurrenceCounter: Map<string, number>,
-  currentScss: string,
+  scssIndex: ScssClassIndex,
 ) {
   if (targetProps.size === 0) return;
 
-  let baseProps: Map<string, string>;
-  if (classStylesMap.has(primaryCls)) {
-    baseProps = parseCssDeclarations(classStylesMap.get(primaryCls)!);
-  } else {
-    baseProps = extractClassPropertiesFromScss(currentScss, primaryCls);
-  }
+  const baseProps = scssIndex.basePropsByClass.get(primaryCls);
 
-  if (baseProps.size === 0) {
+  if (!baseProps || baseProps.size === 0) {
     classStylesMap.set(primaryCls, formatCssDeclarations(targetProps));
+    scssIndex.basePropsByClass.set(primaryCls, new Map(targetProps));
     return;
   }
 
   if (primaryCls === "is") return;
 
   const diff = computeCssPropertiesDiff(baseProps, targetProps);
-  for (const [baseProp] of baseProps.entries()) {
+  for (const baseProp of baseProps.keys()) {
     if (!targetProps.has(baseProp) && RESETTABLE_VISUAL_DEFAULTS[baseProp]) {
       diff.set(baseProp, RESETTABLE_VISUAL_DEFAULTS[baseProp]);
     }
   }
 
-  if (diff.size > 0) {
-    const diffFormatted = formatCssDeclarations(diff);
-    const matchedMod = findExistingModifier(
-      primaryCls,
-      diffFormatted,
-      classStylesMap,
-      currentScss,
-    );
+  if (diff.size === 0) return;
 
-    if (matchedMod) {
-      if (!classNames.includes(matchedMod)) {
-        classNames.push(matchedMod);
+  let modMap = scssIndex.modifiersByBase.get(primaryCls);
+  if (modMap) {
+    for (const [modName, modProps] of modMap.entries()) {
+      if (arePropertyMapsEqual(modProps, diff)) {
+        if (!classNames.includes(modName)) {
+          classNames.push(modName);
+        }
+        return;
       }
-    } else {
-      const newModClass = getNextModifierClass(
-        primaryCls,
-        currentScss,
-        classStylesMap,
-        classOccurrenceCounter,
-      );
-      classStylesMap.set(newModClass, diffFormatted);
-      classNames.push(newModClass);
     }
+  } else {
+    modMap = new Map();
+    scssIndex.modifiersByBase.set(primaryCls, modMap);
   }
+
+  const nextNum = (scssIndex.maxModNumberByBase.get(primaryCls) ?? 1) + 1;
+  scssIndex.maxModNumberByBase.set(primaryCls, nextNum);
+
+  const newModClass = `${primaryCls}--${nextNum}`;
+  classStylesMap.set(newModClass, formatCssDeclarations(diff));
+  modMap.set(newModClass, diff);
+  classNames.push(newModClass);
 }
 
-function deriveElementClassName(node: HtmlNode, suffix = "box"): string {
-  const rawName = String((node as any)._figma?.name || "")
+function deriveElementClassName(node: FigmaHtmlNode, suffix = "box"): string {
+  const rawName = String(node._figma?.name || "")
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9_-]+/g, "-")
@@ -189,17 +240,16 @@ function deriveElementClassName(node: HtmlNode, suffix = "box"): string {
 }
 
 function extractAndStripNodeStyles(
-  node: HtmlNode,
+  node: FigmaHtmlNode,
   classStylesMap: Map<string, string>,
-  classOccurrenceCounter: Map<string, number>,
-  currentScss: string,
-): HtmlNode {
+  scssIndex: ScssClassIndex,
+): FigmaHtmlNode {
   let nextClass = (node.class || "").trim();
-  let nextStyle = (node.style || "").trim();
+  const rawStyle = (node.style || "").trim();
 
-  if (nextStyle) {
-    if (nextStyle.includes("{")) {
-      const scssProps = `  ${nextStyle}`;
+  if (rawStyle) {
+    if (rawStyle.includes("{")) {
+      const scssProps = `  ${rawStyle}`;
       const classNames = nextClass
         .split(/\s+/)
         .map((c) => c.trim().replace(/^\./, ""))
@@ -211,9 +261,8 @@ function extractAndStripNodeStyles(
           classStylesMap.set(primaryCls, scssProps);
         }
       }
-      nextStyle = "";
     } else {
-      const currentProps = parseCssDeclarations(nextStyle);
+      const currentProps = parseCssDeclarations(rawStyle);
 
       if (currentProps.size > 0) {
         const classNames = nextClass
@@ -243,8 +292,7 @@ function extractAndStripNodeStyles(
               fontProps,
               classNames,
               classStylesMap,
-              classOccurrenceCounter,
-              currentScss,
+              scssIndex,
             );
             const elemCls = deriveElementClassName(node, "card");
             if (!classNames.includes(elemCls)) classNames.push(elemCls);
@@ -253,8 +301,7 @@ function extractAndStripNodeStyles(
               elementProps,
               classNames,
               classStylesMap,
-              classOccurrenceCounter,
-              currentScss,
+              scssIndex,
             );
           } else {
             registerClassProps(
@@ -262,8 +309,7 @@ function extractAndStripNodeStyles(
               currentProps,
               classNames,
               classStylesMap,
-              classOccurrenceCounter,
-              currentScss,
+              scssIndex,
             );
           }
         } else {
@@ -272,37 +318,55 @@ function extractAndStripNodeStyles(
             currentProps,
             classNames,
             classStylesMap,
-            classOccurrenceCounter,
-            currentScss,
+            scssIndex,
           );
         }
 
         nextClass = classNames.join(" ");
       }
-
-      nextStyle = "";
     }
   }
 
   const nextChildren = Array.isArray(node.children)
     ? node.children.map((child) =>
-        extractAndStripNodeStyles(
-          child,
-          classStylesMap,
-          classOccurrenceCounter,
-          currentScss,
-        ),
+        extractAndStripNodeStyles(child, classStylesMap, scssIndex),
       )
     : node.children;
 
-  const cleaned: any = {
+  const cleaned: FigmaHtmlNode = {
     ...node,
     class: nextClass,
     children: nextChildren,
   };
   delete cleaned.style;
 
-  return cleaned as HtmlNode;
+  return cleaned;
+}
+
+function collectExistingTreeKeys(nodes: HtmlNode[], seen: Set<string>): void {
+  for (const node of nodes) {
+    if (node._key) seen.add(node._key);
+    if (Array.isArray(node.children)) {
+      collectExistingTreeKeys(node.children, seen);
+    }
+  }
+}
+
+function ensureUniqueKeys(nodes: HtmlNode[], seen: Set<string>): HtmlNode[] {
+  return nodes.map((node) => {
+    let nextKey = node._key;
+    if (!nextKey || seen.has(nextKey)) {
+      nextKey = generateNodeKey();
+    }
+    seen.add(nextKey);
+    return {
+      ...node,
+      _key: nextKey,
+      children: Array.isArray(node.children)
+        ? ensureUniqueKeys(node.children, seen)
+        : node.children,
+    };
+  });
 }
 
 export async function appendNodesToTree(
@@ -323,16 +387,11 @@ export async function appendNodesToTree(
 
   currentScss = purgeEmptyRules(currentScss);
 
+  const scssIndex = buildScssClassIndex(currentScss);
   const classStylesMap = new Map<string, string>();
-  const classOccurrenceCounter = new Map<string, number>();
 
-  const nodesToAdd = rawNodesToAdd.map((node) =>
-    extractAndStripNodeStyles(
-      node,
-      classStylesMap,
-      classOccurrenceCounter,
-      currentScss,
-    ),
+  const strippedNodes = rawNodesToAdd.map((node) =>
+    extractAndStripNodeStyles(node as FigmaHtmlNode, classStylesMap, scssIndex),
   );
 
   let currentTree = await getHtmlJson(DEFAULT_TREE_ID);
@@ -345,6 +404,15 @@ export async function appendNodesToTree(
       currentTree = allTrees[0].root;
     }
   }
+
+  const existingKeys = new Set<string>();
+  if (currentTree) {
+    collectExistingTreeKeys(
+      Array.isArray(currentTree) ? currentTree : [currentTree],
+      existingKeys,
+    );
+  }
+  const nodesToAdd = ensureUniqueKeys(strippedNodes, existingKeys);
 
   let nextTree: HtmlNode[];
 

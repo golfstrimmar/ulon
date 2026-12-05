@@ -4,9 +4,13 @@ import { useFigmaColorsController } from "../controllers/useFigmaColorsControlle
 
 interface FigmaColorsViewerProps {
   rawJson: string;
+  parsedJson?: unknown;
 }
 
-export function FigmaColorsViewer({ rawJson }: FigmaColorsViewerProps) {
+export function FigmaColorsViewer({
+  rawJson,
+  parsedJson,
+}: FigmaColorsViewerProps) {
   const {
     tokens,
     error,
@@ -15,7 +19,7 @@ export function FigmaColorsViewer({ rawJson }: FigmaColorsViewerProps) {
     handleCopySingle,
     handleSaveToDb,
     handleReplaceDbPalette,
-  } = useFigmaColorsController(rawJson);
+  } = useFigmaColorsController(rawJson, parsedJson);
 
   return (
     <div className="flex flex-col gap-6 w-full">

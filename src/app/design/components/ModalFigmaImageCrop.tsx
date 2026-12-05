@@ -5,19 +5,14 @@ import { motion, AnimatePresence } from "framer-motion";
 import ButtonClose from "@/components/ButtonClose";
 import type { HtmlNode } from "@/types/HtmlNode";
 import {
+  compressSingleImage,
   createHtmlNodeFromImage,
+  formatFileSize,
+  getBase64Size,
   type FigmaBoundsMeta,
   type FigmaImageItem,
+  type ImageMetadata,
 } from "../models/figmaImageNode.model";
-
-interface ImageMetadata {
-  format: string;
-  bytes: number;
-  sizeFormatted: string;
-  dimensions: string;
-  width: number;
-  height: number;
-}
 
 interface ProcessedImageItem {
   id: string;
@@ -78,6 +73,11 @@ export default function ModalFigmaImageCrop({
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
   const previewContainerRef = useRef<HTMLDivElement>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+  const isMountedRef = useRef(true);
+  const isOpenRef = useRef(isOpen);
+  isOpenRef.current = isOpen;
+
   const imageItemsRef = useRef<ProcessedImageItem[]>([]);
   imageItemsRef.current = imageItems;
 
@@ -87,91 +87,21 @@ export default function ModalFigmaImageCrop({
   const outputFormatRef = useRef(outputFormat);
   outputFormatRef.current = outputFormat;
 
-  const formatFileSize = (bytes: number): string => {
-    if (bytes === 0) return "0 B";
-    const k = 1024;
-    const sizes = ["B", "KB", "MB", "GB"];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
-  };
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      dragCleanupRef.current?.();
+      dragCleanupRef.current = null;
+    };
+  }, []);
 
-  const getBase64Size = (base64: string): number => {
-    const clean = base64.split(",")[1] || base64;
-    return Math.round((clean.length * 3) / 4);
-  };
-
-  const compressSingleImage = useCallback(
-    (
-      srcBase64: string,
-      targetQuality: number,
-      mimeType: string,
-    ): Promise<{ activeBase64: string; activeMeta: ImageMetadata }> => {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.max(1, img.naturalWidth);
-          canvas.height = Math.max(1, img.naturalHeight);
-          const ctx = canvas.getContext("2d");
-
-          if (!ctx) {
-            const fallbackBytes = getBase64Size(srcBase64);
-            resolve({
-              activeBase64: srcBase64,
-              activeMeta: {
-                format: "IMAGE",
-                bytes: fallbackBytes,
-                sizeFormatted: formatFileSize(fallbackBytes),
-                dimensions: `${canvas.width} × ${canvas.height} px`,
-                width: canvas.width,
-                height: canvas.height,
-              },
-            });
-            return;
-          }
-
-          if (mimeType === "image/jpeg") {
-            ctx.fillStyle = "#ffffff";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-          }
-
-          ctx.drawImage(img, 0, 0);
-
-          const compressedDataUrl = canvas.toDataURL(mimeType, targetQuality);
-          const bytes = getBase64Size(compressedDataUrl);
-          const formatLabel = mimeType.replace("image/", "").toUpperCase();
-
-          resolve({
-            activeBase64: compressedDataUrl,
-            activeMeta: {
-              format: formatLabel,
-              bytes,
-              sizeFormatted: formatFileSize(bytes),
-              dimensions: `${canvas.width} × ${canvas.height} px`,
-              width: canvas.width,
-              height: canvas.height,
-            },
-          });
-        };
-        img.onerror = () => {
-          const fallbackBytes = getBase64Size(srcBase64);
-          resolve({
-            activeBase64: srcBase64,
-            activeMeta: {
-              format: "IMAGE",
-              bytes: fallbackBytes,
-              sizeFormatted: formatFileSize(fallbackBytes),
-              dimensions: "0 × 0 px",
-              width: 0,
-              height: 0,
-            },
-          });
-        };
-        img.src = srcBase64;
-      });
-    },
-    [],
-  );
+  useEffect(() => {
+    if (!isOpen) {
+      dragCleanupRef.current?.();
+      dragCleanupRef.current = null;
+    }
+  }, [isOpen]);
 
   // Загрузка rawImages при открытии
   useEffect(() => {
@@ -183,7 +113,7 @@ export default function ModalFigmaImageCrop({
       return;
     }
 
-    let isMounted = true;
+    let cancelled = false;
 
     const loadItems = async () => {
       const processed = await Promise.all(
@@ -231,7 +161,7 @@ export default function ModalFigmaImageCrop({
         }),
       );
 
-      if (isMounted) {
+      if (!cancelled && isMountedRef.current) {
         setImageItems(processed);
         setActiveId(processed[0]?.id ?? null);
         setCrop(DEFAULT_CROP);
@@ -239,12 +169,12 @@ export default function ModalFigmaImageCrop({
       }
     };
 
-    loadItems();
+    void loadItems();
 
     return () => {
-      isMounted = false;
+      cancelled = true;
     };
-  }, [isOpen, rawImages, compressSingleImage]);
+  }, [isOpen, rawImages]);
 
   // Пересжатие при изменении quality или outputFormat
   useEffect(() => {
@@ -273,7 +203,7 @@ export default function ModalFigmaImageCrop({
           }),
         );
 
-        if (cancelled) return;
+        if (cancelled || !isMountedRef.current) return;
 
         const byId = new Map(results.map((r) => [r.id, r]));
         setImageItems((prev) =>
@@ -288,7 +218,7 @@ export default function ModalFigmaImageCrop({
           }),
         );
       } finally {
-        if (!cancelled) {
+        if (!cancelled && isMountedRef.current) {
           setIsCompressing(false);
         }
       }
@@ -298,7 +228,7 @@ export default function ModalFigmaImageCrop({
       cancelled = true;
       clearTimeout(timeout);
     };
-  }, [isOpen, quality, outputFormat, compressSingleImage]);
+  }, [isOpen, quality, outputFormat]);
 
   const activeItem =
     imageItems.find((it) => it.id === activeId) || imageItems[0] || null;
@@ -325,7 +255,9 @@ export default function ModalFigmaImageCrop({
     const currentFormat = outputFormat;
 
     const img = new Image();
-    img.onload = () => {
+    img.onload = async () => {
+      if (!isMountedRef.current || !isOpenRef.current) return;
+
       const pixelX = Math.max(
         0,
         Math.round((currentCrop.x / 100) * img.naturalWidth),
@@ -358,49 +290,13 @@ export default function ModalFigmaImageCrop({
       ctx.drawImage(img, pixelX, pixelY, pixelW, pixelH, 0, 0, pixelW, pixelH);
       const croppedLosslessBase64 = canvas.toDataURL("image/png");
 
-      if (currentFormat === "image/jpeg") {
-        const jpegCanvas = document.createElement("canvas");
-        jpegCanvas.width = pixelW;
-        jpegCanvas.height = pixelH;
-        const jCtx = jpegCanvas.getContext("2d");
-        if (jCtx) {
-          jCtx.fillStyle = "#ffffff";
-          jCtx.fillRect(0, 0, pixelW, pixelH);
-          jCtx.drawImage(canvas, 0, 0);
-          const croppedBase64 = jpegCanvas.toDataURL(
-            currentFormat,
-            currentQuality,
-          );
-          const bytes = getBase64Size(croppedBase64);
-          const formatLabel = currentFormat.replace("image/", "").toUpperCase();
+      const { activeBase64, activeMeta } = await compressSingleImage(
+        croppedLosslessBase64,
+        currentQuality,
+        currentFormat,
+      );
 
-          setImageItems((prev) =>
-            prev.map((it) =>
-              it.id === targetId
-                ? {
-                    ...it,
-                    croppedLosslessBase64,
-                    activeBase64: croppedBase64,
-                    activeMeta: {
-                      format: formatLabel,
-                      bytes,
-                      sizeFormatted: formatFileSize(bytes),
-                      dimensions: `${pixelW} × ${pixelH} px`,
-                      width: pixelW,
-                      height: pixelH,
-                    },
-                    isCropped: true,
-                  }
-                : it,
-            ),
-          );
-          return;
-        }
-      }
-
-      const croppedBase64 = canvas.toDataURL(currentFormat, currentQuality);
-      const bytes = getBase64Size(croppedBase64);
-      const formatLabel = currentFormat.replace("image/", "").toUpperCase();
+      if (!isMountedRef.current || !isOpenRef.current) return;
 
       setImageItems((prev) =>
         prev.map((it) =>
@@ -408,15 +304,8 @@ export default function ModalFigmaImageCrop({
             ? {
                 ...it,
                 croppedLosslessBase64,
-                activeBase64: croppedBase64,
-                activeMeta: {
-                  format: formatLabel,
-                  bytes,
-                  sizeFormatted: formatFileSize(bytes),
-                  dimensions: `${pixelW} × ${pixelH} px`,
-                  width: pixelW,
-                  height: pixelH,
-                },
+                activeBase64,
+                activeMeta,
                 isCropped: true,
               }
             : it,
@@ -437,6 +326,8 @@ export default function ModalFigmaImageCrop({
       quality,
       outputFormat,
     );
+    if (!isMountedRef.current || !isOpenRef.current) return;
+
     setImageItems((prev) =>
       prev.map((it) =>
         it.id === targetId
@@ -485,6 +376,27 @@ export default function ModalFigmaImageCrop({
     });
   };
 
+  const attachWindowDrag = useCallback(
+    (onMove: (moveEvt: PointerEvent) => void) => {
+      dragCleanupRef.current?.();
+
+      const cleanup = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", cleanup);
+        window.removeEventListener("pointercancel", cleanup);
+        if (dragCleanupRef.current === cleanup) {
+          dragCleanupRef.current = null;
+        }
+      };
+
+      dragCleanupRef.current = cleanup;
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", cleanup);
+      window.addEventListener("pointercancel", cleanup);
+    },
+    [],
+  );
+
   const handleCropDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     const container = previewContainerRef.current;
@@ -497,7 +409,7 @@ export default function ModalFigmaImageCrop({
     const startY = e.clientY;
     const initialCrop = { ...crop };
 
-    const handlePointerMove = (moveEvt: PointerEvent) => {
+    attachWindowDrag((moveEvt: PointerEvent) => {
       const dx = ((moveEvt.clientX - startX) / rect.width) * 100;
       const dy = ((moveEvt.clientY - startY) / rect.height) * 100;
 
@@ -515,15 +427,7 @@ export default function ModalFigmaImageCrop({
         x: round1(nextX),
         y: round1(nextY),
       });
-    };
-
-    const handlePointerUp = () => {
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerup", handlePointerUp);
-    };
-
-    window.addEventListener("pointermove", handlePointerMove);
-    window.addEventListener("pointerup", handlePointerUp);
+    });
   };
 
   const handleResizeHandle = (
@@ -546,7 +450,7 @@ export default function ModalFigmaImageCrop({
       (activeItem?.originalMeta.width || rect.width) /
       Math.max(1, activeItem?.originalMeta.height || rect.height);
 
-    const handlePointerMove = (moveEvt: PointerEvent) => {
+    attachWindowDrag((moveEvt: PointerEvent) => {
       const dx = ((moveEvt.clientX - startX) / rect.width) * 100;
       const dy = ((moveEvt.clientY - startY) / rect.height) * 100;
       let { x, y, width, height } = init;
@@ -622,18 +526,10 @@ export default function ModalFigmaImageCrop({
         width: round1(width),
         height: round1(height),
       });
-    };
-
-    const handlePointerUp = () => {
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerup", handlePointerUp);
-    };
-
-    window.addEventListener("pointermove", handlePointerMove);
-    window.addEventListener("pointerup", handlePointerUp);
+    });
   };
 
-  const handleSaveToTree = async () => {
+  const handleSaveToTree = useCallback(async () => {
     const selected = imageItems.filter((i) => i.selected);
     if (selected.length === 0) return;
 
@@ -660,13 +556,15 @@ export default function ModalFigmaImageCrop({
       });
 
       await onSaveNodes(generatedNodes);
-      setIsOpen(false);
+      if (isMountedRef.current) setIsOpen(false);
     } catch (err) {
       console.error("Failed to append image nodes:", err);
     } finally {
-      setIsSaving(false);
+      if (isMountedRef.current) setIsSaving(false);
     }
-  };
+  }, [imageItems, onSaveNodes, setIsOpen]);
+
+  const selectedItems = imageItems.filter((i) => i.selected);
 
   // Enter → Save to Canvas
   useEffect(() => {
@@ -676,19 +574,18 @@ export default function ModalFigmaImageCrop({
         e.key === "Enter" &&
         !isSaving &&
         !isCompressing &&
-        imageItems.some((i) => i.selected) &&
+        selectedItems.length > 0 &&
         !(e.target instanceof HTMLInputElement) &&
         !(e.target instanceof HTMLTextAreaElement) &&
         !(e.target instanceof HTMLSelectElement)
       ) {
-        handleSaveToTree();
+        void handleSaveToTree();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, isSaving, isCompressing, imageItems, handleSaveToTree]);
+  }, [isOpen, isSaving, isCompressing, selectedItems.length, handleSaveToTree]);
 
-  const selectedItems = imageItems.filter((i) => i.selected);
   const totalOriginalBytes = selectedItems.reduce(
     (sum, i) => sum + i.originalMeta.bytes,
     0,

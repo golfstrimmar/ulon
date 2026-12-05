@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   parseFigmaColors,
   generateScss,
@@ -16,34 +16,103 @@ import {
 } from "@/store/figmaColorStorage";
 import { getGlobalScss, saveGlobalScss } from "@/store/htmlStorage";
 
-export function useFigmaColorsController(initialRawJson: string = "") {
+export function useFigmaColorsController(
+  initialRawJson: string = "",
+  parsedJson?: unknown,
+) {
   const [tokens, setTokens] = useState<ColorToken[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [copiedVar, setCopiedVar] = useState<string | null>(null);
 
-  const processJson = useCallback((json: string) => {
-    if (!json || !json.trim()) {
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, []);
+
+  const flashCopied = useCallback((id: string) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setCopiedVar(id);
+    timerRef.current = setTimeout(() => {
+      if (isMountedRef.current) {
+        setCopiedVar(null);
+      }
+      timerRef.current = null;
+    }, 1800);
+  }, []);
+
+  const processJson = useCallback((input: string | unknown) => {
+    if (typeof input === "string" && !input.trim()) {
       setTokens([]);
       setError(null);
       return;
     }
-    const result = parseFigmaColors(json);
+    if (input === null || input === undefined) {
+      setTokens([]);
+      setError(null);
+      return;
+    }
+    const result = parseFigmaColors(input);
     setTokens(result.tokens);
     setError(result.error);
   }, []);
 
   useEffect(() => {
-    processJson(initialRawJson);
-  }, [initialRawJson, processJson]);
-
-  const handleCopySingle = useCallback((text: string, id: string) => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      const copyVal = text.startsWith("--") ? `var(${text})` : text;
-      navigator.clipboard.writeText(copyVal);
-      setCopiedVar(id);
-      setTimeout(() => setCopiedVar(null), 1800);
+    if (parsedJson !== undefined) {
+      processJson(parsedJson);
+    } else {
+      processJson(initialRawJson);
     }
-  }, []);
+  }, [initialRawJson, parsedJson, processJson]);
+
+  const handleCopySingle = useCallback(
+    (text: string, id: string) => {
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        const copyVal = text.startsWith("--") ? `var(${text})` : text;
+        void navigator.clipboard
+          .writeText(copyVal)
+          .then(() => {
+            if (isMountedRef.current) flashCopied(id);
+          })
+          .catch(() => {});
+      }
+    },
+    [flashCopied],
+  );
+
+  const syncPaletteToScssAndNotify = useCallback(
+    async (variables: string[], cleanExisting: boolean) => {
+      const currentScss = await getGlobalScss().catch(() => "");
+      const baseScss = cleanExisting
+        ? removeColorVariablesFromScss(currentScss)
+        : currentScss;
+      const nextScss = embedColorVariablesIntoScss(baseScss, variables);
+
+      if (nextScss !== currentScss) {
+        await saveGlobalScss(nextScss);
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("plaza-styles-updated", { detail: nextScss }),
+          );
+        }
+      }
+
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("figma_colors:saved", { detail: variables }),
+        );
+      }
+    },
+    [],
+  );
 
   /**
    * По кнопке «+ Дополнить базу»:
@@ -57,30 +126,15 @@ export function useFigmaColorsController(initialRawJson: string = "") {
       const mergedVars = await appendColorVariables(tokens);
       const addedCount = mergedVars.length - before.length;
 
-      // Синхронизируем :root { --color-... } в глобальный SCSS
-      const currentScss = await getGlobalScss().catch(() => "");
-      const nextScss = embedColorVariablesIntoScss(currentScss, mergedVars);
-      if (nextScss !== currentScss) {
-        await saveGlobalScss(nextScss);
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(
-            new CustomEvent("plaza-styles-updated", { detail: nextScss }),
-          );
-        }
-      }
+      await syncPaletteToScssAndNotify(mergedVars, false);
 
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(
-          new CustomEvent("figma_colors:saved", { detail: mergedVars }),
-        );
+      if (isMountedRef.current) {
+        flashCopied(addedCount > 0 ? "all-scss" : "all-scss-duplicate");
       }
-
-      setCopiedVar(addedCount > 0 ? "all-scss" : "all-scss-duplicate");
-      setTimeout(() => setCopiedVar(null), 1800);
     } catch (err) {
       console.error("Error saving color variables:", err);
     }
-  }, [tokens]);
+  }, [tokens, syncPaletteToScssAndNotify, flashCopied]);
 
   /**
    * По кнопке «Заменить палитру в базе»:
@@ -105,31 +159,15 @@ export function useFigmaColorsController(initialRawJson: string = "") {
       }
 
       await saveColorVariables(cleanVars);
+      await syncPaletteToScssAndNotify(cleanVars, true);
 
-      const currentScss = await getGlobalScss().catch(() => "");
-      const cleanedScss = removeColorVariablesFromScss(currentScss);
-      const nextScss = embedColorVariablesIntoScss(cleanedScss, cleanVars);
-      if (nextScss !== currentScss) {
-        await saveGlobalScss(nextScss);
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(
-            new CustomEvent("plaza-styles-updated", { detail: nextScss }),
-          );
-        }
+      if (isMountedRef.current) {
+        flashCopied("replaced-db");
       }
-
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(
-          new CustomEvent("figma_colors:saved", { detail: cleanVars }),
-        );
-      }
-
-      setCopiedVar("replaced-db");
-      setTimeout(() => setCopiedVar(null), 1800);
     } catch (err) {
       console.error("Error replacing color variables:", err);
     }
-  }, [tokens]);
+  }, [tokens, syncPaletteToScssAndNotify, flashCopied]);
 
   const scssOutput = useMemo(() => generateScss(tokens), [tokens]);
 

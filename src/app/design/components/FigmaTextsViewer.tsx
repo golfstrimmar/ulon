@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import type { HtmlNode } from "@/types/HtmlNode";
+import type { FigmaHtmlNode } from "../models/figmaTextNode.model";
 import { useFigmaTextsController } from "../controllers/useFigmaTextsController";
 
 interface FigmaTextsViewerProps {
   rawJson: string;
+  parsedJson?: unknown;
 }
 
 function NodeCard({
@@ -14,13 +15,14 @@ function NodeCard({
   onAppend,
   depth = 0,
 }: {
-  node: HtmlNode;
+  node: FigmaHtmlNode;
   savingKey: string | null;
-  onAppend: (node: HtmlNode) => void;
+  onAppend: (node: FigmaHtmlNode) => void;
   depth?: number;
 }) {
   const isSaved = savingKey === node._key;
   const childrenList = Array.isArray(node.children) ? node.children : [];
+  const figmaName = node._figma?.name || node.attributes?.["data-name"];
 
   return (
     <div
@@ -41,9 +43,9 @@ function NodeCard({
           >
             {node.tag}
           </span>
-          {((node as any)._figma?.name || node.attributes?.["data-name"]) && (
+          {figmaName && (
             <span className="text-xs font-semibold text-zinc-300 bg-zinc-800 px-2 py-0.5 rounded">
-              {(node as any)._figma?.name || node.attributes?.["data-name"]}
+              {figmaName}
             </span>
           )}
           {childrenList.length > 0 && (
@@ -105,7 +107,10 @@ function NodeCard({
   );
 }
 
-export function FigmaTextsViewer({ rawJson }: FigmaTextsViewerProps) {
+export function FigmaTextsViewer({
+  rawJson,
+  parsedJson,
+}: FigmaTextsViewerProps) {
   const {
     nodes,
     error,
@@ -118,8 +123,12 @@ export function FigmaTextsViewer({ rawJson }: FigmaTextsViewerProps) {
   } = useFigmaTextsController();
 
   useEffect(() => {
-    processJson(rawJson);
-  }, [rawJson, processJson]);
+    if (!rawJson.trim()) {
+      processJson("");
+      return;
+    }
+    processJson(parsedJson ?? rawJson);
+  }, [rawJson, parsedJson, processJson]);
 
   return (
     <div className="flex flex-col gap-6 w-full">

@@ -66,6 +66,9 @@ export const SVG_ATTR_CASING: Record<string, string> = {
   numoctaves: "numOctaves",
 };
 
+const SVG_CSS_BOX_CACHE = new Map<string, ExtractedSvgBoxCss | null>();
+const MAX_SVG_CACHE_SIZE = 300;
+
 function svgColorWithOpacity(
   hexOrColor: string,
   opacityRaw?: string | null,
@@ -388,9 +391,7 @@ function parseFigmaFilterShadows(filterEl: Element): string[] {
   return shadows;
 }
 
-export function extractCssBoxFromSvgString(
-  svgText: string,
-): ExtractedSvgBoxCss | null {
+function parseCssBoxFromSvg(svgText: string): ExtractedSvgBoxCss | null {
   if (!svgText || typeof DOMParser === "undefined") return null;
 
   try {
@@ -542,47 +543,85 @@ export function extractCssBoxFromSvgString(
   }
 }
 
+export function extractCssBoxFromSvgString(
+  svgText: string,
+): ExtractedSvgBoxCss | null {
+  if (!svgText || typeof DOMParser === "undefined") return null;
+
+  const cached = SVG_CSS_BOX_CACHE.get(svgText);
+  if (cached !== undefined) return cached;
+
+  const result = parseCssBoxFromSvg(svgText);
+  if (SVG_CSS_BOX_CACHE.size >= MAX_SVG_CACHE_SIZE) {
+    const firstKey = SVG_CSS_BOX_CACHE.keys().next().value;
+    if (firstKey !== undefined) SVG_CSS_BOX_CACHE.delete(firstKey);
+  }
+  SVG_CSS_BOX_CACHE.set(svgText, result);
+  return result;
+}
+
 export function isCssBoxSvg(item: Pick<FigmaSvgItem, "content">): boolean {
   return extractCssBoxFromSvgString(item.content) !== null;
 }
 
-export function extractSvgsFromJson(rawJson: string): FigmaSvgItem[] {
-  if (!rawJson || !rawJson.trim()) return [];
+function isValidSvgItem(item: unknown): item is FigmaSvgItem {
+  if (!item || typeof item !== "object") return false;
+  const candidate = item as Partial<FigmaSvgItem>;
+  return (
+    typeof candidate.content === "string" && candidate.content.includes("<svg")
+  );
+}
 
-  try {
-    const parsed = JSON.parse(rawJson);
+export function extractSvgsFromJson(input: string | unknown): FigmaSvgItem[] {
+  let parsed: unknown;
 
-    if (Array.isArray(parsed)) {
-      const collected: FigmaSvgItem[] = [];
-      for (const section of parsed) {
-        if (section && Array.isArray(section.svgs)) {
-          for (const item of section.svgs) {
-            if (
-              item &&
-              typeof item.content === "string" &&
-              item.content.includes("<svg")
-            ) {
-              collected.push(item);
-            }
+  if (typeof input === "string") {
+    if (!input.trim()) return [];
+    try {
+      parsed = JSON.parse(input);
+    } catch {
+      return [];
+    }
+  } else {
+    if (!input) return [];
+    parsed = input;
+  }
+
+  if (Array.isArray(parsed)) {
+    const collected: FigmaSvgItem[] = [];
+    for (const section of parsed) {
+      if (
+        section &&
+        typeof section === "object" &&
+        Array.isArray((section as { svgs?: unknown }).svgs)
+      ) {
+        for (const item of (section as { svgs: unknown[] }).svgs) {
+          if (isValidSvgItem(item)) {
+            collected.push(item);
           }
         }
       }
-      return collected;
     }
-
-    if (parsed && Array.isArray(parsed.svgs)) {
-      return parsed.svgs.filter(
-        (item: any) =>
-          item &&
-          typeof item.content === "string" &&
-          item.content.includes("<svg"),
-      );
-    }
-
-    return [];
-  } catch {
-    return [];
+    return collected;
   }
+
+  if (
+    parsed &&
+    typeof parsed === "object" &&
+    Array.isArray((parsed as { svgs?: unknown }).svgs)
+  ) {
+    return (parsed as { svgs: unknown[] }).svgs.filter(isValidSvgItem);
+  }
+
+  return [];
+}
+
+export function sanitizeSvgForPreview(rawSvg: string): string {
+  return rawSvg
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+    .replace(/<foreignObject[\s\S]*?>[\s\S]*?<\/foreignObject>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/javascript:/gi, "");
 }
 
 export function domToSvgHtmlNode(el: Element): HtmlNode {
@@ -595,6 +634,8 @@ export function domToSvgHtmlNode(el: Element): HtmlNode {
     const attr = el.attributes[i];
     if (attr.name === "class" || attr.name === "style") continue;
     const lowerAttrName = attr.name.toLowerCase();
+    if (lowerAttrName.startsWith("on")) continue;
+    if (/^\s*javascript:/i.test(attr.value)) continue;
     const attrName = SVG_ATTR_CASING[lowerAttrName] || attr.name;
     attributes[attrName] = attr.value;
   }
@@ -602,7 +643,8 @@ export function domToSvgHtmlNode(el: Element): HtmlNode {
   const children: HtmlNode[] = [];
   for (let i = 0; i < el.children.length; i++) {
     const child = el.children[i];
-    if (child.tagName.toLowerCase() === "script") continue;
+    const childTag = child.tagName.toLowerCase();
+    if (childTag === "script" || childTag === "foreignobject") continue;
     children.push(domToSvgHtmlNode(child));
   }
 

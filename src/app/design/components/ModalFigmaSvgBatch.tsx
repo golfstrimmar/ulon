@@ -6,10 +6,14 @@ import ButtonClose from "@/components/ButtonClose";
 import type { HtmlNode } from "@/types/HtmlNode";
 import {
   domToSvgHtmlNode,
+  sanitizeSvgForPreview,
   svgStringToBase64,
   type FigmaSvgItem,
 } from "../models/figmaSvgNode.model";
-import { type FigmaBoundsMeta } from "../models/figmaImageNode.model";
+import type {
+  FigmaBoundsMeta,
+  FigmaHtmlNode,
+} from "../models/figmaTextNode.model";
 
 interface ProcessedSvgItem {
   id: string;
@@ -29,6 +33,16 @@ interface ModalFigmaSvgBatchProps {
 
 const PRESET_HEIGHTS = [16, 18, 20, 22, 24, 28, 32, 40, 48];
 
+function cloneHtmlNode(node: HtmlNode): HtmlNode {
+  return {
+    ...node,
+    attributes: node.attributes ? { ...node.attributes } : undefined,
+    children: Array.isArray(node.children)
+      ? node.children.map(cloneHtmlNode)
+      : node.children,
+  };
+}
+
 export default function ModalFigmaSvgBatch({
   isOpen,
   setIsOpen,
@@ -39,6 +53,7 @@ export default function ModalFigmaSvgBatch({
   const submitButtonRef = useRef<HTMLButtonElement>(null);
   const didFocusOnOpenRef = useRef(false);
   const isSavingRef = useRef(false);
+  const isMountedRef = useRef(true);
 
   const [svgItems, setSvgItems] = useState<ProcessedSvgItem[]>([]);
 
@@ -56,6 +71,13 @@ export default function ModalFigmaSvgBatch({
   >("original");
   const [customColor, setCustomColor] = useState<string>("#2563eb");
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const parseFigmaSvg = useCallback(
     (
@@ -91,7 +113,9 @@ export default function ModalFigmaSvgBatch({
 
         const parsedNode = domToSvgHtmlNode(svgEl);
         const serializer = new XMLSerializer();
-        const cleanSerialized = serializer.serializeToString(svgEl);
+        const cleanSerialized = sanitizeSvgForPreview(
+          serializer.serializeToString(svgEl),
+        );
 
         return {
           id: `figma_svg_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
@@ -119,7 +143,7 @@ export default function ModalFigmaSvgBatch({
       return;
     }
 
-    const parsedList: ProcessedSvgItem[] = rawSvgs
+    const parsedList = rawSvgs
       .map((item) =>
         parseFigmaSvg(item.content, item.name, {
           x: item.x,
@@ -133,7 +157,7 @@ export default function ModalFigmaSvgBatch({
           sectionHeight: item.sectionHeight,
         }),
       )
-      .filter(Boolean) as ProcessedSvgItem[];
+      .filter((it): it is ProcessedSvgItem => it !== null);
 
     setSvgItems(parsedList);
   }, [isOpen, rawSvgs, parseFigmaSvg]);
@@ -154,10 +178,10 @@ export default function ModalFigmaSvgBatch({
     setSvgItems((prev) => prev.map((it) => ({ ...it, selected: val })));
   };
 
-  const buildFinalNodes = useCallback((): HtmlNode[] => {
+  const buildFinalNodes = useCallback((): FigmaHtmlNode[] => {
     const selected = svgItems.filter((i) => i.selected);
 
-    return selected.map((item): HtmlNode => {
+    return selected.map((item): FigmaHtmlNode => {
       const key = `svg_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
       const itemW =
         useFigmaSizes && item.figmaMeta?.width
@@ -170,7 +194,7 @@ export default function ModalFigmaSvgBatch({
 
       if (outputMode === "image-datauri") {
         const dataUri = svgStringToBase64(item.rawClean);
-        return {
+        const imgNode: FigmaHtmlNode = {
           tag: "img",
           text: "",
           class: "svg-img",
@@ -179,57 +203,42 @@ export default function ModalFigmaSvgBatch({
             src: dataUri,
             alt: item.name.replace(/\.svg$/i, ""),
           },
-          ...(item.figmaMeta ? ({ _figma: item.figmaMeta } as any) : {}),
           children: [],
           _key: key,
         };
+        if (item.figmaMeta) imgNode._figma = item.figmaMeta;
+        return imgNode;
       }
 
-      const clonedNode: HtmlNode = JSON.parse(JSON.stringify(item.baseNode));
+      const clonedNode = cloneHtmlNode(item.baseNode);
       clonedNode.class = "svg-wrapper__icon";
       clonedNode.attributes = clonedNode.attributes || {};
       clonedNode.attributes["width"] = "100%";
       clonedNode.attributes["height"] = "100%";
       clonedNode.style = "width: 100%; height: 100%; display: block;";
 
-      if (colorMode === "currentcolor") {
-        if (
-          clonedNode.attributes["stroke"] &&
-          clonedNode.attributes["stroke"] !== "none"
-        ) {
-          clonedNode.attributes["stroke"] = "currentColor";
-        }
-        if (
-          clonedNode.attributes["fill"] &&
-          clonedNode.attributes["fill"] !== "none"
-        ) {
-          clonedNode.attributes["fill"] = "currentColor";
-        }
-      } else if (colorMode === "custom") {
-        if (
-          clonedNode.attributes["stroke"] &&
-          clonedNode.attributes["stroke"] !== "none"
-        ) {
-          clonedNode.attributes["stroke"] = customColor;
-        }
-        if (
-          clonedNode.attributes["fill"] &&
-          clonedNode.attributes["fill"] !== "none"
-        ) {
-          clonedNode.attributes["fill"] = customColor;
+      if (colorMode !== "original") {
+        const targetColor =
+          colorMode === "currentcolor" ? "currentColor" : customColor;
+        for (const attr of ["stroke", "fill"] as const) {
+          const val = clonedNode.attributes[attr];
+          if (val && val !== "none") {
+            clonedNode.attributes[attr] = targetColor;
+          }
         }
       }
 
-      return {
+      const wrapperNode: FigmaHtmlNode = {
         tag: "i",
         text: "",
         class: wrapperClass.trim() || "svg-wrapper",
         style: `display: inline-block; line-height: 0; vertical-align: middle; width: ${itemW}px; height: ${itemH}px;`,
         attributes: {},
-        ...(item.figmaMeta ? ({ _figma: item.figmaMeta } as any) : {}),
         children: [clonedNode],
         _key: key,
       };
+      if (item.figmaMeta) wrapperNode._figma = item.figmaMeta;
+      return wrapperNode;
     });
   }, [
     svgItems,
@@ -252,12 +261,12 @@ export default function ModalFigmaSvgBatch({
     setIsSaving(true);
     try {
       await onSaveNodes(nodes);
-      setIsOpen(false);
+      if (isMountedRef.current) setIsOpen(false);
     } catch (err) {
       console.error("Failed to append SVG nodes:", err);
     } finally {
       isSavingRef.current = false;
-      setIsSaving(false);
+      if (isMountedRef.current) setIsSaving(false);
     }
   }, [buildFinalNodes, onSaveNodes, setIsOpen]);
 
@@ -293,15 +302,8 @@ export default function ModalFigmaSvgBatch({
       if (target && formRef.current?.contains(target)) {
         const tag = target.tagName;
         if (
-          ["TEXTAREA", "A", "SELECT"].includes(tag) ||
+          ["TEXTAREA", "A", "SELECT", "BUTTON"].includes(tag) ||
           target.isContentEditable
-        ) {
-          return;
-        }
-
-        if (
-          tag === "BUTTON" &&
-          (target as HTMLButtonElement).dataset.cancel === "true"
         ) {
           return;
         }

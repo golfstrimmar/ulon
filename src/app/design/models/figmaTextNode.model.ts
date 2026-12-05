@@ -7,40 +7,27 @@ import {
   type FigmaSvgItem,
 } from "./figmaSvgNode.model";
 
-export interface FigmaTextItem {
-  id: string;
-  tag: string;
-  text: string;
-  fontFamily: string;
-  fontSize: number;
-  fontWeight: number;
-  lineHeight: number | string;
-  letterSpacing: string | number;
-  textAlign: string;
-  color: string;
-  backgroundColor?: string | null;
-  border?: string;
-  borderBottom?: string;
-  borderLeft?: string;
-  borderWidth?: number | string;
-  borderStyle?: string;
-  borderColor?: string;
-  borderRadius?: number | string;
-  boxShadow?: string;
-  shadow?: string;
-  shadows?: FigmaShadowItem[];
-  effects?: FigmaShadowItem[];
-  className: string;
-  section?: string;
-  sectionId?: string;
-  sectionWidth?: number;
-  sectionHeight?: number;
+export interface FigmaBoundsMeta {
   x?: number;
   y?: number;
   width?: number;
   height?: number;
   pageX?: number;
   pageY?: number;
+  sectionId?: string;
+  sectionWidth?: number;
+  sectionHeight?: number;
+}
+
+export interface FigmaNodeMeta extends FigmaBoundsMeta {
+  name?: string;
+  preview?: string;
+}
+
+export interface FigmaHtmlNode extends HtmlNode {
+  _figma?: FigmaNodeMeta;
+  _isNew?: boolean;
+  children?: FigmaHtmlNode[];
 }
 
 export interface FigmaRgbaColor {
@@ -75,9 +62,8 @@ export interface FigmaStrokeItem {
   opacity?: number;
 }
 
-export interface FigmaStructureItem {
+export interface FigmaStyleBase extends FigmaBoundsMeta {
   id: string;
-  name?: string;
   tag: string;
   text?: string;
   fontFamily?: string;
@@ -110,15 +96,22 @@ export interface FigmaStructureItem {
   effects?: FigmaShadowItem[];
   className?: string;
   section?: string;
-  sectionId?: string;
-  sectionWidth?: number;
-  sectionHeight?: number;
-  x?: number;
-  y?: number;
-  width?: number;
-  height?: number;
-  pageX?: number;
-  pageY?: number;
+}
+
+export interface FigmaTextItem extends FigmaStyleBase {
+  text: string;
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: number;
+  lineHeight: number | string;
+  letterSpacing: string | number;
+  textAlign: string;
+  color: string;
+  className: string;
+}
+
+export interface FigmaStructureItem extends FigmaStyleBase {
+  name?: string;
   preview?: string;
   children?: FigmaStructureItem[];
 }
@@ -280,8 +273,6 @@ export function resolveHeadingTagByFontSize(fontSize?: number): string {
   return "h6";
 }
 
-export const getHeadingTagByFontSize = resolveHeadingTagByFontSize;
-
 export function resolveSemanticTextTag(params: {
   rawTag?: string;
   fontWeight?: number | string;
@@ -407,35 +398,10 @@ function formatLineHeight(lh: number | string): string {
   return trimmed;
 }
 
-export function buildTextStyleString(
-  item: FigmaTextItem,
-  colorMap: ColorVariableMap,
-): string {
-  const colorVar = resolveColorWithMap(item.color, colorMap);
-
-  const styles: string[] = [
-    `font-family: '${item.fontFamily}', sans-serif`,
-    `font-size: ${item.fontSize}px`,
-    `font-weight: ${item.fontWeight}`,
-    `line-height: ${formatLineHeight(item.lineHeight)}`,
-    `letter-spacing: ${item.letterSpacing}`,
-    `text-align: ${item.textAlign}`,
-    `color: ${colorVar}`,
-  ];
-
-  if (item.backgroundColor) {
-    styles.push(
-      `background-color: ${resolveColorWithMap(item.backgroundColor, colorMap)}`,
-    );
-  }
-
-  return styles.join("; ") + ";";
-}
-
 export function createHtmlNodeFromText(
   item: FigmaTextItem,
   colorMap: ColorVariableMap,
-): HtmlNode {
+): FigmaHtmlNode {
   return createHtmlNodeFromStructureItem(item, colorMap);
 }
 
@@ -635,7 +601,7 @@ export function formatBoxShadowFromMeta(
 export function createHtmlNodeFromStructureItem(
   item: FigmaStructureItem,
   colorMap: ColorVariableMap,
-): HtmlNode {
+): FigmaHtmlNode {
   const styles: string[] = [];
 
   if (item.fontFamily) {
@@ -701,13 +667,13 @@ export function createHtmlNodeFromStructureItem(
 
   const inlineStyles = styles.length > 0 ? styles.join("; ") + ";" : "";
 
-  const children: HtmlNode[] = Array.isArray(item.children)
+  const children: FigmaHtmlNode[] = Array.isArray(item.children)
     ? sortByFigmaId(item.children).map((child) =>
         createHtmlNodeFromStructureItem(child, colorMap),
       )
     : [];
 
-  const figmaMeta: Record<string, unknown> = {};
+  const figmaMeta: FigmaNodeMeta = {};
   if (item.name) figmaMeta.name = item.name;
   if (item.preview) figmaMeta.preview = item.preview;
   if (typeof item.x === "number" && Number.isFinite(item.x))
@@ -726,13 +692,15 @@ export function createHtmlNodeFromStructureItem(
   if (
     typeof item.sectionWidth === "number" &&
     Number.isFinite(item.sectionWidth)
-  )
+  ) {
     figmaMeta.sectionWidth = item.sectionWidth;
+  }
   if (
     typeof item.sectionHeight === "number" &&
     Number.isFinite(item.sectionHeight)
-  )
+  ) {
     figmaMeta.sectionHeight = item.sectionHeight;
+  }
 
   const resolvedTag = resolveSemanticTextTag({
     rawTag: item.tag,
@@ -752,7 +720,7 @@ export function createHtmlNodeFromStructureItem(
         })
       : "";
 
-  return {
+  const node: FigmaHtmlNode = {
     tag: resolvedTag,
     text: item.text || "",
     class: resolvedClass,
@@ -761,10 +729,13 @@ export function createHtmlNodeFromStructureItem(
     _key: generateNodeKey(),
     _isNew: true,
     children,
-    ...(Object.keys(figmaMeta).length > 0
-      ? ({ _figma: figmaMeta } as any)
-      : {}),
   };
+
+  if (Object.keys(figmaMeta).length > 0) {
+    node._figma = figmaMeta;
+  }
+
+  return node;
 }
 
 interface RawBoxCandidate {
@@ -831,106 +802,147 @@ function applyBoxCssToStructureItem(
   }
 }
 
-function extractRawImagesBounds(rawJson: string): Array<{
+function cloneStructureItems(
+  items: FigmaStructureItem[],
+): FigmaStructureItem[] {
+  return items.map((item) => ({
+    ...item,
+    children: Array.isArray(item.children)
+      ? cloneStructureItems(item.children)
+      : item.children,
+  }));
+}
+
+function parseInputJson(input: string | unknown): unknown | null {
+  if (typeof input === "string") {
+    if (!input.trim()) return null;
+    try {
+      return JSON.parse(input);
+    } catch {
+      return null;
+    }
+  }
+  return input ?? null;
+}
+
+function extractRawImagesBounds(parsed: unknown): Array<{
   x: number;
   y: number;
   width: number;
   height: number;
   sectionId?: string;
 }> {
-  try {
-    const parsed = JSON.parse(rawJson);
-    const list = Array.isArray(parsed)
-      ? parsed.flatMap((s: any) => (Array.isArray(s?.images) ? s.images : []))
-      : Array.isArray(parsed?.images)
-        ? parsed.images
-        : [];
-    return list
-      .filter(
-        (img: any) =>
-          img &&
-          typeof img.x === "number" &&
-          typeof img.y === "number" &&
-          typeof img.width === "number" &&
-          typeof img.height === "number",
+  if (!parsed) return [];
+  const list: unknown[] = Array.isArray(parsed)
+    ? parsed.flatMap((s) =>
+        s &&
+        typeof s === "object" &&
+        Array.isArray((s as { images?: unknown }).images)
+          ? (s as { images: unknown[] }).images
+          : [],
       )
-      .map((img: any) => ({
+    : typeof parsed === "object" &&
+        Array.isArray((parsed as { images?: unknown }).images)
+      ? (parsed as { images: unknown[] }).images
+      : [];
+
+  const bounds: Array<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    sectionId?: string;
+  }> = [];
+
+  for (const raw of list) {
+    if (!raw || typeof raw !== "object") continue;
+    const img = raw as Partial<FigmaBoundsMeta>;
+    if (
+      typeof img.x === "number" &&
+      typeof img.y === "number" &&
+      typeof img.width === "number" &&
+      typeof img.height === "number"
+    ) {
+      bounds.push({
         x: img.x,
         y: img.y,
         width: img.width,
         height: img.height,
         sectionId: img.sectionId,
-      }));
-  } catch {
-    return [];
-  }
-}
-
-function extractShapesCandidates(rawJson: string): RawBoxCandidate[] {
-  try {
-    const parsed = JSON.parse(rawJson);
-    const rawShapes = Array.isArray(parsed)
-      ? parsed.flatMap((s: any) => (Array.isArray(s?.shapes) ? s.shapes : []))
-      : Array.isArray(parsed?.shapes)
-        ? parsed.shapes
-        : [];
-
-    const result: RawBoxCandidate[] = [];
-    for (const sh of rawShapes) {
-      if (!sh || typeof sh !== "object") continue;
-      const border = formatBorderFromMeta(sh) || undefined;
-      const borderRadius =
-        formatBorderRadiusFromMeta(sh.borderRadius, sh) || undefined;
-      const boxShadow = formatBoxShadowFromMeta(sh) || undefined;
-      const bg =
-        typeof sh.backgroundColor === "string"
-          ? sh.backgroundColor
-          : typeof sh.fill === "string"
-            ? sh.fill
-            : undefined;
-      if (!bg && !border && !boxShadow) continue;
-      if (
-        typeof sh.x !== "number" ||
-        typeof sh.y !== "number" ||
-        typeof sh.width !== "number" ||
-        typeof sh.height !== "number"
-      ) {
-        continue;
-      }
-      result.push({
-        id: sh.id || `shape_${result.length}`,
-        name: sh.name,
-        x: sh.x,
-        y: sh.y,
-        width: sh.width,
-        height: sh.height,
-        pageX: sh.pageX,
-        pageY: sh.pageY,
-        sectionId: sh.sectionId,
-        backgroundColor: bg,
-        border,
-        borderRadius,
-        boxShadow,
       });
     }
-    return result;
-  } catch {
-    return [];
   }
+  return bounds;
+}
+
+function extractShapesCandidates(parsed: unknown): RawBoxCandidate[] {
+  if (!parsed) return [];
+  const rawShapes: unknown[] = Array.isArray(parsed)
+    ? parsed.flatMap((s) =>
+        s &&
+        typeof s === "object" &&
+        Array.isArray((s as { shapes?: unknown }).shapes)
+          ? (s as { shapes: unknown[] }).shapes
+          : [],
+      )
+    : typeof parsed === "object" &&
+        Array.isArray((parsed as { shapes?: unknown }).shapes)
+      ? (parsed as { shapes: unknown[] }).shapes
+      : [];
+
+  const result: RawBoxCandidate[] = [];
+  for (const raw of rawShapes) {
+    if (!raw || typeof raw !== "object") continue;
+    const sh = raw as FigmaStructureItem & { fill?: string };
+    const border = formatBorderFromMeta(sh) || undefined;
+    const borderRadius =
+      formatBorderRadiusFromMeta(sh.borderRadius, sh) || undefined;
+    const boxShadow = formatBoxShadowFromMeta(sh) || undefined;
+    const bg =
+      typeof sh.backgroundColor === "string"
+        ? sh.backgroundColor
+        : typeof sh.fill === "string"
+          ? sh.fill
+          : undefined;
+    if (!bg && !border && !boxShadow) continue;
+    if (
+      typeof sh.x !== "number" ||
+      typeof sh.y !== "number" ||
+      typeof sh.width !== "number" ||
+      typeof sh.height !== "number"
+    ) {
+      continue;
+    }
+    result.push({
+      id: sh.id || `shape_${result.length}`,
+      name: sh.name,
+      x: sh.x,
+      y: sh.y,
+      width: sh.width,
+      height: sh.height,
+      pageX: sh.pageX,
+      pageY: sh.pageY,
+      sectionId: sh.sectionId,
+      backgroundColor: bg,
+      border,
+      borderRadius,
+      boxShadow,
+    });
+  }
+  return result;
 }
 
 export function enrichStructureWithSvgAndShapes(
   structureItems: FigmaStructureItem[],
-  rawJson: string,
+  jsonInput: string | unknown,
 ): FigmaStructureItem[] {
-  if (!rawJson || structureItems.length === 0) return structureItems;
+  const parsed = parseInputJson(jsonInput);
+  if (!parsed || structureItems.length === 0) return structureItems;
 
-  const cloned: FigmaStructureItem[] = JSON.parse(
-    JSON.stringify(structureItems),
-  );
-  const svgItems: FigmaSvgItem[] = extractSvgsFromJson(rawJson);
-  const shapeCandidates = extractShapesCandidates(rawJson);
-  const imageBounds = extractRawImagesBounds(rawJson);
+  const cloned = cloneStructureItems(structureItems);
+  const svgItems: FigmaSvgItem[] = extractSvgsFromJson(parsed);
+  const shapeCandidates = extractShapesCandidates(parsed);
+  const imageBounds = extractRawImagesBounds(parsed);
 
   const candidates: RawBoxCandidate[] = [...shapeCandidates];
   for (const svg of svgItems) {
@@ -975,9 +987,10 @@ export function enrichStructureWithSvgAndShapes(
   function walkStruct(items: FigmaStructureItem[], rootId?: string) {
     for (const it of items) {
       const rId = rootId || it.id;
+      const tag = (it.tag || "").toLowerCase();
       const isContainer =
-        (it.tag || "").toLowerCase() === "div" ||
-        (it.tag || "").toLowerCase() === "section" ||
+        tag === "div" ||
+        tag === "section" ||
         (Array.isArray(it.children) && it.children.length > 0);
       flatNodes.push({ item: it, rootId: rId, isContainer });
       if (Array.isArray(it.children) && it.children.length > 0) {
@@ -1092,128 +1105,57 @@ export function enrichStructureWithSvgAndShapes(
 }
 
 export function extractStructureFromJson(
-  rawJson: string,
+  input: string | unknown,
 ): FigmaStructureItem[] {
-  try {
-    const parsed = JSON.parse(rawJson);
-    if (Array.isArray(parsed)) {
-      const structBlock = parsed.find((block) =>
-        Array.isArray(block?.structure),
-      );
-      const list = structBlock?.structure ?? [];
-      return sortByFigmaId(list);
-    }
-    if (parsed && Array.isArray(parsed.structure)) {
-      return sortByFigmaId([...parsed.structure]);
-    }
-    return [];
-  } catch {
-    return [];
-  }
-}
+  const parsed = parseInputJson(input);
+  if (!parsed) return [];
 
-export function extractPreviewFromJson(rawJson: string): string | undefined {
-  try {
-    const parsed = JSON.parse(rawJson);
-    if (Array.isArray(parsed)) {
-      const structBlock = parsed.find((block) =>
-        Array.isArray(block?.structure),
-      );
-      const first = structBlock?.structure?.[0];
-      if (first?.preview && typeof first.preview === "string") {
-        return first.preview;
-      }
-    } else if (parsed && Array.isArray(parsed?.structure)) {
-      const first = parsed.structure[0];
-      if (first?.preview && typeof first.preview === "string") {
-        return first.preview;
-      }
-    }
-    return undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-export function flattenStructureTexts(
-  items: FigmaStructureItem[],
-): FigmaTextItem[] {
-  const result: FigmaTextItem[] = [];
-
-  function traverse(item: FigmaStructureItem, currentSection?: string) {
-    const section = item.section || currentSection || item.name;
-    if (item.text) {
-      const hasChildren =
-        Array.isArray(item.children) && item.children.length > 0;
-      const fromClass = parseFontMetricsFromClassName(item.className);
-      const effectiveSize = item.fontSize ?? fromClass.size ?? 16;
-      const effectiveWeight = item.fontWeight ?? fromClass.weight ?? 400;
-
-      result.push({
-        id: item.id,
-        tag: resolveSemanticTextTag({
-          rawTag: item.tag,
-          fontWeight: effectiveWeight,
-          fontSize: effectiveSize,
-          className: item.className,
-          hasChildren,
-        }),
-        text: item.text,
-        fontFamily: item.fontFamily || "sans-serif",
-        fontSize: effectiveSize,
-        fontWeight: effectiveWeight,
-        lineHeight: item.lineHeight ?? 20,
-        letterSpacing: item.letterSpacing ?? "0%",
-        textAlign: item.textAlign || "left",
-        color: item.color || "#000000",
-        backgroundColor: item.backgroundColor,
-        className: item.className || "",
-        section,
-      });
-    }
-
-    if (Array.isArray(item.children)) {
-      sortByFigmaId(item.children).forEach((child) => traverse(child, section));
-    }
-  }
-
-  items.forEach((item) => traverse(item));
-  return result;
-}
-
-export function extractTextsFromJson(rawJson: string): FigmaTextItem[] {
-  const parsed = JSON.parse(rawJson);
   if (Array.isArray(parsed)) {
-    const textBlock = parsed.find((block) => Array.isArray(block.texts));
-    return textBlock?.texts ?? [];
+    const structBlock = parsed.find(
+      (block): block is { structure: FigmaStructureItem[] } =>
+        Boolean(
+          block &&
+          typeof block === "object" &&
+          Array.isArray((block as { structure?: unknown }).structure),
+        ),
+    );
+    return sortByFigmaId(structBlock?.structure ?? []);
   }
-  if (parsed && Array.isArray(parsed.texts)) {
-    return parsed.texts;
+
+  if (
+    typeof parsed === "object" &&
+    Array.isArray((parsed as { structure?: unknown }).structure)
+  ) {
+    return sortByFigmaId([
+      ...(parsed as { structure: FigmaStructureItem[] }).structure,
+    ]);
   }
+
   return [];
 }
 
-export function generateScssForTextItems(
-  items: FigmaTextItem[],
-  colorMap: ColorVariableMap,
-): string {
-  const seenClasses = new Set<string>();
-  const blocks: string[] = [];
+export function extractTextsFromJson(input: string | unknown): FigmaTextItem[] {
+  const parsed = parseInputJson(input);
+  if (!parsed) return [];
 
-  for (const item of items) {
-    const cls = item.className?.trim();
-    if (!cls || seenClasses.has(cls)) continue;
-    seenClasses.add(cls);
-
-    const colorVar = resolveColorWithMap(item.color, colorMap);
-    const bgLine = item.backgroundColor
-      ? `\n  background-color: ${resolveColorWithMap(item.backgroundColor, colorMap)};`
-      : "";
-
-    blocks.push(
-      `.${cls} {\n  font-family: '${item.fontFamily}', sans-serif;\n  font-size: ${item.fontSize}px;\n  font-weight: ${item.fontWeight};\n  line-height: ${formatLineHeight(item.lineHeight)};\n  letter-spacing: ${item.letterSpacing};\n  text-align: ${item.textAlign};\n  color: ${colorVar};${bgLine}\n}`,
+  if (Array.isArray(parsed)) {
+    const textBlock = parsed.find(
+      (block): block is { texts: FigmaTextItem[] } =>
+        Boolean(
+          block &&
+          typeof block === "object" &&
+          Array.isArray((block as { texts?: unknown }).texts),
+        ),
     );
+    return textBlock?.texts ?? [];
   }
 
-  return blocks.join("\n\n");
+  if (
+    typeof parsed === "object" &&
+    Array.isArray((parsed as { texts?: unknown }).texts)
+  ) {
+    return (parsed as { texts: FigmaTextItem[] }).texts;
+  }
+
+  return [];
 }

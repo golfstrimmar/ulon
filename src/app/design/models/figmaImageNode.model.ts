@@ -1,9 +1,10 @@
-import type { HtmlNode } from "@/types/HtmlNode";
 import {
   formatBorderFromMeta,
   formatBorderRadiusFromMeta,
   formatBoxShadowFromMeta,
   type ColorVariableMap,
+  type FigmaBoundsMeta,
+  type FigmaHtmlNode,
   type FigmaRgbaColor,
   type FigmaShadowItem,
   type FigmaStrokeItem,
@@ -13,16 +14,15 @@ import {
   extractSvgsFromJson,
 } from "./figmaSvgNode.model";
 
-export interface FigmaBoundsMeta {
-  x?: number;
-  y?: number;
-  width?: number;
-  height?: number;
-  pageX?: number;
-  pageY?: number;
-  sectionId?: string;
-  sectionWidth?: number;
-  sectionHeight?: number;
+export type { FigmaBoundsMeta };
+
+export interface ImageMetadata {
+  format: string;
+  bytes: number;
+  sizeFormatted: string;
+  dimensions: string;
+  width: number;
+  height: number;
 }
 
 export interface FigmaImageItem {
@@ -60,43 +60,87 @@ export interface FigmaImageItem {
   effects?: FigmaShadowItem[];
 }
 
-export function buildFigmaBoundsAttributes(
-  meta?: FigmaBoundsMeta,
-): Record<string, string> {
-  if (!meta) return {};
-  const attrs: Record<string, string> = {};
-  if (typeof meta.x === "number" && Number.isFinite(meta.x)) {
-    attrs["data-figma-x"] = String(meta.x);
-  }
-  if (typeof meta.y === "number" && Number.isFinite(meta.y)) {
-    attrs["data-figma-y"] = String(meta.y);
-  }
-  if (typeof meta.width === "number" && Number.isFinite(meta.width)) {
-    attrs["data-figma-w"] = String(meta.width);
-  }
-  if (typeof meta.height === "number" && Number.isFinite(meta.height)) {
-    attrs["data-figma-h"] = String(meta.height);
-  }
-  if (typeof meta.pageX === "number" && Number.isFinite(meta.pageX)) {
-    attrs["data-figma-px"] = String(meta.pageX);
-  }
-  if (typeof meta.pageY === "number" && Number.isFinite(meta.pageY)) {
-    attrs["data-figma-py"] = String(meta.pageY);
-  }
-  if (meta.sectionId) attrs["data-figma-sec-id"] = String(meta.sectionId);
-  if (
-    typeof meta.sectionWidth === "number" &&
-    Number.isFinite(meta.sectionWidth)
-  ) {
-    attrs["data-figma-sec-w"] = String(meta.sectionWidth);
-  }
-  if (
-    typeof meta.sectionHeight === "number" &&
-    Number.isFinite(meta.sectionHeight)
-  ) {
-    attrs["data-figma-sec-h"] = String(meta.sectionHeight);
-  }
-  return attrs;
+export function formatFileSize(bytes: number): string {
+  if (bytes === 0) return "0 B";
+  const k = 1024;
+  const sizes = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+}
+
+export function getBase64Size(base64: string): number {
+  const clean = base64.split(",")[1] || base64;
+  return Math.round((clean.length * 3) / 4);
+}
+
+export function compressSingleImage(
+  srcBase64: string,
+  targetQuality: number,
+  mimeType: string,
+): Promise<{ activeBase64: string; activeMeta: ImageMetadata }> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, img.naturalWidth);
+      canvas.height = Math.max(1, img.naturalHeight);
+      const ctx = canvas.getContext("2d");
+
+      if (!ctx) {
+        const fallbackBytes = getBase64Size(srcBase64);
+        resolve({
+          activeBase64: srcBase64,
+          activeMeta: {
+            format: "IMAGE",
+            bytes: fallbackBytes,
+            sizeFormatted: formatFileSize(fallbackBytes),
+            dimensions: `${canvas.width} × ${canvas.height} px`,
+            width: canvas.width,
+            height: canvas.height,
+          },
+        });
+        return;
+      }
+
+      if (mimeType === "image/jpeg") {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      ctx.drawImage(img, 0, 0);
+
+      const compressedDataUrl = canvas.toDataURL(mimeType, targetQuality);
+      const bytes = getBase64Size(compressedDataUrl);
+      const formatLabel = mimeType.replace("image/", "").toUpperCase();
+
+      resolve({
+        activeBase64: compressedDataUrl,
+        activeMeta: {
+          format: formatLabel,
+          bytes,
+          sizeFormatted: formatFileSize(bytes),
+          dimensions: `${canvas.width} × ${canvas.height} px`,
+          width: canvas.width,
+          height: canvas.height,
+        },
+      });
+    };
+    img.onerror = () => {
+      const fallbackBytes = getBase64Size(srcBase64);
+      resolve({
+        activeBase64: srcBase64,
+        activeMeta: {
+          format: "IMAGE",
+          bytes: fallbackBytes,
+          sizeFormatted: formatFileSize(fallbackBytes),
+          dimensions: "0 × 0 px",
+          width: 0,
+          height: 0,
+        },
+      });
+    };
+    img.src = srcBase64;
+  });
 }
 
 function isValidImageEntry(img: unknown): img is FigmaImageItem {
@@ -108,43 +152,59 @@ function isValidImageEntry(img: unknown): img is FigmaImageItem {
   );
 }
 
-export function extractImagesFromJson(rawJson: string): FigmaImageItem[] {
-  if (!rawJson || !rawJson.trim()) return [];
+export function extractImagesFromJson(
+  input: string | unknown,
+): FigmaImageItem[] {
+  let parsed: unknown;
 
-  try {
-    const parsed = JSON.parse(rawJson);
+  if (typeof input === "string") {
+    if (!input.trim()) return [];
+    try {
+      parsed = JSON.parse(input);
+    } catch {
+      return [];
+    }
+  } else {
+    if (!input) return [];
+    parsed = input;
+  }
 
-    if (Array.isArray(parsed)) {
-      const collected: FigmaImageItem[] = [];
-      for (const section of parsed) {
-        if (section && Array.isArray(section.images)) {
-          for (const img of section.images) {
-            if (isValidImageEntry(img)) {
-              collected.push(img);
-            }
+  if (Array.isArray(parsed)) {
+    const collected: FigmaImageItem[] = [];
+    for (const section of parsed) {
+      if (
+        section &&
+        typeof section === "object" &&
+        Array.isArray((section as { images?: unknown }).images)
+      ) {
+        for (const img of (section as { images: unknown[] }).images) {
+          if (isValidImageEntry(img)) {
+            collected.push(img);
           }
         }
       }
-      return collected;
     }
-
-    if (parsed && Array.isArray(parsed.images)) {
-      return parsed.images.filter(isValidImageEntry);
-    }
-
-    return [];
-  } catch {
-    return [];
+    return collected;
   }
+
+  if (
+    parsed &&
+    typeof parsed === "object" &&
+    Array.isArray((parsed as { images?: unknown }).images)
+  ) {
+    return (parsed as { images: unknown[] }).images.filter(isValidImageEntry);
+  }
+
+  return [];
 }
 
 export function attachSvgBoxesToImages(
   images: FigmaImageItem[],
-  rawJson: string,
+  jsonInput: string | unknown,
 ): FigmaImageItem[] {
-  if (!rawJson || images.length === 0) return images;
+  if (!jsonInput || images.length === 0) return images;
 
-  const svgs = extractSvgsFromJson(rawJson);
+  const svgs = extractSvgsFromJson(jsonInput);
   if (svgs.length === 0) return images;
 
   const svgBoxes = svgs
@@ -161,10 +221,14 @@ export function attachSvgBoxesToImages(
       if (!css) return null;
       return { svg, css };
     })
-    .filter(Boolean) as Array<{
-    svg: (typeof svgs)[number];
-    css: NonNullable<ReturnType<typeof extractCssBoxFromSvgString>>;
-  }>;
+    .filter(
+      (
+        entry,
+      ): entry is {
+        svg: (typeof svgs)[number];
+        css: NonNullable<ReturnType<typeof extractCssBoxFromSvgString>>;
+      } => entry !== null,
+    );
 
   if (svgBoxes.length === 0) return images;
 
@@ -214,7 +278,7 @@ export function createHtmlNodeFromImage(
     styleMeta?: FigmaImageItem;
   },
   colorMap?: ColorVariableMap,
-): HtmlNode {
+): FigmaHtmlNode {
   const cleanAlt = item.name.replace(/\.[^/.]+$/, "").trim() || "image";
   const rawW = item.figmaMeta?.width ?? item.width;
   const rawH = item.figmaMeta?.height ?? item.height;
@@ -250,13 +314,12 @@ export function createHtmlNodeFromImage(
 
   const stamp = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 
-  return {
+  const node: FigmaHtmlNode = {
     tag: "div",
     text: "",
     class: "img-box",
     style: `${sizeParts.join("; ")};`,
     attributes: {},
-    ...(item.figmaMeta ? ({ _figma: item.figmaMeta } as any) : {}),
     children: [
       {
         tag: "div",
@@ -283,4 +346,10 @@ export function createHtmlNodeFromImage(
     ],
     _key: `img_box_${stamp}`,
   };
+
+  if (item.figmaMeta) {
+    node._figma = item.figmaMeta;
+  }
+
+  return node;
 }

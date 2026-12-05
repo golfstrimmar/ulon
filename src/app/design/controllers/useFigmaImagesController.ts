@@ -14,13 +14,17 @@ import {
 } from "../models/figmaTextNode.model";
 import { appendNodesToTree } from "../models/figmaTreeAppender";
 
-export function useFigmaImagesController(rawJson: string) {
+export function useFigmaImagesController(
+  rawJson: string,
+  parsedJson?: unknown,
+) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const images: FigmaImageItem[] = useMemo(() => {
-    const raw = extractImagesFromJson(rawJson);
-    return attachSvgBoxesToImages(raw, rawJson);
-  }, [rawJson]);
+    const source = parsedJson !== undefined ? parsedJson : rawJson;
+    const raw = extractImagesFromJson(source);
+    return attachSvgBoxesToImages(raw, source);
+  }, [rawJson, parsedJson]);
 
   const saveImagesToTree = useCallback(async (nodes: HtmlNode[]) => {
     if (nodes.length === 0) return;

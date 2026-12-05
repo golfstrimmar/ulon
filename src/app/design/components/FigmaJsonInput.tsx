@@ -24,6 +24,7 @@ import ModalFigmaSvgBatch from "@/app/design/components/ModalFigmaSvgBatch";
 
 interface FigmaJsonInputProps {
   value: string;
+  parsedJson?: unknown;
   onChange: (value: string) => void;
   onClear: () => void;
   error?: string | null;
@@ -31,6 +32,7 @@ interface FigmaJsonInputProps {
 
 export function FigmaJsonInput({
   value,
+  parsedJson,
   onChange,
   onClear,
   error,
@@ -39,7 +41,6 @@ export function FigmaJsonInput({
   const [activeFragmentId, setActiveFragmentId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Fragment name modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [pendingJson, setPendingJson] = useState<string | null>(null);
   const [fragmentName, setFragmentName] = useState("");
@@ -48,8 +49,16 @@ export function FigmaJsonInput({
   const [isDragging, setIsDragging] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const isMountedRef = useRef(true);
+  const loadRequestIdRef = useRef(0);
 
-  // 🔹 Images controller from JSON
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   const {
     images,
     imagesCount,
@@ -57,9 +66,8 @@ export function FigmaJsonInput({
     isModalOpen: isImagesModalOpen,
     setIsModalOpen: setIsImagesModalOpen,
     saveImagesToTree,
-  } = useFigmaImagesController(value);
+  } = useFigmaImagesController(value, parsedJson);
 
-  // 🔹 SVG controller from JSON
   const {
     svgs,
     svgsCount,
@@ -67,24 +75,28 @@ export function FigmaJsonInput({
     isModalOpen: isSvgModalOpen,
     setIsModalOpen: setIsSvgModalOpen,
     saveSvgsToTree,
-  } = useFigmaSvgController(value);
+  } = useFigmaSvgController(value, parsedJson);
 
   const loadFragments = useCallback(async () => {
+    const reqId = ++loadRequestIdRef.current;
     try {
       const list = await getAllFragments();
+      if (!isMountedRef.current || reqId !== loadRequestIdRef.current) return;
       setFragments(list);
     } catch (err) {
       console.error("Failed to load fragments from database:", err);
     } finally {
-      setIsLoading(false);
+      if (isMountedRef.current && reqId === loadRequestIdRef.current) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    loadFragments();
+    void loadFragments();
 
     const handleUpdated = () => {
-      loadFragments();
+      void loadFragments();
     };
 
     window.addEventListener("figma_fragments:updated", handleUpdated);
@@ -94,28 +106,32 @@ export function FigmaJsonInput({
   }, [loadFragments]);
 
   useEffect(() => {
-    if (isModalOpen) {
-      setNameError(null);
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
-    }
+    if (!isModalOpen) return;
+    setNameError(null);
+    const timer = setTimeout(() => {
+      inputRef.current?.focus();
+    }, 50);
+    return () => clearTimeout(timer);
   }, [isModalOpen]);
+
+  const initiateNewFragment = (jsonText: string, defaultName = "") => {
+    setPendingJson(jsonText);
+    setFragmentName(defaultName);
+    setNameError(null);
+    setIsModalOpen(true);
+  };
 
   const handleSelectFragment = (fragment: FigmaJsonFragment) => {
     setActiveFragmentId(fragment.id);
     onChange(fragment.json);
   };
 
-  const handleDeleteFragment = async (
-    e: React.MouseEvent,
-    id: string,
-    name: string,
-  ) => {
+  const handleDeleteFragment = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
 
     try {
       await deleteFragment(id);
+      if (!isMountedRef.current) return;
       if (activeFragmentId === id) {
         setActiveFragmentId(null);
         onClear();
@@ -151,8 +167,9 @@ export function FigmaJsonInput({
       const file = e.dataTransfer.files[0];
       const reader = new FileReader();
       reader.onload = (event) => {
-        const text = event.target?.result as string;
-        if (text && text.trim()) {
+        if (!isMountedRef.current) return;
+        const text = event.target?.result;
+        if (typeof text === "string" && text.trim()) {
           const suggestedName = file.name.replace(/\.[^/.]+$/, "");
           initiateNewFragment(text.trim(), suggestedName);
         }
@@ -164,13 +181,6 @@ export function FigmaJsonInput({
         initiateNewFragment(text.trim());
       }
     }
-  };
-
-  const initiateNewFragment = (jsonText: string, defaultName = "") => {
-    setPendingJson(jsonText);
-    setFragmentName(defaultName);
-    setNameError(null);
-    setIsModalOpen(true);
   };
 
   const handleConfirmSave = async (e?: React.FormEvent) => {
@@ -188,6 +198,7 @@ export function FigmaJsonInput({
     try {
       setIsSaving(true);
       const saved = await saveFragment(trimmedName, pendingJson);
+      if (!isMountedRef.current) return;
       setActiveFragmentId(saved.id);
       onChange(saved.json);
       setIsModalOpen(false);
@@ -197,9 +208,9 @@ export function FigmaJsonInput({
       await loadFragments();
     } catch (err) {
       console.error("Failed to save fragment to database:", err);
-      setNameError("Failed to save to database");
+      if (isMountedRef.current) setNameError("Failed to save to database");
     } finally {
-      setIsSaving(false);
+      if (isMountedRef.current) setIsSaving(false);
     }
   };
 
@@ -219,9 +230,7 @@ export function FigmaJsonInput({
 
   return (
     <section className="flex flex-col gap-4 w-full">
-      {/* =========================================================================
-          SAVED JSON FRAGMENTS BANK PANEL
-          ========================================================================= */}
+      {/* SAVED JSON FRAGMENTS BANK PANEL */}
       <div className="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3 shadow-md backdrop-blur-sm">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
@@ -299,9 +308,7 @@ export function FigmaJsonInput({
 
                     <button
                       type="button"
-                      onClick={(e) =>
-                        handleDeleteFragment(e, frag.id, frag.name)
-                      }
+                      onClick={(e) => handleDeleteFragment(e, frag.id)}
                       className={`p-1.5 pr-2 rounded-r-xl transition cursor-pointer ${
                         isActive
                           ? "hover:bg-blue-700 text-blue-200 hover:text-white"
@@ -319,9 +326,7 @@ export function FigmaJsonInput({
         </div>
       </div>
 
-      {/* =========================================================================
-          FIGMA PLUGIN JSON INPUT
-          ========================================================================= */}
+      {/* FIGMA PLUGIN JSON INPUT */}
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -346,7 +351,6 @@ export function FigmaJsonInput({
           </label>
 
           <div className="flex items-center gap-2">
-            {/* 🖼️ IMAGES FROM JSON BUTTON */}
             {hasImages && (
               <button
                 type="button"
@@ -359,7 +363,6 @@ export function FigmaJsonInput({
               </button>
             )}
 
-            {/* ⚡ SVGS FROM JSON BUTTON */}
             {hasSvgs && (
               <button
                 type="button"
@@ -432,7 +435,6 @@ export function FigmaJsonInput({
         )}
       </div>
 
-      {/* Images modal */}
       <ModalFigmaImageCrop
         isOpen={isImagesModalOpen}
         setIsOpen={setIsImagesModalOpen}
@@ -440,7 +442,6 @@ export function FigmaJsonInput({
         onSaveNodes={saveImagesToTree}
       />
 
-      {/* SVGs modal */}
       <ModalFigmaSvgBatch
         isOpen={isSvgModalOpen}
         setIsOpen={setIsSvgModalOpen}
@@ -448,7 +449,6 @@ export function FigmaJsonInput({
         onSaveNodes={saveSvgsToTree}
       />
 
-      {/* Fragment name modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-150">
           <div
