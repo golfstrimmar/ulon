@@ -42,6 +42,7 @@ export const createTemplateAndAiSlice: StateCreator<
 
   isTemplateMode: false,
   templateSlotKeys: [],
+  activeCloneSlotKeys: [],
 
   isStyleTransplantMode: false,
   isBlendingStyles: false,
@@ -54,6 +55,7 @@ export const createTemplateAndAiSlice: StateCreator<
       rightKeys: !state.isSplit ? state.rightKeys : new Set(),
       isTemplateMode: !state.isSplit ? state.isTemplateMode : false,
       templateSlotKeys: !state.isSplit ? state.templateSlotKeys : [],
+      activeCloneSlotKeys: !state.isSplit ? state.activeCloneSlotKeys : [],
       isStyleTransplantMode: !state.isSplit
         ? state.isStyleTransplantMode
         : false,
@@ -134,8 +136,7 @@ export const createTemplateAndAiSlice: StateCreator<
     }
   },
 
-  toggleDonorMode: () =>
-    set((state) => ({ isDonorMode: !state.isDonorMode })),
+  toggleDonorMode: () => set((state) => ({ isDonorMode: !state.isDonorMode })),
 
   setDonorMode: (val) => set({ isDonorMode: val }),
 
@@ -163,6 +164,7 @@ export const createTemplateAndAiSlice: StateCreator<
         templateSlotKeys: state.templateSlotKeys.filter(
           (slotKey) => !allSubtreeKeys.includes(slotKey),
         ),
+        activeCloneSlotKeys: [],
       };
     });
   },
@@ -241,10 +243,11 @@ export const createTemplateAndAiSlice: StateCreator<
       isTemplateMode: nextMode,
       isSplit: nextMode ? true : state.isSplit,
       templateSlotKeys: nextMode ? state.templateSlotKeys : [],
+      activeCloneSlotKeys: [],
     }));
     get().showHud(
       nextMode
-        ? "Template mode: ON. Click nodes in Right Pane to assign slots [1], [2]..."
+        ? "Template mode: ON. Click right nodes to assign slots [1], [2]..., then click or marquee left nodes to clone."
         : "Template mode: OFF",
       "info",
     );
@@ -258,12 +261,12 @@ export const createTemplateAndAiSlice: StateCreator<
         existingIdx !== -1
           ? state.templateSlotKeys.filter((k) => k !== key)
           : [...state.templateSlotKeys, key];
-      return { templateSlotKeys: updated };
+      return { templateSlotKeys: updated, activeCloneSlotKeys: [] };
     });
   },
 
-  clearTemplateSlots: () => set({ templateSlotKeys: [] }),
-
+  clearTemplateSlots: () =>
+    set({ templateSlotKeys: [], activeCloneSlotKeys: [] }),
   fillTemplateFromDonors: async (donorKeys: string[]) => {
     const { currentJson, rightKeys, templateSlotKeys } = get();
 
@@ -289,12 +292,31 @@ export const createTemplateAndAiSlice: StateCreator<
 
     if (!result) return false;
 
+    const usedSet = new Set(result.usedDonorKeys);
+
+    set((state) => ({
+      activeCloneSlotKeys: result.remainingClonedSlotKeys,
+      clickedKey:
+        state.clickedKey && usedSet.has(state.clickedKey)
+          ? null
+          : state.clickedKey,
+      hoveredKey:
+        state.hoveredKey && usedSet.has(state.hoveredKey)
+          ? null
+          : state.hoveredKey,
+    }));
+
     if (result.warning) {
       get().showHud(result.warning, "warning");
+    } else if (result.remainingClonedSlotKeys.length === 0) {
+      get().showHud(
+        `Template cloned (${result.usedCount}/${templateSlotKeys.length})! Ready for next donors`,
+        "success",
+      );
     } else {
       get().showHud(
-        `Template populated successfully (${result.usedCount} slots)!`,
-        "success",
+        `Cloned! Filled ${result.usedCount}/${templateSlotKeys.length} — ${result.remainingClonedSlotKeys.length} slot(s) remaining`,
+        "info",
       );
     }
 
@@ -303,7 +325,8 @@ export const createTemplateAndAiSlice: StateCreator<
   },
 
   fillNextTemplateSlot: async (donorKey: string) => {
-    const { currentJson, rightKeys, templateSlotKeys } = get();
+    const { currentJson, rightKeys, templateSlotKeys, activeCloneSlotKeys } =
+      get();
 
     if (templateSlotKeys.length === 0) {
       get().showHud(
@@ -313,7 +336,15 @@ export const createTemplateAndAiSlice: StateCreator<
       return false;
     }
 
-    const targetSlotKey = templateSlotKeys[0];
+    if (activeCloneSlotKeys.length === 0) {
+      return get().fillTemplateFromDonors([donorKey]);
+    }
+
+    const targetSlotKey = activeCloneSlotKeys[0];
+    if (targetSlotKey === donorKey) {
+      return false;
+    }
+
     const result = fillSingleSlotInPlace(
       currentJson,
       rightKeys,
@@ -323,26 +354,33 @@ export const createTemplateAndAiSlice: StateCreator<
 
     if (!result) return false;
 
-    const remainingSlots = templateSlotKeys.slice(1);
+    const remainingSlots = activeCloneSlotKeys.slice(1);
+    const shouldAddToRight = rightKeys.has(targetSlotKey);
 
     set((state) => {
       const nextRight = new Set(state.rightKeys);
-      for (const k of result.addedRightKeys) {
-        nextRight.add(k);
+      if (shouldAddToRight) {
+        for (const k of result.addedRightKeys) {
+          nextRight.add(k);
+        }
       }
       return {
         rightKeys: nextRight,
-        templateSlotKeys: remainingSlots,
+        activeCloneSlotKeys: remainingSlots,
         clickedKey: state.clickedKey === donorKey ? null : state.clickedKey,
         hoveredKey: state.hoveredKey === donorKey ? null : state.hoveredKey,
       };
     });
 
+    const filledCount = templateSlotKeys.length - remainingSlots.length;
     if (remainingSlots.length === 0) {
-      get().showHud("All template slots filled!", "success");
+      get().showHud(
+        `Template clone complete (${templateSlotKeys.length}/${templateSlotKeys.length})! Ready for next donors`,
+        "success",
+      );
     } else {
       get().showHud(
-        `Filled slot! ${remainingSlots.length} slot(s) remaining`,
+        `Filled slot ${filledCount}/${templateSlotKeys.length}! ${remainingSlots.length} slot(s) remaining`,
         "info",
       );
     }
@@ -352,31 +390,39 @@ export const createTemplateAndAiSlice: StateCreator<
   },
 
   fillTemplateSlotsBatch: async (donorKeys: string[]) => {
-    const { currentJson, rightKeys, templateSlotKeys } = get();
+    const { currentJson, rightKeys, templateSlotKeys, activeCloneSlotKeys } =
+      get();
 
     if (templateSlotKeys.length === 0 || donorKeys.length === 0) {
       return false;
     }
 
+    if (activeCloneSlotKeys.length === 0) {
+      return get().fillTemplateFromDonors(donorKeys);
+    }
+
     const result = fillMultipleSlotsInPlace(
       currentJson,
       rightKeys,
-      templateSlotKeys,
+      activeCloneSlotKeys,
       donorKeys,
     );
 
     if (!result) return false;
 
     const usedSet = new Set(result.usedDonorKeys);
+    const shouldAddToRight = rightKeys.has(activeCloneSlotKeys[0]);
 
     set((state) => {
       const nextRight = new Set(state.rightKeys);
-      for (const k of result.addedRightKeys) {
-        nextRight.add(k);
+      if (shouldAddToRight) {
+        for (const k of result.addedRightKeys) {
+          nextRight.add(k);
+        }
       }
       return {
         rightKeys: nextRight,
-        templateSlotKeys: result.remainingSlotKeys,
+        activeCloneSlotKeys: result.remainingSlotKeys,
         clickedKey:
           state.clickedKey && usedSet.has(state.clickedKey)
             ? null
@@ -395,7 +441,7 @@ export const createTemplateAndAiSlice: StateCreator<
       );
     } else if (result.remainingSlotKeys.length === 0) {
       get().showHud(
-        `Filled ${result.filledCount} slot(s). All template slots filled!`,
+        `Template clone complete! Ready for next donors`,
         "success",
       );
     } else {

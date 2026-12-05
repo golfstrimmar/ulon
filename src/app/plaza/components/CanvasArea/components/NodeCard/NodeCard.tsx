@@ -55,7 +55,21 @@ function NodeCardComponent({
   const isDropInside = useCanvasStore(
     (s) => s.dropTarget?.key === key && s.dropTarget?.position === "inside",
   );
-  const isFirstSlot = useCanvasStore((s) => s.templateSlotKeys[0] === key);
+  const isFirstSlot = useCanvasStore((s) => {
+    if (s.templateSlotKeys.length === 0) return false;
+    const nextIdx =
+      s.activeCloneSlotKeys.length > 0
+        ? s.templateSlotKeys.length - s.activeCloneSlotKeys.length
+        : 0;
+    return s.templateSlotKeys[nextIdx] === key;
+  });
+  const activeCloneSlotNumber = useCanvasStore((s) => {
+    if (!s.isTemplateMode || s.activeCloneSlotKeys.length === 0) return null;
+    const idx = s.activeCloneSlotKeys.indexOf(key);
+    if (idx === -1) return null;
+    const offset = s.templateSlotKeys.length - s.activeCloneSlotKeys.length;
+    return offset + idx + 1;
+  });
 
   const hasTag = Boolean(node.tag && node.tag.trim());
   const pastelTheme = getPastelTagTheme(node.tag);
@@ -169,6 +183,14 @@ function NodeCardComponent({
                 {slotNumber}
               </span>
             )}
+
+            {isTemplateMode &&
+              slotNumber === null &&
+              activeCloneSlotNumber !== null && (
+                <span className="pointer-events-none absolute -top-2 -right-1.5 z-30 min-w-[18px] h-[18px] px-1 rounded-full border border-dashed border-emerald-300 bg-emerald-950 text-emerald-300 font-mono text-[9px] font-bold flex items-center justify-center leading-none shadow">
+                  ⏳{activeCloneSlotNumber}
+                </span>
+              )}
 
             {isTemplateMode && isRightPaneNode && slotNumber === null && (
               <span className="pointer-events-none absolute -top-2 -right-1.5 z-30 w-4 h-4 rounded-full border border-dashed border-amber-400/60 bg-zinc-900/90 text-amber-300 font-mono text-[10px] font-bold flex items-center justify-center leading-none opacity-0 group-hover:opacity-100 transition-opacity">

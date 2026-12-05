@@ -77,6 +77,7 @@ export interface TemplateAndAiSlice {
 
   isTemplateMode: boolean;
   templateSlotKeys: string[];
+  activeCloneSlotKeys: string[];
 
   isStyleTransplantMode: boolean;
   isBlendingStyles: boolean;

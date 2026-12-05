@@ -35,6 +35,11 @@ export function useNodeCard({ node, depth }: UseNodeCardOptions) {
   const isRightPaneNode = useCanvasStore((s) => s.rightKeys.has(key));
   const slotIdx = useCanvasStore((s) => s.templateSlotKeys.indexOf(key));
   const slotNumber = slotIdx !== -1 ? slotIdx + 1 : null;
+  const activeSlotIndex = useCanvasStore((s) =>
+    s.activeCloneSlotKeys.length > 0
+      ? s.templateSlotKeys.length - s.activeCloneSlotKeys.length
+      : 0,
+  );
 
   const children: HtmlNode[] = Array.isArray(node.children)
     ? node.children
@@ -81,7 +86,7 @@ export function useNodeCard({ node, depth }: UseNodeCardOptions) {
     let bg = DEPTH_BG[depthIdx];
     let shadow = "0 1px 3px rgba(0, 0, 0, 0.4)";
 
-    if (slotIdx === 0) {
+    if (slotIdx !== -1 && slotIdx === activeSlotIndex) {
       border = "#fbbf24";
       bg = "rgba(245, 158, 11, 0.25)";
       shadow = "0 0 16px rgba(251, 191, 36, 0.65)";
@@ -130,6 +135,7 @@ export function useNodeCard({ node, depth }: UseNodeCardOptions) {
   }, [
     depthIdx,
     slotIdx,
+    activeSlotIndex,
     slotNumber,
     isDrop,
     dropPos,
@@ -140,6 +146,7 @@ export function useNodeCard({ node, depth }: UseNodeCardOptions) {
     hasChildren,
     isCollapsed,
   ]);
+
   const tagBadgeClass = useMemo(() => {
     const tagLower = (node.tag || "div").toLowerCase();
     if (tagLower === "div") {

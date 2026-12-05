@@ -26,6 +26,8 @@ export interface TemplateFillResult {
   nextTree: HtmlNode[];
   usedCount: number;
   excessCount: number;
+  remainingClonedSlotKeys: string[];
+  usedDonorKeys: string[];
   warning?: string;
 }
 
@@ -232,21 +234,30 @@ export function fillTemplateWithDonors(
   const orderedDonors = sortKeysByTreeOrder(tree, validDonorKeys);
   if (orderedDonors.length === 0) return null;
 
-  const slotsCount = slotKeys.length;
-  const donorsToUse = orderedDonors.slice(0, slotsCount);
-  const excessCount = Math.max(0, orderedDonors.length - slotsCount);
-
   const keyMap = new Map<string, string>();
   let clonedRoots = templateRoots.map((root) =>
     cloneTemplateWithKeyMapping(root, keyMap),
   );
 
+  const validSlotPairs = slotKeys
+    .map((origKey) => ({
+      origKey,
+      clonedKey: keyMap.get(origKey),
+    }))
+    .filter((pair): pair is { origKey: string; clonedKey: string } =>
+      Boolean(pair.clonedKey),
+    );
+
+  if (validSlotPairs.length === 0) return null;
+
+  const slotsCount = validSlotPairs.length;
+  const donorsToUse = orderedDonors.slice(0, slotsCount);
+  const excessCount = Math.max(0, orderedDonors.length - slotsCount);
+
   const usedDonorSet = new Set<string>();
   donorsToUse.forEach((donorKey, idx) => {
     usedDonorSet.add(donorKey);
-    const origSlotKey = slotKeys[idx];
-    const clonedSlotKey = keyMap.get(origSlotKey);
-    if (!clonedSlotKey) return;
+    const clonedSlotKey = validSlotPairs[idx].clonedKey;
 
     const donorNode = findNodeInTree(tree, donorKey);
     if (!donorNode) return;
@@ -256,6 +267,10 @@ export function fillTemplateWithDonors(
     );
   });
 
+  const remainingClonedSlotKeys = validSlotPairs
+    .slice(donorsToUse.length)
+    .map((p) => p.clonedKey);
+
   const treeWithoutUsedDonors = removeNodesByKeys(tree, usedDonorSet);
   const nextTree = [...treeWithoutUsedDonors, ...clonedRoots];
 
@@ -263,6 +278,8 @@ export function fillTemplateWithDonors(
     nextTree,
     usedCount: donorsToUse.length,
     excessCount,
+    remainingClonedSlotKeys,
+    usedDonorKeys: Array.from(usedDonorSet),
     warning:
       excessCount > 0
         ? `Filled ${donorsToUse.length} slots. ${excessCount} excess donor(s) skipped.`
@@ -346,7 +363,9 @@ export function fillMultipleSlotsInPlace(
     }
 
     const nextSlotNode = applyDonorToSlot(slotNode, donorNode);
-    addedRightKeys.push(...collectAddedRightKeysForSlot(slotNode, nextSlotNode));
+    addedRightKeys.push(
+      ...collectAddedRightKeysForSlot(slotNode, nextSlotNode),
+    );
 
     currentTree = mutateNodeInTree(
       currentTree,

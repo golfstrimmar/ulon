@@ -1,6 +1,5 @@
 import type { StateCreator } from "zustand";
 import type { HtmlNode } from "@/types/HtmlNode";
-import { DB_KEY } from "@/app/plaza/components/CanvasArea/constants/theme";
 import { deleteNodeFromArray } from "@/store/htmlTree";
 import {
   saveHtmlJson,
@@ -29,6 +28,7 @@ import {
   findMarkerKeyInTree,
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import { collectAllTreeKeys } from "@/app/plaza/components/CanvasArea/models/canvas/treeUtils";
+import { DB_KEY } from "@/app/plaza/components/CanvasArea/constants/theme";
 import {
   type CanvasState,
   type TreeHistorySlice,
@@ -66,7 +66,8 @@ function pruneRemovedKeys(state: CanvasState, removedSet: Set<string>) {
     selectedKeys: nextSelected,
     rightKeys: nextRight,
     collapsedKeys: nextCollapsed,
-    templateSlotKeys: state.templateSlotKeys.filter(
+    templateSlotKeys: state.templateSlotKeys.filter((k) => !removedSet.has(k)),
+    activeCloneSlotKeys: state.activeCloneSlotKeys.filter(
       (k) => !removedSet.has(k),
     ),
     clickedKey: removedSet.has(state.clickedKey || "")
@@ -169,6 +170,8 @@ export const createTreeHistorySlice: StateCreator<
       armedDonorKey,
       selectedKeys,
       rightKeys,
+      templateSlotKeys,
+      activeCloneSlotKeys,
     } = get();
     if (historyStack.length === 0) return;
 
@@ -198,6 +201,8 @@ export const createTreeHistorySlice: StateCreator<
         armedDonorKey && validKeys.has(armedDonorKey) ? armedDonorKey : null,
       selectedKeys: new Set([...selectedKeys].filter((k) => validKeys.has(k))),
       rightKeys: new Set([...rightKeys].filter((k) => validKeys.has(k))),
+      templateSlotKeys: templateSlotKeys.filter((k) => validKeys.has(k)),
+      activeCloneSlotKeys: activeCloneSlotKeys.filter((k) => validKeys.has(k)),
     });
     emitActiveSectionUpdated(nextActiveSection);
 
@@ -215,6 +220,8 @@ export const createTreeHistorySlice: StateCreator<
       armedDonorKey,
       selectedKeys,
       rightKeys,
+      templateSlotKeys,
+      activeCloneSlotKeys,
     } = get();
     if (futureStack.length === 0) return;
 
@@ -244,6 +251,8 @@ export const createTreeHistorySlice: StateCreator<
         armedDonorKey && validKeys.has(armedDonorKey) ? armedDonorKey : null,
       selectedKeys: new Set([...selectedKeys].filter((k) => validKeys.has(k))),
       rightKeys: new Set([...rightKeys].filter((k) => validKeys.has(k))),
+      templateSlotKeys: templateSlotKeys.filter((k) => validKeys.has(k)),
+      activeCloneSlotKeys: activeCloneSlotKeys.filter((k) => validKeys.has(k)),
     });
     emitActiveSectionUpdated(nextActiveSection);
 
@@ -353,6 +362,7 @@ export const createTreeHistorySlice: StateCreator<
       currentJson: [],
       rightKeys: new Set(),
       templateSlotKeys: [],
+      activeCloneSlotKeys: [],
       clickedKey: null,
       hoveredKey: null,
       activeSectionKey: null,

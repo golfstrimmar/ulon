@@ -143,7 +143,7 @@ export function CanvasToolbar({
           onClick={toggleTemplateMode}
           title={
             isTemplateMode
-              ? "Template mode: ON (click right nodes to set slots [1], [2]..., then click left nodes in any order to fill)"
+              ? "Template mode: ON (click right nodes to set slots [1], [2]..., then click or marquee-select left nodes to clone — numbers stay active for repeat)"
               : "Template mode: OFF"
           }
           className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono transition-all cursor-pointer border ${
@@ -211,7 +211,9 @@ export function CanvasToolbar({
           <span>AI Styler</span>
           <span
             className={`w-1.5 h-1.5 rounded-full ${
-              isStyleTransplantMode ? "bg-purple-400 animate-pulse" : "bg-zinc-600"
+              isStyleTransplantMode
+                ? "bg-purple-400 animate-pulse"
+                : "bg-zinc-600"
             }`}
           />
         </button>

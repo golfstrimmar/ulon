@@ -32,6 +32,8 @@ export function CanvasArea() {
   const isSplit = useCanvasStore((s) => s.isSplit);
   const isTemplateMode = useCanvasStore((s) => s.isTemplateMode);
   const templateSlotKeys = useCanvasStore((s) => s.templateSlotKeys);
+  const activeCloneSlotKeys = useCanvasStore((s) => s.activeCloneSlotKeys);
+  const clearTemplateSlots = useCanvasStore((s) => s.clearTemplateSlots);
   const hudMessage = useCanvasStore((s) => s.hudMessage);
   const clickedKey = useCanvasStore((s) => s.clickedKey);
   const setClickedKey = useCanvasStore((s) => s.setClickedKey);
@@ -232,9 +234,31 @@ export function CanvasArea() {
               </span>
               <div className="flex items-center gap-2">
                 {isTemplateMode && (
-                  <span className="text-[10px] text-amber-400 font-bold">
-                    {templateSlotKeys.length} slot(s)
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {templateSlotKeys.length > 0 &&
+                      activeCloneSlotKeys.length > 0 && (
+                        <span
+                          className="text-[10px] text-emerald-400 font-bold"
+                          title="Текущий цикл заполнения (кликните оставшиеся доноры слева)"
+                        >
+                          {templateSlotKeys.length - activeCloneSlotKeys.length}
+                          /{templateSlotKeys.length}
+                        </span>
+                      )}
+                    <span className="text-[10px] text-amber-400 font-bold">
+                      {templateSlotKeys.length} slot(s)
+                    </span>
+                    {templateSlotKeys.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={clearTemplateSlots}
+                        title="Сбросить циферки слотов"
+                        className="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-400 hover:text-white text-[9px] leading-none cursor-pointer transition"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
                 )}
                 <span>{rightNodes.length} items</span>
               </div>
