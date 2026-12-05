@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
+import { createPortal } from "react-dom";
 import type { ModalActiveScopeStylesProps } from "./types/modalActiveScopeStyles.types";
+import { useFloatingModalWindow } from "@/app/plaza/components/CanvasArea/hooks/useFloatingModalWindow";
 import { useModalActiveScopeStylesController } from "./controllers/useModalActiveScopeStylesController";
 import { DisplayControl } from "./components/DisplayControl";
 import { UnifiedBoxControl } from "./components/UnifiedBoxControl";
@@ -37,12 +39,66 @@ export default function ModalActiveScopeStyles({
     onSelectScope,
   });
 
-  if (!isOpen || !currentClass) return null;
+  const isModalVisible = Boolean(isOpen && currentClass);
 
-  return (
-    <div className="fixed right-0 bottom-0 mb-1 z-50 w-[420px] max-h-[85vh] bg-zinc-900 border border-zinc-700 rounded-lg shadow-2xl p-2.5 flex flex-col gap-2.5 backdrop-blur-md select-none">
+  const {
+    windowRef,
+    mounted,
+    pos,
+    size,
+    zIndex,
+    bringToFront,
+    handleDragStart,
+    handleDragMove,
+    handleDragEnd,
+    handleResizeStart,
+    handleResizeMove,
+    handleResizeEnd,
+  } = useFloatingModalWindow({
+    isOpen: isModalVisible,
+    storageKey: "plaza-floating-modal-active-scope-styles",
+    minWidth: 320,
+    minHeight: 260,
+    getDefaultBounds: (vw, vh) => {
+      const w = Math.min(420, vw - 24);
+      const h = Math.min(580, vh - 80);
+      return {
+        pos: {
+          x: 16,
+          y: Math.max(56, vh - h - 16),
+        },
+        size: { w, h },
+      };
+    },
+  });
+
+  if (!isModalVisible || !mounted) return null;
+
+  return createPortal(
+    <div
+      ref={windowRef}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        bringToFront();
+      }}
+      style={{
+        left: 0,
+        top: 0,
+        width: `${size.w}px`,
+        height: `${size.h}px`,
+        transform: `translate3d(${pos.x}px, ${pos.y}px, 0)`,
+        zIndex,
+      }}
+      className="fixed bg-zinc-900/95 border border-zinc-700 rounded-lg shadow-2xl p-2.5 flex flex-col gap-2.5 backdrop-blur-md select-none overflow-hidden will-change-transform"
+    >
       {/* Шапка модалки */}
-      <div className="flex items-center justify-between pb-1 border-b border-zinc-800">
+      <div
+        onPointerDown={handleDragStart}
+        onPointerMove={handleDragMove}
+        onPointerUp={handleDragEnd}
+        onPointerCancel={handleDragEnd}
+        className="flex items-center justify-between pb-1.5 border-b border-zinc-800 cursor-grab active:cursor-grabbing touch-none shrink-0"
+      >
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[12px] font-mono text-zinc-400 tracking-wider font-semibold flex gap-2">
@@ -142,6 +198,19 @@ export default function ModalActiveScopeStyles({
         />
         <PresetsList onApplySnippet={handleScopedApplySnippet} />
       </div>
-    </div>
+
+      {/* Ручка изменения размера */}
+      <div
+        onPointerDown={handleResizeStart}
+        onPointerMove={handleResizeMove}
+        onPointerUp={handleResizeEnd}
+        onPointerCancel={handleResizeEnd}
+        title="Resize Styles window"
+        className="absolute bottom-0 right-0 w-4 h-4 cursor-nwse-resize touch-none flex items-end justify-end p-0.5 text-zinc-500 hover:text-indigo-400"
+      >
+        <span className="text-[10px] leading-none">◢</span>
+      </div>
+    </div>,
+    document.body,
   );
 }

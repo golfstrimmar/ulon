@@ -1,0 +1,31 @@
+[
+  {
+    "tag": "ul",
+    "text": "",
+    "class": "menu",
+    "style": "display: flex;  align-items: center;",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "li",
+        "text": "",
+        "class": "menu-item",
+        "style": "",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "a",
+            "text": "",
+            "class": "menu-link",
+            "style": "display: inline-block; &:hover {color: var(--accent-hover);}",
+            "attributes": {
+              "rel": "noopener noreferrer",
+              "href": "#!",
+              "target": ""
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

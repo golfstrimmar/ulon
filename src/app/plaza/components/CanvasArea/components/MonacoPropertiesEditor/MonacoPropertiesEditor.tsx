@@ -56,9 +56,9 @@ export function MonacoPropertiesEditor(props: MonacoPropertiesEditorProps) {
   } = useMonacoPropertiesEditor(props);
 
   return (
-    <div className="w-full flex flex-col gap-2">
+    <div className="w-full flex-1 min-h-0 flex flex-col gap-2">
       {/* ══ Classes & Attributes Header Bar (Browser DevTools Styles Tab) ══ */}
-      <div className="flex flex-wrap  items-center gap-1.5 p-2 rounded-lg bg-zinc-950/80 border border-zinc-800">
+      <div className="shrink-0 flex flex-wrap items-center gap-1.5 p-2 rounded-lg bg-zinc-950/80 border border-zinc-800">
         <div className="flex items-center gap-1.5">
           {/* Кнопка переключения в редактор стилей (все классы) */}
           <button
@@ -95,7 +95,7 @@ export function MonacoPropertiesEditor(props: MonacoPropertiesEditorProps) {
         </div>
       </div>
       {mode === "styles" && (
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="shrink-0 flex items-center gap-1.5 flex-wrap">
           {nodeClasses.length > 0 ? (
             nodeClasses.map((cls) => {
               const hasSnippet = hasClassInScss(globalScss, cls);
@@ -133,8 +133,8 @@ export function MonacoPropertiesEditor(props: MonacoPropertiesEditorProps) {
       )}
 
       {/* ══ Editor Body ══ */}
-      <div className="w-full flex flex-col rounded-lg border border-indigo-500/60 bg-zinc-950 overflow-hidden shadow-xl">
-        <div className="flex items-center px-3 py-1.5 bg-indigo-950/70 border-b border-indigo-900/60 select-none">
+      <div className="w-full flex-1 min-h-0 flex flex-col rounded-lg border border-indigo-500/60 bg-zinc-950 overflow-hidden shadow-xl">
+        <div className="shrink-0 flex items-center px-3 py-1.5 bg-indigo-950/70 border-b border-indigo-900/60 select-none">
           {mode === "styles" ? (
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[11px] font-mono text-zinc-300 font-semibold flex items-center gap-1.5">
@@ -176,10 +176,10 @@ export function MonacoPropertiesEditor(props: MonacoPropertiesEditorProps) {
         </div>
 
         {/* Monaco Editor: показывает все стили ноды по классам */}
-        <div className="h-[220px] w-full relative">
+        <div className="flex-1 min-h-[140px] w-full relative">
           <Editor
             key={mode}
-            height="220px"
+            height="100%"
             theme="vs-dark"
             language={mode === "attributes" ? "json" : "scss"}
             value={currentText}

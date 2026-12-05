@@ -13,6 +13,8 @@ export const ROOT_TAGS: ElementItem[] = [
   { name: "sec-con-wrap", path: "/json/section_container_wrap.json" },
   { name: "container", path: "/json/container.json" },
   { name: "header", path: "/json/header.json" },
+  { name: "soc", path: "/json/soc.json" },
+  { name: "menu", path: "/json/menu.json" },
   { name: "p", path: "/json/p.json" },
   { name: "span", path: "/json/span.json" },
   { name: "a", path: "/json/a.json" },
@@ -130,7 +132,7 @@ export const ELEMENT_FOLDERS: ElementFolder[] = [
       },
       { name: "custom-select", path: "/json/sections/custom-select.json" },
       { name: "pagination", path: "/json/sections/pagination.json" },
-      { name: "soc", path: "/json/sections/soc.json" },
+
       { name: "look", path: "/json/sections/look.json" },
       { name: "video", path: "/json/sections/video.json" },
     ],
