@@ -166,7 +166,7 @@ export function SvgGallerySettings({
       <div className="w-full bg-neutral-900/60 border border-neutral-800 rounded-xl p-4 flex flex-col gap-4">
         <div className="flex flex-col gap-2 pb-3 border-b border-neutral-800">
           <span className="text-xs font-bold text-neutral-400 tracking-wider">
-            Способ сохранения (Output Mode):
+            Output Mode:
           </span>
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -181,7 +181,7 @@ export function SvgGallerySettings({
                 🧩 Inline SVG (&lt;i&gt; + &lt;svg&gt;)
               </span>
               <span className="text-[10px] text-neutral-400">
-                Полноценное дерево нод. Доступ к классам и hover в холсте.
+                Full node tree. Access to classes and hover states on canvas.
               </span>
             </button>
 
@@ -194,10 +194,10 @@ export function SvgGallerySettings({
               }`}
             >
               <span className="text-xs font-semibold text-neutral-200">
-                🖼️ Векторный &lt;img&gt; (Data-URI)
+                🖼️ Vector &lt;img&gt; (Data-URI)
               </span>
               <span className="text-[10px] text-neutral-400">
-                Компактная одиночная нода без искажений.
+                Compact single node without distortion.
               </span>
             </button>
           </div>
@@ -206,7 +206,7 @@ export function SvgGallerySettings({
         {/* Размеры */}
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between text-xs text-neutral-300">
-            <span>Размеры для всех иконок:</span>
+            <span>Dimensions for all icons:</span>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setLockAspectRatio(!lockAspectRatio)}
@@ -216,7 +216,7 @@ export function SvgGallerySettings({
                     : "bg-neutral-800 border-neutral-700 text-neutral-400"
                 }`}
               >
-                {lockAspectRatio ? "🔒 Квадрат (1:1)" : "🔓 Свободный"}
+                {lockAspectRatio ? "🔒 Square (1:1)" : "🔓 Free"}
               </button>
               <span className="font-mono text-blue-400 font-semibold">
                 {targetWidth} × {targetHeight} px
@@ -227,7 +227,7 @@ export function SvgGallerySettings({
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
               <div className="flex justify-between text-[11px] text-neutral-400">
-                <span>Высота:</span>
+                <span>Height:</span>
                 <span className="font-mono text-neutral-200">
                   {targetHeight}px
                 </span>
@@ -244,7 +244,7 @@ export function SvgGallerySettings({
 
             <div className="flex flex-col gap-1.5">
               <div className="flex justify-between text-[11px] text-neutral-400">
-                <span>Ширина:</span>
+                <span>Width:</span>
                 <span className="font-mono text-neutral-200">
                   {targetWidth}px
                 </span>
@@ -261,7 +261,7 @@ export function SvgGallerySettings({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <span className="text-[11px] text-neutral-500 mr-1">Пресеты:</span>
+            <span className="text-[11px] text-neutral-500 mr-1">Presets:</span>
             {PRESET_HEIGHTS.map((h) => (
               <button
                 key={h}
@@ -281,7 +281,7 @@ export function SvgGallerySettings({
         {/* Цвета */}
         <div className="flex flex-col gap-2 pt-2 border-t border-neutral-800/80">
           <span className="text-xs text-neutral-300 font-medium">
-            Цветовой режим:
+            Color Mode:
           </span>
           <div className="grid grid-cols-3 gap-2">
             <button
@@ -292,7 +292,7 @@ export function SvgGallerySettings({
                   : "bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-neutral-200"
               }`}
             >
-              🎨 Оригинал (1:1)
+              🎨 Original (1:1)
             </button>
 
             <button
@@ -314,7 +314,7 @@ export function SvgGallerySettings({
                   : "bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-neutral-200"
               }`}
             >
-              🎯 Свой цвет
+              🎯 Custom Color
             </button>
           </div>
 
@@ -339,7 +339,7 @@ export function SvgGallerySettings({
         {outputMode === "inline-wrapper" && (
           <div className="flex flex-col gap-1 pt-2 border-t border-neutral-800/80">
             <label className="text-xs text-neutral-400">
-              CSS класс обёртки &lt;i&gt;:
+              Wrapper &lt;i&gt; CSS class:
             </label>
             <input
               type="text"

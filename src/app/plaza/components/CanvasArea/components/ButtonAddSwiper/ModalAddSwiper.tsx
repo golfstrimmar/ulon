@@ -181,8 +181,8 @@ export function ModalAddSwiper({ isOpen, onClose }: ModalAddSwiperProps) {
 
           {loopNeedsMoreSlides && (
             <div className="px-2.5 py-1.5 rounded bg-amber-950/60 border border-amber-500/40 text-amber-200 text-[10px]">
-              Для <strong>Loop</strong> желательно{" "}
-              <strong>Slides in DOM &gt; Per View</strong> (сейчас{" "}
+              For <strong>Loop</strong> it is recommended that{" "}
+              <strong>Slides in DOM &gt; Per View</strong> (currently{" "}
               {slidesCount} ≤ {maxPerView}).
             </div>
           )}
@@ -197,7 +197,7 @@ export function ModalAddSwiper({ isOpen, onClose }: ModalAddSwiperProps) {
                   onChange={(e) => setLoop(e.target.checked)}
                   className="accent-cyan-500 cursor-pointer"
                 />
-                <span>Loop (бесконечная)</span>
+                <span>Loop (infinite)</span>
               </label>
 
               <label className="flex items-center gap-2 cursor-pointer">
@@ -261,7 +261,7 @@ export function ModalAddSwiper({ isOpen, onClose }: ModalAddSwiperProps) {
                   className="accent-cyan-500 cursor-pointer"
                 />
                 <span className="text-[10px] text-zinc-300 uppercase font-bold">
-                  Breakpoints (перебивают Per View / Gap от ширины)
+                  Breakpoints (override Per View / Gap by width)
                 </span>
               </label>
 

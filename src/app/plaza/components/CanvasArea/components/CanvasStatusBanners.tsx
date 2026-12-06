@@ -63,7 +63,7 @@ export function CanvasStatusBanners({
           <div className="flex items-center gap-2 truncate">
             <span className="text-emerald-400 font-bold flex items-center gap-1">
               <span>🎯</span>
-              <span>Изолированная секция:</span>
+              <span>Isolated section:</span>
             </span>
             <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-[11px]">
               &lt;{isolatedNode.tag || "div"}&gt;
@@ -74,17 +74,17 @@ export function CanvasStatusBanners({
             <span className="text-zinc-500 text-[11px] hidden md:inline truncate">
               {isolatedNode.text
                 ? `"${isolatedNode.text.slice(0, 25)}"`
-                : "Только эта секция на канвасе"}
+                : "Only this section on canvas"}
             </span>
           </div>
           <button
             type="button"
             onClick={onResetIsolatedSection}
-            title="Показать всю простынь (все блоки страницы)"
+            title="Show full page (all blocks)"
             className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white border border-zinc-700 hover:border-emerald-500/50 text-[11px] font-bold cursor-pointer flex items-center gap-1.5 transition active:scale-95 shrink-0 shadow-sm"
           >
             <span>🌐</span>
-            <span>Показать всё</span>
+            <span>Show All</span>
           </button>
         </div>
       )}
@@ -93,14 +93,14 @@ export function CanvasStatusBanners({
         <div className="bg-rose-950/90 border-b border-rose-500/60 px-3 py-1 flex items-center justify-between text-xs font-mono text-rose-200 shrink-0">
           <span className="flex items-center gap-1.5 font-semibold">
             <span className="animate-pulse">📍</span>
-            <span>Режим расстановки маркера: кликните по ноде на канвасе</span>
+            <span>Marker mode: click a node on the canvas</span>
           </span>
           <button
             type="button"
             onClick={onCancelArmingMarker}
             className="px-2 py-0.5 rounded bg-rose-900/60 hover:bg-rose-800 text-[11px] border border-rose-500/40 text-rose-300 cursor-pointer"
           >
-            Отмена (Esc)
+            Cancel (Esc)
           </button>
         </div>
       )}
@@ -111,7 +111,7 @@ export function CanvasStatusBanners({
             <span className="text-sm">⚡</span>
             <span className="font-semibold text-purple-100">AI Styler:</span>
             <span className="text-purple-300 text-[11px] hidden sm:inline">
-              Слева (Pane 1) — донор Figma &bull; Справа (Pane 2) — интерактивный пресет
+              Left (Pane 1) — Figma donor &bull; Right (Pane 2) — interactive preset
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -127,7 +127,7 @@ export function CanvasStatusBanners({
             >
               <span>{isBlendingStyles ? "⏳" : "🪄"}</span>
               <span>
-                {isBlendingStyles ? "Стилизация..." : "Перенести стили (AI)"}
+                {isBlendingStyles ? "Styling..." : "Transfer Styles (AI)"}
               </span>
             </button>
             <button

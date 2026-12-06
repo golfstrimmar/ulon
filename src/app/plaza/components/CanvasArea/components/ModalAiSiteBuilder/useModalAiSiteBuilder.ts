@@ -38,21 +38,21 @@ export function useModalAiSiteBuilder(
     const cleanPrompt = prompt.trim();
     if (!cleanPrompt) {
       setError(
-        "Пожалуйста, опишите сайт или выберите один из готовых шаблонов выше.",
+        "Please describe the site or pick one of the preset templates above.",
       );
       return;
     }
 
     setLoading(true);
     setError(null);
-    setStepText("🧠 Проектирую структуру и цветовую палитру...");
+    setStepText("🧠 Designing structure and color palette...");
 
     const stepTimer1 = setTimeout(() => {
-      setStepText("✍️ Генерирую заголовки, описания и контент...");
+      setStepText("✍️ Generating headings, descriptions, and content...");
     }, 1200);
 
     const stepTimer2 = setTimeout(() => {
-      setStepText("🎨 Стилизую модули, кнопки, фоны и шрифты...");
+      setStepText("🎨 Styling modules, buttons, backgrounds, and fonts...");
     }, 2400);
 
     activeTimersRef.current.push(stepTimer1, stepTimer2);
@@ -68,13 +68,13 @@ export function useModalAiSiteBuilder(
 
       if (!res.success || !res.nodes) {
         setError(
-          res.error || "Не удалось сгенерировать сайт. Попробуйте снова.",
+          res.error || "Failed to generate the site. Please try again.",
         );
         setLoading(false);
         return;
       }
 
-      setStepText("🚀 Вставляю готовый сайт на холст...");
+      setStepText("🚀 Inserting generated site onto canvas...");
 
       if (clearCanvasFirst) {
         await useCanvasStore.getState().clearCanvasTree();
@@ -94,7 +94,7 @@ export function useModalAiSiteBuilder(
       clearTimeout(stepTimer1);
       clearTimeout(stepTimer2);
       const message =
-        err instanceof Error ? err.message : "Произошла ошибка при сборке.";
+        err instanceof Error ? err.message : "An error occurred while building.";
       setError(message);
       setLoading(false);
     }

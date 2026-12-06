@@ -90,7 +90,7 @@ export function SvgUploadZone({
             Click to choose or drop multiple .svg files here
           </p>
           <p className="text-xs text-neutral-500 mt-1">
-            Вы можете выбрать сразу 10, 50 или 100 иконок одновременно
+            You can select 10, 50, or 100 icons at once
           </p>
         </div>
       ) : (
@@ -98,7 +98,7 @@ export function SvgUploadZone({
           <textarea
             value={rawSvgInput}
             onChange={(e) => onChangeRawInput(e.target.value)}
-            placeholder={`Вставьте один или несколько SVG подряд:\n<svg ...>...</svg>\n<svg ...>...</svg>`}
+            placeholder={`Paste one or more SVGs in a row:\n<svg ...>...</svg>\n<svg ...>...</svg>`}
             rows={8}
             className="w-full p-3.5 bg-neutral-900/90 border border-neutral-700 rounded-xl text-xs font-mono text-neutral-200 placeholder-neutral-600 outline-none focus:border-blue-500 transition-all resize-y"
           />

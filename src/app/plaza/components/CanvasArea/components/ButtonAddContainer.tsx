@@ -2,10 +2,12 @@
 
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import type { HtmlNode } from "@/types/HtmlNode";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import { getGlobalScss, saveGlobalScss } from "@/store/htmlStorage";
-import { updateClassInGlobalScss } from "@/lib/scssCompiler";
+import {
+  extractClassSnippet,
+  updateClassInGlobalScss,
+} from "@/lib/scssCompiler";
 
 const WIDTH_PRESETS = [1140, 1200, 1300, 1440, 1600, 1790];
 
@@ -20,26 +22,38 @@ export default function ButtonAddContainer() {
     setMounted(true);
   }, []);
 
-  const cssBody = `max-width: ${maxWidth}px; margin: 0 auto; width: calc(100vw - ${vwOffset}px);`;
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    getGlobalScss()
+      .then((scss) => {
+        if (!active || !scss) return;
+        const snippet = extractClassSnippet(scss, "container");
+        if (!snippet) return;
+        const maxWMatch = /max-width:\s*(\d+)px/i.exec(snippet);
+        if (maxWMatch) {
+          const parsed = parseInt(maxWMatch[1], 10);
+          if (!isNaN(parsed)) setMaxWidth(Math.max(320, Math.min(2560, parsed)));
+        }
+        const vwMatch = /calc\(\s*100vw\s*-\s*(\d+)px\s*\)/i.exec(snippet);
+        if (vwMatch) {
+          const parsed = parseInt(vwMatch[1], 10);
+          if (!isNaN(parsed)) setVwOffset(Math.max(0, Math.min(200, parsed)));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
-  const handleAddContainer = async (e?: React.FormEvent) => {
+  const handleSaveContainer = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (isSaving) return;
 
     setIsSaving(true);
     try {
-      const containerNode: HtmlNode = {
-        tag: "div",
-        text: "",
-        class: "container",
-        style: cssBody,
-        children: [],
-      };
-
       const store = useCanvasStore.getState();
-      await store.appendRawNodes([containerNode]);
-
-      // Гарантированно обновляем .container в GlobalScss, даже если он уже был создан ранее
       const currentScss = (await getGlobalScss().catch(() => "")) || "";
       const fullSnippet = `.container {\n  max-width: ${maxWidth}px;\n  margin: 0 auto;\n  width: calc(100vw - ${vwOffset}px);\n}`;
       const nextScss = updateClassInGlobalScss(
@@ -55,10 +69,10 @@ export default function ButtonAddContainer() {
         );
       }
 
-      store.showHud(`Container (${maxWidth}px) added!`, "success");
+      store.showHud(`Container (${maxWidth}px) updated!`, "success");
       setIsOpen(false);
     } catch (err) {
-      console.error("[ButtonAddContainer] Failed to add container:", err);
+      console.error("[ButtonAddContainer] Failed to update container:", err);
     } finally {
       setIsSaving(false);
     }
@@ -70,7 +84,7 @@ export default function ButtonAddContainer() {
         type="button"
         onClick={() => setIsOpen(true)}
         className="admin-btn !justify-between"
-        title="Add .container with custom max-width"
+        title="Configure .container dimensions in global SCSS"
       >
         <span className="flex items-center gap-1.5 font-mono">
           <span>📦</span>
@@ -89,13 +103,13 @@ export default function ButtonAddContainer() {
             className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 select-none"
           >
             <form
-              onSubmit={handleAddContainer}
+              onSubmit={handleSaveContainer}
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-sm bg-zinc-900 border border-zinc-700 rounded-2xl p-4 shadow-2xl flex flex-col gap-3.5 text-zinc-100"
             >
               <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
                 <span className="text-sm font-bold font-mono text-white">
-                  .container — ширина
+                  .container — width
                 </span>
                 <button
                   type="button"
@@ -196,14 +210,14 @@ export default function ButtonAddContainer() {
                   onClick={() => setIsOpen(false)}
                   className="px-3 py-1.5 rounded-lg text-xs border border-zinc-700 text-zinc-300 hover:bg-zinc-800 transition cursor-pointer"
                 >
-                  Отмена
+                  Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
                   className="px-4 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white transition cursor-pointer"
                 >
-                  {isSaving ? "Добавление..." : "Добавить"}
+                  {isSaving ? "Saving..." : "Apply"}
                 </button>
               </div>
             </form>

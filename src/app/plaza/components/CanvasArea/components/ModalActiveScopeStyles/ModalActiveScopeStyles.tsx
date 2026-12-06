@@ -138,7 +138,7 @@ export default function ModalActiveScopeStyles({
               type="button"
               onClick={handleBackToBase}
               className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white border border-zinc-700 cursor-pointer transition mt-0.5"
-              title="Переключиться на редактирование базового класса"
+              title="Switch to editing base class"
             >
               ← Base
             </button>

@@ -162,7 +162,7 @@ export default function AsideCanvas() {
           <button
             type="button"
             onClick={() => setActiveTab("sections")}
-            title="Корневые блоки страницы: header, main, section, aside, footer, div..."
+            title="Root page blocks: header, main, section, aside, footer, div..."
             className={`py-1 rounded flex items-center justify-center gap-1.5 transition cursor-pointer ${
               activeTab === "sections"
                 ? "bg-zinc-800 text-emerald-300 shadow-sm border border-emerald-500/40"
@@ -170,7 +170,7 @@ export default function AsideCanvas() {
             }`}
           >
             <span>📂</span>
-            <span>Блоки</span>
+            <span>Blocks</span>
           </button>
           <button
             type="button"
@@ -182,7 +182,7 @@ export default function AsideCanvas() {
             }`}
           >
             <span>🧩</span>
-            <span>Элементы</span>
+            <span>Elements</span>
           </button>
         </div>
 
@@ -197,10 +197,10 @@ export default function AsideCanvas() {
                 onClick={hasMarker ? handleRemoveMarker : handleToggleArmMarker}
                 title={
                   hasMarker
-                    ? "Убрать маркер с канваса (при нажатии кнопок ниже маркер заменится)"
+                    ? "Remove marker from canvas (clicking buttons below replaces the marker)"
                     : isArmingMarker
-                      ? "Отменить выбор места для маркера (Esc)"
-                      : "Поставить маркер: нажмите, затем кликните по любой ноде на канвасе"
+                      ? "Cancel marker placement (Esc)"
+                      : "Place marker: click here, then click any node on the canvas"
                 }
                 className={`flex-1 px-2 py-1 rounded text-[11px] font-mono font-bold border transition cursor-pointer flex items-center justify-center gap-1 ${
                   hasMarker
@@ -215,7 +215,7 @@ export default function AsideCanvas() {
                   {hasMarker
                     ? "Marker ON ✕"
                     : isArmingMarker
-                      ? "Кликни ноду ✕"
+                      ? "Click node ✕"
                       : "+ Marker"}
                 </span>
               </button>
@@ -225,8 +225,8 @@ export default function AsideCanvas() {
                 onClick={handleToggleKeepMarker}
                 title={
                   keepMarkerAfterInsert
-                    ? "Закреплено: маркер остаётся после вставки (можно вставлять подряд)"
-                    : "Одноразовый: маркер исчезает после вставки ноды"
+                    ? "Pinned: marker stays after insert (insert multiple in a row)"
+                    : "One-shot: marker disappears after inserting a node"
                 }
                 className={`px-1.5 py-1 rounded text-[11px] border transition cursor-pointer ${
                   keepMarkerAfterInsert
@@ -244,8 +244,8 @@ export default function AsideCanvas() {
               onClick={toggleStyleTransplantMode}
               title={
                 isStyleTransplantMode
-                  ? "Выключить режим AI Стилизации (Styler)"
-                  : "Включить режим AI Стилизации: левая панель - донор Figma, правая - пресет"
+                  ? "Disable AI Styler mode"
+                  : "Enable AI Styler mode: left pane = Figma donor, right pane = preset"
               }
               className={`w-full px-2 py-1.5 rounded text-[11px] font-mono font-bold border transition cursor-pointer flex items-center justify-between gap-1 ${
                 isStyleTransplantMode

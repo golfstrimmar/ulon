@@ -182,7 +182,7 @@ export function useSectionsExplorer() {
       if (updated !== currentTree) {
         await store.persist(updated);
         store.showHud(
-          `Порядок изменён (${dropState.position === "before" ? "выше" : dropState.position === "after" ? "ниже" : "внутрь"})`,
+          `Order updated (${dropState.position === "before" ? "above" : dropState.position === "after" ? "below" : "inside"})`,
           "success",
         );
       }

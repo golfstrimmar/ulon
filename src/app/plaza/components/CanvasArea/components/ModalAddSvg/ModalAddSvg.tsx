@@ -74,7 +74,7 @@ export default function ModalAddSvg({
               Batch Add SVG Vectors
             </h2>
             <p className="text-xs sm:text-sm text-neutral-400 mt-0.5">
-              Загружайте пачками любые SVG: файлы, папки или множественный код.
+              Batch-upload any SVGs: files, folders, or multiple code snippets.
             </p>
           </div>
 
@@ -135,8 +135,8 @@ export default function ModalAddSvg({
           <div className="w-full max-w-5xl flex items-center justify-between pt-4 border-t border-neutral-800">
             <span className="text-xs text-neutral-500">
               {selectedCount > 0
-                ? `Готово к сохранению: ${selectedCount} шт.`
-                : "Выберите или загрузите SVG"}
+                ? `Ready to save: ${selectedCount} item(s)`
+                : "Select or upload SVG files"}
             </span>
 
             <div className="flex items-center gap-3">

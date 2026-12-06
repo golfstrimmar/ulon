@@ -12,7 +12,7 @@ export default function ButtonAiSiteBuilder() {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        title="AI Сборщик сайта: введите промпт и соберите готовый интерактивный сайт из модулей"
+        title="AI Site Builder: enter a prompt to assemble an interactive site from modules"
         className="w-full px-2 py-1.5 rounded text-[11px] font-mono font-bold border transition cursor-pointer flex items-center justify-between gap-1.5 bg-gradient-to-r from-indigo-950/90 to-purple-950/90 border-indigo-500/60 hover:border-indigo-400 text-indigo-100 shadow-[0_0_12px_rgba(99,102,241,0.25)] hover:shadow-[0_0_16px_rgba(99,102,241,0.4)]"
       >
         <span className="flex items-center gap-1.5">

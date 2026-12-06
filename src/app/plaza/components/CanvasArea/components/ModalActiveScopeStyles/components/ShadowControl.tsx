@@ -201,7 +201,7 @@ export function ShadowControl({
               applyLiveStyle(currentClass, "box-shadow", "none");
               onApplySnippet("box-shadow: none;");
             }}
-            title="Убрать тень (none)"
+            title="Remove shadow (none)"
             className="w-5 h-5 rounded bg-zinc-800 hover:bg-red-600 border border-zinc-700 text-zinc-300 hover:text-white text-[10px] font-bold flex items-center justify-center transition cursor-pointer"
           >
             ✕
@@ -328,7 +328,7 @@ export function ShadowControl({
             commit(x, y, blur, spread, c, alpha, inset, null);
           }}
           className="w-6 h-6 rounded border border-zinc-700 bg-zinc-900 cursor-pointer shrink-0"
-          title="Цвет тени"
+          title="Shadow color"
         />
         <span className="text-[10px] font-mono text-zinc-400 shrink-0">
           Alpha: {Math.round(alpha * 100)}%

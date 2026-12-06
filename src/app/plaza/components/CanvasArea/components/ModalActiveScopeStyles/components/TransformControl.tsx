@@ -78,7 +78,7 @@ export function TransformControl({
           <button
             type="button"
             onClick={() => handleApplyCenterPreset("both")}
-            title="transform: translate(-50%, -50%) — Центр по обеим осям"
+            title="transform: translate(-50%, -50%) — Center on both axes"
             className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold transition cursor-pointer ${
               activeCenterPreset === "both"
                 ? "bg-fuchsia-600 text-white shadow"

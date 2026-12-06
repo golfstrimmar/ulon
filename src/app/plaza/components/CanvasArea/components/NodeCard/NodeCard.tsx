@@ -88,9 +88,9 @@ function NodeCardComponent({
   });
 
   const tooltipText = isArmingMarker
-    ? "Кликните, чтобы поставить маркер после этой ноды"
+    ? "Click to place marker after this node"
     : isMarker
-      ? "Маркер вставки: перетащи в нужное место и нажми любую кнопку в AsideCanvas (двойной клик удаляет)"
+      ? "Insert marker: drag where needed and click any button in AsideCanvas (double-click to remove)"
       : [
           isTemplateMode && slotNumber !== null ? `[Slot #${slotNumber}]` : "",
           hasTag ? `<${node.tag}>` : "<empty>",
@@ -129,7 +129,7 @@ function NodeCardComponent({
         {isArmingMarker && isHovered && (
           <div className="pointer-events-none absolute -top-3.5 -right-2 z-30 px-1.5 py-0.5 rounded bg-rose-600 text-white font-mono text-[9px] font-bold shadow-lg flex items-center gap-1 animate-bounce">
             <span>📍</span>
-            <span>Сюда</span>
+            <span>Here</span>
           </div>
         )}
         {showBeforeGap && (

@@ -65,7 +65,7 @@ export function ColorControl({
         <button
           type="button"
           onClick={handleSelectTransparent}
-          title="transparent (прозрачный)"
+          title="transparent"
           className={`w-4.5 h-4.5 rounded transition-all cursor-pointer relative shrink-0 border ${
             isTransSelected
               ? "scale-115 border-white shadow-[0_0_8px_rgba(255,255,255,0.7)] z-10"
@@ -178,7 +178,7 @@ export function ColorControl({
                 title={
                   hasColorOnNode
                     ? `${t.label}: ${activeColors[t.id]}`
-                    : `${t.label} (не задан)`
+                    : `${t.label} (not set)`
                 }
               >
                 {hasColorOnNode && (
@@ -202,7 +202,7 @@ export function ColorControl({
               <button
                 type="button"
                 onClick={handleClearDbColors}
-                title="Очистить локальные цвета базы от старых проектов"
+                title="Clear local database colors from old projects"
                 className="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-rose-900/60 border border-zinc-700 hover:border-rose-700 text-zinc-400 hover:text-rose-200 text-[8px] font-mono transition-all cursor-pointer flex items-center gap-1"
               >
                 <span>🗑️</span>
@@ -212,7 +212,7 @@ export function ColorControl({
             <button
               type="button"
               onClick={handleClose}
-              title="Свернуть палитру"
+              title="Collapse palette"
               className="w-5 h-5 rounded bg-zinc-800 hover:bg-red-600 border border-zinc-700 text-white text-[11px] font-bold flex items-center justify-center transition-all cursor-pointer"
             >
               ✕
@@ -224,11 +224,11 @@ export function ColorControl({
       {/* Палитра */}
       {loading && allTokens.length === 0 ? (
         <div className="py-4 text-center text-[10px] font-mono text-zinc-500 animate-pulse">
-          Загрузка цветов...
+          Loading colors...
         </div>
       ) : error && allTokens.length === 0 ? (
         <div className="py-3 text-center text-[10px] font-mono text-rose-400 bg-rose-950/20 rounded border border-rose-900/40">
-          Не удалось загрузить палитру
+          Failed to load palette
         </div>
       ) : (
         <AnimatePresence>

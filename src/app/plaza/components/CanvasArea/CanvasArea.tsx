@@ -66,7 +66,7 @@ export function CanvasArea() {
       if (e.key === "Escape") {
         if (useCanvasStore.getState().isArmingMarker) {
           useCanvasStore.getState().setArmingMarker(false);
-          useCanvasStore.getState().showHud("Режим маркера отменен", "info");
+          useCanvasStore.getState().showHud("Marker mode cancelled", "info");
         }
       }
     };
@@ -239,7 +239,7 @@ export function CanvasArea() {
                       activeCloneSlotKeys.length > 0 && (
                         <span
                           className="text-[10px] text-emerald-400 font-bold"
-                          title="Текущий цикл заполнения (кликните оставшиеся доноры слева)"
+                          title="Current fill cycle (click remaining donors on the left)"
                         >
                           {templateSlotKeys.length - activeCloneSlotKeys.length}
                           /{templateSlotKeys.length}
@@ -252,7 +252,7 @@ export function CanvasArea() {
                       <button
                         type="button"
                         onClick={clearTemplateSlots}
-                        title="Сбросить циферки слотов"
+                        title="Reset slot numbers"
                         className="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-400 hover:text-white text-[9px] leading-none cursor-pointer transition"
                       >
                         ✕

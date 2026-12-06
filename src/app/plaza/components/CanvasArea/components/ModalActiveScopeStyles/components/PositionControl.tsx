@@ -151,7 +151,7 @@ export function PositionControl({
                   ? "bg-emerald-600 border-emerald-400 text-white shadow"
                   : "bg-zinc-900 border-zinc-700 text-emerald-400 hover:bg-zinc-800"
               }`}
-              title="Выставить ровно 50%"
+              title="Set to 50%"
             >
               50%
             </button>

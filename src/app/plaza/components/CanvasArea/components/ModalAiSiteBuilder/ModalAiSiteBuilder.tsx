@@ -45,14 +45,14 @@ export default function ModalAiSiteBuilder({
                 <span className="text-xl">🪄</span>
                 <div>
                   <h2 className="text-base font-bold text-zinc-100 flex items-center gap-2">
-                    AI Сборщик сайтов из модулей
+                    AI Modular Site Builder
                     <span className="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
                       Auto-Assembly
                     </span>
                   </h2>
                   <p className="text-xs text-zinc-400">
-                    Опишите проект — выберите цветовую палитру и получите
-                    готовый интерактивный лендинг
+                    Describe your project — choose a color palette and get a
+                    ready-to-use interactive landing page
                   </p>
                 </div>
               </div>
@@ -64,7 +64,7 @@ export default function ModalAiSiteBuilder({
               {/* Preset Quick Chips */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-zinc-300">
-                  Быстрые шаблоны:
+                  Quick templates:
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {PRESET_CHIPS.map((chip) => (
@@ -83,9 +83,9 @@ export default function ModalAiSiteBuilder({
               {/* Prompt Textarea */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-zinc-300 flex justify-between">
-                  <span>Описание сайта (промпт):</span>
+                  <span>Site description (prompt):</span>
                   <span className="text-zinc-500 text-[11px]">
-                    Пишите подробно
+                    Be detailed
                   </span>
                 </label>
                 <textarea
@@ -93,19 +93,19 @@ export default function ModalAiSiteBuilder({
                   onChange={(e) => setPrompt(e.target.value)}
                   disabled={loading}
                   rows={4}
-                  placeholder="Например: Лендинг для частной стоматологии. Услуги (лечение, имплантация, отбеливание), тарифы в табах, врачи, блок часто задаваемых вопросов и форма записи на бесплатный осмотр..."
+                  placeholder="For example: Landing page for a private dental clinic. Services (treatment, implants, whitening), pricing tabs, doctors, FAQ block, and a free consultation booking form..."
                   className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-700/80 rounded-lg text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 resize-none transition-all disabled:opacity-50"
                 />
                 <p className="text-[11px] text-zinc-500">
-                  Генерация выполняется через Google Gemini API. Не вводите в
-                  промпт персональные данные (имена, email, телефоны).
+                  Generated via Google Gemini API. Do not include personal data
+                  (names, emails, phone numbers) in the prompt.
                 </p>
               </div>
 
               {/* Theme Selector */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-zinc-300">
-                  Выберите стиль и цветовую палитру:
+                  Select style & color palette:
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {THEME_OPTIONS.map((theme) => {
@@ -145,7 +145,7 @@ export default function ModalAiSiteBuilder({
                     className="rounded bg-zinc-950 border-zinc-700 text-indigo-600 focus:ring-indigo-500 size-4"
                   />
                   <span className="text-xs text-zinc-300">
-                    Очистить холст перед генерацией (иначе добавить в конец)
+                    Clear canvas before generating (otherwise append to end)
                   </span>
                 </label>
               </div>
@@ -168,7 +168,7 @@ export default function ModalAiSiteBuilder({
                     {stepText}
                   </span>
                 ) : (
-                  <span>Используются готовые проверенные модули</span>
+                  <span>Uses ready-made verified modules</span>
                 )}
               </div>
               <div className="flex items-center gap-3">
@@ -178,7 +178,7 @@ export default function ModalAiSiteBuilder({
                   onClick={() => setIsOpen(false)}
                   className="px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
                 >
-                  Отмена
+                  Cancel
                 </button>
                 <button
                   type="button"
@@ -208,12 +208,12 @@ export default function ModalAiSiteBuilder({
                           d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                         />
                       </svg>
-                      Сборка...
+                      Building...
                     </>
                   ) : (
                     <>
                       <span>⚡</span>
-                      <span>Сгенерировать сайт</span>
+                      <span>Generate Site</span>
                     </>
                   )}
                 </button>

@@ -95,7 +95,7 @@ export function BorderControl({
               setStyleType("none");
               commit(0, "none", color);
             }}
-            title="Убрать рамку (none)"
+            title="Remove border (none)"
             className="w-5 h-5 rounded bg-zinc-800 hover:bg-red-600 border border-zinc-700 text-zinc-300 hover:text-white text-[10px] font-bold flex items-center justify-center transition cursor-pointer"
           >
             ✕
@@ -184,7 +184,7 @@ export function BorderControl({
             commit(nextW, nextStyle, c);
           }}
           className="w-6 h-6 rounded border border-zinc-700 bg-zinc-900 cursor-pointer shrink-0"
-          title="Цвет рамки"
+          title="Border color"
         />
       </div>
     </div>

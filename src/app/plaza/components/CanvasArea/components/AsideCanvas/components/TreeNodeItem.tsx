@@ -108,10 +108,10 @@ export function TreeNodeItem({
                   ? "bg-zinc-800/90 border border-zinc-700 text-zinc-100"
                   : "border border-transparent hover:bg-zinc-800/60 text-zinc-300"
         } ${dropPos === "inside" ? "outline-2 outline-emerald-400 bg-emerald-500/20" : ""}`}
-        title={`<${tag}> ${node.class || ""}\nЗажмите для перетаскивания (DnD)\nКлик — изолировать и показать на канвасе`}
+        title={`<${tag}> ${node.class || ""}\nHold to drag (DnD)\nClick to isolate on canvas`}
       >
         <span
-          title="Потяните для изменения порядка или структуры"
+          title="Drag to reorder or change structure"
           className="opacity-0 group-hover:opacity-70 hover:!opacity-100 cursor-grab active:cursor-grabbing text-[9px] text-zinc-500 font-mono select-none px-0.5 shrink-0"
         >
           ⋮⋮
@@ -155,7 +155,7 @@ export function TreeNodeItem({
 
         {isIsolatedOnCanvas && (
           <span className="px-1 py-0.2 rounded bg-emerald-500/30 border border-emerald-400/60 text-emerald-300 text-[8px] font-bold shrink-0">
-            🎯 на канвасе
+            🎯 on canvas
           </span>
         )}
 
@@ -165,8 +165,8 @@ export function TreeNodeItem({
             onClick={(e) => onToggleCanvasCollapse(nodeKey, e)}
             title={
               isCanvasCollapsed
-                ? "Свёрнут на канвасе — клик для разворачивания"
-                : "Развёрнут на канвасе — клик для сворачивания"
+                ? "Collapsed on canvas — click to expand"
+                : "Expanded on canvas — click to collapse"
             }
             className={`px-1 py-0.2 rounded text-[8px] border transition shrink-0 ${
               isCanvasCollapsed
@@ -181,7 +181,7 @@ export function TreeNodeItem({
         {hasChildren && totalDescendants > 0 && (
           <span
             className="text-[9px] text-zinc-500 shrink-0 font-mono"
-            title={`Всего вложенных элементов: ${totalDescendants}`}
+            title={`Total nested elements: ${totalDescendants}`}
           >
             {totalDescendants}
           </span>

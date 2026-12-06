@@ -219,7 +219,7 @@ export const createUiAndDndSlice: StateCreator<
         });
 
         await get().persist(updated);
-        get().showHud("Узел продублирован!", "success");
+        get().showHud("Node duplicated!", "success");
       } else {
         const updated = moveNodesGroup(
           currentJson,
@@ -228,7 +228,7 @@ export const createUiAndDndSlice: StateCreator<
           dropTarget.position,
         );
         await get().persist(updated);
-        get().showHud("Узел перемещён!", "success");
+        get().showHud("Node moved!", "success");
       }
     }
 

@@ -69,8 +69,8 @@ export const createTemplateAndAiSlice: StateCreator<
     }));
     get().showHud(
       nextMode
-        ? "AI Styler: Слева — донор Figma, Справа — пресет. Нажмите 'Перенести стили'."
-        : "AI Styler: выключен",
+        ? "AI Styler: Left — Figma donor, Right — preset. Click 'Transfer Styles (AI)'."
+        : "AI Styler: off",
       "info",
     );
   },
@@ -86,17 +86,17 @@ export const createTemplateAndAiSlice: StateCreator<
     );
 
     if (leftNodes.length === 0) {
-      get().showHud("В левой панели (донор) нет элементов!", "warning");
+      get().showHud("No elements in the left panel (donor)!", "warning");
       return false;
     }
 
     if (rightNodes.length === 0) {
-      get().showHud("В правой панели (пресет) нет элементов!", "warning");
+      get().showHud("No elements in the right panel (preset)!", "warning");
       return false;
     }
 
     set({ isBlendingStyles: true });
-    get().showHud("AI переносит стили с донора на пресет...", "info");
+    get().showHud("AI is transferring styles from donor to preset...", "info");
 
     try {
       const res = await blendPresetStyleAction({
@@ -106,7 +106,7 @@ export const createTemplateAndAiSlice: StateCreator<
 
       if (!res.success || !res.styledPreset || res.styledPreset.length === 0) {
         set({ isBlendingStyles: false });
-        get().showHud(res.error || "Ошибка переноса стилей", "warning");
+        get().showHud(res.error || "Failed to transfer styles", "warning");
         return false;
       }
 
@@ -124,13 +124,13 @@ export const createTemplateAndAiSlice: StateCreator<
       });
 
       await get().persist(nextTree, true);
-      get().showHud("Стили успешно перенесены в пресет!", "success");
+      get().showHud("Styles transferred to preset!", "success");
       return true;
     } catch (err: unknown) {
       console.error("[useCanvasStore] blendStylesFromPanes error:", err);
       set({ isBlendingStyles: false });
       const msg =
-        err instanceof Error ? err.message : "Ошибка при выполнении стилизации";
+        err instanceof Error ? err.message : "Error during style transfer";
       get().showHud(msg, "warning");
       return false;
     }

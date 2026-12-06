@@ -11,61 +11,61 @@ export interface ThemeOption {
 
 export const PRESET_CHIPS: PresetChip[] = [
   {
-    label: "💈 Барбершоп",
+    label: "💈 Barbershop",
     prompt:
-      "Стильный брутальный лендинг для барбершопа: классические стрижки, моделирование бороды, цены, мастера, отзывы клиентов и форма онлайн-записи.",
+      "Stylish bold landing page for a barbershop: classic haircuts, beard grooming, pricing, barbers, client reviews, and an online booking form.",
   },
   {
-    label: "🏋️ Фитнес-клуб",
+    label: "🏋️ Fitness Club",
     prompt:
-      "Современный лендинг фитнес-клуба премиум класса: направления тренировок, тарифные планы с табами, тренерский состав, частые вопросы и заявка на пробное занятие.",
+      "Modern premium fitness club landing page: workout programs, membership plans with tabs, trainers, FAQ, and a trial session signup form.",
   },
   {
-    label: "☕ Кофейня",
+    label: "☕ Coffee Shop",
     prompt:
-      "Уютный сайт кофейни и обжарочной: авторские напитки, свежая выпечка, сорта зерна, атмосфера, отзывы гостей и заказ столика.",
+      "Cozy coffee shop and roastery website: signature drinks, fresh pastries, coffee bean varieties, atmosphere, guest reviews, and table reservation.",
   },
   {
     label: "💻 SaaS / IT",
     prompt:
-      "Высококонверсионный лендинг для B2B SaaS платформы автоматизации: ключевые возможности, тарифы (Start, Pro, Enterprise), отзывы клиентов, FAQ и демо-доступ.",
+      "High-converting landing page for a B2B SaaS automation platform: key features, pricing plans (Start, Pro, Enterprise), customer testimonials, FAQ, and demo access.",
   },
   {
-    label: "🚗 Автосервис",
+    label: "🚗 Auto Service",
     prompt:
-      "Надежный лендинг автосервиса и детейлинг-центра: перечень услуг, цены на ТО, гарантии, отзывы автовладельцев и запись на диагностику.",
+      "Reliable auto repair and detailing center landing page: service list, maintenance pricing, warranties, car owner reviews, and diagnostic booking.",
   },
 ];
 
 export const THEME_OPTIONS: ThemeOption[] = [
   {
     id: "emerald",
-    name: "🌿 Изумрудный эко",
-    desc: "Свежая палитра: мятный фон, изумрудный акцент #10b981 и темная хвоя",
+    name: "🌿 Emerald Eco",
+    desc: "Fresh palette: mint background, emerald accent #10b981, and deep forest green",
   },
   {
     id: "dark",
-    name: "🌙 Тёмный премиум",
-    desc: "Глубокий тёмный фон #090d16 с золотисто-янтарным акцентом #f59e0b",
+    name: "🌙 Dark Premium",
+    desc: "Deep dark background #090d16 with golden-amber accent #f59e0b",
   },
   {
     id: "light-blue",
-    name: "💎 Светлый деловой",
-    desc: "Белоснежный чистый фон, графитовый текст и сапфировый акцент #2563eb",
+    name: "💎 Light Business",
+    desc: "Crisp white background, graphite text, and sapphire accent #2563eb",
   },
   {
     id: "purple",
-    name: "⚡ Неоновый фиолетовый",
-    desc: "Тёмный стиль #09090b с фиолетовым неоном #8b5cf6",
+    name: "⚡ Neon Purple",
+    desc: "Dark style #09090b with purple neon #8b5cf6",
   },
   {
     id: "warm-orange",
-    name: "🍂 Тёплый крафт",
-    desc: "Тёплый фон, кофейные заголовки и терракотовый акцент #ea580c",
+    name: "🍂 Warm Craft",
+    desc: "Warm background, coffee headings, and terracotta accent #ea580c",
   },
   {
     id: "auto",
-    name: "✨ Авто (по смыслу)",
-    desc: "AI автоматически подберёт цвета под тематику вашего бизнеса",
+    name: "✨ Auto (by topic)",
+    desc: "AI automatically picks colors matching your business domain",
   },
 ];

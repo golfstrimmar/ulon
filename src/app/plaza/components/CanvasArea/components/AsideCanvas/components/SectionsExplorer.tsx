@@ -33,9 +33,9 @@ export function BlocksExplorer() {
     return (
       <div className="py-6 px-2 text-center text-xs text-zinc-500 font-mono">
         <div className="text-xl mb-1 opacity-60">📂</div>
-        <div>Нет блоков на канвасе</div>
+        <div>No blocks on canvas</div>
         <div className="text-[10px] text-zinc-600 mt-1">
-          Добавьте теги во вкладке «Элементы»
+          Add tags in the &quot;Elements&quot; tab
         </div>
       </div>
     );
@@ -52,14 +52,14 @@ export function BlocksExplorer() {
             ? "bg-emerald-950/70 border-emerald-500 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.3)]"
             : "bg-zinc-800/80 hover:bg-zinc-700/80 border-zinc-700 text-zinc-300"
         }`}
-        title="Показать всю простынь (все блоки страницы на канвасе)"
+        title="Show full page (all blocks on canvas)"
       >
         <span className="flex items-center gap-1.5">
           <span className="text-sm">🌐</span>
-          <span>Вся страница</span>
+          <span>Full Page</span>
         </span>
         <span className="text-[10px] px-1.5 py-0.2 rounded bg-zinc-900 border border-zinc-700 text-zinc-400">
-          {currentJson.length} блоков
+          {currentJson.length} blocks
         </span>
       </button>
 
@@ -68,27 +68,27 @@ export function BlocksExplorer() {
         <button
           type="button"
           onClick={handleCollapseAllSidebar}
-          title="Свернуть все папки в сайдбаре"
+          title="Collapse all folders in sidebar"
           className="px-1 py-1 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition flex items-center justify-center gap-1 cursor-pointer"
         >
           <span>⇲</span>
-          <span>Свернуть всё</span>
+          <span>Collapse All</span>
         </button>
 
         <button
           type="button"
           onClick={handleExpandAllSidebar}
-          title="Развернуть все папки дерева до конца"
+          title="Expand all tree folders"
           className="px-1 py-1 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition flex items-center justify-center gap-1 cursor-pointer"
         >
           <span>⇱</span>
-          <span>Развернуть</span>
+          <span>Expand</span>
         </button>
       </div>
 
       {/* Подсказка о перетаскивании */}
       <div className="text-[9px] text-zinc-500 text-center font-sans">
-        Потяните строку для смены порядка слоёв
+        Drag a row to reorder layers
       </div>
 
       {/* Рекурсивное дерево DOM с DnD */}
@@ -132,7 +132,7 @@ export function BlocksExplorer() {
             }}
             className="h-6 my-1 rounded border-2 border-dashed border-emerald-400/80 bg-emerald-500/10 flex items-center justify-center text-[9px] text-emerald-300 font-mono transition-all animate-pulse"
           >
-            ⇣ Поместить в самый конец страницы
+            ⇣ Drop at the end of the page
           </div>
         )}
       </div>

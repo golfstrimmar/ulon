@@ -15,7 +15,7 @@ interface ModalAddRangeProps {
   onClose: () => void;
 }
 
-const UNIT_PRESETS = ["₽", "$", "€", "м²", "%", "шт.", "кг"];
+const UNIT_PRESETS = ["$", "€", "£", "m²", "%", "pcs", "kg"];
 
 interface ColorFieldProps {
   label: string;
@@ -325,7 +325,7 @@ export function ModalAddRange({ isOpen, onClose }: ModalAddRangeProps) {
                   type="text"
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
-                  placeholder="₽, м², $, %..."
+                  placeholder="$, m², %, pcs..."
                   className="w-full px-2.5 py-1.5 rounded bg-zinc-900 border border-zinc-700 focus:border-emerald-500 outline-none"
                 />
               </label>
@@ -344,7 +344,7 @@ export function ModalAddRange({ isOpen, onClose }: ModalAddRangeProps) {
                         : "bg-zinc-900 border-zinc-700 text-zinc-400"
                     }`}
                   >
-                    100 м²
+                    100 m²
                   </button>
                   <button
                     type="button"

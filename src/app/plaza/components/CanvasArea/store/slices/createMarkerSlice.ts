@@ -63,7 +63,7 @@ export const createMarkerSlice: StateCreator<
       clickedKey: next ? null : get().clickedKey,
     });
     if (next) {
-      get().showHud("📍 Кликните по ноде, чтобы поставить маркер", "info");
+      get().showHud("📍 Click a node to place the marker", "info");
     }
   },
 
@@ -94,7 +94,7 @@ export const createMarkerSlice: StateCreator<
     });
 
     get().showHud(
-      "Маркер установлен — жмите кнопку в Aside для вставки",
+      "Marker placed — click a button in Aside to insert",
       "success",
     );
     await get().persist(nextTree);
@@ -107,7 +107,7 @@ export const createMarkerSlice: StateCreator<
     if (existingMarkerKey) {
       set({ clickedKey: existingMarkerKey });
       get().showHud(
-        "Маркер уже на канвасе — перетащи его в нужное место",
+        "Marker is already on canvas — drag it where needed",
         "info",
       );
       return;
@@ -129,7 +129,7 @@ export const createMarkerSlice: StateCreator<
     }
 
     get().showHud(
-      "Маркер добавлен — перетащи куда нужно и жми кнопку в Aside",
+      "Marker added — drag it where needed and click a button in Aside",
       "success",
     );
     await get().persist(nextTree);

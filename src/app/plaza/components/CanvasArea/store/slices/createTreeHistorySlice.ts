@@ -494,8 +494,8 @@ export const createTreeHistorySlice: StateCreator<
       if (replacedMarkerKey) {
         get().showHud(
           keepMarkerAfterInsert
-            ? "Вставлено перед маркером!"
-            : "Маркер заменён новой нодой!",
+            ? "Inserted before marker!"
+            : "Marker replaced with new node!",
           "success",
         );
       }
