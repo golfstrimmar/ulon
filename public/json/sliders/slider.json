@@ -3,7 +3,7 @@
     "tag": "section",
     "text": "",
     "class": "swiper-custom",
-    "style": "--slider-bg: var(--color-white, #ffffff); --slider-text: var(--navy-900, #0f172a); --slider-accent: var(--accent, #2563eb); --slider-arrow-bg: var(--slate-100, #f1f5f9); position: relative; padding: 0 48px; width: 100%; box-sizing: border-box;",
+    "style": "--slider-bg: var(--color-white, #ffffff); --slider-text: var(--navy-900, #0f172a); --slider-accent: var(--accent, #2563eb); --slider-arrow-bg: var(--slate-100, #f1f5f9); position: relative;  width: 100%; box-sizing: border-box;",
     "attributes": {},
     "children": [
       {
@@ -23,7 +23,7 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide swiper-slide--custom",
+                "class": "swiper-slide",
                 "style": "",
                 "attributes": {},
                 "children": [
@@ -49,7 +49,7 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide swiper-slide--custom",
+                "class": "swiper-slide",
                 "style": "",
                 "attributes": {},
                 "children": [
@@ -75,7 +75,7 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide swiper-slide--custom",
+                "class": "swiper-slide",
                 "style": "",
                 "attributes": {},
                 "children": [
@@ -101,7 +101,7 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide swiper-slide--custom",
+                "class": "swiper-slide",
                 "style": "",
                 "attributes": {},
                 "children": [
@@ -127,7 +127,7 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide swiper-slide--custom",
+                "class": "swiper-slide",
                 "style": "",
                 "attributes": {},
                 "children": [
@@ -153,7 +153,7 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide swiper-slide--custom",
+                "class": "swiper-slide",
                 "style": "",
                 "attributes": {},
                 "children": [
@@ -177,22 +177,22 @@
                 ]
               }
             ]
-          },
-          {
-            "tag": "div",
-            "text": "",
-            "class": "swiper-custom-pagination",
-            "style": "display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; margin-top: 16px;min-height: 12px; .custom-bullet { width: 8px; height: 8px; border-radius: 50%; background: var(--slate-300); opacity: 0.6; cursor: pointer; transition: all 0.3s ease; &.is-active { width: 12px; height: 12px; background: var(--teal-500); opacity: 1; } &:hover:not(.is-active) { opacity: 0.9; } }",
-            "attributes": {},
-            "children": []
           }
         ]
       },
       {
         "tag": "div",
         "text": "",
-        "class": "swiper-button-prev swiper-button-custom swiper-button-custom-prev",
-        "style": "left: 0; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px); color: var(--slate-400); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%); &::after { display: none; } &:hover { background: var(--accent); outline-color: var(--acent); color: var(--teal-400); } &:active { background: var(--teal-300); outline-color: var(--acent); color: var(--teal-200); }",
+        "class": "swiper-custom-pagination",
+        "style": "display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; min-height: 12px; .custom-bullet { width: 8px; height: 8px; border-radius: 50%; background: var(--slate-300); opacity: 0.6; cursor: pointer; transition: all 0.3s ease; &.is-active { width: 12px; height: 12px; background: var(--teal-500); opacity: 1; } &:hover:not(.is-active) { opacity: 0.9; } } position: absolute; top: auto; bottom: -30px !important;",
+        "attributes": {},
+        "children": []
+      },
+      {
+        "tag": "div",
+        "text": "",
+        "class": "swiper-button-prev",
+        "style": "left: -60px; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px); color: var(--slate-400); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%);    &::after { display: none; }    &:hover { background: var(--accent); outline-color: var(--acent); color: var(--teal-400); } &:active { background: var(--teal-300); outline-color: var(--acent); color: var(--teal-200); } margin-top: 0px;",
         "attributes": {},
         "children": [
           {
@@ -236,8 +236,8 @@
       {
         "tag": "div",
         "text": "",
-        "class": "swiper-button-next swiper-button-custom swiper-button-custom-next",
-        "style": "right: 0; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px); color: var(--slate-400); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%); &::after { display: none; } &:hover { background: var(--accent); outline-color: var(--acent); color: var(--teal-400); } &:active { background: var(--teal-300); outline-color: var(--acent); color: var(--teal-200); }",
+        "class": "swiper-button-next ",
+        "style": "right: -60px; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px); color: var(--slate-400); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%);   &::after { display: none; }    &:hover { background: var(--accent); outline-color: var(--acent); color: var(--teal-400); } &:active { background: var(--teal-300); outline-color: var(--acent); color: var(--teal-200); } margin-top: 0px;",
         "attributes": {},
         "children": [
           {

@@ -32,6 +32,7 @@ import { DB_KEY } from "@/app/plaza/components/CanvasArea/constants/theme";
 import {
   type CanvasState,
   type TreeHistorySlice,
+  type TreeHistorySnapshot,
   emitCollapsedUpdated,
   emitActiveSectionUpdated,
 } from "../canvasStore.types";
@@ -50,6 +51,85 @@ async function syncTreeToDbAndNotify(
       detail: { nodes, source },
     }),
   );
+}
+
+async function persistGlobalScss(scss: string) {
+  await saveGlobalScss(scss);
+  window.dispatchEvent(
+    new CustomEvent("plaza-styles-updated", { detail: scss }),
+  );
+}
+
+async function persistGlobalJs(js: string) {
+  await saveGlobalJs(js);
+  window.dispatchEvent(
+    new CustomEvent("plaza-scripts-updated", { detail: js }),
+  );
+}
+
+function createSnapshot(
+  nodes: HtmlNode[],
+  bundles?: { scss?: string; js?: string },
+): TreeHistorySnapshot {
+  return {
+    nodes: JSON.parse(JSON.stringify(nodes)),
+    ...(bundles?.scss !== undefined ? { scss: bundles.scss } : {}),
+    ...(bundles?.js !== undefined ? { js: bundles.js } : {}),
+  };
+}
+
+async function readCurrentBundles(needScss: boolean, needJs: boolean) {
+  const [scss, js] = await Promise.all([
+    needScss ? getGlobalScss().catch(() => "") : Promise.resolve(undefined),
+    needJs ? getGlobalJs().catch(() => "") : Promise.resolve(undefined),
+  ]);
+  return { scss, js };
+}
+
+function buildRestoredTreeState(state: CanvasState, targetNodes: HtmlNode[]) {
+  const validKeys = collectAllTreeKeys(targetNodes);
+  const nextActiveSection =
+    state.activeSectionKey && validKeys.has(state.activeSectionKey)
+      ? state.activeSectionKey
+      : null;
+
+  return {
+    currentJson: targetNodes,
+    clickedKey:
+      state.clickedKey && validKeys.has(state.clickedKey)
+        ? state.clickedKey
+        : null,
+    hoveredKey:
+      state.hoveredKey && validKeys.has(state.hoveredKey)
+        ? state.hoveredKey
+        : null,
+    activeSectionKey: nextActiveSection,
+    armedDonorKey:
+      state.armedDonorKey && validKeys.has(state.armedDonorKey)
+        ? state.armedDonorKey
+        : null,
+    selectedKeys: new Set(
+      [...state.selectedKeys].filter((k) => validKeys.has(k)),
+    ),
+    rightKeys: new Set([...state.rightKeys].filter((k) => validKeys.has(k))),
+    templateSlotKeys: state.templateSlotKeys.filter((k) => validKeys.has(k)),
+    activeCloneSlotKeys: state.activeCloneSlotKeys.filter((k) =>
+      validKeys.has(k),
+    ),
+  };
+}
+
+async function restoreBundlesFromSnapshot(snapshot: TreeHistorySnapshot) {
+  const tasks: Promise<void>[] = [];
+  if (snapshot.scss !== undefined) {
+    tasks.push(persistGlobalScss(snapshot.scss));
+  }
+  if (snapshot.js !== undefined) {
+    tasks.push(persistGlobalJs(snapshot.js));
+  }
+  if (tasks.length > 0) {
+    await Promise.all(tasks);
+  }
 }
 
 function pruneRemovedKeys(state: CanvasState, removedSet: Set<string>) {
@@ -96,9 +176,9 @@ export const createTreeHistorySlice: StateCreator<
 
   setCurrentJson: (nodes) => set({ currentJson: nodes }),
 
-  recordSnapshot: () => {
+  recordSnapshot: (bundles) => {
     const current = get().currentJson;
-    const snapshot = JSON.parse(JSON.stringify(current));
+    const snapshot = createSnapshot(current, bundles);
     set((state) => ({
       historyStack: [...state.historyStack.slice(-49), snapshot],
       futureStack: [],
@@ -107,9 +187,9 @@ export const createTreeHistorySlice: StateCreator<
     }));
   },
 
-  persist: async (next, recordHistory = true) => {
+  persist: async (next, recordHistory = true, bundles) => {
     if (recordHistory) {
-      get().recordSnapshot();
+      get().recordSnapshot(bundles);
     }
 
     set({ currentJson: next });
@@ -160,103 +240,65 @@ export const createTreeHistorySlice: StateCreator<
   },
 
   undo: async () => {
-    const {
-      historyStack,
-      futureStack,
-      currentJson,
-      clickedKey,
-      hoveredKey,
-      activeSectionKey,
-      armedDonorKey,
-      selectedKeys,
-      rightKeys,
-      templateSlotKeys,
-      activeCloneSlotKeys,
-    } = get();
-    if (historyStack.length === 0) return;
+    const state = get();
+    if (state.historyStack.length === 0) return;
 
-    const previousState = historyStack[historyStack.length - 1];
-    const validKeys = collectAllTreeKeys(previousState);
-    const newHistory = historyStack.slice(0, -1);
+    const previousSnapshot = state.historyStack[state.historyStack.length - 1];
+    const currentBundles = await readCurrentBundles(
+      previousSnapshot.scss !== undefined,
+      previousSnapshot.js !== undefined,
+    );
+    const newHistory = state.historyStack.slice(0, -1);
     const newFuture = [
-      JSON.parse(JSON.stringify(currentJson)),
-      ...futureStack,
+      createSnapshot(state.currentJson, currentBundles),
+      ...state.futureStack,
     ].slice(0, 50);
 
-    const nextActiveSection =
-      activeSectionKey && validKeys.has(activeSectionKey)
-        ? activeSectionKey
-        : null;
-
+    const restored = buildRestoredTreeState(state, previousSnapshot.nodes);
     set({
-      currentJson: previousState,
+      ...restored,
       historyStack: newHistory,
       futureStack: newFuture,
       canUndo: newHistory.length > 0,
       canRedo: true,
-      clickedKey: clickedKey && validKeys.has(clickedKey) ? clickedKey : null,
-      hoveredKey: hoveredKey && validKeys.has(hoveredKey) ? hoveredKey : null,
-      activeSectionKey: nextActiveSection,
-      armedDonorKey:
-        armedDonorKey && validKeys.has(armedDonorKey) ? armedDonorKey : null,
-      selectedKeys: new Set([...selectedKeys].filter((k) => validKeys.has(k))),
-      rightKeys: new Set([...rightKeys].filter((k) => validKeys.has(k))),
-      templateSlotKeys: templateSlotKeys.filter((k) => validKeys.has(k)),
-      activeCloneSlotKeys: activeCloneSlotKeys.filter((k) => validKeys.has(k)),
     });
-    emitActiveSectionUpdated(nextActiveSection);
+    emitActiveSectionUpdated(restored.activeSectionKey);
 
-    await syncTreeToDbAndNotify(previousState);
+    await Promise.all([
+      restoreBundlesFromSnapshot(previousSnapshot),
+      syncTreeToDbAndNotify(previousSnapshot.nodes),
+    ]);
   },
 
   redo: async () => {
-    const {
-      historyStack,
-      futureStack,
-      currentJson,
-      clickedKey,
-      hoveredKey,
-      activeSectionKey,
-      armedDonorKey,
-      selectedKeys,
-      rightKeys,
-      templateSlotKeys,
-      activeCloneSlotKeys,
-    } = get();
-    if (futureStack.length === 0) return;
+    const state = get();
+    if (state.futureStack.length === 0) return;
 
-    const nextState = futureStack[0];
-    const validKeys = collectAllTreeKeys(nextState);
-    const newFuture = futureStack.slice(1);
+    const nextSnapshot = state.futureStack[0];
+    const currentBundles = await readCurrentBundles(
+      nextSnapshot.scss !== undefined,
+      nextSnapshot.js !== undefined,
+    );
+    const newFuture = state.futureStack.slice(1);
     const newHistory = [
-      ...historyStack,
-      JSON.parse(JSON.stringify(currentJson)),
-    ];
+      ...state.historyStack,
+      createSnapshot(state.currentJson, currentBundles),
+    ].slice(-50);
 
-    const nextActiveSection =
-      activeSectionKey && validKeys.has(activeSectionKey)
-        ? activeSectionKey
-        : null;
-
+    const restored = buildRestoredTreeState(state, nextSnapshot.nodes);
     set({
-      currentJson: nextState,
+      ...restored,
       historyStack: newHistory,
       futureStack: newFuture,
       canUndo: true,
       canRedo: newFuture.length > 0,
-      clickedKey: clickedKey && validKeys.has(clickedKey) ? clickedKey : null,
-      hoveredKey: hoveredKey && validKeys.has(hoveredKey) ? hoveredKey : null,
-      activeSectionKey: nextActiveSection,
-      armedDonorKey:
-        armedDonorKey && validKeys.has(armedDonorKey) ? armedDonorKey : null,
-      selectedKeys: new Set([...selectedKeys].filter((k) => validKeys.has(k))),
-      rightKeys: new Set([...rightKeys].filter((k) => validKeys.has(k))),
-      templateSlotKeys: templateSlotKeys.filter((k) => validKeys.has(k)),
-      activeCloneSlotKeys: activeCloneSlotKeys.filter((k) => validKeys.has(k)),
     });
-    emitActiveSectionUpdated(nextActiveSection);
+    emitActiveSectionUpdated(restored.activeSectionKey);
 
-    await syncTreeToDbAndNotify(nextState);
+    await Promise.all([
+      restoreBundlesFromSnapshot(nextSnapshot),
+      syncTreeToDbAndNotify(nextSnapshot.nodes),
+    ]);
   },
 
   applyBemClasses: async () => {
@@ -344,10 +386,7 @@ export const createTreeHistorySlice: StateCreator<
       migrateWalk(updated);
 
       if (currentScss !== rawScss) {
-        await saveGlobalScss(currentScss);
-        window.dispatchEvent(
-          new CustomEvent("plaza-styles-updated", { detail: currentScss }),
-        );
+        await persistGlobalScss(currentScss);
       }
     }
 
@@ -355,8 +394,16 @@ export const createTreeHistorySlice: StateCreator<
   },
 
   clearCanvasTree: async () => {
-    get().recordSnapshot();
-    await deleteHtmlJson(DB_KEY);
+    const [prevScss, prevJs] = await Promise.all([
+      getGlobalScss().catch(() => ""),
+      getGlobalJs().catch(() => ""),
+    ]);
+    get().recordSnapshot({ scss: prevScss, js: prevJs });
+    await Promise.all([
+      deleteHtmlJson(DB_KEY),
+      persistGlobalScss(""),
+      persistGlobalJs(""),
+    ]);
     const nextCollapsed = new Set<string>();
     set({
       currentJson: [],
@@ -397,14 +444,15 @@ export const createTreeHistorySlice: StateCreator<
         markerInRightPane,
       });
 
+      let prevScssForHistory: string | undefined;
+      let prevJsForHistory: string | undefined;
+
       if (extractedScss) {
         const currentScss = (await getGlobalScss().catch(() => "")) || "";
         const nextScss = mergeScssWithoutDuplicates(currentScss, extractedScss);
         if (nextScss !== currentScss) {
-          await saveGlobalScss(nextScss);
-          window.dispatchEvent(
-            new CustomEvent("plaza-styles-updated", { detail: nextScss }),
-          );
+          prevScssForHistory = currentScss;
+          await persistGlobalScss(nextScss);
         }
         void syncColorsFromScssToDb(extractedScss);
       }
@@ -416,10 +464,8 @@ export const createTreeHistorySlice: StateCreator<
           extractedScripts,
         );
         if (nextBundle !== currentJs) {
-          await saveGlobalJs(nextBundle);
-          window.dispatchEvent(
-            new CustomEvent("plaza-scripts-updated", { detail: nextBundle }),
-          );
+          prevJsForHistory = currentJs;
+          await persistGlobalJs(nextBundle);
         }
       }
 
@@ -454,7 +500,10 @@ export const createTreeHistorySlice: StateCreator<
         );
       }
 
-      await get().persist(nextTree);
+      await get().persist(nextTree, true, {
+        scss: prevScssForHistory,
+        js: prevJsForHistory,
+      });
       return true;
     } catch (e) {
       console.error("[useCanvasStore] appendRawNodes error:", e);

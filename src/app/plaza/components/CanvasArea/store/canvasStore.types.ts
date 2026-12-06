@@ -39,19 +39,29 @@ export function emitActiveSectionUpdated(activeSectionKey: string | null) {
   }
 }
 
+export interface TreeHistorySnapshot {
+  nodes: HtmlNode[];
+  scss?: string;
+  js?: string;
+}
+
 export interface TreeHistorySlice {
   currentJson: HtmlNode[];
-  historyStack: HtmlNode[][];
-  futureStack: HtmlNode[][];
+  historyStack: TreeHistorySnapshot[];
+  futureStack: TreeHistorySnapshot[];
   canUndo: boolean;
   canRedo: boolean;
 
   setCurrentJson: (nodes: HtmlNode[]) => void;
-  persist: (next: HtmlNode[], recordHistory?: boolean) => Promise<void>;
+  persist: (
+    next: HtmlNode[],
+    recordHistory?: boolean,
+    bundles?: { scss?: string; js?: string },
+  ) => Promise<void>;
   applyBemClasses: () => Promise<void>;
   deleteNode: (key: string) => Promise<void>;
   deleteSelectedNodes: () => Promise<void>;
-  recordSnapshot: () => void;
+  recordSnapshot: (bundles?: { scss?: string; js?: string }) => void;
   undo: () => Promise<void>;
   redo: () => Promise<void>;
   clearCanvasTree: () => Promise<void>;

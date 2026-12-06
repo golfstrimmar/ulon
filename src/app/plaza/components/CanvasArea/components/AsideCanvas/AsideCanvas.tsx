@@ -16,6 +16,7 @@ import {
   ArrowUpCircleIcon,
 } from "@heroicons/react/24/outline";
 import ButtonAddSwiper from "@/app/plaza/components/CanvasArea/components/ButtonAddSwiper";
+import ButtonAddRange from "@/app/plaza/components/CanvasArea/components/ButtonAddRange";
 import ButtonAiSiteBuilder from "@/app/plaza/components/CanvasArea/components/ButtonAiSiteBuilder";
 import { SectionsExplorer } from "./components/SectionsExplorer";
 
@@ -264,12 +265,11 @@ export default function AsideCanvas() {
                 }`}
               />
             </button>
-
             <ButtonAiSiteBuilder />
-
             <ButtonAddImg />
             <ButtonAddContainer />
             <ButtonAddSwiper />
+            <ButtonAddRange />
             <div className="space-y-1">
               {ELEMENT_FOLDERS.map((folder) => {
                 const isOpen = openFolders.has(folder.name);

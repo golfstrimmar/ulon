@@ -3,7 +3,7 @@
     "tag": "div",
     "text": "",
     "class": "flex-row",
-    "style": "",
+    "style": " display: flex; align-items: center;",
     "children": []
   }
 ]
