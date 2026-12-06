@@ -186,6 +186,10 @@ export default function AsideCanvas() {
           <SectionsExplorer />
         ) : (
           <div className="space-y-2.5">
+            <ButtonAddImg />
+            <ButtonAddContainer />
+            <ButtonAddSwiper />
+            <ButtonAddRange />
             {/* 📍 Маркер места вставки */}
             <div className="flex items-center gap-1">
               <button
@@ -233,12 +237,6 @@ export default function AsideCanvas() {
                 📌
               </button>
             </div>
-
-            <ButtonAiSiteBuilder />
-            <ButtonAddImg />
-            <ButtonAddContainer />
-            <ButtonAddSwiper />
-            <ButtonAddRange />
             <div className="space-y-1">
               {ELEMENT_FOLDERS.map((folder) => {
                 const isOpen = openFolders.has(folder.name);
@@ -300,6 +298,7 @@ export default function AsideCanvas() {
                 ))}
               </div>
             </div>
+            <ButtonAiSiteBuilder />
           </div>
         )}
       </div>
