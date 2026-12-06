@@ -208,52 +208,10 @@ export function usePreviewAreaProviderState() {
       applyNodesToPreview(nodes, useCanvasStore.getState().collapsedKeys);
     };
 
-    const handleCollapsedUpdate = (e: Event) => {
-      const nextCollapsed =
-        (e as CustomEvent<{ collapsedKeys?: Set<string> }>).detail
-          ?.collapsedKeys ?? useCanvasStore.getState().collapsedKeys;
-      const storeNodes = useCanvasStore.getState().currentJson;
-      const fullNodes =
-        storeNodes.length > 0 ? storeNodes : latestFullNodesRef.current;
-      latestFullNodesRef.current = fullNodes;
-      applyNodesToPreview(fullNodes, nextCollapsed);
-    };
-
-    const handleActiveSectionUpdate = (e: Event) => {
-      const detail = (e as CustomEvent<{ activeSectionKey?: string | null }>)
-        .detail;
-      const nextActiveSectionKey =
-        detail?.activeSectionKey !== undefined
-          ? detail.activeSectionKey
-          : useCanvasStore.getState().activeSectionKey;
-      const storeNodes = useCanvasStore.getState().currentJson;
-      const fullNodes =
-        storeNodes.length > 0 ? storeNodes : latestFullNodesRef.current;
-      latestFullNodesRef.current = fullNodes;
-      applyNodesToPreview(
-        fullNodes,
-        useCanvasStore.getState().collapsedKeys,
-        nextActiveSectionKey,
-      );
-    };
-
     window.addEventListener("plaza-tree-updated", handleTreeUpdate);
-    window.addEventListener("plaza-collapsed-updated", handleCollapsedUpdate);
-    window.addEventListener(
-      "plaza-active-section-updated",
-      handleActiveSectionUpdate,
-    );
 
     return () => {
       window.removeEventListener("plaza-tree-updated", handleTreeUpdate);
-      window.removeEventListener(
-        "plaza-collapsed-updated",
-        handleCollapsedUpdate,
-      );
-      window.removeEventListener(
-        "plaza-active-section-updated",
-        handleActiveSectionUpdate,
-      );
     };
   }, [applyNodesToPreview]);
 

@@ -19,26 +19,6 @@ export interface PotentialDrag {
   startY: number;
 }
 
-export function emitCollapsedUpdated(collapsedKeys: Set<string>) {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(
-      new CustomEvent("plaza-collapsed-updated", {
-        detail: { collapsedKeys },
-      }),
-    );
-  }
-}
-
-export function emitActiveSectionUpdated(activeSectionKey: string | null) {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(
-      new CustomEvent("plaza-active-section-updated", {
-        detail: { activeSectionKey },
-      }),
-    );
-  }
-}
-
 export interface TreeHistorySnapshot {
   nodes: HtmlNode[];
   scss?: string;

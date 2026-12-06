@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { useCanvasArea } from "@/app/plaza/components/CanvasArea/hooks/useCanvasArea";
 import { useCanvasFloatingWindow } from "@/app/plaza/components/CanvasArea/hooks/useCanvasFloatingWindow";
+import { useCanvasSplitPane } from "@/app/plaza/components/CanvasArea/hooks/useCanvasSplitPane";
 import { NodeCard } from "@/app/plaza/components/CanvasArea/components/NodeCard";
 import { CanvasMarqueeOverlay } from "@/app/plaza/components/CanvasArea/components/CanvasMarqueeOverlay";
 import { CanvasDragGhost } from "@/app/plaza/components/CanvasArea/components/CanvasDragGhost";
@@ -95,6 +96,15 @@ export function CanvasArea() {
     handleResizeEnd,
   } = useCanvasFloatingWindow(isCanvasFloating);
 
+  const {
+    splitRatio,
+    isResizingSplit,
+    handleSplitPointerDown,
+    handleSplitPointerMove,
+    handleSplitPointerEnd,
+    resetSplitRatio,
+  } = useCanvasSplitPane(containerRef);
+
   const renderNodeList = (nodes: HtmlNode[], panePrefix: string) => (
     <div
       style={{
@@ -181,7 +191,10 @@ export function CanvasArea() {
         <div
           ref={leftPaneRef}
           data-pane="left"
-          className="flex-1 h-full overflow-hidden flex flex-col"
+          style={isSplit ? { width: `${splitRatio}%` } : undefined}
+          className={`${
+            isSplit ? "shrink-0 min-w-0" : "flex-1"
+          } h-full overflow-hidden flex flex-col`}
         >
           {isSplit && (
             <div className="px-3 py-1 bg-zinc-900/40 text-[11px] font-mono text-zinc-500 border-b border-zinc-800/40 flex justify-between">
@@ -202,12 +215,42 @@ export function CanvasArea() {
           </TopScrollbarPane>
         </div>
 
+        {/* RESIZABLE SPLIT DIVIDER */}
+        {isSplit && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-valuenow={Math.round(splitRatio)}
+            aria-valuemin={15}
+            aria-valuemax={85}
+            title="Drag to resize panels (double-click to reset)"
+            onPointerDown={handleSplitPointerDown}
+            onPointerMove={handleSplitPointerMove}
+            onPointerUp={handleSplitPointerEnd}
+            onPointerCancel={handleSplitPointerEnd}
+            onDoubleClick={resetSplitRatio}
+            className={`group w-1.5 shrink-0 h-full cursor-col-resize touch-none select-none flex items-center justify-center border-x transition-colors ${
+              isResizingSplit
+                ? "bg-indigo-500/40 border-indigo-500/60"
+                : "bg-zinc-900/80 border-zinc-800 hover:bg-indigo-500/25 hover:border-indigo-500/40"
+            }`}
+          >
+            <div
+              className={`w-0.5 h-8 rounded-full transition-colors ${
+                isResizingSplit
+                  ? "bg-indigo-400"
+                  : "bg-zinc-600 group-hover:bg-indigo-400"
+              }`}
+            />
+          </div>
+        )}
+
         {/* RIGHT PANEL (PANE 2 - PROTOTYPE TEMPLATE) */}
         {isSplit && (
           <div
             ref={rightPaneRef}
             data-pane="right"
-            className="flex-1 h-full overflow-hidden flex flex-col border-l border-zinc-800 bg-zinc-950"
+            className="flex-1 min-w-0 h-full overflow-hidden flex flex-col bg-zinc-950"
           >
             <div className="px-3 py-1 bg-zinc-900/40 text-[11px] font-mono text-zinc-500 border-b border-zinc-800/40 flex justify-between items-center">
               <span>

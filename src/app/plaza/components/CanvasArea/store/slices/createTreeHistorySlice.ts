@@ -33,8 +33,6 @@ import {
   type CanvasState,
   type TreeHistorySlice,
   type TreeHistorySnapshot,
-  emitCollapsedUpdated,
-  emitActiveSectionUpdated,
 } from "../canvasStore.types";
 
 async function syncTreeToDbAndNotify(
@@ -262,7 +260,6 @@ export const createTreeHistorySlice: StateCreator<
       canUndo: newHistory.length > 0,
       canRedo: true,
     });
-    emitActiveSectionUpdated(restored.activeSectionKey);
 
     await Promise.all([
       restoreBundlesFromSnapshot(previousSnapshot),
@@ -293,7 +290,6 @@ export const createTreeHistorySlice: StateCreator<
       canUndo: true,
       canRedo: newFuture.length > 0,
     });
-    emitActiveSectionUpdated(restored.activeSectionKey);
 
     await Promise.all([
       restoreBundlesFromSnapshot(nextSnapshot),
@@ -417,8 +413,6 @@ export const createTreeHistorySlice: StateCreator<
       selectedKeys: new Set(),
       collapsedKeys: nextCollapsed,
     });
-    emitCollapsedUpdated(nextCollapsed);
-    emitActiveSectionUpdated(null);
     window.dispatchEvent(
       new CustomEvent("plaza-tree-updated", {
         detail: { nodes: [], source: "aside-canvas" },

@@ -336,9 +336,9 @@ function extractAndStripNodeStyles(
   const cleaned: FigmaHtmlNode = {
     ...node,
     class: nextClass,
+    style: "",
     children: nextChildren,
   };
-  delete cleaned.style;
 
   return cleaned;
 }

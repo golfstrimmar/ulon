@@ -27,7 +27,7 @@ export interface FigmaNodeMeta extends FigmaBoundsMeta {
 export interface FigmaHtmlNode extends HtmlNode {
   _figma?: FigmaNodeMeta;
   _isNew?: boolean;
-  children?: FigmaHtmlNode[];
+  children: FigmaHtmlNode[] | string;
 }
 
 export interface FigmaRgbaColor {

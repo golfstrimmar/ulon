@@ -12,8 +12,6 @@ import {
 import {
   type CanvasState,
   type UiAndDndSlice,
-  emitCollapsedUpdated,
-  emitActiveSectionUpdated,
 } from "../canvasStore.types";
 
 let hudTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -51,7 +49,6 @@ export const createUiAndDndSlice: StateCreator<
   setHoveredKey: (key) => set({ hoveredKey: key }),
   setActiveSectionKey: (key) => {
     set({ activeSectionKey: key });
-    emitActiveSectionUpdated(key);
   },
 
   toggleCollapseKey: (key) => {
@@ -59,18 +56,15 @@ export const createUiAndDndSlice: StateCreator<
     if (next.has(key)) next.delete(key);
     else next.add(key);
     set({ collapsedKeys: next });
-    emitCollapsedUpdated(next);
   },
 
   setCollapsedKeys: (keys) => {
     set({ collapsedKeys: keys });
-    emitCollapsedUpdated(keys);
   },
 
   collapseAll: (keys) => {
     const next = new Set(keys);
     set({ collapsedKeys: next });
-    emitCollapsedUpdated(next);
   },
 
   toggleCollapseAll: () => {
@@ -80,7 +74,6 @@ export const createUiAndDndSlice: StateCreator<
       collapsedKeys,
     );
     set({ collapsedKeys: nextCollapsed });
-    emitCollapsedUpdated(nextCollapsed);
   },
 
   showHud: (text: string, type: "info" | "warning" | "success" = "info") => {
