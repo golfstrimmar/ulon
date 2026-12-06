@@ -44,25 +44,31 @@ async function syncTreeToDbAndNotify(
   } else {
     await deleteHtmlJson(DB_KEY);
   }
-  window.dispatchEvent(
-    new CustomEvent("plaza-tree-updated", {
-      detail: { nodes, source },
-    }),
-  );
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("plaza-tree-updated", {
+        detail: { nodes, source },
+      }),
+    );
+  }
 }
 
 async function persistGlobalScss(scss: string) {
   await saveGlobalScss(scss);
-  window.dispatchEvent(
-    new CustomEvent("plaza-styles-updated", { detail: scss }),
-  );
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("plaza-styles-updated", { detail: scss }),
+    );
+  }
 }
 
 async function persistGlobalJs(js: string) {
   await saveGlobalJs(js);
-  window.dispatchEvent(
-    new CustomEvent("plaza-scripts-updated", { detail: js }),
-  );
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("plaza-scripts-updated", { detail: js }),
+    );
+  }
 }
 
 function createSnapshot(
@@ -413,11 +419,13 @@ export const createTreeHistorySlice: StateCreator<
       selectedKeys: new Set(),
       collapsedKeys: nextCollapsed,
     });
-    window.dispatchEvent(
-      new CustomEvent("plaza-tree-updated", {
-        detail: { nodes: [], source: "aside-canvas" },
-      }),
-    );
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("plaza-tree-updated", {
+          detail: { nodes: [], source: "aside-canvas" },
+        }),
+      );
+    }
   },
 
   appendRawNodes: async (raw: HtmlNode | HtmlNode[]) => {

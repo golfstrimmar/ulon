@@ -1,0 +1,106 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import type { HtmlNode } from "@/types/HtmlNode";
+
+vi.mock("@/store/htmlStorage", () => ({
+  getHtmlJson: vi.fn(async () => null),
+  saveHtmlJson: vi.fn(async () => {}),
+  deleteHtmlJson: vi.fn(async () => {}),
+  getGlobalScss: vi.fn(async () => ""),
+  saveGlobalScss: vi.fn(async () => {}),
+  getGlobalJs: vi.fn(async () => ""),
+  saveGlobalJs: vi.fn(async () => {}),
+}));
+
+vi.mock("@/lib/styleHistory", () => ({
+  styleHistory: {
+    getCurrent: vi.fn(() => ""),
+    push: vi.fn(),
+  },
+}));
+
+vi.mock("@/lib/scriptsHistory", () => ({
+  scriptsHistory: {
+    getCurrent: vi.fn(() => []),
+    push: vi.fn(),
+  },
+}));
+
+import { useCanvasStore } from "../useCanvasStore";
+
+const makeNode = (
+  key: string,
+  overrides: Partial<HtmlNode> = {},
+): HtmlNode => ({
+  tag: "div",
+  class: "",
+  style: "",
+  _key: key,
+  children: [],
+  ...overrides,
+});
+
+describe("useCanvasStore", () => {
+  beforeEach(() => {
+    useCanvasStore.setState({
+      currentJson: [],
+      historyStack: [],
+      futureStack: [],
+      canUndo: false,
+      canRedo: false,
+      isSplit: false,
+      rightKeys: new Set(),
+      collapsedKeys: new Set(),
+      selectedKeys: new Set(),
+      activeSectionKey: null,
+      clickedKey: null,
+    });
+  });
+
+  it("toggles split mode and moves root keys between left and right panes", () => {
+    const n1 = makeNode("k1");
+    const n2 = makeNode("k2", { children: [makeNode("k2-child")] });
+
+    useCanvasStore.getState().setCurrentJson([n1, n2]);
+    useCanvasStore.getState().toggleSplitMode();
+    expect(useCanvasStore.getState().isSplit).toBe(true);
+
+    useCanvasStore.getState().moveKeysToRightPane(["k2"]);
+    expect(Array.from(useCanvasStore.getState().rightKeys)).toEqual([
+      "k2",
+      "k2-child",
+    ]);
+
+    useCanvasStore.getState().moveKeysToLeftPane(["k2"]);
+    expect(useCanvasStore.getState().rightKeys.size).toBe(0);
+  });
+
+  it("toggles collapsed keys", () => {
+    useCanvasStore.getState().toggleCollapseKey("k1");
+    expect(useCanvasStore.getState().collapsedKeys.has("k1")).toBe(true);
+
+    useCanvasStore.getState().toggleCollapseKey("k1");
+    expect(useCanvasStore.getState().collapsedKeys.has("k1")).toBe(false);
+  });
+
+  it("supports persist with history, undo, and redo", async () => {
+    const v1 = [makeNode("n1", { text: "v1" })];
+    const v2 = [makeNode("n1", { text: "v2" })];
+
+    useCanvasStore.getState().setCurrentJson(v1);
+    await useCanvasStore.getState().persist(v2, true);
+
+    expect(useCanvasStore.getState().currentJson[0].text).toBe("v2");
+    expect(useCanvasStore.getState().canUndo).toBe(true);
+    expect(useCanvasStore.getState().canRedo).toBe(false);
+
+    await useCanvasStore.getState().undo();
+    expect(useCanvasStore.getState().currentJson[0].text).toBe("v1");
+    expect(useCanvasStore.getState().canUndo).toBe(false);
+    expect(useCanvasStore.getState().canRedo).toBe(true);
+
+    await useCanvasStore.getState().redo();
+    expect(useCanvasStore.getState().currentJson[0].text).toBe("v2");
+    expect(useCanvasStore.getState().canUndo).toBe(true);
+    expect(useCanvasStore.getState().canRedo).toBe(false);
+  });
+});

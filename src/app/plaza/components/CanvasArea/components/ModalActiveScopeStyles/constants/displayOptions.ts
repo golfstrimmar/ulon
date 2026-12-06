@@ -71,6 +71,7 @@ export const GRID_ROWS = [
   { id: "auto", label: "auto" },
   { id: "repeat(2, 1fr)", label: "2 row" },
   { id: "repeat(3, 1fr)", label: "3 row" },
+  { id: "repeat(4, 1fr)", label: "4 row" },
 ] as const;
 
 export const FLEX_PERCENT_PRESETS = [16.7, 20, 25, 33.3, 50, 66.7, 100];
