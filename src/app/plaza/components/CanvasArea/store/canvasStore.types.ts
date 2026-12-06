@@ -89,11 +89,6 @@ export interface TemplateAndAiSlice {
   templateSlotKeys: string[];
   activeCloneSlotKeys: string[];
 
-  isStyleTransplantMode: boolean;
-  isBlendingStyles: boolean;
-  toggleStyleTransplantMode: () => void;
-  blendStylesFromPanes: () => Promise<boolean>;
-
   toggleSplitMode: () => void;
   toggleDonorMode: () => void;
   setDonorMode: (val: boolean) => void;

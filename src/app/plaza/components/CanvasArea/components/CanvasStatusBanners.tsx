@@ -39,10 +39,6 @@ interface CanvasStatusBannersProps {
   onResetIsolatedSection: () => void;
   isArmingMarker: boolean;
   onCancelArmingMarker: () => void;
-  isStyleTransplantMode: boolean;
-  isBlendingStyles: boolean;
-  onBlendStyles: () => void;
-  onToggleStyleTransplantMode: () => void;
 }
 
 export function CanvasStatusBanners({
@@ -51,10 +47,6 @@ export function CanvasStatusBanners({
   onResetIsolatedSection,
   isArmingMarker,
   onCancelArmingMarker,
-  isStyleTransplantMode,
-  isBlendingStyles,
-  onBlendStyles,
-  onToggleStyleTransplantMode,
 }: CanvasStatusBannersProps) {
   return (
     <>
@@ -102,42 +94,6 @@ export function CanvasStatusBanners({
           >
             Cancel (Esc)
           </button>
-        </div>
-      )}
-
-      {isStyleTransplantMode && (
-        <div className="bg-purple-950/90 border-b border-purple-500/60 px-3 py-1.5 flex items-center justify-between text-xs font-mono text-purple-200 shrink-0">
-          <div className="flex items-center gap-2">
-            <span className="text-sm">⚡</span>
-            <span className="font-semibold text-purple-100">AI Styler:</span>
-            <span className="text-purple-300 text-[11px] hidden sm:inline">
-              Left (Pane 1) — Figma donor &bull; Right (Pane 2) — interactive preset
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={isBlendingStyles}
-              onClick={onBlendStyles}
-              className={`px-3 py-1 rounded font-bold text-[11px] border transition flex items-center gap-1.5 cursor-pointer ${
-                isBlendingStyles
-                  ? "bg-purple-850/50 border-purple-500/50 text-purple-300 cursor-wait animate-pulse"
-                  : "bg-purple-600 hover:bg-purple-500 text-white border-purple-300 shadow-[0_0_15px_rgba(168,85,247,0.5)] active:scale-95"
-              }`}
-            >
-              <span>{isBlendingStyles ? "⏳" : "🪄"}</span>
-              <span>
-                {isBlendingStyles ? "Styling..." : "Transfer Styles (AI)"}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={onToggleStyleTransplantMode}
-              className="px-2 py-1 rounded bg-purple-900/60 hover:bg-purple-800 text-[11px] border border-purple-500/40 text-purple-300 cursor-pointer"
-            >
-              ✕
-            </button>
-          </div>
         </div>
       )}
     </>

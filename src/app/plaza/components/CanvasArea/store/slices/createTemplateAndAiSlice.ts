@@ -11,10 +11,7 @@ import {
   applyDonorToSlot,
   mutateNodeInTree,
   removeNodesByKeys,
-  splitWorkspaceNodes,
-  ensureUniqueKeys,
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
-import { blendPresetStyleAction } from "@/actions/blendPresetStyleAction";
 import type { CanvasState, TemplateAndAiSlice } from "../canvasStore.types";
 
 function collectSubtreeKeys(tree: HtmlNode[], keys: string[]): string[] {
@@ -44,9 +41,6 @@ export const createTemplateAndAiSlice: StateCreator<
   templateSlotKeys: [],
   activeCloneSlotKeys: [],
 
-  isStyleTransplantMode: false,
-  isBlendingStyles: false,
-
   armedDonorKey: null,
 
   toggleSplitMode: () =>
@@ -56,85 +50,7 @@ export const createTemplateAndAiSlice: StateCreator<
       isTemplateMode: !state.isSplit ? state.isTemplateMode : false,
       templateSlotKeys: !state.isSplit ? state.templateSlotKeys : [],
       activeCloneSlotKeys: !state.isSplit ? state.activeCloneSlotKeys : [],
-      isStyleTransplantMode: !state.isSplit
-        ? state.isStyleTransplantMode
-        : false,
     })),
-
-  toggleStyleTransplantMode: () => {
-    const nextMode = !get().isStyleTransplantMode;
-    set((state) => ({
-      isStyleTransplantMode: nextMode,
-      isSplit: nextMode ? true : state.isSplit,
-    }));
-    get().showHud(
-      nextMode
-        ? "AI Styler: Left — Figma donor, Right — preset. Click 'Transfer Styles (AI)'."
-        : "AI Styler: off",
-      "info",
-    );
-  },
-
-  blendStylesFromPanes: async () => {
-    const { currentJson, rightKeys, isSplit, isBlendingStyles } = get();
-    if (isBlendingStyles) return false;
-
-    const { leftNodes, rightNodes } = splitWorkspaceNodes(
-      currentJson,
-      rightKeys,
-      isSplit,
-    );
-
-    if (leftNodes.length === 0) {
-      get().showHud("No elements in the left panel (donor)!", "warning");
-      return false;
-    }
-
-    if (rightNodes.length === 0) {
-      get().showHud("No elements in the right panel (preset)!", "warning");
-      return false;
-    }
-
-    set({ isBlendingStyles: true });
-    get().showHud("AI is transferring styles from donor to preset...", "info");
-
-    try {
-      const res = await blendPresetStyleAction({
-        donorNode: leftNodes,
-        presetNode: rightNodes,
-      });
-
-      if (!res.success || !res.styledPreset || res.styledPreset.length === 0) {
-        set({ isBlendingStyles: false });
-        get().showHud(res.error || "Failed to transfer styles", "warning");
-        return false;
-      }
-
-      const existingLeftKeys = collectAllTreeKeys(leftNodes);
-      const newRightNodes = ensureUniqueKeys(
-        res.styledPreset,
-        existingLeftKeys,
-      );
-      const newRightKeys = collectAllTreeKeys(newRightNodes);
-      const nextTree = [...leftNodes, ...newRightNodes];
-
-      set({
-        rightKeys: newRightKeys,
-        isBlendingStyles: false,
-      });
-
-      await get().persist(nextTree, true);
-      get().showHud("Styles transferred to preset!", "success");
-      return true;
-    } catch (err: unknown) {
-      console.error("[useCanvasStore] blendStylesFromPanes error:", err);
-      set({ isBlendingStyles: false });
-      const msg =
-        err instanceof Error ? err.message : "Error during style transfer";
-      get().showHud(msg, "warning");
-      return false;
-    }
-  },
 
   toggleDonorMode: () => set((state) => ({ isDonorMode: !state.isDonorMode })),
 

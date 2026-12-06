@@ -40,12 +40,6 @@ export function CanvasArea() {
   const persist = useCanvasStore((s) => s.persist);
   const isCanvasFloating = useCanvasStore((s) => s.isCanvasFloating);
   const isArmingMarker = useCanvasStore((s) => s.isArmingMarker);
-  const isStyleTransplantMode = useCanvasStore((s) => s.isStyleTransplantMode);
-  const isBlendingStyles = useCanvasStore((s) => s.isBlendingStyles);
-  const blendStylesFromPanes = useCanvasStore((s) => s.blendStylesFromPanes);
-  const toggleStyleTransplantMode = useCanvasStore(
-    (s) => s.toggleStyleTransplantMode,
-  );
   const activeSectionKey = useCanvasStore((s) => s.activeSectionKey);
   const setActiveSectionKey = useCanvasStore((s) => s.setActiveSectionKey);
 
@@ -174,10 +168,6 @@ export function CanvasArea() {
         onCancelArmingMarker={() =>
           useCanvasStore.getState().setArmingMarker(false)
         }
-        isStyleTransplantMode={isStyleTransplantMode}
-        isBlendingStyles={isBlendingStyles}
-        onBlendStyles={() => void blendStylesFromPanes()}
-        onToggleStyleTransplantMode={toggleStyleTransplantMode}
       />
 
       {/* WORKSPACE PANELS */}
@@ -195,12 +185,7 @@ export function CanvasArea() {
           {isSplit && (
             <div className="px-3 py-1 bg-zinc-900/40 text-[11px] font-mono text-zinc-500 border-b border-zinc-800/40 flex justify-between">
               <span>
-                Pane 1{" "}
-                {isStyleTransplantMode
-                  ? "(Figma Donor)"
-                  : isTemplateMode
-                    ? "(Donors Source)"
-                    : ""}
+                Pane 1 {isTemplateMode ? "(Donors Source)" : ""}
               </span>
               <span>{leftNodes.length} items</span>
             </div>
@@ -225,12 +210,7 @@ export function CanvasArea() {
           >
             <div className="px-3 py-1 bg-zinc-900/40 text-[11px] font-mono text-zinc-500 border-b border-zinc-800/40 flex justify-between items-center">
               <span>
-                Pane 2{" "}
-                {isStyleTransplantMode
-                  ? "(Target Preset)"
-                  : isTemplateMode
-                    ? "(Template Blueprint)"
-                    : ""}
+                Pane 2 {isTemplateMode ? "(Template Blueprint)" : ""}
               </span>
               <div className="flex items-center gap-2">
                 {isTemplateMode && (
