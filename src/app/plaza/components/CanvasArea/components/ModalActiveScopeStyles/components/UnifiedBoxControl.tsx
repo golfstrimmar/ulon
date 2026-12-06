@@ -93,6 +93,18 @@ export function UnifiedBoxControl({
         setSpecialVal(null);
         setVal(extractNumericProp(activeProp, currentScssText));
       }
+    } else if (activeProp === "margin") {
+      const matchAuto = currentScssText.match(
+        new RegExp(`(?:^|\\s|;)${propName}\\s*:\\s*auto\\b`, "i"),
+      );
+
+      if (matchAuto) {
+        setSpecialVal("auto");
+        setVal(0);
+      } else {
+        setSpecialVal(null);
+        setVal(extractNumericProp(propName, currentScssText));
+      }
     } else {
       setSpecialVal(null);
       setVal(extractNumericProp(propName, currentScssText));
@@ -250,44 +262,61 @@ export function UnifiedBoxControl({
       </div>
 
       {/* РЯД 2: КОНТЕКСТНЫЕ КНОПКИ */}
-      <div className="flex items-center justify-between min-h-[22px]">
+      <div className="flex items-center justify-between gap-1.5 min-h-[22px]">
         {(activeProp === "padding" ||
           activeProp === "margin" ||
           activeProp === "border-radius") && (
-          <div className="grid grid-cols-5 gap-1 w-full">
-            {(
-              [
-                { id: "top", label: "⇧" },
-                { id: "right", label: "⇨" },
-                { id: "bottom", label: "⇩" },
-                { id: "left", label: "⇦" },
-                { id: "all", label: "↔↕↔" },
-              ] as const
-            ).map((s) => {
-              const isDisabled =
-                activeProp === "border-radius" && s.id !== "all";
+          <div className="flex items-center gap-1 flex-1 min-w-0">
+            <div className="grid grid-cols-5 gap-1 flex-1">
+              {(
+                [
+                  { id: "top", label: "⇧" },
+                  { id: "right", label: "⇨" },
+                  { id: "bottom", label: "⇩" },
+                  { id: "left", label: "⇦" },
+                  { id: "all", label: "↔↕↔" },
+                ] as const
+              ).map((s) => {
+                const isDisabled =
+                  activeProp === "border-radius" && s.id !== "all";
 
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  disabled={isDisabled}
-                  onClick={() => {
-                    removeLiveStyle();
-                    setSide(s.id);
-                  }}
-                  className={`px-1 py-0.5 rounded text-[10px] font-mono font-bold border transition text-center ${
-                    isDisabled
-                      ? "opacity-20 border-zinc-800 bg-zinc-900/50 text-zinc-600 cursor-not-allowed"
-                      : side === s.id
-                        ? "bg-indigo-600 border-indigo-400 text-white shadow-sm cursor-pointer"
-                        : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800 cursor-pointer"
-                  }`}
-                >
-                  {s.label}
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    disabled={isDisabled}
+                    onClick={() => {
+                      removeLiveStyle();
+                      setSide(s.id);
+                    }}
+                    className={`px-1 py-0.5 rounded text-[10px] font-mono font-bold border transition text-center ${
+                      isDisabled
+                        ? "opacity-20 border-zinc-800 bg-zinc-900/50 text-zinc-600 cursor-not-allowed"
+                        : side === s.id
+                          ? "bg-indigo-600 border-indigo-400 text-white shadow-sm cursor-pointer"
+                          : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800 cursor-pointer"
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeProp === "margin" && (
+              <button
+                type="button"
+                onClick={() => handleApplyPreset("auto")}
+                title={`Set ${getCssPropName()}: auto`}
+                className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono border transition cursor-pointer shrink-0 ${
+                  specialVal === "auto"
+                    ? "bg-indigo-600 border-indigo-400 text-white shadow-sm font-bold"
+                    : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800"
+                }`}
+              >
+                auto
+              </button>
+            )}
           </div>
         )}
 

@@ -129,3 +129,8 @@
 .custom-scrollbar::-webkit-scrollbar-corner {
     background: transparent;
 }
+
+.hide-horizontal-scrollbar::-webkit-scrollbar:horizontal {
+    height: 0;
+    display: none;
+}

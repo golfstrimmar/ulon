@@ -13,6 +13,7 @@ import {
   CanvasHudToast,
   CanvasStatusBanners,
 } from "@/app/plaza/components/CanvasArea/components/CanvasStatusBanners";
+import { TopScrollbarPane } from "@/app/plaza/components/CanvasArea/components/TopScrollbarPane";
 import AsideCanvas from "@/app/plaza/components/CanvasArea/components/AsideCanvas/AsideCanvas";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import {
@@ -190,7 +191,7 @@ export function CanvasArea() {
               <span>{leftNodes.length} items</span>
             </div>
           )}
-          <div className="plaza-inner w-full h-full overflow-auto custom-scrollbar p-1">
+          <TopScrollbarPane>
             {leftNodes.length === 0 ? (
               <div className="h-full flex items-center justify-center text-zinc-600 text-xs font-mono">
                 Empty
@@ -198,7 +199,7 @@ export function CanvasArea() {
             ) : (
               renderNodeList(leftNodes, "p1")
             )}
-          </div>
+          </TopScrollbarPane>
         </div>
 
         {/* RIGHT PANEL (PANE 2 - PROTOTYPE TEMPLATE) */}
@@ -244,7 +245,7 @@ export function CanvasArea() {
               </div>
             </div>
 
-            <div className="plaza-inner w-full h-full overflow-auto custom-scrollbar p-1">
+            <TopScrollbarPane>
               {rightNodes.length === 0 ? (
                 <div className="w-full h-full border border-dashed border-zinc-800/50 rounded flex items-center justify-center text-xs font-mono text-zinc-700">
                   Drop template prototype nodes here
@@ -252,7 +253,7 @@ export function CanvasArea() {
               ) : (
                 renderNodeList(rightNodes, "p2")
               )}
-            </div>
+            </TopScrollbarPane>
           </div>
         )}
       </div>
