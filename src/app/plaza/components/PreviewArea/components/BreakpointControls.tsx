@@ -8,14 +8,17 @@ export default function BreakpointControls() {
     activeId,
     activeBreakpoint,
     effectiveWidth,
+    customHeight,
     isRotated,
     selectBreakpoint,
     setCustomWidth,
+    setCustomHeight,
     toggleRotate,
     breakpoints,
   } = useBreakpoint();
 
   const [inputVal, setInputVal] = useState<string>("");
+  const [heightInputVal, setHeightInputVal] = useState<string>("");
 
   useEffect(() => {
     if (effectiveWidth === "100%") {
@@ -24,6 +27,10 @@ export default function BreakpointControls() {
       setInputVal(String(effectiveWidth));
     }
   }, [effectiveWidth]);
+
+  useEffect(() => {
+    setHeightInputVal(customHeight !== null ? String(customHeight) : "");
+  }, [customHeight]);
 
   const handleInputSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,6 +47,25 @@ export default function BreakpointControls() {
     } else if (effectiveWidth !== "100%") {
       setInputVal(String(effectiveWidth));
     }
+  };
+
+  const applyHeightInput = () => {
+    const trimmed = heightInputVal.trim();
+    if (!trimmed) {
+      setCustomHeight(null);
+      return;
+    }
+    const num = parseInt(trimmed, 10);
+    if (!isNaN(num) && num > 0) {
+      setCustomHeight(num);
+    } else {
+      setHeightInputVal(customHeight !== null ? String(customHeight) : "");
+    }
+  };
+
+  const handleHeightSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    applyHeightInput();
   };
 
   const canRotate = Boolean(activeBreakpoint.rotatedWidth);
@@ -80,7 +106,7 @@ export default function BreakpointControls() {
       {/* Разделитель */}
       <span className="w-px h-3.5 bg-zinc-800 mx-0.5" />
 
-      {/* Поле произвольного ввода ширины */}
+      {/* Поле произвольного ввода ширины и высоты */}
       <form onSubmit={handleInputSubmit} className="flex items-center gap-1">
         <input
           type="text"
@@ -90,8 +116,30 @@ export default function BreakpointControls() {
           title="Custom width in px (press Enter)"
           className="w-12 px-1 py-0.5 text-center text-[10px] font-mono font-bold bg-zinc-900 border border-zinc-700 rounded text-zinc-100 focus:outline-none focus:border-indigo-500"
         />
+      </form>
+      <span className="text-[10px] text-zinc-500 select-none">×</span>
+      <form onSubmit={handleHeightSubmit} className="flex items-center gap-1">
+        <input
+          type="text"
+          value={heightInputVal}
+          placeholder="auto"
+          onChange={(e) => setHeightInputVal(e.target.value)}
+          onBlur={applyHeightInput}
+          title="Custom height in px (empty = auto)"
+          className="w-12 px-1 py-0.5 text-center text-[10px] font-mono font-bold bg-zinc-900 border border-zinc-700 rounded text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-indigo-500"
+        />
         <span className="text-[10px] text-zinc-400 select-none">px</span>
       </form>
+      {customHeight !== null && (
+        <button
+          type="button"
+          onClick={() => setCustomHeight(null)}
+          title="Reset height to auto"
+          className="px-1 py-0.5 rounded text-[9px] font-mono bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 cursor-pointer"
+        >
+          auto
+        </button>
+      )}
 
       {/* Поворот ориентации */}
       {canRotate && (

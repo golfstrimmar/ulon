@@ -9,9 +9,11 @@ import {
 export function useBreakpoint() {
   const activeId = useCanvasStore((s) => s.activeBreakpointId);
   const customWidth = useCanvasStore((s) => s.customBreakpointWidth);
+  const customHeight = useCanvasStore((s) => s.customBreakpointHeight);
   const isRotated = useCanvasStore((s) => s.isBreakpointRotated);
   const selectBreakpoint = useCanvasStore((s) => s.selectBreakpoint);
   const setCustomWidth = useCanvasStore((s) => s.setCustomBreakpointWidth);
+  const setCustomHeight = useCanvasStore((s) => s.setCustomBreakpointHeight);
   const toggleRotate = useCanvasStore((s) => s.toggleBreakpointRotate);
 
   const activeBreakpoint: BreakpointItem =
@@ -48,12 +50,14 @@ export function useBreakpoint() {
     activeId,
     activeBreakpoint,
     customWidth,
+    customHeight,
     isRotated,
     isFullWidth: activeId === "full",
     effectiveWidth,
     effectiveWidthStyle,
     selectBreakpoint,
     setCustomWidth,
+    setCustomHeight,
     toggleRotate,
     breakpoints: BREAKPOINTS,
   };

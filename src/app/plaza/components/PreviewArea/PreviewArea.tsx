@@ -12,6 +12,7 @@ import {
 import { usePixelPerfect } from "@/app/plaza/components/PreviewArea/hooks/usePixelPerfect";
 import { useBreakpoint } from "@/app/plaza/components/PreviewArea/hooks/useBreakpoint";
 import { usePreviewHeight } from "@/app/plaza/components/PreviewArea/hooks/usePreviewHeight";
+import { usePreviewResize } from "@/app/plaza/components/PreviewArea/hooks/usePreviewResize";
 import { usePreviewHighlight } from "@/app/plaza/components/PreviewArea/hooks/usePreviewHighlight";
 import { useBoxModelHighlight } from "@/app/plaza/components/PreviewArea/hooks/useBoxModelHighlight";
 
@@ -66,6 +67,9 @@ export function PreviewArea() {
   const {
     effectiveWidthStyle,
     effectiveWidth,
+    customHeight,
+    setCustomWidth,
+    setCustomHeight,
     isFullWidth,
     activeBreakpoint,
     isRotated,
@@ -80,7 +84,15 @@ export function PreviewArea() {
   const [naturalImgWidth, setNaturalImgWidth] = useState<number>(0);
 
   // Реф экрана превью для точного позиционирования BoxModelOverlay
+  const viewportFrameRef = useRef<HTMLDivElement>(null);
   const screenContainerRef = useRef<HTMLDivElement>(null);
+
+  const { isResizing, startResize } = usePreviewResize({
+    viewportFrameRef,
+    screenContainerRef,
+    setCustomWidth,
+    setCustomHeight,
+  });
 
   // 🔹 Контроллер Box Model (Margin / Padding / Размеры при ховере на ноду в холсте)
   const { boxModelData } = useBoxModelHighlight({
@@ -99,6 +111,8 @@ export function PreviewArea() {
       overlayHeight,
       offsetY,
     });
+
+  const displayHeight = customHeight ?? effectiveHeight;
 
   const { initHighlighting } = usePreviewHighlight({
     iframeRef,
@@ -264,7 +278,10 @@ export function PreviewArea() {
             }`}
           >
             <div
-              className={`relative bg-white transition-[width] duration-200 ease-out overflow-hidden ${
+              ref={viewportFrameRef}
+              className={`relative bg-white pb-2.5 pr-2.5 ${
+                isResizing ? "" : "transition-[width] duration-200 ease-out"
+              } ${
                 isFullWidth
                   ? "w-full"
                   : "shadow-2xl rounded-lg border border-zinc-700/70 ring-1 ring-zinc-800 shrink-0 box-content"
@@ -278,6 +295,8 @@ export function PreviewArea() {
                 <PreviewBreakpointBanner
                   activeBreakpoint={activeBreakpoint}
                   effectiveWidth={effectiveWidth}
+                  customHeight={customHeight}
+                  effectiveHeight={effectiveHeight}
                   isRotated={isRotated}
                 />
               )}
@@ -285,17 +304,19 @@ export function PreviewArea() {
               {/* Viewport Screen with live Tracing Overlay & DevTools Box Model Overlay */}
               <div
                 ref={screenContainerRef}
-                className="relative w-full bg-white transition-[height] duration-200 ease-out overflow-hidden"
+                className={`relative w-full bg-white overflow-hidden ${
+                  isResizing ? "" : "transition-[height] duration-200 ease-out"
+                }`}
                 style={{
-                  height: effectiveHeight,
-                  minHeight: effectiveHeight,
+                  height: displayHeight,
+                  minHeight: displayHeight,
                 }}
               >
                 <TracingWireframeOverlay
                   isActive={isTracingActive}
                   onClose={() => setIsTracingActive(false)}
                   viewportWidth={isFullWidth ? "100%" : effectiveWidthStyle}
-                  viewportHeight={effectiveHeight}
+                  viewportHeight={displayHeight}
                   boxes={tracingBoxes}
                   setBoxes={setTracingBoxes}
                   selectedBoxId={selectedTracingBoxId}
@@ -362,19 +383,57 @@ export function PreviewArea() {
                     srcDoc={srcDoc}
                     title="iframe Prev"
                     sandbox="allow-scripts allow-same-origin allow-modals allow-forms"
-                    className="w-full border-0 bg-white block relative z-10 transition-[height] duration-200 ease-out"
+                    className={`w-full border-0 bg-white block relative z-10 ${
+                      isResizing ? "pointer-events-none" : ""
+                    }`}
                     style={{
-                      height: effectiveHeight,
-                      minHeight: effectiveHeight,
+                      height: displayHeight,
+                      minHeight: displayHeight,
                       opacity:
                         hasImage && isOverlayActive ? previewOpacity / 100 : 1,
-                      transition:
-                        "height 0.2s ease-out, opacity 0.05s ease-out",
+                      transition: isResizing
+                        ? "opacity 0.05s ease-out"
+                        : "height 0.2s ease-out, opacity 0.05s ease-out",
                     }}
                   />
                 )}
                 <BoxModelOverlay data={boxModelData} />
               </div>
+
+              {/* Right resize handle (width) */}
+              <div
+                onPointerDown={(e) => startResize("x", e)}
+                title="Drag to resize width"
+                className="absolute top-0 right-0 bottom-2.5 w-2.5 cursor-ew-resize z-30 flex items-center justify-center bg-zinc-900/70 hover:bg-indigo-600/80 transition-colors group select-none touch-none"
+              >
+                <span className="w-0.5 h-8 rounded-full bg-zinc-500 group-hover:bg-white" />
+              </div>
+
+              {/* Bottom resize handle (height, double-click resets to auto) */}
+              <div
+                onPointerDown={(e) => startResize("y", e)}
+                onDoubleClick={() => setCustomHeight(null)}
+                title="Drag to resize height (double-click for auto)"
+                className="absolute left-0 right-2.5 bottom-0 h-2.5 cursor-ns-resize z-30 flex items-center justify-center bg-zinc-900/70 hover:bg-indigo-600/80 transition-colors group select-none touch-none"
+              >
+                <span className="h-0.5 w-8 rounded-full bg-zinc-500 group-hover:bg-white" />
+              </div>
+
+              {/* Bottom-right corner resize handle (width & height) */}
+              <div
+                onPointerDown={(e) => startResize("xy", e)}
+                onDoubleClick={() => setCustomHeight(null)}
+                title="Drag to resize width & height"
+                className="absolute right-0 bottom-0 w-2.5 h-2.5 cursor-nwse-resize z-30 bg-zinc-800 hover:bg-indigo-500 border-t border-l border-zinc-600 transition-colors select-none touch-none"
+              />
+
+              {/* Live size badge while resizing */}
+              {isResizing && (
+                <div className="absolute right-4 bottom-4 z-40 px-2 py-0.5 rounded bg-zinc-950/90 border border-indigo-500/70 text-indigo-200 font-mono text-[11px] font-bold shadow-lg pointer-events-none">
+                  {effectiveWidth === "100%" ? "100%" : `${effectiveWidth}px`} ×{" "}
+                  {displayHeight}px
+                </div>
+              )}
             </div>
           </motion.div>
         )}

@@ -32,6 +32,7 @@ export const createUiAndDndSlice: StateCreator<
 
   activeBreakpointId: "full",
   customBreakpointWidth: null,
+  customBreakpointHeight: null,
   isBreakpointRotated: false,
 
   selectionBox: null,
@@ -96,6 +97,7 @@ export const createUiAndDndSlice: StateCreator<
       activeBreakpointId: id,
       customBreakpointWidth:
         id === "custom" ? state.customBreakpointWidth || 800 : null,
+      customBreakpointHeight: id === "full" ? null : state.customBreakpointHeight,
       isBreakpointRotated: false,
     }));
   },
@@ -107,6 +109,15 @@ export const createUiAndDndSlice: StateCreator<
       customBreakpointWidth: clamped,
       isBreakpointRotated: false,
     });
+  },
+
+  setCustomBreakpointHeight: (height: number | null) => {
+    if (height === null) {
+      set({ customBreakpointHeight: null });
+      return;
+    }
+    const clamped = Math.max(140, Math.min(3840, Math.round(height)));
+    set({ customBreakpointHeight: clamped });
   },
 
   toggleBreakpointRotate: () => {

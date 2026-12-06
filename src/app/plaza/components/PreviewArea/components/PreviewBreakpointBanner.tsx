@@ -6,12 +6,16 @@ import type { BreakpointItem } from "@/app/plaza/components/PreviewArea/types/br
 interface PreviewBreakpointBannerProps {
   activeBreakpoint: BreakpointItem;
   effectiveWidth: number | "100%";
+  customHeight: number | null;
+  effectiveHeight: number;
   isRotated: boolean;
 }
 
 export function PreviewBreakpointBanner({
   activeBreakpoint,
   effectiveWidth,
+  customHeight,
+  effectiveHeight,
   isRotated,
 }: PreviewBreakpointBannerProps) {
   return (
@@ -51,7 +55,8 @@ export function PreviewBreakpointBanner({
       <div className="flex items-center gap-1.5 font-mono text-[11px]">
         <span className="text-zinc-400">Viewport:</span>
         <span className="px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-600/70 text-emerald-300 font-bold">
-          {effectiveWidth}px
+          {effectiveWidth === "100%" ? "100%" : `${effectiveWidth}px`} ×{" "}
+          {customHeight !== null ? `${customHeight}px` : `${effectiveHeight}px (auto)`}
         </span>
       </div>
     </div>
