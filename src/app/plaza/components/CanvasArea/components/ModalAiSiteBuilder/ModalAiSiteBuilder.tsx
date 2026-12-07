@@ -144,26 +144,65 @@ export default function ModalAiSiteBuilder({
                 <label className="text-xs font-semibold text-zinc-300">
                   Select style & color palette:
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {THEME_OPTIONS.map((theme) => {
                     const isSelected = selectedTheme === theme.id;
+                    const { preview } = theme;
                     return (
                       <div
                         key={theme.id}
                         onClick={() => !loading && setSelectedTheme(theme.id)}
-                        className={`p-2.5 rounded-lg border cursor-pointer transition-all ${
-                          isSelected
-                            ? "bg-indigo-950/60 border-indigo-400 text-zinc-100 shadow-[0_0_10px_rgba(99,102,241,0.2)] ring-1 ring-indigo-400"
-                            : "bg-zinc-950/40 border-zinc-800 hover:border-zinc-700 text-zinc-400"
+                        style={{
+                          background: preview.bg,
+                          borderColor: isSelected
+                            ? preview.accent
+                            : preview.borderColor,
+                          boxShadow: isSelected
+                            ? `0 0 0 1px ${preview.accent}, 0 8px 20px -6px ${preview.accent}55`
+                            : undefined,
+                        }}
+                        className={`p-3 rounded-lg border transition-all ${
+                          loading
+                            ? "opacity-50 cursor-not-allowed"
+                            : "cursor-pointer hover:-translate-y-0.5"
                         }`}
                       >
-                        <div className="text-xs font-bold text-zinc-200 flex items-center justify-between">
-                          <span>{theme.name}</span>
-                          {isSelected && (
-                            <span className="text-indigo-400 text-xs">✓</span>
-                          )}
+                        <div className="text-xs font-bold flex items-center justify-between gap-2">
+                          <span style={{ color: preview.titleColor }}>
+                            {theme.name}
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span
+                              aria-hidden="true"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border"
+                              style={{
+                                background: preview.cardBg,
+                                borderColor: preview.borderColor,
+                              }}
+                            >
+                              <span
+                                className="size-2 rounded-full"
+                                style={{ background: preview.titleColor }}
+                              />
+                              <span
+                                className="size-2 rounded-full"
+                                style={{ background: preview.accent }}
+                              />
+                            </span>
+                            {isSelected && (
+                              <span
+                                className="size-4 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
+                                style={{ background: preview.accent }}
+                              >
+                                ✓
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <div className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
+                        <div
+                          className="text-[11px] mt-1 leading-snug"
+                          style={{ color: preview.textColor }}
+                        >
                           {theme.desc}
                         </div>
                       </div>
