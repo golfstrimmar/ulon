@@ -1,15 +1,32 @@
 "use server";
 
-import fs from "fs";
-import path from "path";
 import type { HtmlNode } from "@/types/HtmlNode";
 
 const PLACEHOLDER_IMG_SRC =
-  "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500' viewBox='0 0 800 500' fill='%23f1f5f9'><rect width='800' height='500' fill='%23e2e8f0'/><g fill='%2394a3b8'><circle cx='340' cy='200' r='40'/><path d='M220 360h360l-110-150-80 100-50-65-120 115z'/></g><text x='50%25' y='86%25' font-family='sans-serif' font-size='18' font-weight='600' fill='%2394a3b8' text-anchor='middle'>Placeholder Image</text></svg>";
+  "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500' viewBox='0 0 800 500' fill='%23f1f5f9'><rect width='800' height='500' fill='%23e2e8f0'/><g fill='%2394a3b8'><circle cx='340' cy='200' r='40'/><path d='M220 360h360l-110-150-80 100-50-65-120 115z'/></g><text x='50%25' y='86%25' font-family='sans-serif' font-size='18' font-weight='600' fill='%2394a3b8' text-anchor='middle'>Image</text></svg>";
+
+export type SectionType =
+  | "auto"
+  | "hero"
+  | "features"
+  | "pricing"
+  | "faq"
+  | "testimonials"
+  | "contact"
+  | "cta"
+  | "header"
+  | "footer";
+
+export interface GenerateSectionParams {
+  prompt: string;
+  themeStyle?: string;
+  sectionType?: SectionType;
+}
 
 export interface GenerateSiteParams {
   prompt: string;
   themeStyle?: string;
+  sectionType?: SectionType;
 }
 
 export interface GenerateSiteResult {
@@ -17,18 +34,6 @@ export interface GenerateSiteResult {
   nodes?: HtmlNode[];
   summary?: string;
   error?: string;
-}
-
-interface ComponentPlan {
-  component: string;
-  title?: string;
-  subtitle?: string;
-  buttonText?: string;
-  logoText?: string;
-  navLinks?: string[];
-  cards?: Array<{ title: string; desc: string }>;
-  tabs?: Array<{ title: string; content: string }>;
-  items?: Array<{ title?: string; desc?: string; question?: string; answer?: string }>;
 }
 
 export interface ThemeConfig {
@@ -45,16 +50,10 @@ export interface ThemeConfig {
   isDark: boolean;
 }
 
-interface SitePlan {
-  theme: ThemeConfig;
-  summary: string;
-  sections: ComponentPlan[];
-}
-
 const THEME_PALETTES: Record<string, ThemeConfig> = {
   emerald: {
     id: "emerald",
-    name: "Изумрудный эко",
+    name: "Emerald Eco",
     accent: "#10b981",
     accentHover: "#059669",
     accentSubtle: "rgba(16, 185, 129, 0.12)",
@@ -67,7 +66,7 @@ const THEME_PALETTES: Record<string, ThemeConfig> = {
   },
   dark: {
     id: "dark",
-    name: "Тёмный премиум",
+    name: "Dark Premium",
     accent: "#f59e0b",
     accentHover: "#d97706",
     accentSubtle: "rgba(245, 158, 11, 0.15)",
@@ -80,7 +79,7 @@ const THEME_PALETTES: Record<string, ThemeConfig> = {
   },
   "light-blue": {
     id: "light-blue",
-    name: "Светлый деловой",
+    name: "Light Business",
     accent: "#2563eb",
     accentHover: "#1d4ed8",
     accentSubtle: "rgba(37, 99, 235, 0.1)",
@@ -93,7 +92,7 @@ const THEME_PALETTES: Record<string, ThemeConfig> = {
   },
   purple: {
     id: "purple",
-    name: "Неоновый фиолетовый",
+    name: "Neon Purple",
     accent: "#8b5cf6",
     accentHover: "#7c3aed",
     accentSubtle: "rgba(139, 92, 246, 0.15)",
@@ -106,7 +105,7 @@ const THEME_PALETTES: Record<string, ThemeConfig> = {
   },
   "warm-orange": {
     id: "warm-orange",
-    name: "Тёплый крафт",
+    name: "Warm Craft",
     accent: "#ea580c",
     accentHover: "#c2410c",
     accentSubtle: "rgba(234, 88, 12, 0.12)",
@@ -120,43 +119,52 @@ const THEME_PALETTES: Record<string, ThemeConfig> = {
 };
 
 const CANDIDATE_MODELS = [
-  "gemini-3.5-flash-lite",
-  "gemini-flash-lite-latest",
-  "gemini-3.8-flash",
-  "gemini-3.7-flash",
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
   "gemini-flash-latest",
 ];
 
-const COMPONENT_PATHS: Record<string, string> = {
-  header: "public/json/sections/header.json",
-  hero: "public/json/sections/hero.json",
-  cards: "public/json/sections/cards.json",
-  "cards-more": "public/json/sections/cards-more.json",
-  "tabs-horisontal": "public/json/sections/tabs-horisontal.json",
-  tabs: "public/json/sections/tabs.json",
-  carousel: "public/json/sliders/carousel.json",
-  slider: "public/json/sliders/slider.json",
-  accordion: "public/json/sections/accordion.json",
-  form: "public/json/sections/contact-form.json",
-  footer: "public/json/sections/footer.json",
-};
-
-const SYSTEM_PROMPT = `You are a web architect. Return ONLY valid JSON for landing page blueprint.
-Available sections: header, hero, cards-more, tabs-horisontal, carousel, accordion, form, footer.
-JSON schema:
+const SECTION_SYSTEM_PROMPT = `You are a senior frontend UI engineer building a single, production-ready web section in ULON HtmlNode JSON format.
+Return ONLY valid JSON matching this exact structure:
 {
-  "summary": "Brief 1-line summary",
-  "sections": [
-    { "component": "header", "logoText": "Brand", "navLinks": ["Services", "Prices", "Reviews", "Contacts"], "buttonText": "Action" },
-    { "component": "hero", "title": "Headline", "subtitle": "Subheadline", "buttonText": "Button" },
-    { "component": "cards-more", "title": "Our Services", "cards": [{"title": "Item 1", "desc": "Desc 1"}, {"title": "Item 2", "desc": "Desc 2"}, {"title": "Item 3", "desc": "Desc 3"}, {"title": "Item 4", "desc": "Desc 4"}, {"title": "Item 5", "desc": "Desc 5"}, {"title": "Item 6", "desc": "Desc 6"}] },
-    { "component": "tabs-horisontal", "title": "Tariffs / Categories", "tabs": [{"title": "Tab 1", "content": "Details 1"}, {"title": "Tab 2", "content": "Details 2"}, {"title": "Tab 3", "content": "Details 3"}] },
-    { "component": "carousel", "title": "Testimonials", "items": [{"title": "Client 1", "desc": "Review 1"}, {"title": "Client 2", "desc": "Review 2"}, {"title": "Client 3", "desc": "Review 3"}] },
-    { "component": "accordion", "title": "FAQ", "items": [{"question": "Q1?", "answer": "A1."}, {"question": "Q2?", "answer": "A2."}, {"question": "Q3?", "answer": "A3."}] },
-    { "component": "form", "title": "Get Started", "subtitle": "Leave your contacts", "buttonText": "Submit" },
-    { "component": "footer", "title": "Brand", "subtitle": "All rights reserved 2026" }
+  "summary": "Short 1-line description of the generated section",
+  "nodes": [
+    {
+      "tag": "section",
+      "text": "",
+      "class": "ulon-section",
+      "style": "...",
+      "attributes": {},
+      "children": [...]
+    }
   ]
-}`;
+}
+
+STRICT RULES FOR HtmlNode:
+1. Every node MUST have ALL 6 keys:
+   - "tag": string (semantic HTML tag: section, header, footer, div, h1, h2, h3, p, span, a, button, ul, li, form, input, textarea, label, img, svg, path)
+   - "text": string (empty "" if node only contains children)
+   - "class": string (meaningful BEM-like class name, e.g. "pricing-card__title")
+   - "style": string (clean CSS declarations; nested SCSS like "&:hover { ... }" and "@media (max-width: 768px) { ... }" ARE supported)
+   - "attributes": object of string->string (e.g. {"href": "#contact"} or {"type": "email", "placeholder": "you@example.com"})
+   - "children": array of HtmlNode (never strings, never null)
+
+2. CLEAN & MINIMAL CSS (CRITICAL):
+   - Write ONLY necessary CSS properties. Do NOT dump redundant properties (no unnecessary position: relative, z-index, float, or unused CSS variables).
+   - Root section: "width: 100%; padding: 72px 20px; background: <bg>; box-sizing: border-box;"
+   - Inner container: "max-width: 1160px; margin: 0 auto; box-sizing: border-box;"
+   - Use modern Flexbox or CSS Grid ("display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;") so layouts are naturally responsive.
+   - Always add "box-sizing: border-box;" on inputs, cards, and containers with padding.
+   - Use the exact theme colors provided in the prompt for backgrounds, cards, headings, body text, borders, and accent buttons.
+   - Never use external image URLs (no unsplash/http links). For visuals use clean inline <svg> icons or omit images unless requested (if <img> is needed, set src to "").
+   - Do NOT put inline event handlers like "onclick" in attributes.
+
+3. INTERACTIVITY (only when needed, e.g. FAQ accordion, tabs, or form submit):
+   - You may include ONE sibling node at the end of "nodes" with "tag": "script", "class": "", "style": "", "attributes": {}, "children": [], and "text" containing a clean self-invoking IIFE using event delegation.
+
+4. LANGUAGE & COPY:
+   - Write all visible UI text in the same language as the user's prompt.
+   - Make copy specific, realistic, and tailored to the user's topic — no generic "Lorem ipsum".`;
 
 function resolveTheme(themeId?: string, promptText: string = ""): ThemeConfig {
   if (themeId && themeId !== "auto" && THEME_PALETTES[themeId]) {
@@ -164,490 +172,452 @@ function resolveTheme(themeId?: string, promptText: string = ""): ThemeConfig {
   }
 
   const p = promptText.toLowerCase();
-  if (p.includes("барбер") || p.includes("темн") || p.includes("dark") || p.includes("брутал")) {
+  if (p.includes("барбер") || p.includes("темн") || p.includes("dark") || p.includes("брутал") || p.includes("crypto")) {
     return THEME_PALETTES.dark;
   }
-  if (p.includes("фитнес") || p.includes("эко") || p.includes("зелен") || p.includes("здоров")) {
+  if (p.includes("фитнес") || p.includes("эко") || p.includes("зелен") || p.includes("здоров") || p.includes("eco")) {
     return THEME_PALETTES.emerald;
   }
-  if (p.includes("кофе") || p.includes("еда") || p.includes("пекарн") || p.includes("крафт")) {
+  if (p.includes("кофе") || p.includes("еда") || p.includes("пекарн") || p.includes("крафт") || p.includes("coffee")) {
     return THEME_PALETTES["warm-orange"];
   }
-  if (p.includes("кибер") || p.includes("гейм") || p.includes("неон")) {
+  if (p.includes("кибер") || p.includes("гейм") || p.includes("неон") || p.includes("ai") || p.includes("saas")) {
     return THEME_PALETTES.purple;
   }
   return THEME_PALETTES["light-blue"];
 }
 
-function buildSmartFallbackPlan(prompt: string, theme: ThemeConfig): SitePlan {
+function detectSectionType(prompt: string, explicit?: SectionType): Exclude<SectionType, "auto"> {
+  if (explicit && explicit !== "auto") return explicit;
   const p = prompt.toLowerCase();
+  if (p.includes("hero") || p.includes("первый экран") || p.includes("баннер") || p.includes("главн")) return "hero";
+  if (p.includes("pric") || p.includes("тариф") || p.includes("цен") || p.includes("план")) return "pricing";
+  if (p.includes("faq") || p.includes("вопрос") || p.includes("аккордеон") || p.includes("accordion")) return "faq";
+  if (p.includes("отзыв") || p.includes("testimonial") || p.includes("review")) return "testimonials";
+  if (p.includes("форм") || p.includes("заявк") || p.includes("контакт") || p.includes("contact") || p.includes("booking")) return "contact";
+  if (p.includes("cta") || p.includes("призыв")) return "cta";
+  if (p.includes("header") || p.includes("шапк") || p.includes("меню") || p.includes("навигац")) return "header";
+  if (p.includes("footer") || p.includes("подвал") || p.includes("футер")) return "footer";
+  return "features";
+}
 
-  if (p.includes("барбер") || p.includes("стрижк") || p.includes("бород")) {
-    return {
-      theme,
-      summary: "Премиальный лендинг барбершопа и мужского груминга",
-      sections: [
-        {
-          component: "header",
-          logoText: "BARBER CRAFT",
-          navLinks: ["Услуги", "Цены", "Мастера", "Отзывы", "Контакты"],
-          buttonText: "Онлайн-запись",
-        },
-        {
-          component: "hero",
-          title: "Классические стрижки и королевское бритье",
-          subtitle: "Премиальный мужской клуб в центре города. Высочайшее мастерство, авторские напитки и безупречная атмосфера.",
-          buttonText: "Записаться к мастеру",
-        },
-        {
-          component: "cards-more",
-          title: "Наши услуги и процедуры",
-          cards: [
-            { title: "Мужская стрижка", desc: "Мытье головы, индивидуальный подбор формы, укладка премиальной косметикой." },
-            { title: "Моделирование бороды", desc: "Придание четких контуров, распаривание с маслами и уход за кожей." },
-            { title: "Королевское бритье", desc: "Традиционное бритье опасной бритвой с горячими компрессами." },
-            { title: "Стрижка + Борода", desc: "Комплексный уход за образом для максимальной уверенности." },
-            { title: "Камуфляж седины", desc: "Естественное деликатное тонирование без эффекта окрашивания." },
-            { title: "Папа + Сын", desc: "Фирменные стрижки для двоих в дружеской атмосфере клуба." },
-          ],
-        },
-        {
-          component: "tabs-horisontal",
-          title: "Тарифные пакеты",
-          tabs: [
-            { title: "Барбер", content: "Опытный мастер салона. Стрижка любой сложности, укладка и базовый уход." },
-            { title: "Топ-барбер", content: "Мастер высокой квалификации. Персональный подбор стиля и премиальный уход." },
-            { title: "Шеф-барбер", content: "Основатель школы барберинга. Исключительный сервис и VIP-напитки." },
-          ],
-        },
-        {
-          component: "carousel",
-          title: "Отзывы наших гостей",
-          items: [
-            { title: "Александр Соколов", desc: "Лучший сервис в городе! Отличный фейд, борода оформлена безупречно." },
-            { title: "Дмитрий Новиков", desc: "Приятная атмосфера, классная музыка и профессионалы своего дела. Рекомендую!" },
-            { title: "Михаил Васильев", desc: "Ходим с сыном уже два года только сюда. Всегда идеальный результат." },
-          ],
-        },
-        {
-          component: "accordion",
-          title: "Часто задаваемые вопросы",
-          items: [
-            { question: "Нужно ли записываться заранее?", answer: "Мы рекомендуем предварительную запись через сайт, чтобы выбрать удобное время и любимого мастера." },
-            { question: "Какую мужскую косметику вы используете?", answer: "Мы работаем только с премиальными брендами из Великобритании и США (Suavecito, Reuzel, Proraso)." },
-            { question: "Есть ли парковка рядом с салоном?", answer: "Да, для наших клиентов предусмотрена бесплатная закрытая парковка во дворе." },
-          ],
-        },
-        {
-          component: "form",
-          title: "Запишитесь на стрижку онлайн",
-          subtitle: "Оставьте телефон — администратор свяжется с вами в течение 5 минут для подтверждения времени.",
-          buttonText: "Подтвердить запись",
-        },
-        {
-          component: "footer",
-          title: "BARBER CRAFT",
-          subtitle: "© 2026 Все права защищены. Мужские стрижки со знаком качества.",
-        },
-      ],
-    };
+function sanitizeNode(raw: unknown): HtmlNode | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+
+  const tag = typeof obj.tag === "string" && obj.tag.trim() ? obj.tag.trim().toLowerCase() : "div";
+  const text = typeof obj.text === "string" ? obj.text : "";
+  const className = typeof obj.class === "string" ? obj.class.trim() : "";
+  const style = typeof obj.style === "string" ? obj.style.replace(/\s+/g, " ").trim() : "";
+
+  const attributes: Record<string, string> = {};
+  if (obj.attributes && typeof obj.attributes === "object" && !Array.isArray(obj.attributes)) {
+    for (const [k, v] of Object.entries(obj.attributes as Record<string, unknown>)) {
+      if (k.toLowerCase().startsWith("on")) continue;
+      if (typeof v === "string") {
+        attributes[k] = v;
+      } else if (typeof v === "number" || typeof v === "boolean") {
+        attributes[k] = String(v);
+      }
+    }
   }
 
-  if (p.includes("фитнес") || p.includes("спорт") || p.includes("зал") || p.includes("тренер")) {
-    return {
-      theme,
-      summary: "Современный лендинг премиум фитнес-клуба",
-      sections: [
-        {
-          component: "header",
-          logoText: "FITNESS PRO",
-          navLinks: ["Направления", "Абонементы", "Тренеры", "Расписание", "Контакты"],
-          buttonText: "Пробный визит",
-        },
-        {
-          component: "hero",
-          title: "Твое идеальное тело начинается здесь",
-          subtitle: "Более 2500 м² инновационного тренировочного пространства, бассейн с морской водой и персональные программы тренировок.",
-          buttonText: "Начать тренировки",
-        },
-        {
-          component: "cards-more",
-          title: "Направления клуба",
-          cards: [
-            { title: "Тренажерный зал", desc: "Премиальная линейка тренажеров Hammer Strength и Life Fitness." },
-            { title: "Кардио-зона", desc: "Беговые дорожки и эллипсы с панорамным видом на город." },
-            { title: "Кроссфит и Функционал", desc: "Оборудованная зона для высокоинтенсивных тренировок." },
-            { title: "Йога и Пилатес", desc: "Гармония тела и разума в просторном зале со специальным светом." },
-            { title: "Бассейн и СПА", desc: "25-метровый бассейн, хаммам, финская сауна и гидромассаж." },
-            { title: "Бойцовский клуб", desc: "Ринг, татами и тренировки по боксу с чемпионами спорта." },
-          ],
-        },
-        {
-          component: "tabs-horisontal",
-          title: "Клубные карты",
-          tabs: [
-            { title: "Дневная", content: "Доступ в клуб с 07:00 до 17:00 в будни. Тренажерный зал, сауна, групповые занятия." },
-            { title: "Безлимит 24/7", content: "Круглосуточный доступ без ограничений во все зоны клуба и бассейн." },
-            { title: "VIP Platinum", content: "Индивидуальный шкафчик, персональный тренер, халат, полотенца и массаж." },
-          ],
-        },
-        {
-          component: "carousel",
-          title: "Истории успеха клиентов",
-          items: [
-            { title: "Елена Смирнова", desc: "Сбросила 12 кг за 4 месяца благодаря персональному плану тренера!" },
-            { title: "Игорь Кузнецов", desc: "Отличный зал, никогда нет очередей к тренажерам, чистый бассейн." },
-            { title: "Анна Мельникова", desc: "Йога по утрам заряжает на весь рабочий день. Обожаю эту атмосферу!" },
-          ],
-        },
-        {
-          component: "accordion",
-          title: "Ответы на частые вопросы",
-          items: [
-            { question: "Что входит в бесплатное пробное занятие?", answer: "Анализ состава тела на аппарате InBody, вводный инструктаж с тренером и доступ ко всем зонам." },
-            { question: "Можно ли заморозить клубную карту на время отпуска?", answer: "Да, в каждую годовую карту включена бесплатная заморозка от 30 до 60 дней." },
-            { question: "С какого возраста можно посещать клуб?", answer: "Самостоятельное посещение с 16 лет. Для детей от 4 лет доступны секции в детском клубе." },
-          ],
-        },
-        {
-          component: "form",
-          title: "Запишитесь на бесплатный гостевой визит",
-          subtitle: "Попробуйте все возможности клуба до покупки абонемента.",
-          buttonText: "Получить гостевой визит",
-        },
-        {
-          component: "footer",
-          title: "FITNESS PRO",
-          subtitle: "© 2026 Все права защищены. Твой путь к силе и здоровью.",
-        },
-      ],
-    };
+  if (tag === "img") {
+    const src = attributes.src || "";
+    if (!src || (!src.startsWith("data:image/") && !src.startsWith("/"))) {
+      attributes.src = PLACEHOLDER_IMG_SRC;
+    }
+    if (!attributes.alt) {
+      attributes.alt = "Section illustration";
+    }
   }
 
-  const mainTitle = prompt.length > 5 && prompt.length < 80 ? prompt : "Инновационные решения для вашего бизнеса";
+  const children: HtmlNode[] = [];
+  if (Array.isArray(obj.children)) {
+    for (const child of obj.children) {
+      const sanitizedChild = sanitizeNode(child);
+      if (sanitizedChild) children.push(sanitizedChild);
+    }
+  }
+
   return {
-    theme,
-    summary: `Готовый лендинг: "${mainTitle}"`,
-    sections: [
-      {
-        component: "header",
-        logoText: "COMPANY",
-        navLinks: ["Преимущества", "Услуги", "Тарифы", "Отзывы", "Контакты"],
-        buttonText: "Связаться",
-      },
-      {
-        component: "hero",
-        title: mainTitle,
-        subtitle: "Комплексный подход, проверенные решения и гарантированный результат для каждого клиента.",
-        buttonText: "Узнать подробнее",
-      },
-      {
-        component: "cards-more",
-        title: "Ключевые направления и услуги",
-        cards: [
-          { title: "Индивидуальный подход", desc: "Разрабатываем решения строго под специфику и цели вашей задачи." },
-          { title: "Экспертная команда", desc: "Специалисты с многолетним опытом и подтвержденными кейсами." },
-          { title: "Прозрачные условия", desc: "Фиксированные сроки, понятная смета и отсутствие скрытых комиссий." },
-          { title: "Современные технологии", desc: "Используем передовые инструменты для максимальной надежности." },
-          { title: "Контроль качества", desc: "Многоуровневое тестирование на всех этапах реализации проекта." },
-          { title: "Поддержка 24/7", desc: "Всегда остаемся на связи и оперативно решаем любые возникающие вопросы." },
+    tag,
+    text,
+    class: className,
+    style,
+    attributes,
+    children,
+  };
+}
+
+function node(
+  tag: string,
+  opts: {
+    text?: string;
+    class?: string;
+    style?: string;
+    attributes?: Record<string, string>;
+    children?: HtmlNode[];
+  } = {},
+): HtmlNode {
+  return {
+    tag,
+    text: opts.text ?? "",
+    class: opts.class ?? "",
+    style: opts.style ?? "",
+    attributes: opts.attributes ?? {},
+    children: opts.children ?? [],
+  };
+}
+
+function buildFallbackSection(
+  prompt: string,
+  theme: ThemeConfig,
+  sectionType: Exclude<SectionType, "auto">,
+): { summary: string; nodes: HtmlNode[] } {
+  const isRu = /[а-яё]/i.test(prompt);
+  const shortTopic =
+    prompt.length > 4 && prompt.length <= 64
+      ? prompt
+      : isRu
+        ? "Современное решение для вашего бизнеса"
+        : "Modern solutions for your business";
+
+  const btnStyle = `display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: 8px; border: none; background: ${theme.accent}; color: #ffffff; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none; transition: background 0.2s ease; &:hover { background: ${theme.accentHover}; }`;
+  const cardStyle = `background: ${theme.cardBg}; border: 1px solid ${theme.borderColor}; border-radius: 12px; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px;`;
+
+  if (sectionType === "hero") {
+    return {
+      summary: isRu ? "Hero-секция (fallback)" : "Hero section (fallback)",
+      nodes: [
+        node("section", {
+          class: "ai-hero",
+          style: `width: 100%; padding: 88px 20px; background: ${theme.bg}; box-sizing: border-box;`,
+          children: [
+            node("div", {
+              class: "ai-hero__container",
+              style:
+                "max-width: 820px; margin: 0 auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 20px;",
+              children: [
+                node("span", {
+                  class: "ai-hero__badge",
+                  text: isRu ? "Новое поколение" : "Next Generation",
+                  style: `padding: 6px 14px; border-radius: 999px; background: ${theme.accentSubtle}; color: ${theme.accent}; font-size: 13px; font-weight: 600;`,
+                }),
+                node("h1", {
+                  class: "ai-hero__title",
+                  text: shortTopic,
+                  style: `margin: 0; font-size: 44px; line-height: 1.15; font-weight: 800; color: ${theme.titleColor}; @media (max-width: 768px) { font-size: 32px; }`,
+                }),
+                node("p", {
+                  class: "ai-hero__subtitle",
+                  text: isRu
+                    ? "Быстрый запуск, продуманная структура и результат, который помогает расти вашему проекту."
+                    : "Fast launch, clean structure, and measurable results built to help your product grow.",
+                  style: `margin: 0; font-size: 18px; line-height: 1.6; color: ${theme.textColor}; max-width: 620px;`,
+                }),
+                node("div", {
+                  class: "ai-hero__actions",
+                  style: "display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 8px;",
+                  children: [
+                    node("a", {
+                      class: "ai-hero__btn-primary",
+                      text: isRu ? "Начать сейчас" : "Get Started",
+                      attributes: { href: "#contact" },
+                      style: btnStyle,
+                    }),
+                    node("a", {
+                      class: "ai-hero__btn-secondary",
+                      text: isRu ? "Узнать больше" : "Learn More",
+                      attributes: { href: "#features" },
+                      style: `display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: 8px; border: 1px solid ${theme.borderColor}; background: ${theme.cardBg}; color: ${theme.titleColor}; font-size: 15px; font-weight: 600; text-decoration: none;`,
+                    }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    };
+  }
+
+  if (sectionType === "pricing") {
+    const tiers = isRu
+      ? [
+          { name: "Старт", price: "₽2 900/мес", desc: "Базовые инструменты для запуска проекта", cta: "Выбрать Старт" },
+          { name: "Про", price: "₽6 900/мес", desc: "Оптимальный набор для растущей команды", cta: "Выбрать Про", featured: true },
+          { name: "Бизнес", price: "₽14 900/мес", desc: "Расширенные лимиты и приоритетная поддержка", cta: "Связаться" },
+        ]
+      : [
+          { name: "Starter", price: "$29/mo", desc: "Essential tools to launch your project", cta: "Choose Starter" },
+          { name: "Pro", price: "$69/mo", desc: "Everything growing teams need to scale", cta: "Choose Pro", featured: true },
+          { name: "Enterprise", price: "$149/mo", desc: "Custom limits and dedicated support", cta: "Contact Sales" },
+        ];
+
+    return {
+      summary: isRu ? "Секция тарифов (fallback)" : "Pricing section (fallback)",
+      nodes: [
+        node("section", {
+          class: "ai-pricing",
+          style: `width: 100%; padding: 72px 20px; background: ${theme.bg}; box-sizing: border-box;`,
+          children: [
+            node("div", {
+              class: "ai-pricing__container",
+              style: "max-width: 1120px; margin: 0 auto;",
+              children: [
+                node("h2", {
+                  class: "ai-pricing__title",
+                  text: isRu ? "Тарифы и планы" : "Simple, transparent pricing",
+                  style: `margin: 0 0 12px 0; text-align: center; font-size: 32px; font-weight: 700; color: ${theme.titleColor};`,
+                }),
+                node("p", {
+                  class: "ai-pricing__subtitle",
+                  text: isRu ? "Выберите подходящий план без скрытых платежей." : "Pick a plan that fits your workflow.",
+                  style: `margin: 0 0 40px 0; text-align: center; font-size: 16px; color: ${theme.textColor};`,
+                }),
+                node("div", {
+                  class: "ai-pricing__grid",
+                  style: "display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px;",
+                  children: tiers.map((t) =>
+                    node("div", {
+                      class: "ai-pricing__card",
+                      style: `${cardStyle} ${t.featured ? `border-color: ${theme.accent}; box-shadow: 0 10px 30px ${theme.accentSubtle};` : ""}`,
+                      children: [
+                        node("h3", {
+                          text: t.name,
+                          style: `margin: 0; font-size: 18px; font-weight: 700; color: ${theme.titleColor};`,
+                        }),
+                        node("div", {
+                          text: t.price,
+                          style: `font-size: 30px; font-weight: 800; color: ${theme.accent};`,
+                        }),
+                        node("p", {
+                          text: t.desc,
+                          style: `margin: 0 0 12px 0; font-size: 14px; line-height: 1.5; color: ${theme.textColor};`,
+                        }),
+                        node("a", {
+                          text: t.cta,
+                          attributes: { href: "#contact" },
+                          style: btnStyle,
+                        }),
+                      ],
+                    }),
+                  ),
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    };
+  }
+
+  if (sectionType === "faq") {
+    const items = isRu
+      ? [
+          { q: "Как быстро можно начать работу?", a: "Сразу после оформления заявки — базовый запуск занимает меньше 15 минут." },
+          { q: "Можно ли изменить тариф позже?", a: "Да, вы можете перейти на другой план в любой момент без потери данных." },
+          { q: "Есть ли поддержка и сопровождение?", a: "Да, команда поддержки отвечает ежедневно и помогает с настройкой." },
+        ]
+      : [
+          { q: "How fast can we get started?", a: "Right away — initial setup takes less than 15 minutes." },
+          { q: "Can I switch plans later?", a: "Yes, you can upgrade or downgrade at any time with zero data loss." },
+          { q: "Do you provide customer support?", a: "Yes, our team is available daily to help you with onboarding." },
+        ];
+
+    return {
+      summary: isRu ? "Секция FAQ с аккордеоном (fallback)" : "FAQ accordion section (fallback)",
+      nodes: [
+        node("section", {
+          class: "ai-faq",
+          style: `width: 100%; padding: 72px 20px; background: ${theme.bg}; box-sizing: border-box;`,
+          children: [
+            node("div", {
+              class: "ai-faq__container",
+              style: "max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px;",
+              children: [
+                node("h2", {
+                  text: isRu ? "Частые вопросы" : "Frequently Asked Questions",
+                  style: `margin: 0 0 16px 0; text-align: center; font-size: 32px; font-weight: 700; color: ${theme.titleColor};`,
+                }),
+                ...items.map((item, idx) =>
+                  node("div", {
+                    class: idx === 0 ? "ai-faq-item is-open" : "ai-faq-item",
+                    style: `background: ${theme.cardBg}; border: 1px solid ${theme.borderColor}; border-radius: 10px; overflow: hidden;`,
+                    children: [
+                      node("button", {
+                        class: "ai-faq-trigger",
+                        text: item.q,
+                        attributes: { type: "button" },
+                        style: `width: 100%; padding: 18px 20px; background: transparent; border: none; text-align: left; font-size: 16px; font-weight: 600; color: ${theme.titleColor}; cursor: pointer;`,
+                      }),
+                      node("div", {
+                        class: "ai-faq-panel",
+                        style: `padding: 0 20px 18px 20px; display: ${idx === 0 ? "block" : "none"};`,
+                        children: [
+                          node("p", {
+                            text: item.a,
+                            style: `margin: 0; font-size: 15px; line-height: 1.6; color: ${theme.textColor};`,
+                          }),
+                        ],
+                      }),
+                    ],
+                  }),
+                ),
+              ],
+            }),
+          ],
+        }),
+        node("script", {
+          text: `(function(){if(window.__aiFaqInit)return;window.__aiFaqInit=true;document.addEventListener('click',function(e){var btn=e.target.closest('.ai-faq-trigger');if(!btn)return;var item=btn.closest('.ai-faq-item');if(!item)return;var panel=item.querySelector('.ai-faq-panel');if(!panel)return;var open=panel.style.display==='block';panel.style.display=open?'none':'block';item.classList.toggle('is-open',!open);});})();`,
+        }),
+      ],
+    };
+  }
+
+  if (sectionType === "contact") {
+    return {
+      summary: isRu ? "Форма заявки (fallback)" : "Contact form section (fallback)",
+      nodes: [
+        node("section", {
+          class: "ai-contact",
+          attributes: { id: "contact" },
+          style: `width: 100%; padding: 72px 20px; background: ${theme.bg}; box-sizing: border-box;`,
+          children: [
+            node("div", {
+              style: `max-width: 560px; margin: 0 auto; ${cardStyle} padding: 32px;`,
+              children: [
+                node("h2", {
+                  text: isRu ? "Оставьте заявку" : "Get in touch",
+                  style: `margin: 0; font-size: 28px; font-weight: 700; color: ${theme.titleColor}; text-align: center;`,
+                }),
+                node("p", {
+                  text: isRu ? "Заполните форму и мы свяжемся с вами в ближайшее время." : "Send us a message and we will reply shortly.",
+                  style: `margin: 0 0 8px 0; font-size: 15px; color: ${theme.textColor}; text-align: center;`,
+                }),
+                node("form", {
+                  style: "display: flex; flex-direction: column; gap: 14px;",
+                  children: [
+                    node("input", {
+                      attributes: { type: "text", name: "name", placeholder: isRu ? "Ваше имя" : "Your name" },
+                      style: `width: 100%; padding: 12px 14px; border-radius: 8px; border: 1px solid ${theme.borderColor}; background: ${theme.bg}; color: ${theme.titleColor}; font-size: 14px; box-sizing: border-box;`,
+                    }),
+                    node("input", {
+                      attributes: { type: "email", name: "email", placeholder: "Email" },
+                      style: `width: 100%; padding: 12px 14px; border-radius: 8px; border: 1px solid ${theme.borderColor}; background: ${theme.bg}; color: ${theme.titleColor}; font-size: 14px; box-sizing: border-box;`,
+                    }),
+                    node("textarea", {
+                      attributes: { name: "message", rows: "4", placeholder: isRu ? "Комментарий или задача" : "Your message" },
+                      style: `width: 100%; padding: 12px 14px; border-radius: 8px; border: 1px solid ${theme.borderColor}; background: ${theme.bg}; color: ${theme.titleColor}; font-size: 14px; box-sizing: border-box; resize: vertical;`,
+                    }),
+                    node("button", {
+                      attributes: { type: "submit" },
+                      text: isRu ? "Отправить" : "Send message",
+                      style: btnStyle,
+                    }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    };
+  }
+
+  // Default: features / cards grid
+  const cards = isRu
+    ? [
+        { title: "Быстрый старт", desc: "Готовая структура без лишней настройки и сложных зависимостей." },
+        { title: "Чистый дизайн", desc: "Сбалансированная типографика, отступы и адаптивная сетка." },
+        { title: "Гибкая настройка", desc: "Любой элемент легко отредактировать прямо на холсте." },
+      ]
+    : [
+        { title: "Fast Launch", desc: "Ready-to-use layout with clean structure and zero bloat." },
+        { title: "Clean Design", desc: "Balanced typography, spacing, and responsive grid." },
+        { title: "Flexible Editing", desc: "Every block can be customized directly on the canvas." },
+      ];
+
+  return {
+    summary: isRu ? "Секция преимуществ (fallback)" : "Features grid section (fallback)",
+    nodes: [
+      node("section", {
+        class: "ai-features",
+        attributes: { id: "features" },
+        style: `width: 100%; padding: 72px 20px; background: ${theme.bg}; box-sizing: border-box;`,
+        children: [
+          node("div", {
+            style: "max-width: 1120px; margin: 0 auto;",
+            children: [
+              node("h2", {
+                text: shortTopic,
+                style: `margin: 0 0 12px 0; text-align: center; font-size: 32px; font-weight: 700; color: ${theme.titleColor};`,
+              }),
+              node("p", {
+                text: isRu ? "Ключевые преимущества и возможности" : "Key features and highlights",
+                style: `margin: 0 0 40px 0; text-align: center; font-size: 16px; color: ${theme.textColor};`,
+              }),
+              node("div", {
+                style: "display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px;",
+                children: cards.map((c) =>
+                  node("div", {
+                    style: cardStyle,
+                    children: [
+                      node("h3", {
+                        text: c.title,
+                        style: `margin: 0; font-size: 18px; font-weight: 700; color: ${theme.titleColor};`,
+                      }),
+                      node("p", {
+                        text: c.desc,
+                        style: `margin: 0; font-size: 14px; line-height: 1.6; color: ${theme.textColor};`,
+                      }),
+                    ],
+                  }),
+                ),
+              }),
+            ],
+          }),
         ],
-      },
-      {
-        component: "tabs-horisontal",
-        title: "Варианты сотрудничества",
-        tabs: [
-          { title: "Базовый", content: "Быстрый старт для решения первоочередных задач с минимальными затратами." },
-          { title: "Оптимальный", content: "Сбалансированный пакет услуг, подходящий для большинства растущих проектов." },
-          { title: "Премиум", content: "Индивидуальное сопровождение 'под ключ' с выделенным персональным менеджером." },
-        ],
-      },
-      {
-        component: "carousel",
-        title: "Что говорят наши клиенты",
-        items: [
-          { title: "Артем Белов", desc: "Сотрудничество превзошло все ожидания. Сделали точно в срок и качественно!" },
-          { title: "Ольга Морозова", desc: "Очень отзывчивая команда, учли все пожелания до мельчайших деталей." },
-          { title: "Сергей Григорьев", desc: "Надежный партнер, с которым приятно и выгодно иметь дело. Рекомендую!" },
-        ],
-      },
-      {
-        component: "accordion",
-        title: "Частые вопросы",
-        items: [
-          { question: "Как быстро вы приступаете к работе?", answer: "После согласования деталей мы начинаем реализацию в течение 24 часов." },
-          { question: "Какие гарантии вы предоставляете?", answer: "Все обязательства, сроки и гарантийные условия фиксируются в официальном договоре." },
-          { question: "Как происходит оплата?", answer: "Поэтапная оплата по безналичному расчету или онлайн с предоставлением закрывающих документов." },
-        ],
-      },
-      {
-        component: "form",
-        title: "Оставьте заявку на бесплатную консультацию",
-        subtitle: "Ответим на все вопросы и подготовим расчет стоимости в течение дня.",
-        buttonText: "Отправить заявку",
-      },
-      {
-        component: "footer",
-        title: "COMPANY",
-        subtitle: "© 2026 Все права защищены. Профессиональные решения.",
-      },
+      }),
     ],
   };
 }
 
-function applyThemeDeep(
-  node: HtmlNode,
-  theme: ThemeConfig,
-  componentType: string,
-  isInsideHeroOrFooter: boolean = false
-): void {
-  const isHeroOrFooter = componentType === "hero" || componentType === "footer" || isInsideHeroOrFooter;
-
-  if (node.style) {
-    let s = node.style;
-
-    // 1. Scoped CSS variables (Order matters: btn-hover, btn-bg before bg!)
-    s = s.replace(/--([a-z0-9-]+-)?btn-hover:\s*[^;]+/g, (m, p) => `--${p || ""}btn-hover: ${theme.accentHover}`);
-    s = s.replace(/--([a-z0-9-]+-)?btn-bg:\s*[^;]+/g, (m, p) => `--${p || ""}btn-bg: ${theme.accent}`);
-    s = s.replace(/--([a-z0-9-]+-)?field-accent:\s*[^;]+/g, (m, p) => `--${p || ""}field-accent: ${theme.accent}`);
-    s = s.replace(/--([a-z0-9-]+-)?field-border:\s*[^;]+/g, (m, p) => `--${p || ""}field-border: ${theme.borderColor}`);
-    s = s.replace(/--([a-z0-9-]+-)?field-text:\s*[^;]+/g, (m, p) => `--${p || ""}field-text: ${theme.titleColor}`);
-    s = s.replace(/--([a-z0-9-]+-)?check-active:\s*[^;]+/g, (m, p) => `--${p || ""}check-active: ${theme.accent}`);
-    s = s.replace(/--([a-z0-9-]+-)?check-border:\s*[^;]+/g, (m, p) => `--${p || ""}check-border: ${theme.borderColor}`);
-    s = s.replace(/--([a-z0-9-]+-)?check-text:\s*[^;]+/g, (m, p) => `--${p || ""}check-text: ${theme.titleColor}`);
-    s = s.replace(/--([a-z0-9-]+-)?accent:\s*[^;]+/g, (m, p) => `--${p || ""}accent: ${theme.accent}`);
-    s = s.replace(/--([a-z0-9-]+-)?active:\s*[^;]+/g, (m, p) => `--${p || ""}active: ${theme.accent}`);
-    s = s.replace(/--([a-z0-9-]+-)?(title|header-color|title-color):\s*[^;]+/g, (m, p, type) => {
-      return `--${p || ""}${type}: ${isHeroOrFooter ? "#ffffff" : theme.titleColor}`;
-    });
-    s = s.replace(/--([a-z0-9-]+-)?(text|muted):\s*[^;]+/g, (m, p, type) => {
-      return `--${p || ""}${type}: ${isHeroOrFooter ? "rgba(255,255,255,0.7)" : theme.textColor}`;
-    });
-    s = s.replace(/--([a-z0-9-]+-)?border:\s*[^;]+/g, (m, p) => {
-      return `--${p || ""}border: ${isHeroOrFooter && !theme.isDark ? "rgba(255,255,255,0.15)" : theme.borderColor}`;
-    });
-    s = s.replace(/--([a-z0-9-]+-)?card-bg:\s*[^;]+/g, (m, p) => `--${p || ""}card-bg: ${theme.cardBg}`);
-    s = s.replace(/--([a-z0-9-]+-)?(?<!btn-)bg:\s*[^;]+/g, (m, p) => {
-      const isCard = p && (p.includes("card") || p.includes("tab") || p.includes("accordion") || p.includes("contact-card"));
-      if (isHeroOrFooter) return `--${p || ""}bg: ${theme.isDark ? theme.bg : theme.titleColor}`;
-      return `--${p || ""}bg: ${isCard ? theme.cardBg : theme.bg}`;
-    });
-
-    // 2. Hardcoded colors in inline rules
-    s = s.replace(/#2563eb/gi, theme.accent);
-    s = s.replace(/#1d4ed8/gi, theme.accentHover);
-    s = s.replace(/#0f172a/gi, isHeroOrFooter ? "#ffffff" : theme.titleColor);
-    s = s.replace(/#e2e8f0/gi, isHeroOrFooter && !theme.isDark ? "rgba(255,255,255,0.15)" : theme.borderColor);
-    s = s.replace(/#64748b/gi, isHeroOrFooter ? "rgba(255,255,255,0.7)" : theme.textColor);
-    s = s.replace(/#94a3b8/gi, isHeroOrFooter ? "rgba(255,255,255,0.7)" : theme.textColor);
-
-    // 3. Backgrounds for dark/light themes
-    if (theme.isDark) {
-      if (node.tag === "section" || (node.class && node.class.includes("container") && !node.class.includes("card"))) {
-        s = s.replace(/background(-color)?:\s*(#ffffff|#fff|var\(--color-white[^)]*\))/gi, `background$1: ${theme.bg}`);
-      } else {
-        s = s.replace(/background(-color)?:\s*(#ffffff|#fff|var\(--color-white[^)]*\))/gi, `background$1: ${theme.cardBg}`);
-      }
-    } else {
-      if (node.tag === "section") {
-        s = s.replace(/background-color:\s*var\(--cards-more-bg\)/gi, `background-color: ${theme.bg}`);
-        s = s.replace(/background-color:\s*var\(--contact-bg\)/gi, `background-color: ${theme.bg}`);
-      }
-    }
-
-    node.style = s;
-  }
-
-  if (Array.isArray(node.children)) {
-    for (const child of node.children) {
-      applyThemeDeep(child, theme, componentType, isHeroOrFooter);
-    }
-  }
-}
-
-function replaceImagesWithPlaceholder(node: HtmlNode): void {
-  if (node.tag === "img") {
-    if (!node.attributes) node.attributes = {};
-    node.attributes.src = PLACEHOLDER_IMG_SRC;
-  }
-  if (Array.isArray(node.children)) {
-    for (const child of node.children) {
-      replaceImagesWithPlaceholder(child);
-    }
-  }
-}
-
-function findNodesByTag(node: HtmlNode, tag: string): HtmlNode[] {
-  const result: HtmlNode[] = [];
-  if (node.tag === tag) result.push(node);
-  if (Array.isArray(node.children)) {
-    for (const child of node.children) {
-      result.push(...findNodesByTag(child, tag));
-    }
-  }
-  return result;
-}
-
-function findNodesByClass(node: HtmlNode, className: string): HtmlNode[] {
-  const result: HtmlNode[] = [];
-  if (node.class && node.class.includes(className)) result.push(node);
-  if (Array.isArray(node.children)) {
-    for (const child of node.children) {
-      result.push(...findNodesByClass(child, className));
-    }
-  }
-  return result;
-}
-
-function customizeHeader(tree: HtmlNode, plan: ComponentPlan): void {
-  if (plan.logoText) {
-    const logos = findNodesByClass(tree, "logo");
-    if (logos.length > 0) logos[0].text = plan.logoText;
-  }
-  if (plan.navLinks && plan.navLinks.length > 0) {
-    const navAnchors = findNodesByTag(tree, "a");
-    plan.navLinks.forEach((linkText, i) => {
-      if (navAnchors[i]) navAnchors[i].text = linkText;
-    });
-  }
-  if (plan.buttonText) {
-    const btns = findNodesByTag(tree, "button");
-    if (btns.length > 0) btns[btns.length - 1].text = plan.buttonText;
-  }
-}
-
-function customizeHero(tree: HtmlNode, plan: ComponentPlan): void {
-  const h1s = findNodesByTag(tree, "h1");
-  if (h1s.length > 0 && plan.title) h1s[0].text = plan.title;
-
-  const ps = findNodesByTag(tree, "p");
-  if (ps.length > 0 && plan.subtitle) ps[0].text = plan.subtitle;
-
-  const btns = findNodesByTag(tree, "button");
-  if (btns.length > 0 && plan.buttonText) btns[0].text = plan.buttonText;
-}
-
-function customizeCardsMore(tree: HtmlNode, plan: ComponentPlan): void {
-  const h2s = findNodesByTag(tree, "h2");
-  if (h2s.length > 0 && plan.title) h2s[0].text = plan.title;
-
-  if (plan.cards && plan.cards.length > 0) {
-    const cardNodes = findNodesByClass(tree, "card");
-    plan.cards.forEach((cardData, idx) => {
-      if (cardNodes[idx]) {
-        const h3s = findNodesByTag(cardNodes[idx], "h3");
-        if (h3s.length > 0 && cardData.title) h3s[0].text = cardData.title;
-        const ps = findNodesByTag(cardNodes[idx], "p");
-        if (ps.length > 0 && cardData.desc) ps[0].text = cardData.desc;
-      }
-    });
-  }
-}
-
-function customizeTabsHorizontal(tree: HtmlNode, plan: ComponentPlan): void {
-  const h2s = findNodesByTag(tree, "h2");
-  if (h2s.length > 0 && plan.title) h2s[0].text = plan.title;
-
-  if (plan.tabs && plan.tabs.length > 0) {
-    const btnNodes = findNodesByClass(tree, "tab-btn");
-    const paneNodes = findNodesByClass(tree, "tab-pane");
-    plan.tabs.forEach((tab, idx) => {
-      if (btnNodes[idx] && tab.title) btnNodes[idx].text = tab.title;
-      if (paneNodes[idx] && tab.content) {
-        const ps = findNodesByTag(paneNodes[idx], "p");
-        if (ps.length > 0) ps[0].text = tab.content;
-        else paneNodes[idx].text = tab.content;
-      }
-    });
-  }
-}
-
-function customizeAccordion(tree: HtmlNode, plan: ComponentPlan): void {
-  const h2s = findNodesByTag(tree, "h2");
-  if (h2s.length > 0 && plan.title) h2s[0].text = plan.title;
-
-  const items = plan.items || (plan.cards as any);
-  if (items && items.length > 0) {
-    const headers = findNodesByClass(tree, "accordion-header");
-    const contents = findNodesByClass(tree, "accordion-content");
-    items.forEach((item: any, idx: number) => {
-      const q = item.question || item.title;
-      const a = item.answer || item.desc;
-      if (headers[idx] && q) {
-        const btn = findNodesByTag(headers[idx], "button");
-        if (btn.length > 0) btn[0].text = q;
-        else headers[idx].text = q;
-      }
-      if (contents[idx] && a) {
-        const p = findNodesByTag(contents[idx], "p");
-        if (p.length > 0) p[0].text = a;
-        else contents[idx].text = a;
-      }
-    });
-  }
-}
-
-function customizeCarousel(tree: HtmlNode, plan: ComponentPlan): void {
-  const h2s = findNodesByTag(tree, "h2");
-  if (h2s.length > 0 && plan.title) h2s[0].text = plan.title;
-
-  const items = plan.items || plan.cards;
-  if (items && items.length > 0) {
-    const slides = findNodesByClass(tree, "carousel-slide");
-    items.forEach((item, idx) => {
-      if (slides[idx]) {
-        const h3s = findNodesByTag(slides[idx], "h3");
-        if (h3s.length > 0 && item.title) h3s[0].text = item.title;
-        const ps = findNodesByTag(slides[idx], "p");
-        if (ps.length > 0 && item.desc) ps[0].text = item.desc;
-      }
-    });
-  }
-}
-
-function customizeForm(tree: HtmlNode, plan: ComponentPlan): void {
-  const h2s = findNodesByTag(tree, "h2");
-  if (h2s.length > 0 && plan.title) h2s[0].text = plan.title;
-
-  const ps = findNodesByTag(tree, "p");
-  if (ps.length > 0 && plan.subtitle) ps[0].text = plan.subtitle;
-
-  const btns = findNodesByTag(tree, "button");
-  if (btns.length > 0 && plan.buttonText) btns[0].text = plan.buttonText;
-}
-
-function customizeFooter(tree: HtmlNode, plan: ComponentPlan): void {
-  if (plan.title || plan.logoText) {
-    const brand = findNodesByClass(tree, "footer__brand");
-    if (brand.length > 0) brand[0].text = plan.title || plan.logoText || "";
-  }
-  if (plan.subtitle) {
-    const ps = findNodesByTag(tree, "p");
-    if (ps.length > 0) ps[0].text = plan.subtitle;
-  }
-}
-
-export async function generateAiSiteAction({
+export async function generateAiSectionAction({
   prompt,
   themeStyle,
-}: GenerateSiteParams): Promise<GenerateSiteResult> {
+  sectionType = "auto",
+}: GenerateSectionParams): Promise<GenerateSiteResult> {
   const resolvedTheme = resolveTheme(themeStyle, prompt);
+  const resolvedType = detectSectionType(prompt, sectionType);
   const apiKey = process.env.GEMINI_API_KEY?.replace(/^["']|["']$/g, "").trim();
 
-  let plan: SitePlan | null = null;
-
   if (apiKey) {
-    const userInstruction = `USER REQUEST:\n${prompt}\nTHEME: ${resolvedTheme.name} (accent: ${resolvedTheme.accent}, dark: ${resolvedTheme.isDark})`;
+    const userInstruction = [
+      `SECTION TYPE: ${sectionType === "auto" ? `auto-detect (hint: ${resolvedType})` : sectionType}`,
+      `USER PROMPT: ${prompt}`,
+      `THEME PALETTE (${resolvedTheme.name}):`,
+      `- section background: ${resolvedTheme.bg}`,
+      `- card/surface background: ${resolvedTheme.cardBg}`,
+      `- heading color: ${resolvedTheme.titleColor}`,
+      `- body text color: ${resolvedTheme.textColor}`,
+      `- border color: ${resolvedTheme.borderColor}`,
+      `- primary accent: ${resolvedTheme.accent}`,
+      `- primary accent hover: ${resolvedTheme.accentHover}`,
+      `- subtle accent bg: ${resolvedTheme.accentSubtle}`,
+    ].join("\n");
+
     const body = {
       contents: [{ role: "user", parts: [{ text: userInstruction }] }],
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      generationConfig: { responseMimeType: "application/json", temperature: 0.7 },
+      systemInstruction: { parts: [{ text: SECTION_SYSTEM_PROMPT }] },
+      generationConfig: { responseMimeType: "application/json", temperature: 0.5 },
     };
 
     for (const model of CANDIDATE_MODELS) {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 8000);
+        const timeoutId = setTimeout(() => controller.abort(), 25000);
 
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
         const response = await fetch(url, {
@@ -665,14 +635,23 @@ export async function generateAiSiteAction({
         const rawText = resJson?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!rawText) continue;
 
-        const parsed = JSON.parse(rawText) as { summary?: string; sections?: ComponentPlan[] };
-        if (parsed && parsed.sections && Array.isArray(parsed.sections)) {
-          plan = {
-            theme: resolvedTheme,
-            summary: parsed.summary || "Сайт собран нейросетью",
-            sections: parsed.sections,
-          };
-          break;
+        const parsed = JSON.parse(rawText) as {
+          summary?: string;
+          nodes?: unknown[];
+        };
+
+        if (parsed && Array.isArray(parsed.nodes) && parsed.nodes.length > 0) {
+          const cleanNodes = parsed.nodes
+            .map(sanitizeNode)
+            .filter((n): n is HtmlNode => n !== null);
+
+          if (cleanNodes.length > 0) {
+            return {
+              success: true,
+              nodes: cleanNodes,
+              summary: parsed.summary || "Section generated",
+            };
+          }
         }
       } catch {
         // Fall through to next model or fallback
@@ -680,82 +659,16 @@ export async function generateAiSiteAction({
     }
   }
 
-  if (!plan || !plan.sections) {
-    plan = buildSmartFallbackPlan(prompt, resolvedTheme);
-  }
-
-  const projectRoot = process.cwd();
-  const assembledNodes: HtmlNode[] = [];
-  const scriptMap = new Map<string, HtmlNode>();
-
-  for (const secPlan of plan.sections) {
-    const relPath = COMPONENT_PATHS[secPlan.component];
-    if (!relPath) continue;
-
-    const fullPath = path.join(projectRoot, relPath);
-    if (!fs.existsSync(fullPath)) continue;
-
-    try {
-      const raw = JSON.parse(fs.readFileSync(fullPath, "utf8")) as HtmlNode[];
-      if (!Array.isArray(raw) || raw.length === 0) continue;
-
-      const compTree = JSON.parse(JSON.stringify(raw[0])) as HtmlNode;
-
-      replaceImagesWithPlaceholder(compTree);
-
-      // Глубокая и точная стилизация всех узлов компонента под выбранную тему
-      applyThemeDeep(compTree, plan.theme, secPlan.component);
-
-      switch (secPlan.component) {
-        case "header":
-          customizeHeader(compTree, secPlan);
-          break;
-        case "hero":
-          customizeHero(compTree, secPlan);
-          break;
-        case "cards-more":
-        case "cards":
-          customizeCardsMore(compTree, secPlan);
-          break;
-        case "tabs-horisontal":
-        case "tabs":
-          customizeTabsHorizontal(compTree, secPlan);
-          break;
-        case "accordion":
-          customizeAccordion(compTree, secPlan);
-          break;
-        case "carousel":
-        case "slider":
-          customizeCarousel(compTree, secPlan);
-          break;
-        case "form":
-          customizeForm(compTree, secPlan);
-          break;
-        case "footer":
-          customizeFooter(compTree, secPlan);
-          break;
-      }
-
-      assembledNodes.push(compTree);
-
-      if (raw.length > 1 && raw[1].tag === "script" && raw[1].text) {
-        const scriptId = secPlan.component;
-        if (!scriptMap.has(scriptId)) {
-          scriptMap.set(scriptId, raw[1]);
-        }
-      }
-    } catch (e) {
-      console.error(`Error loading preset ${secPlan.component}:`, e);
-    }
-  }
-
-  for (const scriptNode of scriptMap.values()) {
-    assembledNodes.push(scriptNode);
-  }
-
+  const fallback = buildFallbackSection(prompt, resolvedTheme, resolvedType);
   return {
     success: true,
-    nodes: assembledNodes,
-    summary: plan.summary || "Сайт успешно собран из модулей",
+    nodes: fallback.nodes,
+    summary: fallback.summary,
   };
+}
+
+export async function generateAiSiteAction(
+  params: GenerateSiteParams,
+): Promise<GenerateSiteResult> {
+  return generateAiSectionAction(params);
 }

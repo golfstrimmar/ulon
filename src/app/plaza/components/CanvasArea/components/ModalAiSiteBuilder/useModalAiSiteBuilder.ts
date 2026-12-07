@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { generateAiSiteAction } from "@/actions/generateAiSiteAction";
+import {
+  generateAiSectionAction,
+  type SectionType,
+} from "@/actions/generateAiSiteAction";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import { clearColorVariables } from "@/store/figmaColorStorage";
 
@@ -10,8 +13,9 @@ export function useModalAiSiteBuilder(
   setIsOpen: (open: boolean) => void,
 ) {
   const [prompt, setPrompt] = useState("");
-  const [selectedTheme, setSelectedTheme] = useState("emerald");
-  const [clearCanvasFirst, setClearCanvasFirst] = useState(true);
+  const [sectionType, setSectionType] = useState<SectionType>("auto");
+  const [selectedTheme, setSelectedTheme] = useState("light-blue");
+  const [clearCanvasFirst, setClearCanvasFirst] = useState(false);
   const [loading, setLoading] = useState(false);
   const [stepText, setStepText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -38,43 +42,44 @@ export function useModalAiSiteBuilder(
     const cleanPrompt = prompt.trim();
     if (!cleanPrompt) {
       setError(
-        "Please describe the site or pick one of the preset templates above.",
+        "Please describe the section or block, or pick one of the presets above.",
       );
       return;
     }
 
     setLoading(true);
     setError(null);
-    setStepText("🧠 Designing structure and color palette...");
+    setStepText("🎨 Designing section layout and palette...");
 
     const stepTimer1 = setTimeout(() => {
-      setStepText("✍️ Generating headings, descriptions, and content...");
-    }, 1200);
+      setStepText("✍️ Writing section copy and clean CSS...");
+    }, 1500);
 
     const stepTimer2 = setTimeout(() => {
-      setStepText("🎨 Styling modules, buttons, backgrounds, and fonts...");
-    }, 2400);
+      setStepText("🧩 Validating HtmlNode structure...");
+    }, 3500);
 
     activeTimersRef.current.push(stepTimer1, stepTimer2);
 
     try {
-      const res = await generateAiSiteAction({
+      const res = await generateAiSectionAction({
         prompt: cleanPrompt,
         themeStyle: selectedTheme,
+        sectionType,
       });
 
       clearTimeout(stepTimer1);
       clearTimeout(stepTimer2);
 
-      if (!res.success || !res.nodes) {
+      if (!res.success || !res.nodes || res.nodes.length === 0) {
         setError(
-          res.error || "Failed to generate the site. Please try again.",
+          res.error || "Failed to generate the section. Please try again.",
         );
         setLoading(false);
         return;
       }
 
-      setStepText("🚀 Inserting generated site onto canvas...");
+      setStepText("⚡ Inserting section onto canvas...");
 
       if (clearCanvasFirst) {
         await useCanvasStore.getState().clearCanvasTree();
@@ -98,11 +103,13 @@ export function useModalAiSiteBuilder(
       setError(message);
       setLoading(false);
     }
-  }, [prompt, selectedTheme, clearCanvasFirst, setIsOpen]);
+  }, [prompt, selectedTheme, sectionType, clearCanvasFirst, setIsOpen]);
 
   return {
     prompt,
     setPrompt,
+    sectionType,
+    setSectionType,
     selectedTheme,
     setSelectedTheme,
     clearCanvasFirst,

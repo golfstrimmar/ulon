@@ -3,7 +3,11 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ButtonClose from "@/components/ButtonClose";
-import { PRESET_CHIPS, THEME_OPTIONS } from "./aiSiteBuilderPresets";
+import {
+  PRESET_CHIPS,
+  SECTION_TYPE_OPTIONS,
+  THEME_OPTIONS,
+} from "./aiSiteBuilderPresets";
 import { useModalAiSiteBuilder } from "./useModalAiSiteBuilder";
 
 interface ModalAiSiteBuilderProps {
@@ -18,6 +22,8 @@ export default function ModalAiSiteBuilder({
   const {
     prompt,
     setPrompt,
+    sectionType,
+    setSectionType,
     selectedTheme,
     setSelectedTheme,
     clearCanvasFirst,
@@ -45,14 +51,14 @@ export default function ModalAiSiteBuilder({
                 <span className="text-xl">🪄</span>
                 <div>
                   <h2 className="text-base font-bold text-zinc-100 flex items-center gap-2">
-                    AI Modular Site Builder
+                    AI Section Builder
                     <span className="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
-                      Auto-Assembly
+                      Section / Block
                     </span>
                   </h2>
                   <p className="text-xs text-zinc-400">
-                    Describe your project — choose a color palette and get a
-                    ready-to-use interactive landing page
+                    Describe any section or block — choose a type and palette to
+                    insert it onto your canvas
                   </p>
                 </div>
               </div>
@@ -61,18 +67,22 @@ export default function ModalAiSiteBuilder({
 
             {/* Body */}
             <div className="p-6 space-y-5 overflow-y-auto custom-scrollbar">
-              {/* Preset Quick Chips */}
+              {/* Quick Section Presets */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-zinc-300">
-                  Quick templates:
+                  Quick section presets:
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {PRESET_CHIPS.map((chip) => (
                     <button
                       key={chip.label}
                       type="button"
-                      onClick={() => setPrompt(chip.prompt)}
-                      className="px-2.5 py-1 text-xs rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition-colors cursor-pointer"
+                      disabled={loading}
+                      onClick={() => {
+                        setPrompt(chip.prompt);
+                        setSectionType(chip.sectionType);
+                      }}
+                      className="px-2.5 py-1 text-xs rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       {chip.label}
                     </button>
@@ -80,12 +90,39 @@ export default function ModalAiSiteBuilder({
                 </div>
               </div>
 
+              {/* Section Type Selector */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-zinc-300">
+                  Section type:
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {SECTION_TYPE_OPTIONS.map((opt) => {
+                    const isSelected = sectionType === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        disabled={loading}
+                        onClick={() => setSectionType(opt.id)}
+                        className={`px-2.5 py-1 text-xs rounded-lg border transition-all cursor-pointer disabled:opacity-50 ${
+                          isSelected
+                            ? "bg-indigo-600/25 border-indigo-400 text-indigo-200 font-semibold"
+                            : "bg-zinc-950/50 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Prompt Textarea */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-zinc-300 flex justify-between">
-                  <span>Site description (prompt):</span>
+                  <span>Section description (prompt):</span>
                   <span className="text-zinc-500 text-[11px]">
-                    Be detailed
+                    Be specific about content & layout
                   </span>
                 </label>
                 <textarea
@@ -93,12 +130,12 @@ export default function ModalAiSiteBuilder({
                   onChange={(e) => setPrompt(e.target.value)}
                   disabled={loading}
                   rows={4}
-                  placeholder="For example: Landing page for a private dental clinic. Services (treatment, implants, whitening), pricing tabs, doctors, FAQ block, and a free consultation booking form..."
+                  placeholder="For example: Pricing section with 3 plans (Basic, Pro, Team), monthly prices, 4 bullet points each, and an accent CTA button..."
                   className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-700/80 rounded-lg text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 resize-none transition-all disabled:opacity-50"
                 />
                 <p className="text-[11px] text-zinc-500">
-                  Generated via Google Gemini API. Do not include personal data
-                  (names, emails, phone numbers) in the prompt.
+                  Generated via Google Gemini API as clean ULON HtmlNode JSON.
+                  Do not include personal data in the prompt.
                 </p>
               </div>
 
@@ -113,7 +150,7 @@ export default function ModalAiSiteBuilder({
                     return (
                       <div
                         key={theme.id}
-                        onClick={() => setSelectedTheme(theme.id)}
+                        onClick={() => !loading && setSelectedTheme(theme.id)}
                         className={`p-2.5 rounded-lg border cursor-pointer transition-all ${
                           isSelected
                             ? "bg-indigo-950/60 border-indigo-400 text-zinc-100 shadow-[0_0_10px_rgba(99,102,241,0.2)] ring-1 ring-indigo-400"
@@ -142,10 +179,12 @@ export default function ModalAiSiteBuilder({
                     type="checkbox"
                     checked={clearCanvasFirst}
                     onChange={(e) => setClearCanvasFirst(e.target.checked)}
+                    disabled={loading}
                     className="rounded bg-zinc-950 border-zinc-700 text-indigo-600 focus:ring-indigo-500 size-4"
                   />
                   <span className="text-xs text-zinc-300">
-                    Clear canvas before generating (otherwise append to end)
+                    Clear canvas before inserting (otherwise append / insert at
+                    marker)
                   </span>
                 </label>
               </div>
@@ -168,7 +207,7 @@ export default function ModalAiSiteBuilder({
                     {stepText}
                   </span>
                 ) : (
-                  <span>Uses ready-made verified modules</span>
+                  <span>Appends a clean section to your canvas</span>
                 )}
               </div>
               <div className="flex items-center gap-3">
@@ -213,7 +252,7 @@ export default function ModalAiSiteBuilder({
                   ) : (
                     <>
                       <span>⚡</span>
-                      <span>Generate Site</span>
+                      <span>Generate Section</span>
                     </>
                   )}
                 </button>

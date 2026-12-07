@@ -1,6 +1,14 @@
+import type { SectionType } from "@/actions/generateAiSiteAction";
+
 export interface PresetChip {
   label: string;
+  sectionType: SectionType;
   prompt: string;
+}
+
+export interface SectionTypeOption {
+  id: SectionType;
+  label: string;
 }
 
 export interface ThemeOption {
@@ -9,31 +17,55 @@ export interface ThemeOption {
   desc: string;
 }
 
+export const SECTION_TYPE_OPTIONS: SectionTypeOption[] = [
+  { id: "auto", label: "✨ Auto" },
+  { id: "hero", label: "🎯 Hero" },
+  { id: "features", label: "🧩 Features" },
+  { id: "pricing", label: "💳 Pricing" },
+  { id: "faq", label: "❓ FAQ" },
+  { id: "testimonials", label: "💬 Reviews" },
+  { id: "contact", label: "📩 Contact Form" },
+  { id: "cta", label: "🚀 CTA Banner" },
+  { id: "header", label: "🧭 Header" },
+  { id: "footer", label: "📌 Footer" },
+];
+
 export const PRESET_CHIPS: PresetChip[] = [
   {
-    label: "💈 Barbershop",
+    label: "🎯 SaaS Hero",
+    sectionType: "hero",
     prompt:
-      "Stylish bold landing page for a barbershop: classic haircuts, beard grooming, pricing, barbers, client reviews, and an online booking form.",
+      "Hero section for an AI analytics SaaS platform: bold headline, short value proposition, 2 CTA buttons (Start Free Trial, Book Demo), and 3 compact key metrics below.",
   },
   {
-    label: "🏋️ Fitness Club",
+    label: "💳 Pricing 3-tier",
+    sectionType: "pricing",
     prompt:
-      "Modern premium fitness club landing page: workout programs, membership plans with tabs, trainers, FAQ, and a trial session signup form.",
+      "3-column pricing section (Starter $19/mo, Pro $49/mo highlighted as Most Popular, Enterprise Custom) with 4 bullet features per plan and action buttons.",
   },
   {
-    label: "☕ Coffee Shop",
+    label: "🧩 Services Grid",
+    sectionType: "features",
     prompt:
-      "Cozy coffee shop and roastery website: signature drinks, fresh pastries, coffee bean varieties, atmosphere, guest reviews, and table reservation.",
+      "Features grid of 4 cards for a digital design studio: UI/UX Design, Web Development, Brand Identity, Motion Design — each with an SVG icon, title, and concise description.",
   },
   {
-    label: "💻 SaaS / IT",
+    label: "❓ FAQ Accordion",
+    sectionType: "faq",
     prompt:
-      "High-converting landing page for a B2B SaaS automation platform: key features, pricing plans (Start, Pro, Enterprise), customer testimonials, FAQ, and demo access.",
+      "Interactive FAQ accordion section with 5 common questions and clear answers about onboarding, billing, refunds, and support.",
   },
   {
-    label: "🚗 Auto Service",
+    label: "📩 Booking Form",
+    sectionType: "contact",
     prompt:
-      "Reliable auto repair and detailing center landing page: service list, maintenance pricing, warranties, car owner reviews, and diagnostic booking.",
+      "Clean consultation booking section with a title, short subtitle, and a form containing Name, Email/Phone, Service select or message field, and Submit button.",
+  },
+  {
+    label: "💬 Client Reviews",
+    sectionType: "testimonials",
+    prompt:
+      "Testimonials section with 3 client review cards showing quote text, client name, role/company, and 5-star rating badges.",
   },
 ];
 
@@ -66,6 +98,6 @@ export const THEME_OPTIONS: ThemeOption[] = [
   {
     id: "auto",
     name: "✨ Auto (by topic)",
-    desc: "AI automatically picks colors matching your business domain",
+    desc: "AI automatically picks colors matching your section topic",
   },
 ];

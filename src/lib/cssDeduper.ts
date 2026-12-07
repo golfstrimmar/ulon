@@ -4,11 +4,43 @@
  * корректно обрабатывая вложенные @media блоки.
  */
 
-/** Парсит тело правила "color: red; font-size: 14px;" в Map */
+/** Парсит тело правила в Map, не разрывая `;` внутри кавычек и `url(...)` */
 function parseDeclarations(body: string): Map<string, string> {
   const map = new Map<string, string>();
-  const lines = body.split(";");
-  for (const line of lines) {
+  const declarations: string[] = [];
+  let current = "";
+  let inQuote: '"' | "'" | null = null;
+  let parenDepth = 0;
+
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (inQuote) {
+      if (ch === "\\" && i + 1 < body.length) {
+        current += ch + body[i + 1];
+        i++;
+        continue;
+      }
+      if (ch === inQuote) inQuote = null;
+      current += ch;
+    } else if (ch === '"' || ch === "'") {
+      inQuote = ch;
+      current += ch;
+    } else if (ch === "(") {
+      parenDepth++;
+      current += ch;
+    } else if (ch === ")") {
+      if (parenDepth > 0) parenDepth--;
+      current += ch;
+    } else if (ch === ";" && parenDepth === 0) {
+      declarations.push(current);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim()) declarations.push(current);
+
+  for (const line of declarations) {
     const colonIdx = line.indexOf(":");
     if (colonIdx === -1) continue;
     const prop = line.slice(0, colonIdx).trim().toLowerCase();
@@ -27,28 +59,60 @@ function serializeDeclarations(decls: Map<string, string>): string {
     .join("\n");
 }
 
-/** Разбивает CSS на блоки верхнего уровня с учётом вложенных фигурных скобок */
+/** Разбивает CSS на блоки верхнего уровня с учётом вложенных скобок, строк и комментариев */
 function parseTopBlocks(css: string): Array<{ selector: string; body: string }> {
   const blocks: Array<{ selector: string; body: string }> = [];
   let pos = 0;
   const len = css.length;
 
   while (pos < len) {
-    while (pos < len && /\s/.test(css[pos])) pos++;
+    while (pos < len) {
+      if (/\s/.test(css[pos])) {
+        pos++;
+      } else if (css[pos] === "/" && css[pos + 1] === "*") {
+        const end = css.indexOf("*/", pos + 2);
+        pos = end === -1 ? len : end + 2;
+      } else {
+        break;
+      }
+    }
     if (pos >= len) break;
 
-    const selectorStart = pos;
-    const bracePos = css.indexOf("{", pos);
-    if (bracePos === -1) break;
-
-    const selector = css.slice(selectorStart, bracePos).trim();
-    pos = bracePos + 1;
+    let selector = "";
+    while (pos < len && css[pos] !== "{") {
+      if (css[pos] === "/" && css[pos + 1] === "*") {
+        const end = css.indexOf("*/", pos + 2);
+        pos = end === -1 ? len : end + 2;
+      } else {
+        selector += css[pos++];
+      }
+    }
+    if (pos >= len || css[pos] !== "{") break;
+    selector = selector.trim();
+    pos++;
 
     let depth = 1;
     const bodyStart = pos;
+    let inQuote: '"' | "'" | null = null;
     while (pos < len && depth > 0) {
-      if (css[pos] === "{") depth++;
-      else if (css[pos] === "}") depth--;
+      const ch = css[pos];
+      if (inQuote) {
+        if (ch === "\\" && pos + 1 < len) {
+          pos += 2;
+          continue;
+        }
+        if (ch === inQuote) inQuote = null;
+      } else if (ch === '"' || ch === "'") {
+        inQuote = ch;
+      } else if (ch === "/" && css[pos + 1] === "*") {
+        const end = css.indexOf("*/", pos + 2);
+        pos = end === -1 ? len : end + 2;
+        continue;
+      } else if (ch === "{") {
+        depth++;
+      } else if (ch === "}") {
+        depth--;
+      }
       pos++;
     }
 

@@ -22,31 +22,66 @@ function extractClassesFromHtml(html: string): Set<string> {
   return classes;
 }
 
-/** Разбивает CSS на массив блоков {selector, body} с учётом вложенных фигурных скобок */
+/** Разбивает CSS на массив блоков {selector, body} с учётом вложенных фигурных скобок, строк и комментариев */
 function parseCssBlocks(css: string): Array<{ selector: string; body: string; raw: string }> {
   const blocks: Array<{ selector: string; body: string; raw: string }> = [];
   let pos = 0;
   const len = css.length;
 
+  const skipWhitespaceAndComments = () => {
+    while (pos < len) {
+      if (/\s/.test(css[pos])) {
+        pos++;
+      } else if (css[pos] === "/" && css[pos + 1] === "*") {
+        const end = css.indexOf("*/", pos + 2);
+        pos = end === -1 ? len : end + 2;
+      } else {
+        break;
+      }
+    }
+  };
+
   while (pos < len) {
-    // Пропускаем пробелы
-    while (pos < len && /\s/.test(css[pos])) pos++;
+    skipWhitespaceAndComments();
     if (pos >= len) break;
 
-    // Собираем селектор до первой {
-    const selectorStart = pos;
-    const bracePos = css.indexOf("{", pos);
-    if (bracePos === -1) break;
+    // Собираем селектор до первой { (пропуская комментарии)
+    let selector = "";
+    while (pos < len && css[pos] !== "{") {
+      if (css[pos] === "/" && css[pos + 1] === "*") {
+        const end = css.indexOf("*/", pos + 2);
+        pos = end === -1 ? len : end + 2;
+      } else {
+        selector += css[pos++];
+      }
+    }
+    if (pos >= len || css[pos] !== "{") break;
+    selector = selector.trim();
+    pos++; // skip '{'
 
-    const selector = css.slice(selectorStart, bracePos).trim();
-    pos = bracePos + 1;
-
-    // Читаем тело с учётом вложенности (media queries, keyframes и т.д.)
+    // Читаем тело с учётом вложенности, строк и комментариев
     let depth = 1;
     const bodyStart = pos;
+    let inQuote: '"' | "'" | null = null;
     while (pos < len && depth > 0) {
-      if (css[pos] === "{") depth++;
-      else if (css[pos] === "}") depth--;
+      const ch = css[pos];
+      if (inQuote) {
+        if (ch === "\\" && pos + 1 < len) {
+          pos += 2;
+          continue;
+        }
+        if (ch === inQuote) inQuote = null;
+      } else if (ch === '"' || ch === "'") {
+        inQuote = ch;
+      } else if (ch === "/" && css[pos + 1] === "*") {
+        const end = css.indexOf("*/", pos + 2);
+        pos = end === -1 ? len : end + 2;
+        continue;
+      } else if (ch === "{") {
+        depth++;
+      } else if (ch === "}") {
+        depth--;
+      }
       pos++;
     }
     const body = css.slice(bodyStart, pos - 1).trim();
@@ -89,7 +124,7 @@ function isAlwaysKept(selector: string): boolean {
  */
 function extractClassesFromSelector(selector: string): string[] {
   const classes: string[] = [];
-  const re = /\.([a-zA-Z0-9_.-]+?)(?=[:\s{]|$)/g;
+  const re = /\.([a-zA-Z_-][a-zA-Z0-9_-]*)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(selector)) !== null) {
     classes.push(m[1]);

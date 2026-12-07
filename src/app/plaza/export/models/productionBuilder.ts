@@ -614,9 +614,13 @@ html, body {
   // 3. Figma color variables → :root { --color: value; }
   const figmaVarsBlock = buildCssColorVariables(colorVariables);
 
-  // 4. Compile SCSS → CSS
-  const colorDefs = colorVariables.join("\n");
-  const scssWithColors = colorDefs ? `${colorDefs}\n${rawScss}` : rawScss;
+  // 4. Compile SCSS → CSS (передаём только SCSS-переменные `$...`, т.к. `--...` уже в :root)
+  const scssColorDefs = colorVariables
+    .filter((v) => typeof v === "string" && v.trim().startsWith("$"))
+    .join("\n");
+  const scssWithColors = scssColorDefs
+    ? `${scssColorDefs}\n${rawScss}`
+    : rawScss;
   const compiledScss = await compileScssToCss(scssWithColors);
 
   // 5. Собираем полный CSS
