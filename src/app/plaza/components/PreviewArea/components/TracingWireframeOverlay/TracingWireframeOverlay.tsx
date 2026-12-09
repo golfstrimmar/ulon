@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import type {
   OverlayMetrics,
   WireframeBox,
@@ -10,6 +10,7 @@ import { useTracingWireframe } from "./useTracingWireframe";
 import { TracingToolbar } from "./components/TracingToolbar";
 import { TracingClassModal } from "./components/TracingClassModal";
 import { TracingBoxItem } from "./components/TracingBoxItem";
+import { TracingListTransformBar } from "./components/TracingListTransformBar";
 
 interface TracingWireframeOverlayProps {
   isActive: boolean;
@@ -54,6 +55,8 @@ export default function TracingWireframeOverlay({
     donorNodeByKey,
     ulBoxes,
     configuredUlCount,
+    selectedUlBox,
+    selectedUlChildrenCount,
     handlePointerDown,
     handlePointerMove,
     finishDrawing,
@@ -83,6 +86,12 @@ export default function TracingWireframeOverlay({
     onClose,
   });
 
+  const boxById = useMemo(() => new Map(boxes.map((b) => [b.id, b])), [boxes]);
+  const ulById = useMemo(
+    () => new Map(ulBoxes.map((u) => [u.id, u])),
+    [ulBoxes],
+  );
+
   if (!isActive) return null;
 
   return (
@@ -100,6 +109,16 @@ export default function TracingWireframeOverlay({
         minHeight: viewportHeight,
       }}
     >
+      {selectedUlBox && (
+        <TracingListTransformBar
+          ulBox={selectedUlBox}
+          childrenCount={selectedUlChildrenCount}
+          onSelectPreset={updateBoxListPreset}
+          onSelectDirection={updateBoxListDirection}
+          onDissolveUl={(id) => deleteBox(id)}
+        />
+      )}
+
       <TracingToolbar
         useSnap={useSnap}
         onToggleSnap={() => setUseSnap((v) => !v)}
@@ -195,19 +214,36 @@ export default function TracingWireframeOverlay({
           );
         })()}
 
-      {boxes.map((box) => (
-        <TracingBoxItem
-          key={box.id}
-          box={box}
-          isSelected={box.id === selectedBoxId}
-          donor={box.donorKey ? donorNodeByKey.get(box.donorKey) ?? null : null}
-          onSelect={() => assignArmedDonorToBox(box.id)}
-          onUpdateTag={updateBoxTag}
-          onToggleFlex={toggleBoxFlex}
-          onDelete={deleteBox}
-          onDetachDonor={detachBoxDonor}
-        />
-      ))}
+      {boxes.map((box) => {
+        let parentUlBox: WireframeBox | null = null;
+        let curPid = box.parentId;
+        const visited = new Set<string>();
+        while (curPid && !visited.has(curPid)) {
+          visited.add(curPid);
+          const foundUl = ulById.get(curPid);
+          if (foundUl) {
+            parentUlBox = foundUl;
+            break;
+          }
+          curPid = boxById.get(curPid)?.parentId;
+        }
+        return (
+          <TracingBoxItem
+            key={box.id}
+            box={box}
+            isSelected={box.id === selectedBoxId}
+            donor={
+              box.donorKey ? (donorNodeByKey.get(box.donorKey) ?? null) : null
+            }
+            parentUlBox={parentUlBox}
+            onSelect={() => assignArmedDonorToBox(box.id)}
+            onUpdateTag={updateBoxTag}
+            onToggleFlex={toggleBoxFlex}
+            onDelete={deleteBox}
+            onDetachDonor={detachBoxDonor}
+          />
+        );
+      })}
     </div>
   );
 }

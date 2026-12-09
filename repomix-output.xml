@@ -201,6 +201,7 @@ src/
               components/
                 TracingBoxItem.tsx
                 TracingClassModal.tsx
+                TracingListTransformBar.tsx
                 TracingToolbar.tsx
               index.ts
               TracingWireframeOverlay.tsx
@@ -305,6 +306,125 @@ export default function ButtonAddImg() {
 }
 </file>
 
+<file path="src/app/plaza/components/PreviewArea/components/TracingWireframeOverlay/components/TracingListTransformBar.tsx">
+"use client";
+
+import React from "react";
+import { ListBulletIcon, TrashIcon } from "@heroicons/react/24/outline";
+import type {
+  ListDirection,
+  ListItemPreset,
+  WireframeBox,
+} from "@/app/plaza/components/PreviewArea/models/wireframeTreeCompiler";
+import {
+  LIST_DIRECTION_OPTIONS,
+  LIST_PRESET_OPTIONS,
+} from "../../WireframeListPresetsModal";
+
+interface TracingListTransformBarProps {
+  ulBox: WireframeBox;
+  childrenCount: number;
+  onSelectPreset: (boxId: string, preset: ListItemPreset) => void;
+  onSelectDirection: (boxId: string, direction: ListDirection) => void;
+  onDissolveUl: (boxId: string) => void;
+}
+
+export function TracingListTransformBar({
+  ulBox,
+  childrenCount,
+  onSelectPreset,
+  onSelectDirection,
+  onDissolveUl,
+}: TracingListTransformBarProps) {
+  const activePreset = ulBox.listItemPreset || "none";
+  const activeDir = ulBox.listDirection || "auto";
+
+  return (
+    <div
+      data-wireframe-ui="true"
+      onClick={(e) => e.stopPropagation()}
+      className="absolute bottom-12 left-1/2 -translate-x-1/2 z-50 max-w-[96%] flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-950/95 border border-teal-500/60 shadow-2xl backdrop-blur-md cursor-default text-[11px] font-mono"
+    >
+      <div className="flex items-center gap-1.5 text-teal-300 font-bold shrink-0">
+        <ListBulletIcon className="w-4 h-4" />
+        <span>&lt;ul&gt;</span>
+        <span className="px-1.5 py-0.5 rounded bg-teal-950 border border-teal-600/60 text-teal-200 text-[10px]">
+          {childrenCount} эл.
+        </span>
+      </div>
+
+      <span className="w-px h-4 bg-zinc-800 shrink-0" />
+
+      {/* Направление списка */}
+      <div className="flex items-center gap-1 shrink-0">
+        {LIST_DIRECTION_OPTIONS.map((dir) => {
+          const isActive = activeDir === dir.value;
+          return (
+            <button
+              key={dir.value}
+              type="button"
+              onClick={() => onSelectDirection(ulBox.id, dir.value)}
+              title={`${dir.title}: ${dir.hint}`}
+              className={`px-1.5 py-0.5 rounded border transition cursor-pointer ${
+                isActive
+                  ? "bg-cyan-600 text-white border-cyan-400 font-bold"
+                  : "bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-600"
+              }`}
+            >
+              {dir.icon} {dir.title.split(" ")[0]}
+            </button>
+          );
+        })}
+      </div>
+
+      <span className="w-px h-4 bg-zinc-800 shrink-0" />
+
+      {/* Трансформация элементов списка */}
+      <div className="flex flex-wrap items-center gap-1">
+        {LIST_PRESET_OPTIONS.map((preset) => {
+          const isActive = activePreset === preset.value;
+          const formula = preset.tags
+            .filter((t) => t.tag !== "ul")
+            .map((t) => t.tag)
+            .join(" > ");
+
+          return (
+            <button
+              key={preset.value}
+              type="button"
+              onClick={() => onSelectPreset(ulBox.id, preset.value)}
+              title={`${preset.title} — ${preset.description}`}
+              className={`px-2 py-0.5 rounded border transition cursor-pointer flex items-center gap-1 ${
+                isActive
+                  ? "bg-teal-600 text-white border-teal-300 font-bold shadow-[0_0_8px_rgba(20,184,166,0.45)]"
+                  : "bg-zinc-900 text-zinc-300 border-zinc-700 hover:bg-zinc-800 hover:border-teal-500/60"
+              }`}
+            >
+              <span>{formula}</span>
+              <span className="text-[9px] opacity-75 font-sans">
+                ({preset.title})
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <span className="w-px h-4 bg-zinc-800 shrink-0" />
+
+      <button
+        type="button"
+        onClick={() => onDissolveUl(ulBox.id)}
+        className="px-1.5 py-0.5 rounded border border-red-900/60 bg-red-950/40 hover:bg-red-900/60 text-red-300 hover:text-white transition cursor-pointer flex items-center gap-1 shrink-0"
+        title="Удалить обёртку <ul> и вернуть элементам исходные теги"
+      >
+        <TrashIcon className="w-3.5 h-3.5" />
+        <span>Растворить</span>
+      </button>
+    </div>
+  );
+}
+</file>
+
 <file path="src/app/plaza/components/PreviewArea/components/ButtonPixelPerfect.tsx">
 "use client";
 
@@ -338,105 +458,6 @@ export default function ButtonPixelPerfect() {
     </button>
   );
 }
-</file>
-
-<file path="src/app/plaza/export/__tests__/exportCssPipeline.test.ts">
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { purgeUnusedCss } from "@/lib/cssPurger";
-import { deduplicateCss } from "@/lib/cssDeduper";
-
-const { mockCompileScssAction } = vi.hoisted(() => ({
-  mockCompileScssAction: vi.fn(async (scss: string) => ({
-    success: true,
-    css: scss.replace(/\$accent/g, "#ff0000"),
-  })),
-}));
-
-vi.mock("@/actions/scss.actions", () => ({
-  compileScssAction: mockCompileScssAction,
-}));
-
-vi.mock("@/store/htmlStorage", () => ({
-  getHtmlJson: vi.fn(async () => [
-    {
-      tag: "section",
-      class: "hero active",
-      style: "",
-      _key: "sec-1",
-      children: [],
-    },
-  ]),
-  getGlobalScss: vi.fn(async () => ".hero { color: var(--color-1); border-color: $accent; }"),
-  getGlobalJs: vi.fn(async () => ""),
-  getFontsSettings: vi.fn(async () => ({ fonts: [], defaultFont: "" })),
-}));
-
-vi.mock("@/store/figmaColorStorage", () => ({
-  getColorVariables: vi.fn(async () => [
-    "--color-1: #112233;",
-    "$accent: #ff0000;",
-  ]),
-}));
-
-import { buildProductionBundle } from "../models/productionBuilder";
-
-describe("export CSS pipeline (cssPurger & cssDeduper)", () => {
-  it("preserves commented reset and :root blocks during purge", () => {
-    const html = `<div class="card active" data-open="1">Hello</div>`;
-    const css = `
-/* === Reset === */
-*, *::before, *::after { box-sizing: border-box; }
-
-/* === Figma Color Variables === */
-:root { --color-1: #112233; }
-
-.card, .box { padding: 12px; }
-.card.active { color: red; }
-.card[data-open="1"] { display: block; }
-.unused-rule { display: none; }
-`;
-
-    const res = purgeUnusedCss(html, css);
-    expect(res.css).toContain("box-sizing: border-box");
-    expect(res.css).toContain("--color-1: #112233");
-    expect(res.css).toContain(".card, .box");
-    expect(res.css).toContain(".card.active");
-    expect(res.css).toContain('.card[data-open="1"]');
-    expect(res.css).not.toContain(".unused-rule");
-  });
-
-  it("does not split data:image SVG URLs containing semicolons in deduplicateCss", () => {
-    const css = `
-.icon {
-  background-image: url("data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=");
-  color: red;
-}
-.icon {
-  color: blue;
-}
-`;
-    const out = deduplicateCss(css);
-    expect(out).toContain(
-      'background-image: url("data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=");',
-    );
-    expect(out).toContain("color: blue;");
-    expect(out).not.toContain("color: red;");
-  });
-
-  it("passes only $ SCSS variables to compileScssAction and keeps :root --vars in final CSS", async () => {
-    const bundle = await buildProductionBundle({ purge: true, dedup: true });
-
-    expect(mockCompileScssAction).toHaveBeenCalledTimes(1);
-    const passedScss = mockCompileScssAction.mock.calls[0][0] as string;
-    expect(passedScss).toContain("$accent: #ff0000;");
-    expect(passedScss).not.toContain("--color-1: #112233;");
-
-    expect(bundle.css).toContain("box-sizing: border-box");
-    expect(bundle.css).toContain("--color-1: #112233;");
-    expect(bundle.css).toContain(".hero");
-    expect(bundle.html).not.toContain("data-node-key");
-  });
-});
 </file>
 
 <file path="src/app/plaza/components/CanvasArea/components/AsideCanvas/models/sectionsExplorerModel.ts">
@@ -6330,6 +6351,7 @@ interface TracingBoxItemProps {
   box: WireframeBox;
   isSelected: boolean;
   donor: HtmlNode | null;
+  parentUlBox?: WireframeBox | null;
   onSelect: () => void;
   onUpdateTag: (id: string, tag: string) => void;
   onToggleFlex: (id: string, e: React.MouseEvent) => void;
@@ -6337,10 +6359,19 @@ interface TracingBoxItemProps {
   onDetachDonor: (id: string, e: React.MouseEvent) => void;
 }
 
+const LIST_ROLE_LABELS: Record<string, string> = {
+  none: "li",
+  a: "li > a",
+  "a-i": "li > a > i",
+  "i-span": "li > i + span",
+  "a-i-span": "li > a > i + span",
+};
+
 export function TracingBoxItem({
   box,
   isSelected,
   donor,
+  parentUlBox,
   onSelect,
   onUpdateTag,
   onToggleFlex,
@@ -6349,6 +6380,9 @@ export function TracingBoxItem({
 }: TracingBoxItemProps) {
   const effectiveTag = box.tag || donor?.tag || "";
   const isUlBox = effectiveTag.toLowerCase() === "ul";
+  const listRoleLabel = parentUlBox
+    ? LIST_ROLE_LABELS[parentUlBox.listItemPreset || "none"] || "li"
+    : null;
 
   const activePreset = box.listItemPreset || "none";
   const presetMeta =
@@ -6383,7 +6417,9 @@ export function TracingBoxItem({
           ? "border-cyan-400 bg-cyan-500/20 shadow-[0_0_15px_rgba(6,182,212,0.4)] z-30"
           : isUlBox
             ? "border-teal-400/80 bg-teal-500/10 hover:border-teal-300 z-20"
-            : isFlexBox
+            : parentUlBox
+              ? "border-emerald-400/80 border-dashed bg-emerald-500/10 hover:border-emerald-300 z-20"
+              : isFlexBox
               ? "border-fuchsia-400/80 bg-fuchsia-500/10 hover:border-fuchsia-300 z-20"
               : donor
                 ? "border-amber-400/80 bg-amber-500/10 hover:border-amber-300 z-20"
@@ -6442,6 +6478,12 @@ export function TracingBoxItem({
         >
           {effectiveTag || "empty"}
         </span>
+
+        {listRoleLabel && (
+          <span className="px-1 py-0.5 rounded font-bold bg-emerald-950/90 border border-emerald-400/70 text-emerald-200 shrink-0 leading-none">
+            {listRoleLabel}
+          </span>
+        )}
 
         {dirMeta && (
           <span className="px-1 py-0.5 rounded font-bold bg-cyan-900/90 border border-cyan-400/70 text-cyan-100 shrink-0 leading-none">
@@ -6867,6 +6909,7 @@ import { useTracingWireframe } from "./useTracingWireframe";
 import { TracingToolbar } from "./components/TracingToolbar";
 import { TracingClassModal } from "./components/TracingClassModal";
 import { TracingBoxItem } from "./components/TracingBoxItem";
+import { TracingListTransformBar } from "./components/TracingListTransformBar";
 
 interface TracingWireframeOverlayProps {
   isActive: boolean;
@@ -6911,6 +6954,8 @@ export default function TracingWireframeOverlay({
     donorNodeByKey,
     ulBoxes,
     configuredUlCount,
+    selectedUlBox,
+    selectedUlChildrenCount,
     handlePointerDown,
     handlePointerMove,
     finishDrawing,
@@ -6957,6 +7002,16 @@ export default function TracingWireframeOverlay({
         minHeight: viewportHeight,
       }}
     >
+      {selectedUlBox && (
+        <TracingListTransformBar
+          ulBox={selectedUlBox}
+          childrenCount={selectedUlChildrenCount}
+          onSelectPreset={updateBoxListPreset}
+          onSelectDirection={updateBoxListDirection}
+          onDissolveUl={(id) => deleteBox(id)}
+        />
+      )}
+
       <TracingToolbar
         useSnap={useSnap}
         onToggleSnap={() => setUseSnap((v) => !v)}
@@ -7052,19 +7107,25 @@ export default function TracingWireframeOverlay({
           );
         })()}
 
-      {boxes.map((box) => (
-        <TracingBoxItem
-          key={box.id}
-          box={box}
-          isSelected={box.id === selectedBoxId}
-          donor={box.donorKey ? donorNodeByKey.get(box.donorKey) ?? null : null}
-          onSelect={() => assignArmedDonorToBox(box.id)}
-          onUpdateTag={updateBoxTag}
-          onToggleFlex={toggleBoxFlex}
-          onDelete={deleteBox}
-          onDetachDonor={detachBoxDonor}
-        />
-      ))}
+      {boxes.map((box) => {
+        const parentUlBox = box.parentId
+          ? ulBoxes.find((u) => u.id === box.parentId) ?? null
+          : null;
+        return (
+          <TracingBoxItem
+            key={box.id}
+            box={box}
+            isSelected={box.id === selectedBoxId}
+            donor={box.donorKey ? donorNodeByKey.get(box.donorKey) ?? null : null}
+            parentUlBox={parentUlBox}
+            onSelect={() => assignArmedDonorToBox(box.id)}
+            onUpdateTag={updateBoxTag}
+            onToggleFlex={toggleBoxFlex}
+            onDelete={deleteBox}
+            onDetachDonor={detachBoxDonor}
+          />
+        );
+      })}
     </div>
   );
 }
@@ -7110,6 +7171,96 @@ import {
   compressPreviewImageForAi,
 } from "@/app/plaza/components/PreviewArea/models/wireframeAiBuilder";
 import { generateWireframeLayoutAction } from "@/actions/generateWireframeLayoutAction";
+
+const isBoxInsideUl = (
+  child: WireframeBox,
+  container: WireframeBox,
+): boolean => {
+  if (child.id === container.id) return false;
+  const childArea = child.width * child.height;
+  const containerArea = container.width * container.height;
+  if (childArea <= 0 || containerArea <= 0 || childArea >= containerArea) {
+    return false;
+  }
+
+  const cx = child.x + child.width / 2;
+  const cy = child.y + child.height / 2;
+  const centerInside =
+    cx >= container.x &&
+    cx <= container.x + container.width &&
+    cy >= container.y &&
+    cy <= container.y + container.height;
+  if (centerInside) return true;
+
+  const ix1 = Math.max(child.x, container.x);
+  const iy1 = Math.max(child.y, container.y);
+  const ix2 = Math.min(child.x + child.width, container.x + container.width);
+  const iy2 = Math.min(child.y + child.height, container.y + container.height);
+  if (ix2 <= ix1 || iy2 <= iy1) return false;
+
+  const interArea = (ix2 - ix1) * (iy2 - iy1);
+  return interArea / childArea >= 0.55;
+};
+
+const isTransformableTextBox = (
+  box: WireframeBox,
+  donor?: HtmlNode | null,
+): boolean => {
+  const effectiveTag = (box.prevTag ?? box.tag ?? donor?.tag ?? "")
+    .trim()
+    .toLowerCase();
+  if (
+    effectiveTag === "ul" ||
+    effectiveTag === "ol" ||
+    effectiveTag === "section" ||
+    effectiveTag === "svg" ||
+    effectiveTag === "img" ||
+    effectiveTag === "i"
+  ) {
+    return false;
+  }
+  if (donor) {
+    const donorTag = (donor.tag || "").trim().toLowerCase();
+    if (donorTag === "svg" || donorTag === "img" || donorTag === "i") {
+      return false;
+    }
+    if (
+      Array.isArray(donor.children) &&
+      donor.children.some(
+        (ch) =>
+          (ch.tag || "").trim().toLowerCase() === "div" &&
+          (ch.class || "").split(/\s+/).includes("is"),
+      )
+    ) {
+      return false;
+    }
+    if (
+      donorTag === "p" ||
+      donorTag === "span" ||
+      donorTag === "a" ||
+      donorTag.startsWith("h") ||
+      donorTag === "label" ||
+      Boolean(donor.text && donor.text.trim())
+    ) {
+      return true;
+    }
+    return false;
+  }
+  return (
+    effectiveTag === "" ||
+    effectiveTag === "p" ||
+    effectiveTag === "span" ||
+    effectiveTag === "a" ||
+    effectiveTag === "div" ||
+    effectiveTag.startsWith("h")
+  );
+};
+
+const getLiveTagForPreset = (preset: ListItemPreset): string | null => {
+  if (preset === "a" || preset === "a-i" || preset === "a-i-span") return "a";
+  if (preset === "i-span") return "span";
+  return null;
+};
 
 const SNAP_GRID = 8;
 
@@ -7408,10 +7559,45 @@ export function useTracingWireframe({
     setSelectedBoxId,
   ]);
 
+  const selectedUlBox = useMemo(() => {
+    if (!selectedBoxId) return null;
+    const box = boxes.find((b) => b.id === selectedBoxId);
+    if (!box) return null;
+    const donor = box.donorKey ? donorNodeByKey.get(box.donorKey) : null;
+    const effectiveTag = (box.tag || donor?.tag || "").trim().toLowerCase();
+    return effectiveTag === "ul" ? box : null;
+  }, [selectedBoxId, boxes, donorNodeByKey]);
+
+  const selectedUlChildrenCount = useMemo(() => {
+    if (!selectedUlBox) return 0;
+    const ulIdSet = new Set(ulBoxes.map((b) => b.id));
+    return boxes.filter((b) => {
+      if (b.id === selectedUlBox.id) return false;
+      if (b.parentId === selectedUlBox.id) return true;
+      if (b.parentId && ulIdSet.has(b.parentId)) return false;
+      const donor = b.donorKey ? donorNodeByKey.get(b.donorKey) : null;
+      const t = (b.tag || donor?.tag || "").trim().toLowerCase();
+      if (t === "ul" || t === "section") return false;
+      return isBoxInsideUl(b, selectedUlBox);
+    }).length;
+  }, [selectedUlBox, boxes, ulBoxes, donorNodeByKey]);
+
   const deleteBox = useCallback(
     (id: string, e?: React.MouseEvent) => {
       if (e) e.stopPropagation();
-      setBoxes((prev) => prev.filter((b) => b.id !== id));
+      setBoxes((prev) =>
+        prev
+          .filter((b) => b.id !== id)
+          .map((b) => {
+            if (b.parentId !== id) return b;
+            return {
+              ...b,
+              parentId: undefined,
+              tag: b.prevTag !== undefined ? b.prevTag : b.tag,
+              prevTag: undefined,
+            };
+          }),
+      );
       if (selectedBoxId === id) setSelectedBoxId(null);
     },
     [selectedBoxId, setBoxes, setSelectedBoxId],
@@ -7419,33 +7605,123 @@ export function useTracingWireframe({
 
   const updateBoxTag = useCallback(
     (id: string, tag: string) => {
-      setBoxes((prev) =>
-        prev.map((b) =>
-          b.id === id
-            ? {
-                ...b,
-                tag,
-                listItemPreset: tag === "ul" ? b.listItemPreset : undefined,
-                listDirection: tag === "ul" ? b.listDirection : undefined,
-              }
-            : b,
-        ),
-      );
+      setBoxes((prev) => {
+        const targetBox = prev.find((b) => b.id === id);
+        if (!targetBox) return prev;
+
+        const ulIds = new Set(
+          prev
+            .filter((b) => {
+              const d = b.donorKey ? donorNodeByKey.get(b.donorKey) : null;
+              return (b.tag || d?.tag || "").trim().toLowerCase() === "ul";
+            })
+            .map((b) => b.id),
+        );
+
+        if (tag === "ul") {
+          return prev.map((b) => {
+            if (b.id === id) {
+              return { ...b, tag: "ul" };
+            }
+            const donor = b.donorKey ? donorNodeByKey.get(b.donorKey) : null;
+            const t = (b.tag || donor?.tag || "").trim().toLowerCase();
+            if (t === "ul" || t === "section") return b;
+            const alreadyInOtherUl =
+              b.parentId && b.parentId !== id && ulIds.has(b.parentId);
+            if (!alreadyInOtherUl && isBoxInsideUl(b, targetBox)) {
+              return { ...b, parentId: id };
+            }
+            return b;
+          });
+        }
+
+        return prev.map((b) => {
+          if (b.id === id) {
+            return {
+              ...b,
+              tag,
+              listItemPreset: undefined,
+              listDirection: undefined,
+            };
+          }
+          if (b.parentId === id) {
+            return {
+              ...b,
+              parentId: undefined,
+              tag: b.prevTag !== undefined ? b.prevTag : b.tag,
+              prevTag: undefined,
+            };
+          }
+          return b;
+        });
+      });
     },
-    [setBoxes],
+    [setBoxes, donorNodeByKey],
   );
 
   const updateBoxListPreset = useCallback(
     (id: string, preset: ListItemPreset) => {
-      setBoxes((prev) =>
-        prev.map((b) =>
-          b.id === id
-            ? { ...b, listItemPreset: preset === "none" ? undefined : preset }
-            : b,
-        ),
-      );
+      setBoxes((prev) => {
+        const ulBox = prev.find((b) => b.id === id);
+        if (!ulBox) return prev;
+
+        const ulIds = new Set(
+          prev
+            .filter((b) => {
+              const d = b.donorKey ? donorNodeByKey.get(b.donorKey) : null;
+              return (b.tag || d?.tag || "").trim().toLowerCase() === "ul";
+            })
+            .map((b) => b.id),
+        );
+
+        const nextLiveTag = getLiveTagForPreset(preset);
+
+        return prev.map((b) => {
+          if (b.id === id) {
+            return {
+              ...b,
+              tag: "ul",
+              listItemPreset: preset === "none" ? undefined : preset,
+            };
+          }
+
+          const donor = b.donorKey ? donorNodeByKey.get(b.donorKey) : null;
+          const bTag = (b.tag || donor?.tag || "").trim().toLowerCase();
+          const alreadyInOtherUl =
+            b.parentId && b.parentId !== id && ulIds.has(b.parentId);
+
+          const belongsToThisUl =
+            b.parentId === id ||
+            (!alreadyInOtherUl &&
+              bTag !== "ul" &&
+              bTag !== "section" &&
+              isBoxInsideUl(b, ulBox));
+
+          if (!belongsToThisUl) return b;
+
+          if (preset === "none") {
+            return {
+              ...b,
+              parentId: id,
+              tag: b.prevTag !== undefined ? b.prevTag : b.tag,
+              prevTag: undefined,
+            };
+          }
+
+          if (nextLiveTag && isTransformableTextBox(b, donor)) {
+            return {
+              ...b,
+              parentId: id,
+              prevTag: b.prevTag !== undefined ? b.prevTag : b.tag || "",
+              tag: nextLiveTag,
+            };
+          }
+
+          return { ...b, parentId: id };
+        });
+      });
     },
-    [setBoxes],
+    [setBoxes, donorNodeByKey],
   );
 
   const applyListPresetToAll = useCallback(
@@ -7759,6 +8035,8 @@ export function useTracingWireframe({
     donorNodeByKey,
     ulBoxes,
     configuredUlCount,
+    selectedUlBox,
+    selectedUlChildrenCount,
     handlePointerDown,
     handlePointerMove,
     finishDrawing,
@@ -9236,6 +9514,105 @@ export function ProjectsListPane({
     </div>
   );
 }
+</file>
+
+<file path="src/app/plaza/export/__tests__/exportCssPipeline.test.ts">
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { purgeUnusedCss } from "@/lib/cssPurger";
+import { deduplicateCss } from "@/lib/cssDeduper";
+
+const { mockCompileScssAction } = vi.hoisted(() => ({
+  mockCompileScssAction: vi.fn(async (scss: string) => ({
+    success: true,
+    css: scss.replace(/\$accent/g, "#ff0000"),
+  })),
+}));
+
+vi.mock("@/actions/scss.actions", () => ({
+  compileScssAction: mockCompileScssAction,
+}));
+
+vi.mock("@/store/htmlStorage", () => ({
+  getHtmlJson: vi.fn(async () => [
+    {
+      tag: "section",
+      class: "hero active",
+      style: "",
+      _key: "sec-1",
+      children: [],
+    },
+  ]),
+  getGlobalScss: vi.fn(async () => ".hero { color: var(--color-1); border-color: $accent; }"),
+  getGlobalJs: vi.fn(async () => ""),
+  getFontsSettings: vi.fn(async () => ({ fonts: [], defaultFont: "" })),
+}));
+
+vi.mock("@/store/figmaColorStorage", () => ({
+  getColorVariables: vi.fn(async () => [
+    "--color-1: #112233;",
+    "$accent: #ff0000;",
+  ]),
+}));
+
+import { buildProductionBundle } from "../models/productionBuilder";
+
+describe("export CSS pipeline (cssPurger & cssDeduper)", () => {
+  it("preserves commented reset and :root blocks during purge", () => {
+    const html = `<div class="card active" data-open="1">Hello</div>`;
+    const css = `
+/* === Reset === */
+*, *::before, *::after { box-sizing: border-box; }
+
+/* === Figma Color Variables === */
+:root { --color-1: #112233; }
+
+.card, .box { padding: 12px; }
+.card.active { color: red; }
+.card[data-open="1"] { display: block; }
+.unused-rule { display: none; }
+`;
+
+    const res = purgeUnusedCss(html, css);
+    expect(res.css).toContain("box-sizing: border-box");
+    expect(res.css).toContain("--color-1: #112233");
+    expect(res.css).toContain(".card, .box");
+    expect(res.css).toContain(".card.active");
+    expect(res.css).toContain('.card[data-open="1"]');
+    expect(res.css).not.toContain(".unused-rule");
+  });
+
+  it("does not split data:image SVG URLs containing semicolons in deduplicateCss", () => {
+    const css = `
+.icon {
+  background-image: url("data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=");
+  color: red;
+}
+.icon {
+  color: blue;
+}
+`;
+    const out = deduplicateCss(css);
+    expect(out).toContain(
+      'background-image: url("data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=");',
+    );
+    expect(out).toContain("color: blue;");
+    expect(out).not.toContain("color: red;");
+  });
+
+  it("passes only $ SCSS variables to compileScssAction and keeps :root --vars in final CSS", async () => {
+    const bundle = await buildProductionBundle({ purge: true, dedup: true });
+
+    expect(mockCompileScssAction).toHaveBeenCalledTimes(1);
+    const passedScss = mockCompileScssAction.mock.calls[0][0] as string;
+    expect(passedScss).toContain("$accent: #ff0000;");
+    expect(passedScss).not.toContain("--color-1: #112233;");
+
+    expect(bundle.css).toContain("box-sizing: border-box");
+    expect(bundle.css).toContain("--color-1: #112233;");
+    expect(bundle.css).toContain(".hero");
+    expect(bundle.html).not.toContain("data-node-key");
+  });
+});
 </file>
 
 <file path="src/app/plaza/export/components/ExportPreview.tsx">
@@ -12360,80 +12737,6 @@ export function buildFinalSvgNodes(params: {
     };
   });
 }
-</file>
-
-<file path="src/app/plaza/components/CanvasArea/components/ModalAiSiteBuilder/aiSiteBuilderPresets.ts">
-export interface PresetChip {
-  label: string;
-  prompt: string;
-}
-
-export interface ThemeOption {
-  id: string;
-  name: string;
-  desc: string;
-}
-
-export const PRESET_CHIPS: PresetChip[] = [
-  {
-    label: "💈 Barbershop",
-    prompt:
-      "Stylish bold landing page for a barbershop: classic haircuts, beard grooming, pricing, barbers, client reviews, and an online booking form.",
-  },
-  {
-    label: "🏋️ Fitness Club",
-    prompt:
-      "Modern premium fitness club landing page: workout programs, membership plans with tabs, trainers, FAQ, and a trial session signup form.",
-  },
-  {
-    label: "☕ Coffee Shop",
-    prompt:
-      "Cozy coffee shop and roastery website: signature drinks, fresh pastries, coffee bean varieties, atmosphere, guest reviews, and table reservation.",
-  },
-  {
-    label: "💻 SaaS / IT",
-    prompt:
-      "High-converting landing page for a B2B SaaS automation platform: key features, pricing plans (Start, Pro, Enterprise), customer testimonials, FAQ, and demo access.",
-  },
-  {
-    label: "🚗 Auto Service",
-    prompt:
-      "Reliable auto repair and detailing center landing page: service list, maintenance pricing, warranties, car owner reviews, and diagnostic booking.",
-  },
-];
-
-export const THEME_OPTIONS: ThemeOption[] = [
-  {
-    id: "emerald",
-    name: "🌿 Emerald Eco",
-    desc: "Fresh palette: mint background, emerald accent #10b981, and deep forest green",
-  },
-  {
-    id: "dark",
-    name: "🌙 Dark Premium",
-    desc: "Deep dark background #090d16 with golden-amber accent #f59e0b",
-  },
-  {
-    id: "light-blue",
-    name: "💎 Light Business",
-    desc: "Crisp white background, graphite text, and sapphire accent #2563eb",
-  },
-  {
-    id: "purple",
-    name: "⚡ Neon Purple",
-    desc: "Dark style #09090b with purple neon #8b5cf6",
-  },
-  {
-    id: "warm-orange",
-    name: "🍂 Warm Craft",
-    desc: "Warm background, coffee headings, and terracotta accent #ea580c",
-  },
-  {
-    id: "auto",
-    name: "✨ Auto (by topic)",
-    desc: "AI automatically picks colors matching your business domain",
-  },
-];
 </file>
 
 <file path="src/app/plaza/components/CanvasArea/components/ModalCustomStyles/components/MediaDropdown.tsx">
@@ -22118,354 +22421,6 @@ export function SvgGallerySettings({
 }
 </file>
 
-<file path="src/app/plaza/components/CanvasArea/components/ModalAiSiteBuilder/ModalAiSiteBuilder.tsx">
-"use client";
-
-import React from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import ButtonClose from "@/components/ButtonClose";
-import { PRESET_CHIPS, THEME_OPTIONS } from "./aiSiteBuilderPresets";
-import { useModalAiSiteBuilder } from "./useModalAiSiteBuilder";
-
-interface ModalAiSiteBuilderProps {
-  isOpen: boolean;
-  setIsOpen: (open: boolean) => void;
-}
-
-export default function ModalAiSiteBuilder({
-  isOpen,
-  setIsOpen,
-}: ModalAiSiteBuilderProps) {
-  const {
-    prompt,
-    setPrompt,
-    selectedTheme,
-    setSelectedTheme,
-    clearCanvasFirst,
-    setClearCanvasFirst,
-    loading,
-    stepText,
-    error,
-    handleGenerate,
-  } = useModalAiSiteBuilder(isOpen, setIsOpen);
-
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ duration: 0.2 }}
-            className="w-full max-w-2xl bg-zinc-900 border border-zinc-700/80 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
-          >
-            {/* Header */}
-            <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between bg-zinc-950/60">
-              <div className="flex items-center gap-2.5">
-                <span className="text-xl">🪄</span>
-                <div>
-                  <h2 className="text-base font-bold text-zinc-100 flex items-center gap-2">
-                    AI Modular Site Builder
-                    <span className="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
-                      Auto-Assembly
-                    </span>
-                  </h2>
-                  <p className="text-xs text-zinc-400">
-                    Describe your project — choose a color palette and get a
-                    ready-to-use interactive landing page
-                  </p>
-                </div>
-              </div>
-              {!loading && <ButtonClose setClose={setIsOpen} />}
-            </div>
-
-            {/* Body */}
-            <div className="p-6 space-y-5 overflow-y-auto custom-scrollbar">
-              {/* Preset Quick Chips */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-300">
-                  Quick templates:
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {PRESET_CHIPS.map((chip) => (
-                    <button
-                      key={chip.label}
-                      type="button"
-                      onClick={() => setPrompt(chip.prompt)}
-                      className="px-2.5 py-1 text-xs rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition-colors cursor-pointer"
-                    >
-                      {chip.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Prompt Textarea */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-300 flex justify-between">
-                  <span>Site description (prompt):</span>
-                  <span className="text-zinc-500 text-[11px]">
-                    Be detailed
-                  </span>
-                </label>
-                <textarea
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  disabled={loading}
-                  rows={4}
-                  placeholder="For example: Landing page for a private dental clinic. Services (treatment, implants, whitening), pricing tabs, doctors, FAQ block, and a free consultation booking form..."
-                  className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-700/80 rounded-lg text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 resize-none transition-all disabled:opacity-50"
-                />
-                <p className="text-[11px] text-zinc-500">
-                  Generated via Google Gemini API. Do not include personal data
-                  (names, emails, phone numbers) in the prompt.
-                </p>
-              </div>
-
-              {/* Theme Selector */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-300">
-                  Select style & color palette:
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {THEME_OPTIONS.map((theme) => {
-                    const isSelected = selectedTheme === theme.id;
-                    return (
-                      <div
-                        key={theme.id}
-                        onClick={() => setSelectedTheme(theme.id)}
-                        className={`p-2.5 rounded-lg border cursor-pointer transition-all ${
-                          isSelected
-                            ? "bg-indigo-950/60 border-indigo-400 text-zinc-100 shadow-[0_0_10px_rgba(99,102,241,0.2)] ring-1 ring-indigo-400"
-                            : "bg-zinc-950/40 border-zinc-800 hover:border-zinc-700 text-zinc-400"
-                        }`}
-                      >
-                        <div className="text-xs font-bold text-zinc-200 flex items-center justify-between">
-                          <span>{theme.name}</span>
-                          {isSelected && (
-                            <span className="text-indigo-400 text-xs">✓</span>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
-                          {theme.desc}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Options */}
-              <div className="pt-2 border-t border-zinc-800 flex items-center justify-between">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={clearCanvasFirst}
-                    onChange={(e) => setClearCanvasFirst(e.target.checked)}
-                    className="rounded bg-zinc-950 border-zinc-700 text-indigo-600 focus:ring-indigo-500 size-4"
-                  />
-                  <span className="text-xs text-zinc-300">
-                    Clear canvas before generating (otherwise append to end)
-                  </span>
-                </label>
-              </div>
-
-              {/* Error Message */}
-              {error && (
-                <div className="p-3 bg-red-950/50 border border-red-500/50 rounded-lg text-xs text-red-300 flex items-center gap-2">
-                  <span>⚠️</span>
-                  <span>{error}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Footer */}
-            <div className="px-6 py-4 border-t border-zinc-800 bg-zinc-950/80 flex items-center justify-between">
-              <div className="text-xs text-zinc-400">
-                {loading ? (
-                  <span className="flex items-center gap-2 text-indigo-400 animate-pulse font-mono">
-                    <span className="size-2 rounded-full bg-indigo-400 animate-ping" />
-                    {stepText}
-                  </span>
-                ) : (
-                  <span>Uses ready-made verified modules</span>
-                )}
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => setIsOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => void handleGenerate()}
-                  className="px-5 py-2 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {loading ? (
-                    <>
-                      <svg
-                        className="animate-spin -ml-1 mr-1 h-4 w-4 text-white"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        />
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        />
-                      </svg>
-                      Building...
-                    </>
-                  ) : (
-                    <>
-                      <span>⚡</span>
-                      <span>Generate Site</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
-  );
-}
-</file>
-
-<file path="src/app/plaza/components/CanvasArea/components/ModalAiSiteBuilder/useModalAiSiteBuilder.ts">
-"use client";
-
-import { useState, useEffect, useCallback, useRef } from "react";
-import { generateAiSiteAction } from "@/actions/generateAiSiteAction";
-import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
-import { clearColorVariables } from "@/store/figmaColorStorage";
-
-export function useModalAiSiteBuilder(
-  isOpen: boolean,
-  setIsOpen: (open: boolean) => void,
-) {
-  const [prompt, setPrompt] = useState("");
-  const [selectedTheme, setSelectedTheme] = useState("emerald");
-  const [clearCanvasFirst, setClearCanvasFirst] = useState(true);
-  const [loading, setLoading] = useState(false);
-  const [stepText, setStepText] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const activeTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
-
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      setError(null);
-    } else {
-      document.body.style.overflow = "unset";
-      activeTimersRef.current.forEach(clearTimeout);
-      activeTimersRef.current = [];
-      setLoading(false);
-    }
-    return () => {
-      document.body.style.overflow = "unset";
-      activeTimersRef.current.forEach(clearTimeout);
-      activeTimersRef.current = [];
-    };
-  }, [isOpen]);
-
-  const handleGenerate = useCallback(async () => {
-    const cleanPrompt = prompt.trim();
-    if (!cleanPrompt) {
-      setError(
-        "Please describe the site or pick one of the preset templates above.",
-      );
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-    setStepText("🧠 Designing structure and color palette...");
-
-    const stepTimer1 = setTimeout(() => {
-      setStepText("✍️ Generating headings, descriptions, and content...");
-    }, 1200);
-
-    const stepTimer2 = setTimeout(() => {
-      setStepText("🎨 Styling modules, buttons, backgrounds, and fonts...");
-    }, 2400);
-
-    activeTimersRef.current.push(stepTimer1, stepTimer2);
-
-    try {
-      const res = await generateAiSiteAction({
-        prompt: cleanPrompt,
-        themeStyle: selectedTheme,
-      });
-
-      clearTimeout(stepTimer1);
-      clearTimeout(stepTimer2);
-
-      if (!res.success || !res.nodes) {
-        setError(
-          res.error || "Failed to generate the site. Please try again.",
-        );
-        setLoading(false);
-        return;
-      }
-
-      setStepText("🚀 Inserting generated site onto canvas...");
-
-      if (clearCanvasFirst) {
-        await useCanvasStore.getState().clearCanvasTree();
-        await clearColorVariables();
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(
-            new CustomEvent("figma_colors:saved", { detail: [] }),
-          );
-        }
-      }
-
-      await useCanvasStore.getState().appendRawNodes(res.nodes);
-
-      setLoading(false);
-      setIsOpen(false);
-    } catch (err: unknown) {
-      clearTimeout(stepTimer1);
-      clearTimeout(stepTimer2);
-      const message =
-        err instanceof Error ? err.message : "An error occurred while building.";
-      setError(message);
-      setLoading(false);
-    }
-  }, [prompt, selectedTheme, clearCanvasFirst, setIsOpen]);
-
-  return {
-    prompt,
-    setPrompt,
-    selectedTheme,
-    setSelectedTheme,
-    clearCanvasFirst,
-    setClearCanvasFirst,
-    loading,
-    stepText,
-    error,
-    handleGenerate,
-  };
-}
-</file>
-
 <file path="src/app/plaza/components/CanvasArea/components/ModalCustomStyles/constants/pseudoLibrary.ts">
 export interface PseudoItem {
   selector: string;
@@ -24960,6 +24915,7 @@ export interface WireframeBox {
   height: number;
   scale?: number;
   tag?: string;
+  prevTag?: string;
   style?: string;
   donorKey?: string;
   consumedDonorKeys?: string[];
@@ -25887,6 +25843,168 @@ export function BlocksExplorer() {
 export const SectionsExplorer = BlocksExplorer;
 </file>
 
+<file path="src/app/plaza/components/CanvasArea/components/ModalAiSiteBuilder/aiSiteBuilderPresets.ts">
+import type { SectionType } from "@/actions/generateAiSiteAction";
+
+export interface PresetChip {
+  label: string;
+  sectionType: SectionType;
+  prompt: string;
+}
+
+export interface SectionTypeOption {
+  id: SectionType;
+  label: string;
+}
+
+export interface ThemeOption {
+  id: string;
+  name: string;
+  desc: string;
+  preview: {
+    bg: string;
+    cardBg: string;
+    titleColor: string;
+    textColor: string;
+    borderColor: string;
+    accent: string;
+  };
+}
+
+export const SECTION_TYPE_OPTIONS: SectionTypeOption[] = [
+  { id: "auto", label: "✨ Auto" },
+  { id: "hero", label: "🎯 Hero" },
+  { id: "features", label: "🧩 Features" },
+  { id: "pricing", label: "💳 Pricing" },
+  { id: "faq", label: "❓ FAQ" },
+  { id: "testimonials", label: "💬 Reviews" },
+  { id: "contact", label: "📩 Contact Form" },
+  { id: "cta", label: "🚀 CTA Banner" },
+  { id: "header", label: "🧭 Header" },
+  { id: "footer", label: "📌 Footer" },
+];
+
+export const PRESET_CHIPS: PresetChip[] = [
+  {
+    label: "🎯 SaaS Hero",
+    sectionType: "hero",
+    prompt:
+      "Hero section for an AI analytics SaaS platform: bold headline, short value proposition, 2 CTA buttons (Start Free Trial, Book Demo), and 3 compact key metrics below.",
+  },
+  {
+    label: "💳 Pricing 3-tier",
+    sectionType: "pricing",
+    prompt:
+      "3-column pricing section (Starter $19/mo, Pro $49/mo highlighted as Most Popular, Enterprise Custom) with 4 bullet features per plan and action buttons.",
+  },
+  {
+    label: "🧩 Services Grid",
+    sectionType: "features",
+    prompt:
+      "Features grid of 4 cards for a digital design studio: UI/UX Design, Web Development, Brand Identity, Motion Design — each with an SVG icon, title, and concise description.",
+  },
+  {
+    label: "❓ FAQ Accordion",
+    sectionType: "faq",
+    prompt:
+      "Interactive FAQ accordion section with 5 common questions and clear answers about onboarding, billing, refunds, and support.",
+  },
+  {
+    label: "📩 Booking Form",
+    sectionType: "contact",
+    prompt:
+      "Clean consultation booking section with a title, short subtitle, and a form containing Name, Email/Phone, Service select or message field, and Submit button.",
+  },
+  {
+    label: "💬 Client Reviews",
+    sectionType: "testimonials",
+    prompt:
+      "Testimonials section with 3 client review cards showing quote text, client name, role/company, and 5-star rating badges.",
+  },
+];
+
+export const THEME_OPTIONS: ThemeOption[] = [
+  {
+    id: "emerald",
+    name: "🌿 Emerald Eco",
+    desc: "Fresh palette: mint background, emerald accent #10b981, and deep forest green",
+    preview: {
+      bg: "#f0fdf4",
+      cardBg: "#ffffff",
+      titleColor: "#064e3b",
+      textColor: "#374151",
+      borderColor: "#bbf7d0",
+      accent: "#10b981",
+    },
+  },
+  {
+    id: "dark",
+    name: "🌙 Dark Premium",
+    desc: "Deep dark background #090d16 with golden-amber accent #f59e0b",
+    preview: {
+      bg: "#090d16",
+      cardBg: "#131b2e",
+      titleColor: "#f8fafc",
+      textColor: "#94a3b8",
+      borderColor: "#1e293b",
+      accent: "#f59e0b",
+    },
+  },
+  {
+    id: "light-blue",
+    name: "💎 Light Business",
+    desc: "Crisp white background, graphite text, and sapphire accent #2563eb",
+    preview: {
+      bg: "#f8fafc",
+      cardBg: "#ffffff",
+      titleColor: "#0f172a",
+      textColor: "#475569",
+      borderColor: "#e2e8f0",
+      accent: "#2563eb",
+    },
+  },
+  {
+    id: "purple",
+    name: "⚡ Neon Purple",
+    desc: "Dark style #09090b with purple neon #8b5cf6",
+    preview: {
+      bg: "#09090b",
+      cardBg: "#141419",
+      titleColor: "#fafafa",
+      textColor: "#a1a1aa",
+      borderColor: "#27272a",
+      accent: "#8b5cf6",
+    },
+  },
+  {
+    id: "warm-orange",
+    name: "🍂 Warm Craft",
+    desc: "Warm background, coffee headings, and terracotta accent #ea580c",
+    preview: {
+      bg: "#fffbeb",
+      cardBg: "#ffffff",
+      titleColor: "#78350f",
+      textColor: "#92400e",
+      borderColor: "#fed7aa",
+      accent: "#ea580c",
+    },
+  },
+  {
+    id: "auto",
+    name: "✨ Auto (by topic)",
+    desc: "AI automatically picks colors matching your section topic",
+    preview: {
+      bg: "linear-gradient(135deg, #18181b 0%, #1e1b4b 55%, #132a24 100%)",
+      cardBg: "#27272a",
+      titleColor: "#fafafa",
+      textColor: "#d4d4d8",
+      borderColor: "#4338ca",
+      accent: "#6366f1",
+    },
+  },
+];
+</file>
+
 <file path="src/app/plaza/components/CanvasArea/components/CanvasDragGhost.tsx">
 "use client";
 
@@ -26761,6 +26879,261 @@ export default function ModalActiveScopeStyles({
     </div>,
     document.body,
   );
+}
+</file>
+
+<file path="src/app/plaza/components/CanvasArea/components/ModalAiSiteBuilder/useModalAiSiteBuilder.ts">
+"use client";
+
+import { useState, useEffect, useCallback, useRef } from "react";
+import {
+  generateAiSectionAction,
+  type CanvasTextClass,
+  type CanvasTokens,
+  type CanvasTokenVar,
+  type SectionType,
+} from "@/actions/generateAiSiteAction";
+import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
+import {
+  clearColorVariables,
+  extractColorVariablesFromScss,
+  getColorVariables,
+} from "@/store/figmaColorStorage";
+import { getFontsSettings, getGlobalScss } from "@/store/htmlStorage";
+import { extractFontFamilies } from "@/app/plaza/components/PreviewArea/models/previewModel";
+
+function parseColorVarEntries(entries: string[]): CanvasTokenVar[] {
+  const result: CanvasTokenVar[] = [];
+  for (const entry of entries) {
+    const m = entry.trim().match(/^(\$|--)?([a-zA-Z0-9_-]+)\s*:\s*([^;]+)/);
+    if (m) {
+      result.push({
+        name: `--${m[2].trim()}`,
+        value: m[3].trim(),
+      });
+    }
+  }
+  return result;
+}
+
+function extractFontVarsFromScss(scss: string): CanvasTokenVar[] {
+  if (!scss) return [];
+  const result: CanvasTokenVar[] = [];
+  const seen = new Set<string>();
+  const rootRegex = /:root\s*\{([\s\S]*?)\}/gi;
+  let rootMatch: RegExpExecArray | null;
+  while ((rootMatch = rootRegex.exec(scss)) !== null) {
+    const propRegex = /(--[a-zA-Z0-9_-]*font[a-zA-Z0-9_-]*)\s*:\s*([^;}\n]+);?/gi;
+    let propMatch: RegExpExecArray | null;
+    while ((propMatch = propRegex.exec(rootMatch[1])) !== null) {
+      const name = propMatch[1].trim();
+      const value = propMatch[2].trim();
+      if (value && !seen.has(name)) {
+        seen.add(name);
+        result.push({ name, value });
+      }
+    }
+  }
+  return result;
+}
+
+function extractTextClassesFromScss(scss: string): CanvasTextClass[] {
+  if (!scss) return [];
+  const result: CanvasTextClass[] = [];
+  const seen = new Set<string>();
+  const ruleRegex = /\.(font-[a-zA-Z0-9_-]+)\s*\{([^{}]*)\}/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = ruleRegex.exec(scss)) !== null) {
+    const className = match[1].trim();
+    if (seen.has(className)) continue;
+    const body = match[2];
+
+    const sizeMatch = body.match(/font-size\s*:\s*([\d.]+)px/i);
+    const weightMatch = body.match(/font-weight\s*:\s*(\d{3})/i);
+    const familyMatch = body.match(/font-family\s*:\s*([^;}\n]+)/i);
+    const colorMatch = body.match(/(?:^|;|\s)color\s*:\s*([^;}\n]+)/i);
+    const alignMatch = body.match(/text-align\s*:\s*([^;}\n]+)/i);
+
+    if (!sizeMatch && !weightMatch && !familyMatch) continue;
+
+    seen.add(className);
+    result.push({
+      className,
+      fontSizePx: sizeMatch ? Number(sizeMatch[1]) : undefined,
+      fontWeight: weightMatch ? Number(weightMatch[1]) : undefined,
+      fontFamily: familyMatch ? familyMatch[1].trim() : undefined,
+      color: colorMatch ? colorMatch[1].trim() : undefined,
+      textAlign: alignMatch ? alignMatch[1].trim() : undefined,
+    });
+  }
+
+  return result;
+}
+
+async function loadCanvasTokens(): Promise<CanvasTokens> {
+  const [rawDbColors, globalScss, dbFonts] = await Promise.all([
+    getColorVariables().catch(() => [] as string[]),
+    getGlobalScss().catch(() => ""),
+    getFontsSettings().catch(() => ({ fonts: [] as string[], defaultFont: "" })),
+  ]);
+
+  const colorMap = new Map<string, string>();
+  for (const c of parseColorVarEntries(rawDbColors)) {
+    if (!colorMap.has(c.name)) colorMap.set(c.name, c.value);
+  }
+  for (const c of parseColorVarEntries(
+    extractColorVariablesFromScss(globalScss),
+  )) {
+    if (!colorMap.has(c.name)) colorMap.set(c.name, c.value);
+  }
+
+  const colors: CanvasTokenVar[] = Array.from(colorMap.entries()).map(
+    ([name, value]) => ({ name, value }),
+  );
+  const fontVars = extractFontVarsFromScss(globalScss);
+  const fontFamilies = extractFontFamilies(dbFonts.fonts || []);
+  const textClasses = extractTextClassesFromScss(globalScss);
+
+  return {
+    colors,
+    fontVars,
+    defaultFont: dbFonts.defaultFont || undefined,
+    fontFamilies,
+    textClasses,
+  };
+}
+
+export function useModalAiSiteBuilder(
+  isOpen: boolean,
+  setIsOpen: (open: boolean) => void,
+) {
+  const [prompt, setPrompt] = useState("");
+  const [sectionType, setSectionType] = useState<SectionType>("auto");
+  const [selectedTheme, setSelectedTheme] = useState("light-blue");
+  const [clearCanvasFirst, setClearCanvasFirst] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [stepText, setStepText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [canvasTokens, setCanvasTokens] = useState<CanvasTokens | null>(null);
+  const activeTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (isOpen) {
+      document.body.style.overflow = "hidden";
+      setError(null);
+      void loadCanvasTokens().then((tokens) => {
+        if (!cancelled) setCanvasTokens(tokens);
+      });
+    } else {
+      document.body.style.overflow = "unset";
+      activeTimersRef.current.forEach(clearTimeout);
+      activeTimersRef.current = [];
+      setLoading(false);
+    }
+    return () => {
+      cancelled = true;
+      document.body.style.overflow = "unset";
+      activeTimersRef.current.forEach(clearTimeout);
+      activeTimersRef.current = [];
+    };
+  }, [isOpen]);
+
+  const handleGenerate = useCallback(async () => {
+    const cleanPrompt = prompt.trim();
+    if (!cleanPrompt) {
+      setError(
+        "Please describe the section or block, or pick one of the presets above.",
+      );
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    setStepText("🎨 Designing section layout and palette...");
+
+    const stepTimer1 = setTimeout(() => {
+      setStepText("✍️ Writing section copy and clean CSS...");
+    }, 1500);
+
+    const stepTimer2 = setTimeout(() => {
+      setStepText("🧩 Validating HtmlNode structure...");
+    }, 3500);
+
+    activeTimersRef.current.push(stepTimer1, stepTimer2);
+
+    try {
+      const freshTokens = await loadCanvasTokens();
+      const tokensForGeneration: CanvasTokens = clearCanvasFirst
+        ? {
+            colors: [],
+            fontVars: freshTokens.fontVars,
+            defaultFont: freshTokens.defaultFont,
+            fontFamilies: freshTokens.fontFamilies,
+            textClasses: [],
+          }
+        : freshTokens;
+
+      const res = await generateAiSectionAction({
+        prompt: cleanPrompt,
+        themeStyle: selectedTheme,
+        sectionType,
+        canvasTokens: tokensForGeneration,
+      });
+
+      clearTimeout(stepTimer1);
+      clearTimeout(stepTimer2);
+
+      if (!res.success || !res.nodes || res.nodes.length === 0) {
+        setError(
+          res.error || "Failed to generate the section. Please try again.",
+        );
+        setLoading(false);
+        return;
+      }
+
+      setStepText("⚡ Inserting section onto canvas...");
+
+      if (clearCanvasFirst) {
+        await useCanvasStore.getState().clearCanvasTree();
+        await clearColorVariables();
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("figma_colors:saved", { detail: [] }),
+          );
+        }
+      }
+
+      await useCanvasStore.getState().appendRawNodes(res.nodes);
+
+      setLoading(false);
+      setIsOpen(false);
+    } catch (err: unknown) {
+      clearTimeout(stepTimer1);
+      clearTimeout(stepTimer2);
+      const message =
+        err instanceof Error ? err.message : "An error occurred while building.";
+      setError(message);
+      setLoading(false);
+    }
+  }, [prompt, selectedTheme, sectionType, clearCanvasFirst, setIsOpen]);
+
+  return {
+    prompt,
+    setPrompt,
+    sectionType,
+    setSectionType,
+    selectedTheme,
+    setSelectedTheme,
+    clearCanvasFirst,
+    setClearCanvasFirst,
+    loading,
+    stepText,
+    error,
+    canvasTokens,
+    handleGenerate,
+  };
 }
 </file>
 
@@ -28786,6 +29159,392 @@ export function useAsideCanvas() {
 }
 </file>
 
+<file path="src/app/plaza/components/CanvasArea/components/ModalAiSiteBuilder/ModalAiSiteBuilder.tsx">
+"use client";
+
+import React from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import ButtonClose from "@/components/ButtonClose";
+import {
+  PRESET_CHIPS,
+  SECTION_TYPE_OPTIONS,
+  THEME_OPTIONS,
+} from "./aiSiteBuilderPresets";
+import { useModalAiSiteBuilder } from "./useModalAiSiteBuilder";
+
+interface ModalAiSiteBuilderProps {
+  isOpen: boolean;
+  setIsOpen: (open: boolean) => void;
+}
+
+export default function ModalAiSiteBuilder({
+  isOpen,
+  setIsOpen,
+}: ModalAiSiteBuilderProps) {
+  const {
+    prompt,
+    setPrompt,
+    sectionType,
+    setSectionType,
+    selectedTheme,
+    setSelectedTheme,
+    clearCanvasFirst,
+    setClearCanvasFirst,
+    loading,
+    stepText,
+    error,
+    canvasTokens,
+    handleGenerate,
+  } = useModalAiSiteBuilder(isOpen, setIsOpen);
+
+  const hasCanvasColors =
+    !clearCanvasFirst && (canvasTokens?.colors.length ?? 0) > 0;
+  const textClassesCount = !clearCanvasFirst
+    ? (canvasTokens?.textClasses?.length ?? 0)
+    : 0;
+  const activeFontLabel =
+    canvasTokens?.fontVars[0]?.name ||
+    canvasTokens?.defaultFont ||
+    canvasTokens?.fontFamilies?.[0];
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+            transition={{ duration: 0.2 }}
+            className="w-full max-w-2xl bg-zinc-900 border border-zinc-700/80 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+          >
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between bg-zinc-950/60">
+              <div className="flex items-center gap-2.5">
+                <span className="text-xl">🪄</span>
+                <div>
+                  <h2 className="text-base font-bold text-zinc-100 flex items-center gap-2">
+                    AI Section Builder
+                    <span className="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
+                      Section / Block
+                    </span>
+                  </h2>
+                  <p className="text-xs text-zinc-400">
+                    Describe any section or block — choose a type and palette to
+                    insert it onto your canvas
+                  </p>
+                </div>
+              </div>
+              {!loading && <ButtonClose setClose={setIsOpen} />}
+            </div>
+
+            {/* Body */}
+            <div className="p-6 space-y-5 overflow-y-auto custom-scrollbar">
+              {/* Quick Section Presets */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-zinc-300">
+                  Quick section presets:
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {PRESET_CHIPS.map((chip) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => {
+                        setPrompt(chip.prompt);
+                        setSectionType(chip.sectionType);
+                      }}
+                      className="px-2.5 py-1 text-xs rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Section Type Selector */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-zinc-300">
+                  Section type:
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {SECTION_TYPE_OPTIONS.map((opt) => {
+                    const isSelected = sectionType === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        disabled={loading}
+                        onClick={() => setSectionType(opt.id)}
+                        className={`px-2.5 py-1 text-xs rounded-lg border transition-all cursor-pointer disabled:opacity-50 ${
+                          isSelected
+                            ? "bg-indigo-600/25 border-indigo-400 text-indigo-200 font-semibold"
+                            : "bg-zinc-950/50 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Prompt Textarea */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-zinc-300 flex justify-between">
+                  <span>Section description (prompt):</span>
+                  <span className="text-zinc-500 text-[11px]">
+                    Be specific about content & layout
+                  </span>
+                </label>
+                <textarea
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  disabled={loading}
+                  rows={4}
+                  placeholder="For example: Pricing section with 3 plans (Basic, Pro, Team), monthly prices, 4 bullet points each, and an accent CTA button..."
+                  className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-700/80 rounded-lg text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 resize-none transition-all disabled:opacity-50"
+                />
+                <p className="text-[11px] text-zinc-500">
+                  Generated via Google Gemini API as clean ULON HtmlNode JSON.
+                  Do not include personal data in the prompt.
+                </p>
+              </div>
+
+              {/* Theme Selector */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-semibold text-zinc-300">
+                    Select style & color palette:
+                  </label>
+                  {hasCanvasColors && (
+                    <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      Synced with canvas tokens
+                    </span>
+                  )}
+                </div>
+
+                {hasCanvasColors && canvasTokens && (
+                  <div className="p-3 rounded-lg bg-zinc-950/80 border border-emerald-500/30 space-y-2">
+                    <div className="text-[11px] text-zinc-300 leading-snug">
+                      Canvas already has{" "}
+                      <span className="font-semibold text-emerald-300">
+                        {canvasTokens.colors.length} color variable
+                        {canvasTokens.colors.length === 1 ? "" : "s"}
+                      </span>
+                      {activeFontLabel && (
+                        <>
+                          {" "}
+                          and font{" "}
+                          <code className="text-indigo-300 font-mono">
+                            {activeFontLabel}
+                          </code>
+                        </>
+                      )}
+                      {textClassesCount > 0 && (
+                        <>
+                          {" "}
+                          +{" "}
+                          <span className="font-semibold text-indigo-300">
+                            {textClassesCount} text class
+                            {textClassesCount === 1 ? "" : "es"}
+                          </span>
+                        </>
+                      )}
+                      . The new section will automatically map to these exact
+                      variables.
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {canvasTokens.colors.slice(0, 12).map((c) => (
+                        <span
+                          key={c.name}
+                          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-300"
+                          title={`${c.name}: ${c.value}`}
+                        >
+                          <span
+                            className="size-2.5 rounded-full border border-white/15 shrink-0"
+                            style={{ background: c.value }}
+                          />
+                          <span>{c.name}</span>
+                        </span>
+                      ))}
+                      {canvasTokens.colors.length > 12 && (
+                        <span className="text-[10px] text-zinc-500 self-center">
+                          +{canvasTokens.colors.length - 12} more
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div
+                  className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 transition-opacity ${
+                    hasCanvasColors ? "opacity-45 pointer-events-none" : ""
+                  }`}
+                >
+                  {THEME_OPTIONS.map((theme) => {
+                    const isSelected = selectedTheme === theme.id;
+                    const { preview } = theme;
+                    return (
+                      <div
+                        key={theme.id}
+                        onClick={() =>
+                          !loading && !hasCanvasColors && setSelectedTheme(theme.id)
+                        }
+                        style={{
+                          background: preview.bg,
+                          borderColor: isSelected
+                            ? preview.accent
+                            : preview.borderColor,
+                          boxShadow: isSelected
+                            ? `0 0 0 1px ${preview.accent}, 0 8px 20px -6px ${preview.accent}55`
+                            : undefined,
+                        }}
+                        className={`p-3 rounded-lg border transition-all ${
+                          loading
+                            ? "opacity-50 cursor-not-allowed"
+                            : "cursor-pointer hover:-translate-y-0.5"
+                        }`}
+                      >
+                        <div className="text-xs font-bold flex items-center justify-between gap-2">
+                          <span style={{ color: preview.titleColor }}>
+                            {theme.name}
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span
+                              aria-hidden="true"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border"
+                              style={{
+                                background: preview.cardBg,
+                                borderColor: preview.borderColor,
+                              }}
+                            >
+                              <span
+                                className="size-2 rounded-full"
+                                style={{ background: preview.titleColor }}
+                              />
+                              <span
+                                className="size-2 rounded-full"
+                                style={{ background: preview.accent }}
+                              />
+                            </span>
+                            {isSelected && (
+                              <span
+                                className="size-4 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
+                                style={{ background: preview.accent }}
+                              >
+                                ✓
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div
+                          className="text-[11px] mt-1 leading-snug"
+                          style={{ color: preview.textColor }}
+                        >
+                          {theme.desc}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Options */}
+              <div className="pt-2 border-t border-zinc-800 flex items-center justify-between">
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={clearCanvasFirst}
+                    onChange={(e) => setClearCanvasFirst(e.target.checked)}
+                    disabled={loading}
+                    className="rounded bg-zinc-950 border-zinc-700 text-indigo-600 focus:ring-indigo-500 size-4"
+                  />
+                  <span className="text-xs text-zinc-300">
+                    Clear canvas before inserting (otherwise append / insert at
+                    marker)
+                  </span>
+                </label>
+              </div>
+
+              {/* Error Message */}
+              {error && (
+                <div className="p-3 bg-red-950/50 border border-red-500/50 rounded-lg text-xs text-red-300 flex items-center gap-2">
+                  <span>⚠️</span>
+                  <span>{error}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-4 border-t border-zinc-800 bg-zinc-950/80 flex items-center justify-between">
+              <div className="text-xs text-zinc-400">
+                {loading ? (
+                  <span className="flex items-center gap-2 text-indigo-400 animate-pulse font-mono">
+                    <span className="size-2 rounded-full bg-indigo-400 animate-ping" />
+                    {stepText}
+                  </span>
+                ) : (
+                  <span>Appends a clean section to your canvas</span>
+                )}
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => setIsOpen(false)}
+                  className="px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => void handleGenerate()}
+                  className="px-5 py-2 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {loading ? (
+                    <>
+                      <svg
+                        className="animate-spin -ml-1 mr-1 h-4 w-4 text-white"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        />
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        />
+                      </svg>
+                      Building...
+                    </>
+                  ) : (
+                    <>
+                      <span>⚡</span>
+                      <span>Generate Section</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}
+</file>
+
 <file path="src/app/plaza/components/CanvasArea/store/canvasStore.types.ts">
 import type { HtmlNode } from "@/types/HtmlNode";
 import type { BreakpointId } from "@/app/plaza/components/PreviewArea/types/breakpoints";
@@ -30755,6 +31514,805 @@ export function usePreviewHighlight({
 }
 </file>
 
+<file path="src/app/plaza/components/CanvasArea/components/ModalCustomStyles/ModalCustomStyles.tsx">
+"use client";
+
+import React, { useState, useCallback } from "react";
+import ModalActiveScopeStyles from "../ModalActiveScopeStyles";
+import { extractExistingPseudoSelectors } from "./constants/pseudoLibrary";
+import {
+  QUICK_BREAKPOINTS,
+  extractExistingMediaQueries,
+  normalizeMediaQuery,
+  getSegmentDisplay,
+} from "./constants/breakpointLibrary";
+import { usePortalDropdown } from "./hooks/usePortalDropdown";
+import { PseudoDropdown } from "./components/PseudoDropdown";
+import { MediaDropdown } from "./components/MediaDropdown";
+
+interface ModalCustomStylesProps {
+  currentClass: string | null;
+  currentScssText?: string;
+  activeScope?: string;
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  onScopeChange?: (scope: string) => void;
+  onApplySnippet: (snippetCss: string) => void;
+}
+
+const QUICK_PSEUDOS = [
+  "&:before",
+  "&:after",
+  "&:hover",
+  "&:active",
+  "&:focus",
+  "&:first-child",
+  "&:last-child",
+  "&:nth-child(2)",
+];
+
+export default function ModalCustomStyles({
+  currentClass,
+  currentScssText = "",
+  activeScope: externalScope,
+  isOpen: externalIsOpen,
+  onOpenChange,
+  onScopeChange,
+  onApplySnippet,
+}: ModalCustomStylesProps) {
+  const [internalIsOpen, setInternalIsOpen] = useState(false);
+  const isOpen = externalIsOpen !== undefined ? externalIsOpen : internalIsOpen;
+
+  const setIsOpen = useCallback(
+    (openOrFn: boolean | ((prev: boolean) => boolean)) => {
+      const nextOpen =
+        typeof openOrFn === "function" ? openOrFn(isOpen) : openOrFn;
+      setInternalIsOpen(nextOpen);
+      if (onOpenChange) onOpenChange(nextOpen);
+    },
+    [isOpen, onOpenChange],
+  );
+
+  const [internalScope, setInternalScope] = useState<string>("base");
+  const activeScope = externalScope ?? internalScope;
+
+  const pseudoDropdown = usePortalDropdown(260, 380);
+  const bpDropdown = usePortalDropdown(290, 420);
+
+  const togglePseudoDropdown = useCallback(() => {
+    if (pseudoDropdown.isOpen) {
+      pseudoDropdown.close();
+    } else {
+      bpDropdown.close();
+      pseudoDropdown.open();
+    }
+  }, [pseudoDropdown, bpDropdown]);
+
+  const toggleBpDropdown = useCallback(() => {
+    if (bpDropdown.isOpen) {
+      bpDropdown.close();
+    } else {
+      pseudoDropdown.close();
+      bpDropdown.open();
+    }
+  }, [pseudoDropdown, bpDropdown]);
+
+  const handleSelectScope = (scope: string) => {
+    setInternalScope(scope);
+    if (onScopeChange) onScopeChange(scope);
+    setIsOpen(true);
+    pseudoDropdown.close();
+    bpDropdown.close();
+  };
+
+  if (!currentClass) return null;
+
+  const presentPseudos = extractExistingPseudoSelectors(currentScssText);
+  const presentMediaQueries = extractExistingMediaQueries(currentScssText);
+
+  return (
+    <div className="relative flex items-center gap-1.5 flex-wrap">
+      {/* ── PSEUDO-ELEMENTS ── */}
+      <div className="flex items-center gap-1 flex-wrap">
+        {presentPseudos.map((pseudo) => {
+            const isCurrentActive = isOpen && activeScope === pseudo;
+            return (
+              <button
+                key={pseudo}
+                type="button"
+                onClick={() => handleSelectScope(pseudo)}
+                className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition cursor-pointer flex items-center gap-1 ${
+                  isCurrentActive
+                    ? "bg-amber-600 border-amber-400 text-white font-bold shadow"
+                    : "bg-zinc-900 border-amber-700/80 text-amber-300 hover:bg-zinc-800"
+                }`}
+              >
+                <span>{pseudo}</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+              </button>
+            );
+          })}
+
+        <div className="relative inline-block">
+          <button
+            ref={pseudoDropdown.buttonRef}
+            type="button"
+            onClick={togglePseudoDropdown}
+            className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition cursor-pointer flex items-center gap-1 ${
+              pseudoDropdown.isOpen
+                ? "bg-amber-600 border-amber-400 text-white font-bold"
+                : "border-zinc-700 bg-zinc-900 text-zinc-400 hover:text-amber-300 hover:bg-zinc-800"
+            }`}
+            title="Choose another pseudo-element or pseudo-class"
+          >
+            <span>▾ Pseudo</span>
+          </button>
+
+          <PseudoDropdown
+            isOpen={pseudoDropdown.isOpen}
+            coords={pseudoDropdown.coords}
+            contentRef={pseudoDropdown.contentRef}
+            isModalOpen={isOpen}
+            activeScope={activeScope}
+            presentPseudos={presentPseudos}
+            onSelectScope={handleSelectScope}
+          />
+        </div>
+      </div>
+
+      {/* ── BREAKPOINTS / MEDIA QUERIES ── */}
+      <div className="flex items-center gap-1 flex-wrap">
+        {presentMediaQueries.map((query) => {
+            const isCurrentActive =
+              isOpen &&
+              normalizeMediaQuery(activeScope) === normalizeMediaQuery(query);
+            const seg = getSegmentDisplay(query);
+            return (
+              <button
+                key={query}
+                type="button"
+                onClick={() => handleSelectScope(query)}
+                className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition cursor-pointer flex items-center gap-1 max-w-[140px] truncate ${
+                  isCurrentActive
+                    ? "bg-sky-600 border-sky-400 text-white font-bold shadow"
+                    : "bg-zinc-900 border-sky-600/80 text-sky-300 hover:bg-zinc-800"
+                }`}
+                title={query}
+              >
+                <span className="truncate font-bold">
+                  {seg.name ? `${seg.name} ${seg.segment}` : seg.segment}
+                </span>
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
+              </button>
+            );
+          })}
+
+        <div className="relative inline-block">
+          <button
+            ref={bpDropdown.buttonRef}
+            type="button"
+            onClick={toggleBpDropdown}
+            className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition cursor-pointer flex items-center gap-1 ${
+              bpDropdown.isOpen
+                ? "bg-sky-600 border-sky-400 text-white font-bold"
+                : "border-zinc-700 bg-zinc-900 text-zinc-400 hover:text-sky-300 hover:bg-zinc-800"
+            }`}
+            title="Choose a media query or set up a custom segment"
+          >
+            <span>▾ Media</span>
+          </button>
+
+          <MediaDropdown
+            isOpen={bpDropdown.isOpen}
+            coords={bpDropdown.coords}
+            contentRef={bpDropdown.contentRef}
+            isModalOpen={isOpen}
+            activeScope={activeScope}
+            presentMediaQueries={presentMediaQueries}
+            onSelectScope={handleSelectScope}
+          />
+        </div>
+      </div>
+
+      {/* ── STYLE CUSTOMIZATION MODAL ── */}
+      <ModalActiveScopeStyles
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        currentClass={currentClass}
+        activeScope={activeScope}
+        currentScssText={currentScssText}
+        onApplySnippet={onApplySnippet}
+        onSelectScope={handleSelectScope}
+      />
+    </div>
+  );
+}
+</file>
+
+<file path="src/app/plaza/components/CanvasArea/components/MonacoPropertiesEditor/propertiesEditorModel.ts">
+import {
+  escapeRegex,
+  extractClassSnippet,
+  updateNestedSnippetInClass,
+  updateClassInGlobalScss,
+} from "@/lib/scssCompiler";
+import { splitTopLevelCssBlocks } from "@/app/plaza/components/CanvasArea/models/canvasModel";
+import { replaceRootInScss } from "@/app/plaza/components/CanvasArea/components/ModalTokens/tokensModel";
+
+/**
+ * 🔹 Извлекает блок :root из SCSS, если он содержит переменные
+ */
+export function extractRelatedRootSnippet(
+  scss: string,
+  _classNames: string[],
+): string | null {
+  if (!scss) return null;
+  const rootMatch = scss.match(/:root\s*\{([\s\S]*?)\}/i);
+  if (!rootMatch) return null;
+
+  const lines = rootMatch[1].split("\n");
+  const relevantLines = lines.filter((l) => {
+    const trimmed = l.trim();
+    if (!trimmed || trimmed.startsWith("/*") || trimmed.startsWith("//"))
+      return false;
+    return true;
+  });
+
+  if (relevantLines.length === 0) return null;
+  return `:root {\n${relevantLines
+    .map((l) => (l.startsWith("  ") ? l : `  ${l.trim()}`))
+    .join("\n")}\n}`;
+}
+
+/**
+ * 🔹 Собирает базовый BEM-блок и все связанные элементы (.block__... и .block--...)
+ */
+export function collectRelatedBemClasses(
+  baseClasses: string[],
+  scss: string,
+): string[] {
+  const result = new Set<string>();
+  for (const raw of baseClasses) {
+    const cls = raw.trim().replace(/^\./, "");
+    if (!cls) continue;
+    result.add(cls);
+
+    const parts = cls.split("__");
+    const blockName = parts[0];
+    if (blockName) {
+      result.add(blockName);
+
+      const escaped = escapeRegex(blockName);
+      const relatedRegex = new RegExp(
+        `(^|\\n)\\.(${escaped}[a-zA-Z0-9_-]+)\\s*\\{`,
+        "g",
+      );
+      let m: RegExpExecArray | null;
+      while ((m = relatedRegex.exec(scss)) !== null) {
+        result.add(m[2]);
+      }
+    }
+  }
+  return Array.from(result);
+}
+
+/**
+ * 🔹 Extracts snippet with fallback to inline style if SCSS block is empty
+ */
+export function getSnippetWithFallback(
+  cls: string | null,
+  scss: string,
+  fallbackStyle?: string,
+): string {
+  if (!cls) return "";
+  const extracted = extractClassSnippet(scss, cls);
+  const isEmpty =
+    !extracted ||
+    extracted.trim() === `.${cls} {\n  \n}` ||
+    extracted.trim() === `.${cls} {}` ||
+    extracted.trim() === `.${cls} {\n}`;
+
+  if (isEmpty && fallbackStyle && fallbackStyle.trim()) {
+    const trimmed = fallbackStyle.trim();
+    if (trimmed.includes("{")) {
+      return `.${cls} {\n  ${trimmed.split("\n").join("\n  ")}\n}`;
+    }
+    const formatted = trimmed
+      .split(";")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((s) => `  ${s};`)
+      .join("\n");
+    if (formatted) {
+      return `.${cls} {\n${formatted}\n}`;
+    }
+  }
+
+  return extracted;
+}
+
+/**
+ * 🔹 Собирает SCSS-блоки только для классов, которые реально принадлежат кликнутой ноде
+ */
+export function buildAllClassesSnippet(
+  classes: string[],
+  scss: string,
+  fallbackStyle?: string,
+): string {
+  const ownClasses = Array.from(
+    new Set(classes.map((c) => c.trim().replace(/^\./, "")).filter(Boolean)),
+  );
+  if (ownClasses.length === 0) return "";
+
+  const snippets: string[] = [];
+
+  for (let i = 0; i < ownClasses.length; i++) {
+    const cls = ownClasses[i];
+    const fb = i === 0 ? fallbackStyle : undefined;
+    const s = getSnippetWithFallback(cls, scss, fb);
+    if (s && !snippets.includes(s)) {
+      snippets.push(s);
+    }
+  }
+
+  return snippets.join("\n\n");
+}
+
+/**
+ * 🔹 Guarantees that code is wrapped inside .className { ... } selector
+ */
+export function ensureSelectorWrapper(className: string, code: string): string {
+  const cls = className.trim().replace(/^\./, "");
+  const trimmed = (code || "").trim();
+  if (!cls) return trimmed;
+  if (!trimmed) return `.${cls} {\n  \n}`;
+
+  const escaped = escapeRegex(cls);
+  const regex = new RegExp(`^\\.${escaped}(?![a-zA-Z0-9_.-])`);
+  if (regex.test(trimmed)) {
+    return trimmed;
+  }
+
+  return `.${cls} {\n  ${trimmed
+    .split("\n")
+    .map((l) => (l.trim() ? `  ${l}` : ""))
+    .join("\n")}\n}`;
+}
+
+/**
+ * 🔹 Updates global SCSS from multi-class editor text
+ */
+export function updateGlobalScssFromMultiClass(
+  currentGlobalScss: string,
+  multiClassText: string,
+  nodeClasses: string[],
+): string {
+  let nextScss = currentGlobalScss;
+  const blocks = splitTopLevelCssBlocks(multiClassText);
+  const processedClasses = new Set<string>();
+
+  const cleanNodeClasses = nodeClasses
+    .map((c) => c.trim().replace(/^\./, ""))
+    .filter(Boolean);
+
+  for (const block of blocks) {
+    const norm = block.selector.replace(/\s+/g, " ").trim();
+    if (norm === ":root" || norm.startsWith(":root")) {
+      nextScss = replaceRootInScss(nextScss, block.full);
+      continue;
+    }
+
+    let targetClass: string | null = null;
+    if (block.classes.length > 0) {
+      targetClass =
+        block.classes.find((c) => cleanNodeClasses.includes(c)) ||
+        block.classes[0];
+    } else if (block.selector.startsWith(".")) {
+      targetClass = block.selector.replace(/^\./, "").trim();
+    }
+
+    if (targetClass) {
+      processedClasses.add(targetClass);
+      nextScss = updateClassInGlobalScss(nextScss, targetClass, block.full);
+    }
+  }
+
+  // Если какой-то класс был полностью очищен из текста редактора
+  for (const rawCls of nodeClasses) {
+    const cls = rawCls.trim().replace(/^\./, "");
+    if (!cls || processedClasses.has(cls)) continue;
+    const escaped = cls.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const exactClassRegex = new RegExp(`\\.${escaped}(?![a-zA-Z0-9_-])`);
+    if (!exactClassRegex.test(multiClassText)) {
+      nextScss = updateClassInGlobalScss(nextScss, cls, "");
+    }
+  }
+
+  return nextScss;
+}
+
+/**
+ * 🔹 Cleans mutually exclusive and conflicting CSS properties:
+ * - padding vs padding-top/bottom/left/right
+ * - margin vs margin-top/bottom/left/right
+ * - gap vs row-gap/column-gap
+ * - grid vs flex properties
+ */
+export function cleanConflictingProperties(
+  existingCss: string,
+  newSnippet: string,
+): string {
+  const newPropertyNames: string[] = [];
+  const propRegex = /([a-zA-Z0-9_-]+)\s*:/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = propRegex.exec(newSnippet)) !== null) {
+    newPropertyNames.push(match[1].toLowerCase());
+  }
+
+  if (newPropertyNames.includes("padding")) {
+    newPropertyNames.push(
+      "padding-top",
+      "padding-right",
+      "padding-bottom",
+      "padding-left",
+    );
+  }
+
+  if (newPropertyNames.includes("margin")) {
+    newPropertyNames.push(
+      "margin-top",
+      "margin-right",
+      "margin-bottom",
+      "margin-left",
+    );
+  }
+
+  if (newPropertyNames.some((p) => p.startsWith("padding-"))) {
+    newPropertyNames.push("padding");
+  }
+
+  if (newPropertyNames.some((p) => p.startsWith("margin-"))) {
+    newPropertyNames.push("margin");
+  }
+
+  if (newPropertyNames.includes("border")) {
+    newPropertyNames.push(
+      "border-top",
+      "border-right",
+      "border-bottom",
+      "border-left",
+      "border-width",
+      "border-style",
+      "border-color",
+    );
+  }
+
+  if (
+    newPropertyNames.some((p) =>
+      ["border-top", "border-right", "border-bottom", "border-left"].includes(
+        p,
+      ),
+    )
+  ) {
+    newPropertyNames.push("border");
+  }
+
+  if (newPropertyNames.includes("gap")) {
+    newPropertyNames.push("row-gap", "column-gap");
+  }
+
+  if (
+    newPropertyNames.includes("row-gap") ||
+    newPropertyNames.includes("column-gap")
+  ) {
+    newPropertyNames.push("gap");
+  }
+
+  if (newSnippet.includes("display: grid")) {
+    newPropertyNames.push("flex-direction", "flex-wrap");
+  }
+
+  if (newSnippet.includes("display: flex")) {
+    newPropertyNames.push(
+      "grid-template-columns",
+      "grid-template-rows",
+      "grid-auto-flow",
+    );
+  }
+
+  const hasOuterWrapper = /^\s*\./.test(existingCss);
+  const targetDepth = hasOuterWrapper ? 1 : 0;
+  let braceDepth = 0;
+
+  const filteredLines = existingCss.split("\n").filter((line) => {
+    const trimmed = line.trim();
+    const openBraces = (trimmed.match(/\{/g) || []).length;
+    const closeBraces = (trimmed.match(/\}/g) || []).length;
+    const currentDepth = braceDepth;
+    braceDepth = Math.max(0, braceDepth + openBraces - closeBraces);
+
+    if (openBraces > 0 || closeBraces > 0 || currentDepth !== targetDepth) {
+      return true;
+    }
+
+    if (!trimmed || trimmed.startsWith("/*") || trimmed.startsWith("//")) {
+      return true;
+    }
+
+    const colonIndex = trimmed.indexOf(":");
+    if (colonIndex !== -1) {
+      const propName = trimmed.slice(0, colonIndex).trim().toLowerCase();
+      if (newPropertyNames.includes(propName)) {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  return filteredLines.join("\n");
+}
+
+/**
+ * 🔹 Applies a CSS/SCSS snippet (rules, pseudo-elements, @media) to the current class body
+ */
+export function applySnippetToClassCss(
+  className: string,
+  currentCssText: string,
+  snippetCss: string,
+): string {
+  let text = currentCssText.trim();
+  const trimmedSnippet = snippetCss.trim();
+
+  // 1. Full class replacement
+  if (trimmedSnippet.startsWith(`.${className}`)) {
+    return trimmedSnippet;
+  }
+
+  // 2. Pseudo-selectors (&:hover, &:before) or media queries (@media ...)
+  if (trimmedSnippet.startsWith("&") || trimmedSnippet.startsWith("@media")) {
+    let nestedSelector: string | null = null;
+    if (trimmedSnippet.startsWith("&")) {
+      const match = trimmedSnippet.match(/^(&[:a-zA-Z0-9_()-]+)/);
+      nestedSelector = match ? match[1] : null;
+    } else if (trimmedSnippet.startsWith("@media")) {
+      const match = trimmedSnippet.match(/^(@media[^{]+)/);
+      nestedSelector = match ? match[1].trim() : null;
+    }
+
+    if (
+      !text ||
+      text === `.${className} {\n  \n}` ||
+      text === `.${className} {}`
+    ) {
+      return `.${className} {\n  ${trimmedSnippet.split("\n").join("\n  ")}\n}`;
+    }
+
+    if (nestedSelector) {
+      return updateNestedSnippetInClass(text, nestedSelector, trimmedSnippet);
+    }
+
+    const lastBraceIndex = text.lastIndexOf("}");
+    if (lastBraceIndex !== -1) {
+      const before = text.slice(0, lastBraceIndex).trimEnd();
+      return `${before}\n\n  ${trimmedSnippet.split("\n").join("\n  ")}\n}`;
+    }
+    return `${text}\n  ${trimmedSnippet}`;
+  }
+
+  // 3. Regular CSS properties (remove conflicts, append cleanly)
+  if (text) {
+    text = cleanConflictingProperties(text, snippetCss);
+  }
+
+  if (
+    !text ||
+    text === `.${className} {\n  \n}` ||
+    text === `.${className} {}`
+  ) {
+    return `.${className} {\n  ${snippetCss}\n}`;
+  }
+
+  if (text.endsWith("}")) {
+    const lastBraceIndex = text.lastIndexOf("}");
+    const before = text.slice(0, lastBraceIndex).trimEnd();
+    return `${before}\n  ${snippetCss.split("\n").join("\n  ")}\n}`;
+  }
+
+  return `${text}\n  ${snippetCss}`;
+}
+</file>
+
+<file path="src/app/plaza/components/CanvasArea/hooks/useCanvasMarquee.ts">
+"use client";
+
+import { useCallback, useEffect, useRef } from "react";
+import { normalizeSelectedKeys } from "@/app/plaza/components/CanvasArea/models/canvasModel";
+import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
+
+interface UseCanvasMarqueeOptions {
+  containerRef: React.RefObject<HTMLDivElement | null>;
+}
+
+export function useCanvasMarquee({ containerRef }: UseCanvasMarqueeOptions) {
+  const marqueeCleanupRef = useRef<(() => void) | null>(null);
+  const rafIdRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null) cancelAnimationFrame(rafIdRef.current);
+      marqueeCleanupRef.current?.();
+      marqueeCleanupRef.current = null;
+    };
+  }, []);
+  const handleMarqueePointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      if (e.button !== 0) return;
+
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+
+      const container = containerRef.current;
+      if (!container || !container.contains(target)) {
+        return;
+      }
+
+      const isInsideWorkingArea = Boolean(target.closest(".plaza-inner"));
+      if (!isInsideWorkingArea) {
+        return;
+      }
+
+      if (
+        target.closest("[role='dialog']") ||
+        target.closest("[data-modal]") ||
+        target.closest(".modal") ||
+        target.closest(".fixed:not(.plaza-workspace)")
+      ) {
+        return;
+      }
+
+      if (
+        target.closest("[data-node-key]") ||
+        target.closest("button") ||
+        target.closest("input") ||
+        target.closest("textarea") ||
+        target.closest("select") ||
+        target.closest("a") ||
+        (target as HTMLElement).isContentEditable
+      ) {
+        return;
+      }
+
+      if (useCanvasStore.getState().isArmingMarker) {
+        useCanvasStore.getState().setArmingMarker(false);
+      }
+
+      const scrollable = target.closest(".plaza-inner") as HTMLElement | null;
+      if (scrollable) {
+        const rect = scrollable.getBoundingClientRect();
+        if (
+          scrollable.scrollHeight > scrollable.clientHeight &&
+          e.clientX > rect.left + scrollable.clientWidth
+        ) {
+          return;
+        }
+        if (
+          scrollable.scrollWidth > scrollable.clientWidth &&
+          e.clientY > rect.top + scrollable.clientHeight
+        ) {
+          return;
+        }
+      }
+
+      e.preventDefault();
+
+      useCanvasStore.getState().clearSelection();
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+
+      const initialBox = {
+        startX,
+        startY,
+        currentX: startX,
+        currentY: startY,
+      };
+      useCanvasStore.getState().setSelectionBox(initialBox);
+
+      const handlePointerMove = (moveEvt: PointerEvent) => {
+        const curX = moveEvt.clientX;
+        const curY = moveEvt.clientY;
+
+        const updatedBox = {
+          startX,
+          startY,
+          currentX: curX,
+          currentY: curY,
+        };
+        useCanvasStore.getState().setSelectionBox(updatedBox);
+
+        if (Math.hypot(curX - startX, curY - startY) < 4) {
+          return;
+        }
+
+        const boxL = Math.min(startX, curX);
+        const boxR = Math.max(startX, curX);
+        const boxT = Math.min(startY, curY);
+        const boxB = Math.max(startY, curY);
+
+        const currentContainer = containerRef.current || document;
+        const cards =
+          currentContainer.querySelectorAll<HTMLElement>("[data-node-key]");
+        const hitKeys = new Set<string>();
+
+        cards.forEach((card) => {
+          const headerEl =
+            card.querySelector<HTMLElement>("[data-node-header]");
+          const targetEl = headerEl || card;
+          const r = targetEl.getBoundingClientRect();
+
+          const intersects =
+            r.left < boxR && r.right > boxL && r.top < boxB && r.bottom > boxT;
+
+          if (intersects) {
+            const key = card.getAttribute("data-node-key");
+            if (key) hitKeys.add(key);
+          }
+        });
+
+        const store = useCanvasStore.getState();
+        const currentTree = store.currentJson;
+
+        if (store.isTemplateMode) {
+          for (const rk of store.rightKeys) {
+            hitKeys.delete(rk);
+          }
+        }
+
+        const normalized = normalizeSelectedKeys(currentTree, hitKeys);
+        store.setSelectedKeys(new Set(normalized));
+      };
+
+      const handlePointerUp = () => {
+        window.removeEventListener("pointermove", handlePointerMove);
+        window.removeEventListener("pointerup", handlePointerUp);
+        window.removeEventListener("pointercancel", handlePointerUp);
+        marqueeCleanupRef.current = null;
+
+        const store = useCanvasStore.getState();
+        store.setSelectionBox(null);
+
+        if (
+          store.isTemplateMode &&
+          store.templateSlotKeys.length > 0 &&
+          store.selectedKeys.size > 0
+        ) {
+          const donorKeys = Array.from(store.selectedKeys);
+          store.clearSelection();
+          void store.fillTemplateSlotsBatch(donorKeys);
+        }
+      };
+
+      marqueeCleanupRef.current?.();
+      marqueeCleanupRef.current = () => {
+        window.removeEventListener("pointermove", handlePointerMove);
+        window.removeEventListener("pointerup", handlePointerUp);
+        window.removeEventListener("pointercancel", handlePointerUp);
+      };
+
+      window.addEventListener("pointermove", handlePointerMove);
+      window.addEventListener("pointerup", handlePointerUp);
+      window.addEventListener("pointercancel", handlePointerUp);
+    },
+    [containerRef],
+  );
+
+  return {
+    handleMarqueePointerDown,
+  };
+}
+</file>
+
 <file path="src/app/plaza/export/models/productionBuilder.ts">
 /**
  * @file productionBuilder.ts
@@ -31655,805 +33213,6 @@ export async function buildProductionBundle(
       cssRulesRemoved: purgeResult.removed,
     },
   };
-}
-</file>
-
-<file path="src/app/plaza/components/CanvasArea/components/MonacoPropertiesEditor/propertiesEditorModel.ts">
-import {
-  escapeRegex,
-  extractClassSnippet,
-  updateNestedSnippetInClass,
-  updateClassInGlobalScss,
-} from "@/lib/scssCompiler";
-import { splitTopLevelCssBlocks } from "@/app/plaza/components/CanvasArea/models/canvasModel";
-import { replaceRootInScss } from "@/app/plaza/components/CanvasArea/components/ModalTokens/tokensModel";
-
-/**
- * 🔹 Извлекает блок :root из SCSS, если он содержит переменные
- */
-export function extractRelatedRootSnippet(
-  scss: string,
-  _classNames: string[],
-): string | null {
-  if (!scss) return null;
-  const rootMatch = scss.match(/:root\s*\{([\s\S]*?)\}/i);
-  if (!rootMatch) return null;
-
-  const lines = rootMatch[1].split("\n");
-  const relevantLines = lines.filter((l) => {
-    const trimmed = l.trim();
-    if (!trimmed || trimmed.startsWith("/*") || trimmed.startsWith("//"))
-      return false;
-    return true;
-  });
-
-  if (relevantLines.length === 0) return null;
-  return `:root {\n${relevantLines
-    .map((l) => (l.startsWith("  ") ? l : `  ${l.trim()}`))
-    .join("\n")}\n}`;
-}
-
-/**
- * 🔹 Собирает базовый BEM-блок и все связанные элементы (.block__... и .block--...)
- */
-export function collectRelatedBemClasses(
-  baseClasses: string[],
-  scss: string,
-): string[] {
-  const result = new Set<string>();
-  for (const raw of baseClasses) {
-    const cls = raw.trim().replace(/^\./, "");
-    if (!cls) continue;
-    result.add(cls);
-
-    const parts = cls.split("__");
-    const blockName = parts[0];
-    if (blockName) {
-      result.add(blockName);
-
-      const escaped = escapeRegex(blockName);
-      const relatedRegex = new RegExp(
-        `(^|\\n)\\.(${escaped}[a-zA-Z0-9_-]+)\\s*\\{`,
-        "g",
-      );
-      let m: RegExpExecArray | null;
-      while ((m = relatedRegex.exec(scss)) !== null) {
-        result.add(m[2]);
-      }
-    }
-  }
-  return Array.from(result);
-}
-
-/**
- * 🔹 Extracts snippet with fallback to inline style if SCSS block is empty
- */
-export function getSnippetWithFallback(
-  cls: string | null,
-  scss: string,
-  fallbackStyle?: string,
-): string {
-  if (!cls) return "";
-  const extracted = extractClassSnippet(scss, cls);
-  const isEmpty =
-    !extracted ||
-    extracted.trim() === `.${cls} {\n  \n}` ||
-    extracted.trim() === `.${cls} {}` ||
-    extracted.trim() === `.${cls} {\n}`;
-
-  if (isEmpty && fallbackStyle && fallbackStyle.trim()) {
-    const trimmed = fallbackStyle.trim();
-    if (trimmed.includes("{")) {
-      return `.${cls} {\n  ${trimmed.split("\n").join("\n  ")}\n}`;
-    }
-    const formatted = trimmed
-      .split(";")
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((s) => `  ${s};`)
-      .join("\n");
-    if (formatted) {
-      return `.${cls} {\n${formatted}\n}`;
-    }
-  }
-
-  return extracted;
-}
-
-/**
- * 🔹 Собирает SCSS-блоки только для классов, которые реально принадлежат кликнутой ноде
- */
-export function buildAllClassesSnippet(
-  classes: string[],
-  scss: string,
-  fallbackStyle?: string,
-): string {
-  const ownClasses = Array.from(
-    new Set(classes.map((c) => c.trim().replace(/^\./, "")).filter(Boolean)),
-  );
-  if (ownClasses.length === 0) return "";
-
-  const snippets: string[] = [];
-
-  for (let i = 0; i < ownClasses.length; i++) {
-    const cls = ownClasses[i];
-    const fb = i === 0 ? fallbackStyle : undefined;
-    const s = getSnippetWithFallback(cls, scss, fb);
-    if (s && !snippets.includes(s)) {
-      snippets.push(s);
-    }
-  }
-
-  return snippets.join("\n\n");
-}
-
-/**
- * 🔹 Guarantees that code is wrapped inside .className { ... } selector
- */
-export function ensureSelectorWrapper(className: string, code: string): string {
-  const cls = className.trim().replace(/^\./, "");
-  const trimmed = (code || "").trim();
-  if (!cls) return trimmed;
-  if (!trimmed) return `.${cls} {\n  \n}`;
-
-  const escaped = escapeRegex(cls);
-  const regex = new RegExp(`^\\.${escaped}(?![a-zA-Z0-9_.-])`);
-  if (regex.test(trimmed)) {
-    return trimmed;
-  }
-
-  return `.${cls} {\n  ${trimmed
-    .split("\n")
-    .map((l) => (l.trim() ? `  ${l}` : ""))
-    .join("\n")}\n}`;
-}
-
-/**
- * 🔹 Updates global SCSS from multi-class editor text
- */
-export function updateGlobalScssFromMultiClass(
-  currentGlobalScss: string,
-  multiClassText: string,
-  nodeClasses: string[],
-): string {
-  let nextScss = currentGlobalScss;
-  const blocks = splitTopLevelCssBlocks(multiClassText);
-  const processedClasses = new Set<string>();
-
-  const cleanNodeClasses = nodeClasses
-    .map((c) => c.trim().replace(/^\./, ""))
-    .filter(Boolean);
-
-  for (const block of blocks) {
-    const norm = block.selector.replace(/\s+/g, " ").trim();
-    if (norm === ":root" || norm.startsWith(":root")) {
-      nextScss = replaceRootInScss(nextScss, block.full);
-      continue;
-    }
-
-    let targetClass: string | null = null;
-    if (block.classes.length > 0) {
-      targetClass =
-        block.classes.find((c) => cleanNodeClasses.includes(c)) ||
-        block.classes[0];
-    } else if (block.selector.startsWith(".")) {
-      targetClass = block.selector.replace(/^\./, "").trim();
-    }
-
-    if (targetClass) {
-      processedClasses.add(targetClass);
-      nextScss = updateClassInGlobalScss(nextScss, targetClass, block.full);
-    }
-  }
-
-  // Если какой-то класс был полностью очищен из текста редактора
-  for (const rawCls of nodeClasses) {
-    const cls = rawCls.trim().replace(/^\./, "");
-    if (!cls || processedClasses.has(cls)) continue;
-    const escaped = cls.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const exactClassRegex = new RegExp(`\\.${escaped}(?![a-zA-Z0-9_-])`);
-    if (!exactClassRegex.test(multiClassText)) {
-      nextScss = updateClassInGlobalScss(nextScss, cls, "");
-    }
-  }
-
-  return nextScss;
-}
-
-/**
- * 🔹 Cleans mutually exclusive and conflicting CSS properties:
- * - padding vs padding-top/bottom/left/right
- * - margin vs margin-top/bottom/left/right
- * - gap vs row-gap/column-gap
- * - grid vs flex properties
- */
-export function cleanConflictingProperties(
-  existingCss: string,
-  newSnippet: string,
-): string {
-  const newPropertyNames: string[] = [];
-  const propRegex = /([a-zA-Z0-9_-]+)\s*:/g;
-  let match: RegExpExecArray | null;
-
-  while ((match = propRegex.exec(newSnippet)) !== null) {
-    newPropertyNames.push(match[1].toLowerCase());
-  }
-
-  if (newPropertyNames.includes("padding")) {
-    newPropertyNames.push(
-      "padding-top",
-      "padding-right",
-      "padding-bottom",
-      "padding-left",
-    );
-  }
-
-  if (newPropertyNames.includes("margin")) {
-    newPropertyNames.push(
-      "margin-top",
-      "margin-right",
-      "margin-bottom",
-      "margin-left",
-    );
-  }
-
-  if (newPropertyNames.some((p) => p.startsWith("padding-"))) {
-    newPropertyNames.push("padding");
-  }
-
-  if (newPropertyNames.some((p) => p.startsWith("margin-"))) {
-    newPropertyNames.push("margin");
-  }
-
-  if (newPropertyNames.includes("border")) {
-    newPropertyNames.push(
-      "border-top",
-      "border-right",
-      "border-bottom",
-      "border-left",
-      "border-width",
-      "border-style",
-      "border-color",
-    );
-  }
-
-  if (
-    newPropertyNames.some((p) =>
-      ["border-top", "border-right", "border-bottom", "border-left"].includes(
-        p,
-      ),
-    )
-  ) {
-    newPropertyNames.push("border");
-  }
-
-  if (newPropertyNames.includes("gap")) {
-    newPropertyNames.push("row-gap", "column-gap");
-  }
-
-  if (
-    newPropertyNames.includes("row-gap") ||
-    newPropertyNames.includes("column-gap")
-  ) {
-    newPropertyNames.push("gap");
-  }
-
-  if (newSnippet.includes("display: grid")) {
-    newPropertyNames.push("flex-direction", "flex-wrap");
-  }
-
-  if (newSnippet.includes("display: flex")) {
-    newPropertyNames.push(
-      "grid-template-columns",
-      "grid-template-rows",
-      "grid-auto-flow",
-    );
-  }
-
-  const hasOuterWrapper = /^\s*\./.test(existingCss);
-  const targetDepth = hasOuterWrapper ? 1 : 0;
-  let braceDepth = 0;
-
-  const filteredLines = existingCss.split("\n").filter((line) => {
-    const trimmed = line.trim();
-    const openBraces = (trimmed.match(/\{/g) || []).length;
-    const closeBraces = (trimmed.match(/\}/g) || []).length;
-    const currentDepth = braceDepth;
-    braceDepth = Math.max(0, braceDepth + openBraces - closeBraces);
-
-    if (openBraces > 0 || closeBraces > 0 || currentDepth !== targetDepth) {
-      return true;
-    }
-
-    if (!trimmed || trimmed.startsWith("/*") || trimmed.startsWith("//")) {
-      return true;
-    }
-
-    const colonIndex = trimmed.indexOf(":");
-    if (colonIndex !== -1) {
-      const propName = trimmed.slice(0, colonIndex).trim().toLowerCase();
-      if (newPropertyNames.includes(propName)) {
-        return false;
-      }
-    }
-    return true;
-  });
-
-  return filteredLines.join("\n");
-}
-
-/**
- * 🔹 Applies a CSS/SCSS snippet (rules, pseudo-elements, @media) to the current class body
- */
-export function applySnippetToClassCss(
-  className: string,
-  currentCssText: string,
-  snippetCss: string,
-): string {
-  let text = currentCssText.trim();
-  const trimmedSnippet = snippetCss.trim();
-
-  // 1. Full class replacement
-  if (trimmedSnippet.startsWith(`.${className}`)) {
-    return trimmedSnippet;
-  }
-
-  // 2. Pseudo-selectors (&:hover, &:before) or media queries (@media ...)
-  if (trimmedSnippet.startsWith("&") || trimmedSnippet.startsWith("@media")) {
-    let nestedSelector: string | null = null;
-    if (trimmedSnippet.startsWith("&")) {
-      const match = trimmedSnippet.match(/^(&[:a-zA-Z0-9_()-]+)/);
-      nestedSelector = match ? match[1] : null;
-    } else if (trimmedSnippet.startsWith("@media")) {
-      const match = trimmedSnippet.match(/^(@media[^{]+)/);
-      nestedSelector = match ? match[1].trim() : null;
-    }
-
-    if (
-      !text ||
-      text === `.${className} {\n  \n}` ||
-      text === `.${className} {}`
-    ) {
-      return `.${className} {\n  ${trimmedSnippet.split("\n").join("\n  ")}\n}`;
-    }
-
-    if (nestedSelector) {
-      return updateNestedSnippetInClass(text, nestedSelector, trimmedSnippet);
-    }
-
-    const lastBraceIndex = text.lastIndexOf("}");
-    if (lastBraceIndex !== -1) {
-      const before = text.slice(0, lastBraceIndex).trimEnd();
-      return `${before}\n\n  ${trimmedSnippet.split("\n").join("\n  ")}\n}`;
-    }
-    return `${text}\n  ${trimmedSnippet}`;
-  }
-
-  // 3. Regular CSS properties (remove conflicts, append cleanly)
-  if (text) {
-    text = cleanConflictingProperties(text, snippetCss);
-  }
-
-  if (
-    !text ||
-    text === `.${className} {\n  \n}` ||
-    text === `.${className} {}`
-  ) {
-    return `.${className} {\n  ${snippetCss}\n}`;
-  }
-
-  if (text.endsWith("}")) {
-    const lastBraceIndex = text.lastIndexOf("}");
-    const before = text.slice(0, lastBraceIndex).trimEnd();
-    return `${before}\n  ${snippetCss.split("\n").join("\n  ")}\n}`;
-  }
-
-  return `${text}\n  ${snippetCss}`;
-}
-</file>
-
-<file path="src/app/plaza/components/CanvasArea/hooks/useCanvasMarquee.ts">
-"use client";
-
-import { useCallback, useEffect, useRef } from "react";
-import { normalizeSelectedKeys } from "@/app/plaza/components/CanvasArea/models/canvasModel";
-import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
-
-interface UseCanvasMarqueeOptions {
-  containerRef: React.RefObject<HTMLDivElement | null>;
-}
-
-export function useCanvasMarquee({ containerRef }: UseCanvasMarqueeOptions) {
-  const marqueeCleanupRef = useRef<(() => void) | null>(null);
-  const rafIdRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (rafIdRef.current !== null) cancelAnimationFrame(rafIdRef.current);
-      marqueeCleanupRef.current?.();
-      marqueeCleanupRef.current = null;
-    };
-  }, []);
-  const handleMarqueePointerDown = useCallback(
-    (e: React.PointerEvent) => {
-      if (e.button !== 0) return;
-
-      const target = e.target as HTMLElement | null;
-      if (!target) return;
-
-      const container = containerRef.current;
-      if (!container || !container.contains(target)) {
-        return;
-      }
-
-      const isInsideWorkingArea = Boolean(target.closest(".plaza-inner"));
-      if (!isInsideWorkingArea) {
-        return;
-      }
-
-      if (
-        target.closest("[role='dialog']") ||
-        target.closest("[data-modal]") ||
-        target.closest(".modal") ||
-        target.closest(".fixed:not(.plaza-workspace)")
-      ) {
-        return;
-      }
-
-      if (
-        target.closest("[data-node-key]") ||
-        target.closest("button") ||
-        target.closest("input") ||
-        target.closest("textarea") ||
-        target.closest("select") ||
-        target.closest("a") ||
-        (target as HTMLElement).isContentEditable
-      ) {
-        return;
-      }
-
-      if (useCanvasStore.getState().isArmingMarker) {
-        useCanvasStore.getState().setArmingMarker(false);
-      }
-
-      const scrollable = target.closest(".plaza-inner") as HTMLElement | null;
-      if (scrollable) {
-        const rect = scrollable.getBoundingClientRect();
-        if (
-          scrollable.scrollHeight > scrollable.clientHeight &&
-          e.clientX > rect.left + scrollable.clientWidth
-        ) {
-          return;
-        }
-        if (
-          scrollable.scrollWidth > scrollable.clientWidth &&
-          e.clientY > rect.top + scrollable.clientHeight
-        ) {
-          return;
-        }
-      }
-
-      e.preventDefault();
-
-      useCanvasStore.getState().clearSelection();
-
-      const startX = e.clientX;
-      const startY = e.clientY;
-
-      const initialBox = {
-        startX,
-        startY,
-        currentX: startX,
-        currentY: startY,
-      };
-      useCanvasStore.getState().setSelectionBox(initialBox);
-
-      const handlePointerMove = (moveEvt: PointerEvent) => {
-        const curX = moveEvt.clientX;
-        const curY = moveEvt.clientY;
-
-        const updatedBox = {
-          startX,
-          startY,
-          currentX: curX,
-          currentY: curY,
-        };
-        useCanvasStore.getState().setSelectionBox(updatedBox);
-
-        if (Math.hypot(curX - startX, curY - startY) < 4) {
-          return;
-        }
-
-        const boxL = Math.min(startX, curX);
-        const boxR = Math.max(startX, curX);
-        const boxT = Math.min(startY, curY);
-        const boxB = Math.max(startY, curY);
-
-        const currentContainer = containerRef.current || document;
-        const cards =
-          currentContainer.querySelectorAll<HTMLElement>("[data-node-key]");
-        const hitKeys = new Set<string>();
-
-        cards.forEach((card) => {
-          const headerEl =
-            card.querySelector<HTMLElement>("[data-node-header]");
-          const targetEl = headerEl || card;
-          const r = targetEl.getBoundingClientRect();
-
-          const intersects =
-            r.left < boxR && r.right > boxL && r.top < boxB && r.bottom > boxT;
-
-          if (intersects) {
-            const key = card.getAttribute("data-node-key");
-            if (key) hitKeys.add(key);
-          }
-        });
-
-        const store = useCanvasStore.getState();
-        const currentTree = store.currentJson;
-
-        if (store.isTemplateMode) {
-          for (const rk of store.rightKeys) {
-            hitKeys.delete(rk);
-          }
-        }
-
-        const normalized = normalizeSelectedKeys(currentTree, hitKeys);
-        store.setSelectedKeys(new Set(normalized));
-      };
-
-      const handlePointerUp = () => {
-        window.removeEventListener("pointermove", handlePointerMove);
-        window.removeEventListener("pointerup", handlePointerUp);
-        window.removeEventListener("pointercancel", handlePointerUp);
-        marqueeCleanupRef.current = null;
-
-        const store = useCanvasStore.getState();
-        store.setSelectionBox(null);
-
-        if (
-          store.isTemplateMode &&
-          store.templateSlotKeys.length > 0 &&
-          store.selectedKeys.size > 0
-        ) {
-          const donorKeys = Array.from(store.selectedKeys);
-          store.clearSelection();
-          void store.fillTemplateSlotsBatch(donorKeys);
-        }
-      };
-
-      marqueeCleanupRef.current?.();
-      marqueeCleanupRef.current = () => {
-        window.removeEventListener("pointermove", handlePointerMove);
-        window.removeEventListener("pointerup", handlePointerUp);
-        window.removeEventListener("pointercancel", handlePointerUp);
-      };
-
-      window.addEventListener("pointermove", handlePointerMove);
-      window.addEventListener("pointerup", handlePointerUp);
-      window.addEventListener("pointercancel", handlePointerUp);
-    },
-    [containerRef],
-  );
-
-  return {
-    handleMarqueePointerDown,
-  };
-}
-</file>
-
-<file path="src/app/plaza/components/CanvasArea/components/ModalCustomStyles/ModalCustomStyles.tsx">
-"use client";
-
-import React, { useState, useCallback } from "react";
-import ModalActiveScopeStyles from "../ModalActiveScopeStyles";
-import { extractExistingPseudoSelectors } from "./constants/pseudoLibrary";
-import {
-  QUICK_BREAKPOINTS,
-  extractExistingMediaQueries,
-  normalizeMediaQuery,
-  getSegmentDisplay,
-} from "./constants/breakpointLibrary";
-import { usePortalDropdown } from "./hooks/usePortalDropdown";
-import { PseudoDropdown } from "./components/PseudoDropdown";
-import { MediaDropdown } from "./components/MediaDropdown";
-
-interface ModalCustomStylesProps {
-  currentClass: string | null;
-  currentScssText?: string;
-  activeScope?: string;
-  isOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  onScopeChange?: (scope: string) => void;
-  onApplySnippet: (snippetCss: string) => void;
-}
-
-const QUICK_PSEUDOS = [
-  "&:before",
-  "&:after",
-  "&:hover",
-  "&:active",
-  "&:focus",
-  "&:first-child",
-  "&:last-child",
-  "&:nth-child(2)",
-];
-
-export default function ModalCustomStyles({
-  currentClass,
-  currentScssText = "",
-  activeScope: externalScope,
-  isOpen: externalIsOpen,
-  onOpenChange,
-  onScopeChange,
-  onApplySnippet,
-}: ModalCustomStylesProps) {
-  const [internalIsOpen, setInternalIsOpen] = useState(false);
-  const isOpen = externalIsOpen !== undefined ? externalIsOpen : internalIsOpen;
-
-  const setIsOpen = useCallback(
-    (openOrFn: boolean | ((prev: boolean) => boolean)) => {
-      const nextOpen =
-        typeof openOrFn === "function" ? openOrFn(isOpen) : openOrFn;
-      setInternalIsOpen(nextOpen);
-      if (onOpenChange) onOpenChange(nextOpen);
-    },
-    [isOpen, onOpenChange],
-  );
-
-  const [internalScope, setInternalScope] = useState<string>("base");
-  const activeScope = externalScope ?? internalScope;
-
-  const pseudoDropdown = usePortalDropdown(260, 380);
-  const bpDropdown = usePortalDropdown(290, 420);
-
-  const togglePseudoDropdown = useCallback(() => {
-    if (pseudoDropdown.isOpen) {
-      pseudoDropdown.close();
-    } else {
-      bpDropdown.close();
-      pseudoDropdown.open();
-    }
-  }, [pseudoDropdown, bpDropdown]);
-
-  const toggleBpDropdown = useCallback(() => {
-    if (bpDropdown.isOpen) {
-      bpDropdown.close();
-    } else {
-      pseudoDropdown.close();
-      bpDropdown.open();
-    }
-  }, [pseudoDropdown, bpDropdown]);
-
-  const handleSelectScope = (scope: string) => {
-    setInternalScope(scope);
-    if (onScopeChange) onScopeChange(scope);
-    setIsOpen(true);
-    pseudoDropdown.close();
-    bpDropdown.close();
-  };
-
-  if (!currentClass) return null;
-
-  const presentPseudos = extractExistingPseudoSelectors(currentScssText);
-  const presentMediaQueries = extractExistingMediaQueries(currentScssText);
-
-  return (
-    <div className="relative flex items-center gap-1.5 flex-wrap">
-      {/* ── PSEUDO-ELEMENTS ── */}
-      <div className="flex items-center gap-1 flex-wrap">
-        {presentPseudos.map((pseudo) => {
-            const isCurrentActive = isOpen && activeScope === pseudo;
-            return (
-              <button
-                key={pseudo}
-                type="button"
-                onClick={() => handleSelectScope(pseudo)}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition cursor-pointer flex items-center gap-1 ${
-                  isCurrentActive
-                    ? "bg-amber-600 border-amber-400 text-white font-bold shadow"
-                    : "bg-zinc-900 border-amber-700/80 text-amber-300 hover:bg-zinc-800"
-                }`}
-              >
-                <span>{pseudo}</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-              </button>
-            );
-          })}
-
-        <div className="relative inline-block">
-          <button
-            ref={pseudoDropdown.buttonRef}
-            type="button"
-            onClick={togglePseudoDropdown}
-            className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition cursor-pointer flex items-center gap-1 ${
-              pseudoDropdown.isOpen
-                ? "bg-amber-600 border-amber-400 text-white font-bold"
-                : "border-zinc-700 bg-zinc-900 text-zinc-400 hover:text-amber-300 hover:bg-zinc-800"
-            }`}
-            title="Choose another pseudo-element or pseudo-class"
-          >
-            <span>▾ Pseudo</span>
-          </button>
-
-          <PseudoDropdown
-            isOpen={pseudoDropdown.isOpen}
-            coords={pseudoDropdown.coords}
-            contentRef={pseudoDropdown.contentRef}
-            isModalOpen={isOpen}
-            activeScope={activeScope}
-            presentPseudos={presentPseudos}
-            onSelectScope={handleSelectScope}
-          />
-        </div>
-      </div>
-
-      {/* ── BREAKPOINTS / MEDIA QUERIES ── */}
-      <div className="flex items-center gap-1 flex-wrap">
-        {presentMediaQueries.map((query) => {
-            const isCurrentActive =
-              isOpen &&
-              normalizeMediaQuery(activeScope) === normalizeMediaQuery(query);
-            const seg = getSegmentDisplay(query);
-            return (
-              <button
-                key={query}
-                type="button"
-                onClick={() => handleSelectScope(query)}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition cursor-pointer flex items-center gap-1 max-w-[140px] truncate ${
-                  isCurrentActive
-                    ? "bg-sky-600 border-sky-400 text-white font-bold shadow"
-                    : "bg-zinc-900 border-sky-600/80 text-sky-300 hover:bg-zinc-800"
-                }`}
-                title={query}
-              >
-                <span className="truncate font-bold">
-                  {seg.name ? `${seg.name} ${seg.segment}` : seg.segment}
-                </span>
-                <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
-              </button>
-            );
-          })}
-
-        <div className="relative inline-block">
-          <button
-            ref={bpDropdown.buttonRef}
-            type="button"
-            onClick={toggleBpDropdown}
-            className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition cursor-pointer flex items-center gap-1 ${
-              bpDropdown.isOpen
-                ? "bg-sky-600 border-sky-400 text-white font-bold"
-                : "border-zinc-700 bg-zinc-900 text-zinc-400 hover:text-sky-300 hover:bg-zinc-800"
-            }`}
-            title="Choose a media query or set up a custom segment"
-          >
-            <span>▾ Media</span>
-          </button>
-
-          <MediaDropdown
-            isOpen={bpDropdown.isOpen}
-            coords={bpDropdown.coords}
-            contentRef={bpDropdown.contentRef}
-            isModalOpen={isOpen}
-            activeScope={activeScope}
-            presentMediaQueries={presentMediaQueries}
-            onSelectScope={handleSelectScope}
-          />
-        </div>
-      </div>
-
-      {/* ── STYLE CUSTOMIZATION MODAL ── */}
-      <ModalActiveScopeStyles
-        isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
-        currentClass={currentClass}
-        activeScope={activeScope}
-        currentScssText={currentScssText}
-        onApplySnippet={onApplySnippet}
-        onSelectScope={handleSelectScope}
-      />
-    </div>
-  );
 }
 </file>
 
@@ -35748,6 +36507,15 @@ export const useCanvasStore = create<CanvasState>()((...a) => ({
 }));
 </file>
 
+<file path="src/app/plaza/components/CanvasArea/models/canvasModel.ts">
+export * from "./canvas/treeUtils";
+export * from "./canvas/stylesAndScriptsUtils";
+export * from "./canvas/markerUtils";
+export * from "./canvas/bemGenerator";
+export * from "./canvas/donorAndTemplateUtils";
+export * from "./canvas/floatingWindowUtils";
+</file>
+
 <file path="src/app/plaza/components/CanvasArea/CanvasArea.tsx">
 "use client";
 
@@ -36104,15 +36872,6 @@ export function CanvasArea() {
 }
 
 export default CanvasArea;
-</file>
-
-<file path="src/app/plaza/components/CanvasArea/models/canvasModel.ts">
-export * from "./canvas/treeUtils";
-export * from "./canvas/stylesAndScriptsUtils";
-export * from "./canvas/markerUtils";
-export * from "./canvas/bemGenerator";
-export * from "./canvas/donorAndTemplateUtils";
-export * from "./canvas/floatingWindowUtils";
 </file>
 
 </files>

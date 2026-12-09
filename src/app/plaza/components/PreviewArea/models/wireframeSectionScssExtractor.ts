@@ -18,7 +18,21 @@ function replaceHexColorsWithVars(
   });
 }
 
+function buildCanonicalStyleKey(declMap: Map<string, string>): string {
+  return Array.from(declMap.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([prop, val]) => `${prop}:${val.replace(/\s+/g, " ").trim()}`)
+    .join(";");
+}
+
 const FONT_CSS_PROPS = new Set(["font-family", "font-size", "font-weight"]);
+const MARGIN_CSS_PROPS = new Set([
+  "margin",
+  "margin-top",
+  "margin-right",
+  "margin-bottom",
+  "margin-left",
+]);
 
 export function applySectionClassAndExtractScss(
   nodes: HtmlNode[],
@@ -72,6 +86,8 @@ export function applySectionClassAndExtractScss(
   });
 
   const classStylesMap = new Map<string, string>();
+  const canonicalByClass = new Map<string, string>();
+  const modifierByClassAndCanonical = new Map<string, string>();
   const classOccurrenceCounter = new Map<string, number>();
 
   function extractAndClean(node: HtmlNode): HtmlNode {
@@ -98,9 +114,10 @@ export function applySectionClassAndExtractScss(
           const finalBody = `  ${replaceHexColorsWithVars(trimmedStyle, colorMap)}`;
           if (!classStylesMap.has(bemClass)) {
             classStylesMap.set(bemClass, finalBody);
+            canonicalByClass.set(bemClass, finalBody.trim());
           }
         } else {
-          const declLines: string[] = [];
+          const declMap = new Map<string, string>();
           for (const rawDecl of trimmedStyle.split(";")) {
             const trimmed = rawDecl.trim();
             if (!trimmed) continue;
@@ -110,28 +127,42 @@ export function applySectionClassAndExtractScss(
             const val = trimmed.slice(colonIdx + 1).trim();
             if (!prop || !val) continue;
 
+            if (MARGIN_CSS_PROPS.has(prop)) continue;
             if (hasFontClass && FONT_CSS_PROPS.has(prop)) continue;
 
             const finalVal = replaceHexColorsWithVars(val, colorMap);
-            declLines.push(`  ${prop}: ${finalVal};`);
+            declMap.set(prop, finalVal);
           }
 
-          if (declLines.length > 0) {
-            const scssBody = declLines.join("\n");
-            const count = (classOccurrenceCounter.get(bemClass) || 0) + 1;
-            classOccurrenceCounter.set(bemClass, count);
+          if (declMap.size > 0) {
+            const scssBody = Array.from(declMap.entries())
+              .map(([prop, val]) => `  ${prop}: ${val};`)
+              .join("\n");
+            const canonicalKey = buildCanonicalStyleKey(declMap);
 
             if (!classStylesMap.has(bemClass)) {
               classStylesMap.set(bemClass, scssBody);
+              canonicalByClass.set(bemClass, canonicalKey);
               nextStyle = "";
-            } else if (classStylesMap.get(bemClass) === scssBody) {
+            } else if (canonicalByClass.get(bemClass) === canonicalKey) {
               nextStyle = "";
             } else if (!isServiceIs) {
-              const modClass = `${bemClass}--${count}`;
-              classStylesMap.set(modClass, scssBody);
-              nextClassList = [...clsList, modClass];
+              const modCacheKey = `${bemClass}::${canonicalKey}`;
+              let modClass = modifierByClassAndCanonical.get(modCacheKey);
+              if (!modClass) {
+                const count = (classOccurrenceCounter.get(bemClass) || 1) + 1;
+                classOccurrenceCounter.set(bemClass, count);
+                modClass = `${bemClass}--${count}`;
+                modifierByClassAndCanonical.set(modCacheKey, modClass);
+                classStylesMap.set(modClass, scssBody);
+              }
+              nextClassList = nextClassList.includes(modClass)
+                ? nextClassList
+                : [...clsList, modClass];
               nextStyle = "";
             }
+          } else {
+            nextStyle = "";
           }
         }
       }

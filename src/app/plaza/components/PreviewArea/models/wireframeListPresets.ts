@@ -11,11 +11,6 @@ import {
 import { isSvgDonorNode } from "./wireframeFigmaCollector";
 
 const OUTER_LI_PROPS = new Set([
-  "margin",
-  "margin-top",
-  "margin-right",
-  "margin-bottom",
-  "margin-left",
   "flex",
   "flex-grow",
   "flex-shrink",
@@ -26,7 +21,35 @@ const OUTER_LI_PROPS = new Set([
   "align-self",
 ]);
 
-function splitLiStyles(style?: string): {
+const MARGIN_PROPS = new Set([
+  "margin",
+  "margin-top",
+  "margin-right",
+  "margin-bottom",
+  "margin-left",
+]);
+
+const TEXT_LINK_DROP_PROPS = new Set([
+  "width",
+  "min-width",
+  "max-width",
+  "height",
+  "min-height",
+  "max-height",
+  ...MARGIN_PROPS,
+]);
+
+function hasVisualDecoration(style?: string): boolean {
+  if (!style) return false;
+  return /(?:background|background-color|background-image|border|border-top|border-right|border-bottom|border-left|box-shadow)\s*:/i.test(
+    style,
+  );
+}
+
+function splitLiStyles(
+  style?: string,
+  allowWidthOnLi = true,
+): {
   outerStyle: string;
   innerStyle: string;
 } {
@@ -43,6 +66,15 @@ function splitLiStyles(style?: string): {
     const val = trimmed.slice(colonIdx + 1).trim();
     if (!prop || !val) continue;
 
+    if (MARGIN_PROPS.has(prop)) continue;
+
+    if (
+      !allowWidthOnLi &&
+      (prop === "width" || prop === "min-width" || prop === "max-width")
+    ) {
+      continue;
+    }
+
     if (OUTER_LI_PROPS.has(prop)) {
       outer.push(`${prop}: ${val}`);
     } else {
@@ -56,8 +88,91 @@ function splitLiStyles(style?: string): {
   };
 }
 
+function stripTextBoxDimensions(style?: string): string {
+  if (!style || !style.trim()) return "";
+  const kept: string[] = [];
+  for (const raw of style.split(";")) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const colonIdx = trimmed.indexOf(":");
+    if (colonIdx === -1) continue;
+    const prop = trimmed.slice(0, colonIdx).trim().toLowerCase();
+    const val = trimmed.slice(colonIdx + 1).trim();
+    if (!prop || !val) continue;
+    if (TEXT_LINK_DROP_PROPS.has(prop)) continue;
+    kept.push(`${prop}: ${val}`);
+  }
+  return kept.length > 0 ? `${kept.join("; ")};` : "";
+}
+
+function removePropsFromStyle(style: string, propsToRemove: string[]): string {
+  if (!style || !style.trim()) return "";
+  const drop = new Set(propsToRemove.map((p) => p.toLowerCase()));
+  const kept: string[] = [];
+  for (const raw of style.split(";")) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const colonIdx = trimmed.indexOf(":");
+    if (colonIdx === -1) continue;
+    const prop = trimmed.slice(0, idxOfColon(trimmed)).trim().toLowerCase();
+    const val = trimmed.slice(colonIdx + 1).trim();
+    if (prop && val && !drop.has(prop) && !MARGIN_PROPS.has(prop)) {
+      kept.push(`${prop}: ${val}`);
+    }
+  }
+  return kept.length > 0 ? `${kept.join("; ")};` : "";
+}
+
+function idxOfColon(str: string): number {
+  return str.indexOf(":");
+}
+
+function extractCssProp(style: string | undefined, targetProp: string): string {
+  if (!style) return "";
+  const lower = targetProp.toLowerCase();
+  for (const raw of style.split(";")) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const colonIdx = trimmed.indexOf(":");
+    if (colonIdx === -1) continue;
+    const prop = trimmed.slice(0, colonIdx).trim().toLowerCase();
+    const val = trimmed.slice(colonIdx + 1).trim();
+    if (prop === lower && val) return val;
+  }
+  return "";
+}
+
+function isNestedListNode(node: HtmlNode): boolean {
+  const tag = (node.tag || "").trim().toLowerCase();
+  return tag === "ul" || tag === "ol";
+}
+
+function isMeaningfulHtmlNode(node: HtmlNode): boolean {
+  if (
+    isSvgDonorNode(node) ||
+    isImageWrapperNode(node) ||
+    isNestedListNode(node)
+  ) {
+    return true;
+  }
+  const tag = (node.tag || "").trim().toLowerCase();
+  if (tag === "img" || tag === "svg" || tag === "input") return true;
+  if (node.text && node.text.trim()) return true;
+  if (hasVisualDecoration(node.style)) return true;
+  if (Array.isArray(node.children)) {
+    return node.children.some(isMeaningfulHtmlNode);
+  }
+  return false;
+}
+
 function isTextLikeNode(node: HtmlNode): boolean {
-  if (isSvgDonorNode(node) || isImageWrapperNode(node)) return false;
+  if (
+    isSvgDonorNode(node) ||
+    isImageWrapperNode(node) ||
+    isNestedListNode(node)
+  ) {
+    return false;
+  }
   const tag = (node.tag || "").trim().toLowerCase();
   if (tag === "img" || tag === "svg" || tag === "i") return false;
   if (
@@ -84,7 +199,10 @@ function normalizeToIconNode(node?: HtmlNode): HtmlNode {
     };
   }
   if ((node.tag || "").trim().toLowerCase() === "i") {
-    return node;
+    return {
+      ...node,
+      style: removePropsFromStyle(node.style || "", []),
+    };
   }
   return {
     tag: "i",
@@ -110,6 +228,7 @@ function normalizeToSpanNode(node?: HtmlNode): HtmlNode {
   return {
     ...node,
     tag: "span",
+    style: stripTextBoxDimensions(node.style),
   };
 }
 
@@ -142,10 +261,11 @@ function ensureLiNode(node: HtmlNode): HtmlNode {
     return node;
   }
 
-  const { outerStyle, innerStyle } = splitLiStyles(node.style);
+  const isSingleText = isTextLikeNode(node);
+  const { outerStyle, innerStyle } = splitLiStyles(node.style, !isSingleText);
   const innerNode: HtmlNode = {
     ...node,
-    style: innerStyle,
+    style: isSingleText ? stripTextBoxDimensions(innerStyle) : innerStyle,
   };
 
   return {
@@ -162,20 +282,36 @@ export function applyListItemPresetToUl(
   ulNode: HtmlNode,
   preset?: ListItemPreset,
 ): HtmlNode {
-  if (!preset || preset === "none" || !Array.isArray(ulNode.children)) {
+  if (!Array.isArray(ulNode.children)) {
     return ulNode;
   }
 
-  const nextChildren = ulNode.children.map((rawChild) => {
-    const child = ensureLiNode(rawChild);
+  const nonEmptyChildren = ulNode.children.filter(isMeaningfulHtmlNode);
 
-    const { outerStyle, innerStyle: liInnerStyle } = splitLiStyles(child.style);
+  const ulWithReset: HtmlNode = {
+    ...ulNode,
+    children: nonEmptyChildren,
+    style: removePropsFromStyle(
+      mergeInlineStyles("list-style: none;", ulNode.style),
+      [],
+    ),
+  };
+
+  if (!preset || preset === "none") {
+    return ulWithReset;
+  }
+
+  const nextChildren: HtmlNode[] = [];
+
+  for (const rawChild of ulWithReset.children) {
+    const child = ensureLiNode(rawChild);
     const { children: rawItems, extraInnerStyle } =
       unwrapSingleSyntheticWrapper(child);
-    const innerStyle = mergeInlineStyles(liInnerStyle, extraInnerStyle);
+
+    const filteredItems = rawItems.filter(isMeaningfulHtmlNode);
 
     const workingItems: HtmlNode[] =
-      rawItems.length === 0 && child.text && child.text.trim()
+      filteredItems.length === 0 && child.text && child.text.trim()
         ? [
             {
               tag: "span",
@@ -186,7 +322,11 @@ export function applyListItemPresetToUl(
               _key: makeNodeKey("txt"),
             },
           ]
-        : rawItems;
+        : filteredItems;
+
+    if (workingItems.length === 0 && !hasVisualDecoration(child.style)) {
+      continue;
+    }
 
     const iconIdx = workingItems.findIndex(
       (n) => isSvgDonorNode(n) || (n.tag || "").trim().toLowerCase() === "i",
@@ -197,125 +337,256 @@ export function applyListItemPresetToUl(
 
     const iconSource = iconIdx !== -1 ? workingItems[iconIdx] : undefined;
     const textSource = textIdx !== -1 ? workingItems[textIdx] : undefined;
-    const restItems = workingItems.filter(
-      (_, idx) => idx !== iconIdx && idx !== textIdx,
+
+    const nestedLists: HtmlNode[] = [];
+    const restItems: HtmlNode[] = [];
+    workingItems.forEach((n, idx) => {
+      if (idx === iconIdx || idx === textIdx) return;
+      if (isNestedListNode(n)) {
+        nestedLists.push(n);
+      } else {
+        restItems.push(n);
+      }
+    });
+
+    const hasNestedList = nestedLists.length > 0;
+    const isSimpleTextItem = restItems.length === 0 && Boolean(textSource);
+    const { outerStyle, innerStyle: liInnerStyle } = splitLiStyles(
+      child.style,
+      !isSimpleTextItem && !hasNestedList,
     );
+
+    const rawInnerStyle = mergeInlineStyles(liInnerStyle, extraInnerStyle);
+    const liLayoutForNested = hasNestedList
+      ? removePropsFromStyle(rawInnerStyle, [
+          "display",
+          "flex-direction",
+          "align-items",
+          "gap",
+        ])
+      : rawInnerStyle;
+    const innerStyle = hasNestedList ? "" : rawInnerStyle;
+    const cleanTextStyle = stripTextBoxDimensions(textSource?.style);
 
     if (preset === "a") {
       if (
+        !hasNestedList &&
         workingItems.length === 1 &&
         (workingItems[0].tag || "").trim().toLowerCase() === "a"
       ) {
         const existingA = workingItems[0];
-        return {
+        nextChildren.push({
           ...child,
           text: "",
           style: outerStyle,
           children: [
             {
               ...existingA,
-              style: mergeInlineStyles(innerStyle, existingA.style),
+              style: mergeInlineStyles(
+                "text-decoration: none;",
+                mergeInlineStyles(
+                  innerStyle,
+                  stripTextBoxDimensions(existingA.style),
+                ),
+              ),
               attributes: {
                 href: "#",
                 ...(existingA.attributes || {}),
               },
             },
           ],
-        };
+        });
+        continue;
       }
 
       if (textSource && !iconSource && restItems.length === 0) {
-        return {
+        const aNode: HtmlNode = {
+          ...textSource,
+          tag: "a",
+          style: mergeInlineStyles(
+            "text-decoration: none;",
+            mergeInlineStyles(innerStyle, cleanTextStyle),
+          ),
+          attributes: {
+            href: "#",
+            ...(textSource.attributes || {}),
+          },
+          _key: textSource._key || makeNodeKey("a"),
+        };
+        nextChildren.push({
           ...child,
           text: "",
-          style: outerStyle,
-          children: [
-            {
-              ...textSource,
-              tag: "a",
-              style: mergeInlineStyles(innerStyle, textSource.style),
-              attributes: {
-                href: "#",
-                ...(textSource.attributes || {}),
-              },
-              _key: textSource._key || makeNodeKey("a"),
-            },
-          ],
-        };
+          style: hasNestedList
+            ? mergeInlineStyles(outerStyle, liLayoutForNested)
+            : outerStyle,
+          children: [aNode, ...nestedLists],
+        });
+        continue;
       }
 
-      return {
+      const inlineItems = workingItems.filter((n) => !isNestedListNode(n));
+      if (inlineItems.length === 0 && hasNestedList) {
+        nextChildren.push({
+          ...child,
+          text: "",
+          style: mergeInlineStyles(outerStyle, liLayoutForNested),
+          children: nestedLists,
+        });
+        continue;
+      }
+
+      if (inlineItems.length === 0) {
+        continue;
+      }
+
+      nextChildren.push({
         ...child,
         text: "",
-        style: outerStyle,
+        style: hasNestedList
+          ? mergeInlineStyles(outerStyle, liLayoutForNested)
+          : outerStyle,
         children: [
           {
             tag: "a",
             text: "",
             class: "",
-            style: innerStyle,
+            style: mergeInlineStyles("text-decoration: none;", innerStyle),
             attributes: { href: "#" },
-            children: workingItems,
+            children: inlineItems,
             _key: makeNodeKey("a"),
           },
+          ...nestedLists,
         ],
-      };
+      });
+      continue;
     }
 
     if (preset === "a-i") {
+      if (!textSource && !iconSource && restItems.length === 0) {
+        if (hasNestedList) {
+          nextChildren.push({
+            ...child,
+            text: "",
+            style: mergeInlineStyles(outerStyle, liLayoutForNested),
+            children: nestedLists,
+          });
+        }
+        continue;
+      }
+
       const iNode = normalizeToIconNode(iconSource);
       const aChildren: HtmlNode[] = [iNode, ...restItems];
       const aText = textSource?.text || "";
       const aStyle = mergeInlineStyles(
-        aText ? "display: flex; align-items: center;" : "",
-        mergeInlineStyles(innerStyle, textSource?.style),
+        aText
+          ? "display: flex; align-items: center; text-decoration: none;"
+          : "text-decoration: none;",
+        mergeInlineStyles(innerStyle, cleanTextStyle),
       );
 
-      return {
+      nextChildren.push({
         ...child,
         text: "",
-        style: outerStyle,
+        style: hasNestedList
+          ? mergeInlineStyles(outerStyle, liLayoutForNested)
+          : outerStyle,
         children: [
           {
             tag: "a",
             text: aText,
             class: textSource?.class || "",
             style: aStyle,
-            attributes: { href: "#" },
+            attributes: {
+              href: "#",
+              ...(textSource?.attributes || {}),
+            },
             children: aChildren,
-            _key: makeNodeKey("a"),
+            _key: textSource?._key || makeNodeKey("a"),
           },
+          ...nestedLists,
         ],
-      };
+      });
+      continue;
     }
 
     if (preset === "i-span") {
+      if (!textSource && !iconSource && restItems.length === 0) {
+        if (hasNestedList) {
+          nextChildren.push({
+            ...child,
+            text: "",
+            style: mergeInlineStyles(outerStyle, liLayoutForNested),
+            children: nestedLists,
+          });
+        }
+        continue;
+      }
+
       const iNode = normalizeToIconNode(iconSource);
       const spanNode = normalizeToSpanNode(textSource);
+
+      if (hasNestedList) {
+        const headerRow: HtmlNode = {
+          tag: "div",
+          text: "",
+          class: "",
+          style: mergeInlineStyles(
+            "display: flex; align-items: center;",
+            rawInnerStyle,
+          ),
+          children: [iNode, spanNode, ...restItems],
+          _key: makeNodeKey("row"),
+        };
+        nextChildren.push({
+          ...child,
+          text: "",
+          style: mergeInlineStyles(outerStyle, liLayoutForNested),
+          children: [headerRow, ...nestedLists],
+        });
+        continue;
+      }
+
       const liFlexStyle = mergeInlineStyles(
         "display: flex; align-items: center;",
         mergeInlineStyles(outerStyle, innerStyle),
       );
 
-      return {
+      nextChildren.push({
         ...child,
         text: "",
         style: liFlexStyle,
         children: [iNode, spanNode, ...restItems],
-      };
+      });
+      continue;
+    }
+
+    // preset === "a-i-span"
+    if (!textSource && !iconSource && restItems.length === 0) {
+      if (hasNestedList) {
+        nextChildren.push({
+          ...child,
+          text: "",
+          style: mergeInlineStyles(outerStyle, liLayoutForNested),
+          children: nestedLists,
+        });
+      }
+      continue;
     }
 
     const iNode = normalizeToIconNode(iconSource);
     const spanNode = normalizeToSpanNode(textSource);
-    const aStyle = mergeInlineStyles(
-      "display: flex; align-items: center;",
-      innerStyle,
-    );
+    const textColor = extractCssProp(cleanTextStyle, "color");
+    const aBase = textColor
+      ? `display: flex; align-items: center; text-decoration: none; color: ${textColor};`
+      : "display: flex; align-items: center; text-decoration: none;";
+    const aStyle = mergeInlineStyles(aBase, innerStyle);
 
-    return {
+    nextChildren.push({
       ...child,
       text: "",
-      style: outerStyle,
+      style: hasNestedList
+        ? mergeInlineStyles(outerStyle, liLayoutForNested)
+        : outerStyle,
       children: [
         {
           tag: "a",
@@ -326,12 +597,13 @@ export function applyListItemPresetToUl(
           children: [iNode, spanNode, ...restItems],
           _key: makeNodeKey("a"),
         },
+        ...nestedLists,
       ],
-    };
-  });
+    });
+  }
 
   return {
-    ...ulNode,
+    ...ulWithReset,
     children: nextChildren,
   };
 }
@@ -397,7 +669,6 @@ function normalizeClassSignature(cls?: string): string {
 }
 
 function getSizeBucket(w: number, h: number): string {
-  // Грубая корзина размеров для SVG/картинок, чтобы иконка 24px и баннер 600px не считались одинаковыми
   const maxDim = Math.max(w, h);
   if (maxDim <= 48) return "xs";
   if (maxDim <= 120) return "sm";
@@ -427,7 +698,6 @@ function getBandSignature(band: LayoutNode[]): string {
   if (band.length === 1) {
     return getLayoutNodeSignature(band[0]);
   }
-  // Внутри одной полосы сортируем элементы по X (или Y) для стабильной сигнатуры
   const sorted = [...band].sort(
     (a, b) => a.rect.x - b.rect.x || a.rect.y - b.rect.y,
   );
@@ -613,7 +883,6 @@ function areChunkBoundsCompatible(
   const s = scale || 1;
   const rects = chunks.map((c) => computeBoundingRect(c));
 
-  // 1. Проверяем равномерность интервалов между повторениями
   const gaps: number[] = [];
   for (let i = 0; i < rects.length - 1; i++) {
     const g =
@@ -628,8 +897,6 @@ function areChunkBoundsCompatible(
     return false;
   }
 
-  // 2. Для одиночных текстовых нод: строгое выравнивание по ортогональной оси
-  //    (и исключаем широкие многострочные абзацы в колонке)
   if (!isComposite) {
     if (direction === "column") {
       const lefts = rects.map((r) => r.x / s);
@@ -659,7 +926,6 @@ function areChunkBoundsCompatible(
     return true;
   }
 
-  // 3. Для повторяющихся составных блоков: проверяем сопоставимость размеров
   const widths = rects.map((r) => r.width);
   const heights = rects.map((r) => r.height);
   const wRatio = Math.max(...widths) / Math.max(1, Math.min(...widths));
@@ -669,11 +935,6 @@ function areChunkBoundsCompatible(
   return wRatio <= maxW && hRatio <= maxH;
 }
 
-/**
- * Распознаёт:
- * 1) Точно-одинаковые листовые элементы (частный случай — ссылки/теги с 100% одинаковыми свойствами)
- * 2) Повторяющиеся части макета любой длины L = 1..4 полос (например [Icon+H3] + [P], повторенные N раз)
- */
 export function groupIntoUniformRuns(
   groups: LayoutNode[][],
   direction: "row" | "column",
@@ -698,7 +959,6 @@ export function groupIntoUniformRuns(
       chunks: LayoutNode[][];
     } | null = null;
 
-    // Пробуем найти повторяющийся паттерн длиной L = 1..4 полосы
     const maxPeriod = Math.min(4, Math.floor((groups.length - i) / 2));
     for (let L = 1; L <= maxPeriod; L++) {
       let repeats = 1;
@@ -717,8 +977,6 @@ export function groupIntoUniformRuns(
       const isSingleLeafPeriod = L === 1 && !profiles[i].isComposite;
       const firstTag = profiles[i].tag;
       const isActionTag = firstTag === "a" || firstTag === "button";
-      // Для одиночных текстов без <a>/<button> требуем >= 3 абсолютно одинаковых элементов
-      // (или >= 2, если это явные ссылки/кнопки либо составные/многополосные блоки)
       const minRepeats = isSingleLeafPeriod && !isActionTag ? 3 : 2;
 
       if (repeats < minRepeats) continue;
@@ -735,7 +993,6 @@ export function groupIntoUniformRuns(
         continue;
       }
 
-      // Для L > 1 проверяем, что зазор ВНУТРИ блока не больше зазора МЕЖДУ блоками
       if (L > 1) {
         const s = scale || 1;
         const firstSlice = groups.slice(i, i + L);
@@ -875,12 +1132,11 @@ export function computeFlexStyle(
     const g =
       direction === "row"
         ? Math.round(
-            (sorted[i + 1].rect.x - (sorted[i].rect.x + sorted[i].rect.width)) /
+            (sorted[i + 1].rect.x - (sorted[i].rect.x + sorted[i].width)) /
               (scale || 1),
           )
         : Math.round(
-            (sorted[i + 1].rect.y -
-              (sorted[i].rect.y + sorted[i].rect.height)) /
+            (sorted[i + 1].rect.y - (sorted[i].rect.y + sorted[i].height)) /
               (scale || 1),
           );
     if (g >= 0) gaps.push(g);

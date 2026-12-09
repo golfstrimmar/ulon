@@ -1,11 +1,7 @@
 import type { HtmlNode } from "@/types/HtmlNode";
 import { generateNodeKey } from "@/store/htmlTree";
-import {
-  applyDonorToSlot,
-} from "@/app/plaza/components/CanvasArea/models/canvasModel";
-import {
-  resolveHeadingTagByFontSize,
-} from "@/app/design/models/figmaTextNode.model";
+import { applyDonorToSlot } from "@/app/plaza/components/CanvasArea/models/canvasModel";
+import { resolveHeadingTagByFontSize } from "@/app/design/models/figmaTextNode.model";
 export { applySectionClassAndExtractScss } from "./wireframeSectionScssExtractor";
 import {
   canBeParentContainer,
@@ -34,6 +30,14 @@ export {
 } from "./wireframeTypes";
 export { countFigmaNodesInTree } from "./wireframeFigmaCollector";
 export { buildWireframeBoxesFromTree } from "./wireframeBoxBuilder";
+
+const MARGIN_STYLE_PROPS = [
+  "margin",
+  "margin-top",
+  "margin-right",
+  "margin-bottom",
+  "margin-left",
+];
 
 // ─── Повышение текстов с толщиной >= 500 до заголовков h2-h6 ────────────────
 
@@ -122,13 +126,33 @@ function promoteBoldTextTagIfNeeded(
   return node;
 }
 
+function hasVisualBoxDecoration(style?: string): boolean {
+  if (!style) return false;
+  return /(?:background|background-color|background-image|border|border-top|border-right|border-bottom|border-left|box-shadow)\s*:/i.test(
+    style,
+  );
+}
+
 // ─── Перегруппировка элементов <ul> по явному выбору направления из модалки ─
+
+function isNestedListNode(node: IntermediateNode): boolean {
+  const tag = (node.box.tag || "").trim().toLowerCase();
+  return tag === "ul" || tag === "ol";
+}
+
+function hasNestedListDescendant(node: IntermediateNode): boolean {
+  return node.children.some(
+    (ch) => isNestedListNode(ch) || hasNestedListDescendant(ch),
+  );
+}
 
 function isSyntheticWrapperNode(node: IntermediateNode): boolean {
   if (node.box.donorKey || (node.box.consumedDonorKeys?.length || 0) > 0) {
     return false;
   }
   return (
+    Boolean(node.box.isLiveListWrapper) ||
+    node.box.id.startsWith("live_li_") ||
     node.box.id.startsWith("li_box") ||
     node.box.id.startsWith("li_dir") ||
     node.box.id.startsWith("col_box") ||
@@ -137,12 +161,44 @@ function isSyntheticWrapperNode(node: IntermediateNode): boolean {
   );
 }
 
-function unwrapUlItems(children: IntermediateNode[]): IntermediateNode[] {
+function isMeaningfulIntermediateNode(
+  node: IntermediateNode,
+  donorMap?: Map<string, HtmlNode>,
+): boolean {
+  if (node.children.length > 0) return true;
+  if (isNestedListNode(node) || isMediaOrIconNode(node, donorMap)) return true;
+  if (hasVisualBoxDecoration(node.computedStyle)) return true;
+  if (node.box.donorKey && donorMap) {
+    const donor = donorMap.get(node.box.donorKey);
+    if (donor) {
+      if (donor.text && donor.text.trim()) return true;
+      if (Array.isArray(donor.children) && donor.children.length > 0) {
+        return true;
+      }
+      if (hasVisualBoxDecoration(donor.style)) return true;
+    }
+  }
+  const t = (node.box.tag || "").trim().toLowerCase();
+  return Boolean(t && t !== "li" && t !== "div");
+}
+
+function unwrapUlItems(
+  children: IntermediateNode[],
+  donorMap?: Map<string, HtmlNode>,
+): IntermediateNode[] {
   const result: IntermediateNode[] = [];
   for (const ch of children) {
     if (isSyntheticWrapperNode(ch) && ch.children.length > 0) {
-      result.push(...unwrapUlItems(ch.children));
-    } else if (!isSyntheticWrapperNode(ch)) {
+      if (hasNestedListDescendant(ch)) {
+        ch.box.tag = "li";
+        result.push(ch);
+      } else {
+        result.push(...unwrapUlItems(ch.children, donorMap));
+      }
+    } else if (
+      !isSyntheticWrapperNode(ch) &&
+      isMeaningfulIntermediateNode(ch, donorMap)
+    ) {
       result.push(ch);
     }
   }
@@ -205,7 +261,11 @@ function wrapGroupIntoLi(
   ulNode: IntermediateNode,
   scale: number,
 ): IntermediateNode {
-  if (group.length === 1 && group[0].children.length > 0) {
+  if (
+    group.length === 1 &&
+    group[0].children.length > 0 &&
+    !isNestedListNode(group[0])
+  ) {
     const single = group[0];
     single.box.tag = "li";
     single.parent = ulNode;
@@ -222,12 +282,14 @@ function wrapGroupIntoLi(
     scale,
     tag: "li",
     sortPriority: 1,
+    isLiveListWrapper: true,
   };
 
   let liStyle = "";
   const orderedGroup = [...group];
+  const containsNestedUl = group.some((g) => isNestedListNode(g));
 
-  if (group.length === 2) {
+  if (group.length === 2 && !containsNestedUl) {
     const { dx, dy } = rectGapDistance(group[0].box, group[1].box);
     if (dy === 0 || dx > dy) {
       orderedGroup.sort((a, b) => a.box.x - b.box.x || a.box.y - b.box.y);
@@ -244,6 +306,8 @@ function wrapGroupIntoLi(
           ? `display: flex; flex-direction: column; gap: ${gapPx}px;`
           : "display: flex; flex-direction: column;";
     }
+  } else if (containsNestedUl) {
+    orderedGroup.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
   }
 
   const liNode: IntermediateNode = {
@@ -272,7 +336,7 @@ function buildOneTextPerLiNodes(
   const mediaItems: IntermediateNode[] = [];
 
   for (const item of items) {
-    if (item.children.length > 0) {
+    if (item.children.length > 0 || isNestedListNode(item)) {
       containerItems.push(item);
     } else if (isMediaOrIconNode(item, donorMap)) {
       mediaItems.push(item);
@@ -373,15 +437,12 @@ function applyManualDirectionToUls(
     }
 
     const scale = node.box.scale || 1;
-    const items = unwrapUlItems(node.children);
+    const items = unwrapUlItems(node.children, donorMap);
     if (items.length === 0) return;
 
     for (const item of items) {
       item.computedStyle = removeStyleProps(item.computedStyle || "", [
-        "margin-right",
-        "margin-bottom",
-        "margin-top",
-        "margin-left",
+        ...MARGIN_STYLE_PROPS,
         "flex",
       ]);
     }
@@ -400,14 +461,14 @@ function applyManualDirectionToUls(
       const gap = measuredGap > 0 ? measuredGap : 16;
       node.computedStyle = mergeInlineStyles(
         baseUlStyle,
-        `display: flex; flex-direction: row; align-items: center; gap: ${gap}px;`,
+        `list-style: none; display: flex; flex-direction: row; align-items: flex-start; gap: ${gap}px;`,
       );
     } else if (dir === "column") {
       const measuredGap = measureUniformGap(liNodes, "y", scale);
       const gap = measuredGap > 0 ? measuredGap : 12;
       node.computedStyle = mergeInlineStyles(
         baseUlStyle,
-        `display: flex; flex-direction: column; gap: ${gap}px;`,
+        `list-style: none; display: flex; flex-direction: column; gap: ${gap}px;`,
       );
     } else if (dir === "wrap") {
       const gx = measureUniformGap(liNodes, "x", scale) || 16;
@@ -415,7 +476,7 @@ function applyManualDirectionToUls(
       const gapCss = gx === gy ? `gap: ${gx}px;` : `gap: ${gy}px ${gx}px;`;
       node.computedStyle = mergeInlineStyles(
         baseUlStyle,
-        `display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; ${gapCss}`,
+        `list-style: none; display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; ${gapCss}`,
       );
     }
   }
@@ -433,6 +494,13 @@ function applySpacingToTree(nodes: IntermediateNode[]) {
   };
 
   function processNode(node: IntermediateNode, isRoot: boolean) {
+    if (node.computedStyle) {
+      node.computedStyle = removeStyleProps(
+        node.computedStyle,
+        MARGIN_STYLE_PROPS,
+      );
+    }
+
     if (node.children.length === 0) return;
 
     for (const child of node.children) {
@@ -440,13 +508,33 @@ function applySpacingToTree(nodes: IntermediateNode[]) {
     }
 
     const scale = node.box.scale || 1;
-    const isManualDir = Boolean(
-      node.box.listDirection && node.box.listDirection !== "auto",
+    const tagLower = (node.box.tag || "").trim().toLowerCase();
+    const isUl = tagLower === "ul";
+    const isHandDrawnUl =
+      isUl &&
+      !node.box.donorKey &&
+      !node.box.consumedDonorKeys?.length &&
+      !hasVisualBoxDecoration(node.computedStyle);
+    const isSyntheticLi =
+      tagLower === "li" &&
+      isSyntheticWrapperNode(node) &&
+      !hasVisualBoxDecoration(node.computedStyle);
+
+    if (isUl) {
+      node.computedStyle = mergeInlineStyles(
+        "list-style: none;",
+        node.computedStyle,
+      );
+    }
+
+    const isFlex = Boolean(
+      node.computedStyle && /display\s*:\s*flex/i.test(node.computedStyle),
     );
     const isFlexRow = Boolean(
-      node.computedStyle &&
-      /display\s*:\s*flex/i.test(node.computedStyle) &&
-      !/flex-direction\s*:\s*column/i.test(node.computedStyle),
+      isFlex && !/flex-direction\s*:\s*column/i.test(node.computedStyle || ""),
+    );
+    const isFlexColumn = Boolean(
+      isFlex && /flex-direction\s*:\s*column/i.test(node.computedStyle || ""),
     );
     const isFlexWrap = Boolean(
       node.computedStyle && /flex-wrap\s*:\s*wrap/i.test(node.computedStyle),
@@ -471,29 +559,34 @@ function applySpacingToTree(nodes: IntermediateNode[]) {
       }
     }
 
-    const padTop = cleanPx(minChildY - node.box.y, scale);
-    let padLeft = cleanPx(minChildX - node.box.x, scale);
-    let padRight = cleanPx(node.box.x + node.box.width - maxChildRight, scale);
-    const padBottom = cleanPx(
-      node.box.y + node.box.height - maxChildBottom,
-      scale,
-    );
+    if (!isHandDrawnUl && !isSyntheticLi) {
+      const padTop = cleanPx(minChildY - node.box.y, scale);
+      let padLeft = cleanPx(minChildX - node.box.x, scale);
+      let padRight = cleanPx(
+        node.box.x + node.box.width - maxChildRight,
+        scale,
+      );
+      const padBottom = cleanPx(
+        node.box.y + node.box.height - maxChildBottom,
+        scale,
+      );
 
-    const rootWidth1x = Math.round(node.box.width / (scale || 1));
-    if (isRoot && rootWidth1x >= 1440 && padLeft > 120 && padRight > 120) {
-      padLeft = 0;
-      padRight = 0;
-    }
+      const rootWidth1x = Math.round(node.box.width / (scale || 1));
+      if (isRoot && rootWidth1x >= 1440 && padLeft > 120 && padRight > 120) {
+        padLeft = 0;
+        padRight = 0;
+      }
 
-    const paddingCss = formatCssBoxSpacing(
-      "padding",
-      padTop,
-      padRight,
-      padBottom,
-      padLeft,
-    );
-    if (paddingCss) {
-      node.computedStyle = mergeInlineStyles(node.computedStyle, paddingCss);
+      const paddingCss = formatCssBoxSpacing(
+        "padding",
+        padTop,
+        padRight,
+        padBottom,
+        padLeft,
+      );
+      if (paddingCss) {
+        node.computedStyle = mergeInlineStyles(node.computedStyle, paddingCss);
+      }
     }
 
     if (node.children.length >= 2) {
@@ -501,89 +594,26 @@ function applySpacingToTree(nodes: IntermediateNode[]) {
         node.children.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
       } else if (isFlexRow) {
         node.children.sort((a, b) => a.box.x - b.box.x || a.box.y - b.box.y);
-
-        const alignIsCenter = Boolean(
-          node.computedStyle &&
-          /align-items\s*:\s*center/i.test(node.computedStyle),
-        );
-
-        for (let i = 0; i < node.children.length; i++) {
-          const cur = node.children[i];
-          const childScale = cur.box.scale || scale;
-
-          if (!hasParentGap && i < node.children.length - 1) {
-            const next = node.children[i + 1];
-            const gapX = cleanPx(
-              next.box.x - (cur.box.x + cur.box.width),
-              childScale,
+        if (!hasParentGap) {
+          const measuredGap = measureUniformGap(node.children, "x", scale);
+          if (measuredGap > NOISE_THRESHOLD) {
+            node.computedStyle = mergeInlineStyles(
+              node.computedStyle,
+              `gap: ${measuredGap}px;`,
             );
-            if (gapX > 0) {
-              cur.computedStyle = mergeInlineStyles(
-                cur.computedStyle,
-                `margin-right: ${gapX}px;`,
-              );
-            }
-          }
-
-          if (!alignIsCenter && !isManualDir) {
-            const topOffset = cleanPx(cur.box.y - minChildY, childScale);
-            if (topOffset > 4) {
-              cur.computedStyle = mergeInlineStyles(
-                cur.computedStyle,
-                `margin-top: ${topOffset}px;`,
-              );
-            }
           }
         }
       } else {
         node.children.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
-
-        for (let i = 0; i < node.children.length; i++) {
-          const cur = node.children[i];
-          const childScale = cur.box.scale || scale;
-
-          if (!hasParentGap && i < node.children.length - 1) {
-            const next = node.children[i + 1];
-            const gapY = cleanPx(
-              next.box.y - (cur.box.y + cur.box.height),
-              childScale,
+        if ((isUl || isFlexColumn) && !hasParentGap) {
+          const measuredGap = measureUniformGap(node.children, "y", scale);
+          if (measuredGap > NOISE_THRESHOLD) {
+            node.computedStyle = mergeInlineStyles(
+              node.computedStyle,
+              `display: flex; flex-direction: column; gap: ${measuredGap}px;`,
             );
-            if (gapY > 0) {
-              cur.computedStyle = mergeInlineStyles(
-                cur.computedStyle,
-                `margin-bottom: ${gapY}px;`,
-              );
-            }
-          }
-
-          if (!isManualDir) {
-            const leftOffset = cleanPx(cur.box.x - minChildX, childScale);
-            if (leftOffset > 4) {
-              cur.computedStyle = mergeInlineStyles(
-                cur.computedStyle,
-                `margin-left: ${leftOffset}px;`,
-              );
-            }
           }
         }
-      }
-    }
-  }
-
-  if (nodes.length >= 2) {
-    const sortedRoots = [...nodes].sort(
-      (a, b) => a.box.y - b.box.y || a.box.x - b.box.x,
-    );
-    for (let i = 0; i < sortedRoots.length - 1; i++) {
-      const cur = sortedRoots[i];
-      const next = sortedRoots[i + 1];
-      const scale = cur.box.scale || 1;
-      const gapY = cleanPx(next.box.y - (cur.box.y + cur.box.height), scale);
-      if (gapY > 0) {
-        cur.computedStyle = mergeInlineStyles(
-          cur.computedStyle,
-          `margin-bottom: ${gapY}px;`,
-        );
       }
     }
   }
@@ -706,7 +736,10 @@ export function compileWireframeBoxesToTree(
       }
     }
 
-    const finalBoxStyle = node.computedStyle || "";
+    const finalBoxStyle = removeStyleProps(
+      node.computedStyle || "",
+      MARGIN_STYLE_PROPS,
+    );
     const compiledChildren = node.children.map(convertToHtmlNode);
 
     const baseNode: HtmlNode = {
@@ -726,6 +759,11 @@ export function compileWireframeBoxesToTree(
         if (compiledChildren.length > 0) {
           merged.children = compiledChildren;
         }
+
+        const cleanDonorStyle = removeStyleProps(
+          donorNode.style || "",
+          MARGIN_STYLE_PROPS,
+        );
 
         if (isImageWrapperNode(donorNode)) {
           const scale = node.box.scale || 1;
@@ -748,7 +786,7 @@ export function compileWireframeBoxesToTree(
               : Math.round(node.box.height / scale);
 
           const cleanedBase = mergeInlineStyles(
-            donorNode.style,
+            cleanDonorStyle,
             finalBoxStyle,
           ).replace(/(?:^|;)\s*min-height\s*:\s*100px\s*;?/gi, ";");
 
@@ -757,12 +795,12 @@ export function compileWireframeBoxesToTree(
             `width: ${w}px; height: ${h}px; position: relative; flex-shrink: 0;`,
           );
         } else {
-          merged.style = mergeInlineStyles(donorNode.style, finalBoxStyle);
+          merged.style = mergeInlineStyles(cleanDonorStyle, finalBoxStyle);
         }
 
         resultNode = promoteBoldTextTagIfNeeded(
           stripFigmaAttributes(merged),
-          donorNode.style,
+          cleanDonorStyle,
         );
       } else {
         resultNode = promoteBoldTextTagIfNeeded(stripFigmaAttributes(baseNode));
@@ -771,11 +809,12 @@ export function compileWireframeBoxesToTree(
       resultNode = promoteBoldTextTagIfNeeded(stripFigmaAttributes(baseNode));
     }
 
-    if (
-      (resultNode.tag || "").trim().toLowerCase() === "ul" &&
-      node.box.listItemPreset &&
-      node.box.listItemPreset !== "none"
-    ) {
+    resultNode = {
+      ...resultNode,
+      style: removeStyleProps(resultNode.style || "", MARGIN_STYLE_PROPS),
+    };
+
+    if ((resultNode.tag || "").trim().toLowerCase() === "ul") {
       resultNode = applyListItemPresetToUl(resultNode, node.box.listItemPreset);
     }
 
