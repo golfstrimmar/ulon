@@ -31,8 +31,19 @@ export default function ModalAiSiteBuilder({
     loading,
     stepText,
     error,
+    canvasTokens,
     handleGenerate,
   } = useModalAiSiteBuilder(isOpen, setIsOpen);
+
+  const hasCanvasColors =
+    !clearCanvasFirst && (canvasTokens?.colors.length ?? 0) > 0;
+  const textClassesCount = !clearCanvasFirst
+    ? (canvasTokens?.textClasses?.length ?? 0)
+    : 0;
+  const activeFontLabel =
+    canvasTokens?.fontVars[0]?.name ||
+    canvasTokens?.defaultFont ||
+    canvasTokens?.fontFamilies?.[0];
 
   return (
     <AnimatePresence>
@@ -140,18 +151,85 @@ export default function ModalAiSiteBuilder({
               </div>
 
               {/* Theme Selector */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-300">
-                  Select style & color palette:
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-semibold text-zinc-300">
+                    Select style & color palette:
+                  </label>
+                  {hasCanvasColors && (
+                    <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      Synced with canvas tokens
+                    </span>
+                  )}
+                </div>
+
+                {hasCanvasColors && canvasTokens && (
+                  <div className="p-3 rounded-lg bg-zinc-950/80 border border-emerald-500/30 space-y-2">
+                    <div className="text-[11px] text-zinc-300 leading-snug">
+                      Canvas already has{" "}
+                      <span className="font-semibold text-emerald-300">
+                        {canvasTokens.colors.length} color variable
+                        {canvasTokens.colors.length === 1 ? "" : "s"}
+                      </span>
+                      {activeFontLabel && (
+                        <>
+                          {" "}
+                          and font{" "}
+                          <code className="text-indigo-300 font-mono">
+                            {activeFontLabel}
+                          </code>
+                        </>
+                      )}
+                      {textClassesCount > 0 && (
+                        <>
+                          {" "}
+                          +{" "}
+                          <span className="font-semibold text-indigo-300">
+                            {textClassesCount} text class
+                            {textClassesCount === 1 ? "" : "es"}
+                          </span>
+                        </>
+                      )}
+                      . The new section will automatically map to these exact
+                      variables.
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {canvasTokens.colors.slice(0, 12).map((c) => (
+                        <span
+                          key={c.name}
+                          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-300"
+                          title={`${c.name}: ${c.value}`}
+                        >
+                          <span
+                            className="size-2.5 rounded-full border border-white/15 shrink-0"
+                            style={{ background: c.value }}
+                          />
+                          <span>{c.name}</span>
+                        </span>
+                      ))}
+                      {canvasTokens.colors.length > 12 && (
+                        <span className="text-[10px] text-zinc-500 self-center">
+                          +{canvasTokens.colors.length - 12} more
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div
+                  className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 transition-opacity ${
+                    hasCanvasColors ? "opacity-45 pointer-events-none" : ""
+                  }`}
+                >
                   {THEME_OPTIONS.map((theme) => {
                     const isSelected = selectedTheme === theme.id;
                     const { preview } = theme;
                     return (
                       <div
                         key={theme.id}
-                        onClick={() => !loading && setSelectedTheme(theme.id)}
+                        onClick={() =>
+                          !loading && !hasCanvasColors && setSelectedTheme(theme.id)
+                        }
                         style={{
                           background: preview.bg,
                           borderColor: isSelected

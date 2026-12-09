@@ -1,6 +1,22 @@
 "use server";
 
 import type { HtmlNode } from "@/types/HtmlNode";
+import {
+  type CanvasTokens,
+  type ThemeConfig,
+  applyCanvasTokensToNodes,
+  buildCssVarThemeProxy,
+  buildDefaultPaletteVars,
+  buildRootStyleNode,
+  buildThemeFromCanvasTokens,
+} from "./aiSectionTokenUtils";
+
+export type {
+  CanvasTextClass,
+  CanvasTokens,
+  CanvasTokenVar,
+  ThemeConfig,
+} from "./aiSectionTokenUtils";
 
 const PLACEHOLDER_IMG_SRC =
   "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500' viewBox='0 0 800 500' fill='%23f1f5f9'><rect width='800' height='500' fill='%23e2e8f0'/><g fill='%2394a3b8'><circle cx='340' cy='200' r='40'/><path d='M220 360h360l-110-150-80 100-50-65-120 115z'/></g><text x='50%25' y='86%25' font-family='sans-serif' font-size='18' font-weight='600' fill='%2394a3b8' text-anchor='middle'>Image</text></svg>";
@@ -21,12 +37,14 @@ export interface GenerateSectionParams {
   prompt: string;
   themeStyle?: string;
   sectionType?: SectionType;
+  canvasTokens?: CanvasTokens;
 }
 
 export interface GenerateSiteParams {
   prompt: string;
   themeStyle?: string;
   sectionType?: SectionType;
+  canvasTokens?: CanvasTokens;
 }
 
 export interface GenerateSiteResult {
@@ -34,20 +52,6 @@ export interface GenerateSiteResult {
   nodes?: HtmlNode[];
   summary?: string;
   error?: string;
-}
-
-export interface ThemeConfig {
-  id: string;
-  name: string;
-  accent: string;
-  accentHover: string;
-  accentSubtle: string;
-  bg: string;
-  cardBg: string;
-  titleColor: string;
-  textColor: string;
-  borderColor: string;
-  isDark: boolean;
 }
 
 const THEME_PALETTES: Record<string, ThemeConfig> = {
@@ -155,7 +159,12 @@ STRICT RULES FOR HtmlNode:
    - Inner container: "max-width: 1160px; margin: 0 auto; box-sizing: border-box;"
    - Use modern Flexbox or CSS Grid ("display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;") so layouts are naturally responsive.
    - Always add "box-sizing: border-box;" on inputs, cards, and containers with padding.
-   - Use the exact theme colors provided in the prompt for backgrounds, cards, headings, body text, borders, and accent buttons.
+   - COLORS & TOKENS (MANDATORY):
+     * If "EXISTING CANVAS COLOR VARIABLES" are provided in the prompt, you MUST use ONLY those exact CSS custom properties via var(--exact-name) for all backgrounds, cards, headings, body text, borders, buttons, accents, and SVG fills/strokes. Do NOT invent new variable names and do NOT hardcode raw hex/rgb colors.
+     * If "THEME CSS VARIABLES" are provided instead, use those var(--...) tokens for all colors.
+   - FONTS & TYPOGRAPHY CLASSES (MANDATORY):
+     * If "EXISTING CANVAS TYPOGRAPHY CLASSES" are provided, attach the best matching class (e.g. "font-roboto-500-24") as a SECOND class in "class" after the element's own layout class (e.g. "hero__title font-roboto-500-24"), and keep ONLY layout/spacing/alignment properties in "style" (omit font-family, font-size, font-weight, line-height, letter-spacing).
+     * Otherwise, if "EXISTING CANVAS FONTS" are provided, use the exact font CSS variable var(--...) or loaded font family (or omit font-family to inherit the site default font). Never introduce unrelated Google Fonts or random font-family values.
    - Never use external image URLs (no unsplash/http links). For visuals use clean inline <svg> icons or omit images unless requested (if <img> is needed, set src to "").
    - Do NOT put inline event handlers like "onclick" in attributes.
 
@@ -588,24 +597,82 @@ export async function generateAiSectionAction({
   prompt,
   themeStyle,
   sectionType = "auto",
+  canvasTokens,
 }: GenerateSectionParams): Promise<GenerateSiteResult> {
-  const resolvedTheme = resolveTheme(themeStyle, prompt);
   const resolvedType = detectSectionType(prompt, sectionType);
   const apiKey = process.env.GEMINI_API_KEY?.replace(/^["']|["']$/g, "").trim();
+
+  const existingColors = canvasTokens?.colors ?? [];
+  const hasCanvasColors = existingColors.length > 0;
+  const resolvedTheme = resolveTheme(themeStyle, prompt);
+
+  const defaultVars = hasCanvasColors
+    ? []
+    : buildDefaultPaletteVars(resolvedTheme);
+  const activeTokens: CanvasTokens = {
+    colors: hasCanvasColors ? existingColors : defaultVars,
+    fontVars: canvasTokens?.fontVars ?? [],
+    defaultFont: canvasTokens?.defaultFont,
+    fontFamilies: canvasTokens?.fontFamilies,
+    textClasses: canvasTokens?.textClasses ?? [],
+  };
+
+  const hasCanvasFonts = Boolean(
+    activeTokens.defaultFont ||
+      (activeTokens.fontFamilies?.length ?? 0) > 0 ||
+      activeTokens.fontVars.length > 0,
+  );
+
+  const colorPromptLines = hasCanvasColors
+    ? [
+        "EXISTING CANVAS COLOR VARIABLES (MANDATORY — use ONLY these exact var(--name) tokens, ignore any other palette):",
+        ...existingColors.map((c) => `- ${c.name}: ${c.value}`),
+      ]
+    : [
+        `THEME CSS VARIABLES (${resolvedTheme.name} — use these var(--name) tokens):`,
+        ...defaultVars.map((c) => `- ${c.name}: ${c.value}`),
+      ];
+
+  const fontPromptLines: string[] = [];
+  if (activeTokens.textClasses && activeTokens.textClasses.length > 0) {
+    fontPromptLines.push(
+      "EXISTING CANVAS TYPOGRAPHY CLASSES (append as a second class after the element's own BEM class):",
+    );
+    for (const tc of activeTokens.textClasses) {
+      const meta = [
+        tc.fontSizePx ? `${tc.fontSizePx}px` : null,
+        tc.fontWeight ? `weight ${tc.fontWeight}` : null,
+        tc.fontFamily ? `font ${tc.fontFamily}` : null,
+        tc.color ? `color ${tc.color}` : null,
+      ]
+        .filter(Boolean)
+        .join(", ");
+      fontPromptLines.push(`- .${tc.className}${meta ? ` (${meta})` : ""}`);
+    }
+  }
+  if (hasCanvasFonts) {
+    fontPromptLines.push("EXISTING CANVAS FONTS (MANDATORY):");
+    if (activeTokens.fontVars.length > 0) {
+      fontPromptLines.push(
+        `- Font CSS variables: ${activeTokens.fontVars.map((v) => `${v.name}: ${v.value}`).join("; ")}`,
+      );
+    }
+    if (activeTokens.defaultFont) {
+      fontPromptLines.push(`- Default site font: ${activeTokens.defaultFont}`);
+    }
+    if (activeTokens.fontFamilies && activeTokens.fontFamilies.length > 0) {
+      fontPromptLines.push(
+        `- Loaded font families: ${activeTokens.fontFamilies.join(", ")}`,
+      );
+    }
+  }
 
   if (apiKey) {
     const userInstruction = [
       `SECTION TYPE: ${sectionType === "auto" ? `auto-detect (hint: ${resolvedType})` : sectionType}`,
       `USER PROMPT: ${prompt}`,
-      `THEME PALETTE (${resolvedTheme.name}):`,
-      `- section background: ${resolvedTheme.bg}`,
-      `- card/surface background: ${resolvedTheme.cardBg}`,
-      `- heading color: ${resolvedTheme.titleColor}`,
-      `- body text color: ${resolvedTheme.textColor}`,
-      `- border color: ${resolvedTheme.borderColor}`,
-      `- primary accent: ${resolvedTheme.accent}`,
-      `- primary accent hover: ${resolvedTheme.accentHover}`,
-      `- subtle accent bg: ${resolvedTheme.accentSubtle}`,
+      ...colorPromptLines,
+      ...fontPromptLines,
     ].join("\n");
 
     const body = {
@@ -646,9 +713,16 @@ export async function generateAiSectionAction({
             .filter((n): n is HtmlNode => n !== null);
 
           if (cleanNodes.length > 0) {
+            const alignedNodes = applyCanvasTokensToNodes(
+              cleanNodes,
+              activeTokens,
+            );
+            const finalNodes = hasCanvasColors
+              ? alignedNodes
+              : [buildRootStyleNode(defaultVars), ...alignedNodes];
             return {
               success: true,
-              nodes: cleanNodes,
+              nodes: finalNodes,
               summary: parsed.summary || "Section generated",
             };
           }
@@ -659,10 +733,18 @@ export async function generateAiSectionAction({
     }
   }
 
-  const fallback = buildFallbackSection(prompt, resolvedTheme, resolvedType);
+  const fallbackTheme = hasCanvasColors
+    ? buildThemeFromCanvasTokens(existingColors)
+    : buildCssVarThemeProxy(defaultVars);
+  const fallback = buildFallbackSection(prompt, fallbackTheme, resolvedType);
+  const alignedFallback = applyCanvasTokensToNodes(fallback.nodes, activeTokens);
+  const finalFallbackNodes = hasCanvasColors
+    ? alignedFallback
+    : [buildRootStyleNode(defaultVars), ...alignedFallback];
+
   return {
     success: true,
-    nodes: fallback.nodes,
+    nodes: finalFallbackNodes,
     summary: fallback.summary,
   };
 }

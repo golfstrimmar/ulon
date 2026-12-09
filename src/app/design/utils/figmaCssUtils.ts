@@ -12,6 +12,8 @@ export const FONT_BASE_PROPERTIES = new Set([
   "font-weight",
   "line-height",
   "letter-spacing",
+  "text-align",
+  "color",
 ]);
 
 /**

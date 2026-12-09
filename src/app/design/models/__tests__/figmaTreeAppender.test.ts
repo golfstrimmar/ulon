@@ -64,4 +64,35 @@ describe("figmaTreeAppender", () => {
     expect(savedScss).toContain(".figma-card");
     expect(savedScss).toContain("background-color: #ffffff");
   });
+
+  it("splits background-color out of font-* typography classes into a separate element class", async () => {
+    const incoming: FigmaHtmlNode = {
+      tag: "p",
+      text: "Hello",
+      class: "font-roboto-500-15",
+      style:
+        "font-family: 'Roboto', sans-serif; font-size: 15px; font-weight: 500; text-align: left; color: var(--color-2); background-color: var(--color-9);",
+      _figma: { name: "Badge Label" },
+      children: [],
+    };
+
+    const nextTree = await appendNodesToTree(incoming);
+    const added = nextTree[1];
+
+    expect(added.class).toContain("font-roboto-500-15");
+    expect(added.class).toContain("badge-label");
+
+    const savedScss = (mockSaveGlobalScss.mock.calls[0] as unknown[])[0] as string;
+    const fontBlockMatch = savedScss.match(/\.font-roboto-500-15\s*\{([^}]*)\}/);
+    expect(fontBlockMatch).not.toBeNull();
+    expect(fontBlockMatch![1]).toContain("text-align: left");
+    expect(fontBlockMatch![1]).toContain("color: var(--color-2)");
+    expect(fontBlockMatch![1]).not.toContain("background-color");
+
+    const elemBlockMatch = savedScss.match(/\.badge-label\s*\{([^}]*)\}/);
+    expect(elemBlockMatch).not.toBeNull();
+    expect(elemBlockMatch![1]).toContain("background-color: var(--color-9)");
+    expect(elemBlockMatch![1]).not.toContain("text-align");
+    expect(elemBlockMatch![1]).not.toContain("color: var(--color-2)");
+  });
 });

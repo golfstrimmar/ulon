@@ -276,15 +276,18 @@ function extractAndStripNodeStyles(
           classNames.push(primaryCls);
         }
 
-        const isAutoFontBase = /^font-\d+-\d+$/.test(primaryCls);
+        const isAutoFontBase =
+          /^font-(?:[a-z0-9_-]+-)?\d+-\d+$/i.test(primaryCls) ||
+          (primaryCls.startsWith("font-") && currentProps.has("font-size"));
         if (isAutoFontBase) {
           const { fontProps, elementProps } =
             splitStylesIntoFontAndElement(currentProps);
           const hasBlockDecor =
+            elementProps.has("background") ||
+            elementProps.has("background-color") ||
             elementProps.has("border") ||
             elementProps.has("border-radius") ||
-            elementProps.has("box-shadow") ||
-            elementProps.has("background-color");
+            elementProps.has("box-shadow");
 
           if (hasBlockDecor) {
             registerClassProps(
