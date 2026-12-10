@@ -1,6 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from "react";
+import { useRouter } from "next/navigation";
 import {
   TrashIcon,
   PlusIcon,
@@ -10,6 +17,7 @@ import {
   ArrowUpTrayIcon,
   PhotoIcon,
   BoltIcon,
+  RocketLaunchIcon,
 } from "@heroicons/react/24/outline";
 import {
   getAllFragments,
@@ -19,6 +27,10 @@ import {
 } from "@/store/figmaJsonStorage";
 import { useFigmaImagesController } from "@/app/design/controllers/useFigmaImagesController";
 import { useFigmaSvgController } from "@/app/design/controllers/useFigmaSvgController";
+import {
+  countImportableFigmaItems,
+  importAllFigmaJsonToPlaza,
+} from "@/app/design/models/figmaBatchImport.model";
 import ModalFigmaImageCrop from "@/app/design/components/ModalFigmaImageCrop";
 import ModalFigmaSvgBatch from "@/app/design/components/ModalFigmaSvgBatch";
 
@@ -37,6 +49,7 @@ export function FigmaJsonInput({
   onClear,
   error,
 }: FigmaJsonInputProps) {
+  const router = useRouter();
   const [fragments, setFragments] = useState<FigmaJsonFragment[]>([]);
   const [activeFragmentId, setActiveFragmentId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -48,14 +61,24 @@ export function FigmaJsonInput({
   const [isSaving, setIsSaving] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
+  const [isImportingAll, setIsImportingAll] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+
   const inputRef = useRef<HTMLInputElement>(null);
   const isMountedRef = useRef(true);
   const loadRequestIdRef = useRef(0);
 
   useEffect(() => {
     isMountedRef.current = true;
+    const handlePageShow = () => {
+      if (isMountedRef.current) {
+        setIsImportingAll(false);
+      }
+    };
+    window.addEventListener("pageshow", handlePageShow);
     return () => {
       isMountedRef.current = false;
+      window.removeEventListener("pageshow", handlePageShow);
     };
   }, []);
 
@@ -76,6 +99,47 @@ export function FigmaJsonInput({
     setIsModalOpen: setIsSvgModalOpen,
     saveSvgsToTree,
   } = useFigmaSvgController(value, parsedJson);
+
+  const hasValidJson = Boolean(
+    value.trim() && parsedJson !== null && parsedJson !== undefined,
+  );
+  const importSummary = useMemo(
+    () => (hasValidJson ? countImportableFigmaItems(parsedJson) : null),
+    [hasValidJson, parsedJson],
+  );
+
+  const handleImportAllToPlaza = useCallback(async () => {
+    if (!parsedJson || isImportingAll) return;
+    setImportError(null);
+    setIsImportingAll(true);
+
+    try {
+      await Promise.race([
+        importAllFigmaJsonToPlaza(parsedJson),
+        new Promise<never>((_, reject) =>
+          setTimeout(
+            () => reject(new Error("Превышено время ожидания сохранения")),
+            12000,
+          ),
+        ),
+      ]);
+
+      if (isMountedRef.current) {
+        setIsImportingAll(false);
+      }
+      router.push("/plaza");
+    } catch (err: unknown) {
+      if (isMountedRef.current) {
+        setImportError(
+          err instanceof Error ? err.message : "Ошибка добавления в Plaza",
+        );
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setIsImportingAll(false);
+      }
+    }
+  }, [parsedJson, isImportingAll, router]);
 
   const loadFragments = useCallback(async () => {
     const reqId = ++loadRequestIdRef.current;
@@ -123,6 +187,7 @@ export function FigmaJsonInput({
 
   const handleSelectFragment = (fragment: FigmaJsonFragment) => {
     setActiveFragmentId(fragment.id);
+    setImportError(null);
     onChange(fragment.json);
   };
 
@@ -223,6 +288,7 @@ export function FigmaJsonInput({
 
   const handleClear = () => {
     setActiveFragmentId(null);
+    setImportError(null);
     onClear();
   };
 
@@ -350,7 +416,24 @@ export function FigmaJsonInput({
             )}
           </label>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {hasValidJson && importSummary && importSummary.total > 0 && (
+              <button
+                type="button"
+                onClick={() => void handleImportAllToPlaza()}
+                disabled={isImportingAll}
+                className="flex items-center gap-1.5 text-xs px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold transition shadow-md shadow-indigo-950 cursor-pointer"
+                title={`Добавить разом: блоки (${importSummary.nodesCount}), картинки (${importSummary.imagesCount}), SVG (${importSummary.svgsCount}) и перейти на /plaza`}
+              >
+                <RocketLaunchIcon className="w-3.5 h-3.5" />
+                <span>
+                  {isImportingAll
+                    ? "Переношу в Plaza..."
+                    : `Всё на канвас → /plaza (${importSummary.total})`}
+                </span>
+              </button>
+            )}
+
             {hasImages && (
               <button
                 type="button"
@@ -404,6 +487,7 @@ export function FigmaJsonInput({
             onPaste={handlePaste}
             onChange={(e) => {
               setActiveFragmentId(null);
+              setImportError(null);
               onChange(e.target.value);
             }}
             placeholder="Paste JSON from the Figma plugin (Ctrl+V) or drag and drop a file here..."
@@ -428,9 +512,9 @@ export function FigmaJsonInput({
           {value && <span>Size: {(value.length / 1024).toFixed(1)} KB</span>}
         </div>
 
-        {error && (
+        {(error || importError) && (
           <p className="text-xs text-red-400 bg-red-950/40 border border-red-900/50 rounded-lg p-2.5">
-            ⚠️ {error}
+            ⚠️ {importError || error}
           </p>
         )}
       </div>
