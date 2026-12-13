@@ -1,102 +1,88 @@
 "use client";
 
 import React, { useMemo } from "react";
+import type { HtmlNode } from "@/types/HtmlNode";
 import type {
-  OverlayMetrics,
+  ListDirection,
+  ListItemPreset,
   WireframeBox,
 } from "@/app/plaza/components/PreviewArea/models/wireframeTreeCompiler";
-import WireframeListPresetsModal from "../WireframeListPresetsModal";
-import { useTracingWireframe } from "./useTracingWireframe";
-import { TracingToolbar } from "./components/TracingToolbar";
 import { TracingClassModal } from "./components/TracingClassModal";
 import { TracingBoxItem } from "./components/TracingBoxItem";
-import { TracingListTransformBar } from "./components/TracingListTransformBar";
 
 interface TracingWireframeOverlayProps {
   isActive: boolean;
-  onClose: () => void;
   viewportWidth: number | string;
   viewportHeight: number;
   boxes: WireframeBox[];
-  setBoxes: React.Dispatch<React.SetStateAction<WireframeBox[]>>;
+  donorNodeByKey: Map<string, HtmlNode>;
   selectedBoxId: string | null;
-  setSelectedBoxId: React.Dispatch<React.SetStateAction<string | null>>;
-  overlayMetrics?: OverlayMetrics;
+  setSelectedBoxId: (id: string | null) => void;
+  currentBox: {
+    startX: number;
+    startY: number;
+    curX: number;
+    curY: number;
+  } | null;
+  handlePointerDown: (e: React.PointerEvent<HTMLDivElement>) => void;
+  handlePointerMove: (e: React.PointerEvent<HTMLDivElement>) => void;
+  finishDrawing: (e?: React.PointerEvent<HTMLDivElement>) => void;
+  handlePointerCancel: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onUpdateTag: (id: string, tag: string) => void;
+  onUpdateListPreset: (id: string, preset: ListItemPreset) => void;
+  onUpdateListDirection: (id: string, direction: ListDirection) => void;
+  onToggleFlex: (id: string, e: React.MouseEvent) => void;
+  onDeleteBox: (id: string, e: React.MouseEvent) => void;
+  mounted: boolean;
+  isClassModalOpen: boolean;
+  setIsClassModalOpen: (open: boolean) => void;
+  sectionClassInput: string;
+  setSectionClassInput: (val: string) => void;
+  isCommitting: boolean;
+  onCommit: (sectionClassName: string) => void;
 }
 
 export default function TracingWireframeOverlay({
   isActive,
-  onClose,
   viewportWidth,
   viewportHeight,
   boxes,
-  setBoxes,
+  donorNodeByKey,
   selectedBoxId,
   setSelectedBoxId,
-  overlayMetrics,
+  currentBox,
+  handlePointerDown,
+  handlePointerMove,
+  finishDrawing,
+  handlePointerCancel,
+  onUpdateTag,
+  onUpdateListPreset,
+  onUpdateListDirection,
+  onToggleFlex,
+  onDeleteBox,
+  mounted,
+  isClassModalOpen,
+  setIsClassModalOpen,
+  sectionClassInput,
+  setSectionClassInput,
+  isCommitting,
+  onCommit,
 }: TracingWireframeOverlayProps) {
-  const {
-    containerRef,
-    mounted,
-    useSnap,
-    setUseSnap,
-    figmaScaleMode,
-    setFigmaScaleMode,
-    isListModalOpen,
-    setIsListModalOpen,
-    isAiTracing,
-    isClassModalOpen,
-    setIsClassModalOpen,
-    sectionClassInput,
-    setSectionClassInput,
-    isCommitting,
-    currentBox,
-    figmaNodesCount,
-    donorNodeByKey,
-    ulBoxes,
-    configuredUlCount,
-    selectedUlBox,
-    selectedUlChildrenCount,
-    handlePointerDown,
-    handlePointerMove,
-    finishDrawing,
-    handlePointerCancel,
-    handleAutoTraceFigma,
-    handleAiTraceFigma,
-    deleteBox,
-    updateBoxTag,
-    updateBoxListPreset,
-    applyListPresetToAll,
-    updateBoxListDirection,
-    applyListDirectionToAll,
-    toggleBoxFlex,
-    detachBoxDonor,
-    assignArmedDonorToBox,
-    executeCommit,
-    handleOpenCommitModal,
-    handleClearAll,
-    handleExit,
-  } = useTracingWireframe({
-    viewportWidth,
-    boxes,
-    setBoxes,
-    selectedBoxId,
-    setSelectedBoxId,
-    overlayMetrics,
-    onClose,
-  });
-
-  const boxById = useMemo(() => new Map(boxes.map((b) => [b.id, b])), [boxes]);
-  const ulById = useMemo(
-    () => new Map(ulBoxes.map((u) => [u.id, u])),
-    [ulBoxes],
-  );
+  const { boxById, ulById } = useMemo(() => {
+    const bMap = new Map(boxes.map((b) => [b.id, b]));
+    const uMap = new Map<string, WireframeBox>();
+    for (const box of boxes) {
+      const donor = box.donorKey ? donorNodeByKey.get(box.donorKey) : null;
+      const effectiveTag = (box.tag || donor?.tag || "").trim().toLowerCase();
+      if (effectiveTag === "ul") uMap.set(box.id, box);
+    }
+    return { boxById: bMap, ulById: uMap };
+  }, [boxes, donorNodeByKey]);
 
   if (!isActive) return null;
 
   return (
     <div
-      ref={containerRef}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={finishDrawing}
@@ -109,61 +95,13 @@ export default function TracingWireframeOverlay({
         minHeight: viewportHeight,
       }}
     >
-      {selectedUlBox && (
-        <TracingListTransformBar
-          ulBox={selectedUlBox}
-          childrenCount={selectedUlChildrenCount}
-          onSelectPreset={updateBoxListPreset}
-          onSelectDirection={updateBoxListDirection}
-          onDissolveUl={(id) => deleteBox(id)}
-        />
-      )}
-
-      <TracingToolbar
-        useSnap={useSnap}
-        onToggleSnap={() => setUseSnap((v) => !v)}
-        figmaNodesCount={figmaNodesCount}
-        isAiTracing={isAiTracing}
-        figmaScaleMode={figmaScaleMode}
-        onChangeScaleMode={setFigmaScaleMode}
-        onAutoTraceFigma={handleAutoTraceFigma}
-        onAiTraceFigma={() => void handleAiTraceFigma()}
-        ulCount={ulBoxes.length}
-        configuredUlCount={configuredUlCount}
-        onOpenListModal={() => setIsListModalOpen(true)}
-        boxesCount={boxes.length}
-        onClearAll={handleClearAll}
-        onOpenCommitModal={handleOpenCommitModal}
-        onExit={handleExit}
-      />
-
-      <WireframeListPresetsModal
-        isOpen={isListModalOpen}
-        onClose={() => setIsListModalOpen(false)}
-        ulBoxes={ulBoxes}
-        allBoxes={boxes}
-        donorNodeByKey={donorNodeByKey}
-        onUpdatePreset={updateBoxListPreset}
-        onApplyToAll={applyListPresetToAll}
-        onUpdateDirection={updateBoxListDirection}
-        onApplyDirectionToAll={applyListDirectionToAll}
-        onFocusBox={(boxId) => setSelectedBoxId(boxId)}
-        onProceedToCommit={handleOpenCommitModal}
-      />
-
       <TracingClassModal
         isOpen={isClassModalOpen}
         mounted={mounted}
         sectionClassInput={sectionClassInput}
         onChangeInput={setSectionClassInput}
         isCommitting={isCommitting}
-        ulCount={ulBoxes.length}
-        configuredUlCount={configuredUlCount}
-        onOpenListModal={() => {
-          setIsClassModalOpen(false);
-          setIsListModalOpen(true);
-        }}
-        onCommit={(cls) => void executeCommit(cls)}
+        onCommit={onCommit}
         onClose={() => setIsClassModalOpen(false)}
       />
 
@@ -227,6 +165,7 @@ export default function TracingWireframeOverlay({
           }
           curPid = boxById.get(curPid)?.parentId;
         }
+
         return (
           <TracingBoxItem
             key={box.id}
@@ -236,11 +175,12 @@ export default function TracingWireframeOverlay({
               box.donorKey ? (donorNodeByKey.get(box.donorKey) ?? null) : null
             }
             parentUlBox={parentUlBox}
-            onSelect={() => assignArmedDonorToBox(box.id)}
-            onUpdateTag={updateBoxTag}
-            onToggleFlex={toggleBoxFlex}
-            onDelete={deleteBox}
-            onDetachDonor={detachBoxDonor}
+            onSelect={() => setSelectedBoxId(box.id)}
+            onUpdateTag={onUpdateTag}
+            onUpdateListPreset={onUpdateListPreset}
+            onUpdateListDirection={onUpdateListDirection}
+            onToggleFlex={onToggleFlex}
+            onDelete={onDeleteBox}
           />
         );
       })}

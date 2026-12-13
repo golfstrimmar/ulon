@@ -2,9 +2,10 @@
 
 import React from "react";
 import type { HtmlNode } from "@/types/HtmlNode";
-import {
-  isImageWrapperNode,
-  type WireframeBox,
+import type {
+  ListDirection,
+  ListItemPreset,
+  WireframeBox,
 } from "@/app/plaza/components/PreviewArea/models/wireframeTreeCompiler";
 
 const AVAILABLE_TAGS = [
@@ -27,17 +28,44 @@ const AVAILABLE_TAGS = [
   "fieldset",
 ] as const;
 
-interface TracingBoxItemProps {
-  box: WireframeBox;
-  isSelected: boolean;
-  donor: HtmlNode | null;
-  parentUlBox?: WireframeBox | null;
-  onSelect: () => void;
-  onUpdateTag: (id: string, tag: string) => void;
-  onToggleFlex: (id: string, e: React.MouseEvent) => void;
-  onDelete: (id: string, e: React.MouseEvent) => void;
-  onDetachDonor: (id: string, e: React.MouseEvent) => void;
-}
+const LIST_PRESET_OPTIONS: {
+  value: ListItemPreset;
+  label: string;
+  title: string;
+}[] = [
+  { value: "none", label: "li", title: "Обычный список (как сгенерировано)" },
+  { value: "a", label: "li > a", title: "Ссылка без лишнего span" },
+  { value: "a-i", label: "li > a > i", title: "Текст в a, иконка в i" },
+  {
+    value: "i-span",
+    label: "li > i + span",
+    title: "Иконка + текст без ссылки",
+  },
+  {
+    value: "a-i-span",
+    label: "li > a > i + span",
+    title: "Полная структура: ссылка + иконка + текст",
+  },
+];
+
+const LIST_DIRECTION_OPTIONS: {
+  value: ListDirection;
+  label: string;
+  title: string;
+}[] = [
+  { value: "auto", label: "✨ Авто", title: "Как определилось" },
+  {
+    value: "row",
+    label: "→ В строку",
+    title: "Колонки как <li> слева направо",
+  },
+  {
+    value: "column",
+    label: "↓ В колонку",
+    title: "Строки как <li> сверху вниз",
+  },
+  { value: "wrap", label: "⊞ Сетка", title: "Карточки flex-wrap: wrap" },
+];
 
 const LIST_ROLE_LABELS: Record<string, string> = {
   none: "li",
@@ -61,6 +89,19 @@ const CONTAINER_TAGS = new Set([
   "fieldset",
 ]);
 
+interface TracingBoxItemProps {
+  box: WireframeBox;
+  isSelected: boolean;
+  donor: HtmlNode | null;
+  parentUlBox?: WireframeBox | null;
+  onSelect: () => void;
+  onUpdateTag: (id: string, tag: string) => void;
+  onUpdateListPreset: (id: string, preset: ListItemPreset) => void;
+  onUpdateListDirection: (id: string, direction: ListDirection) => void;
+  onToggleFlex: (id: string, e: React.MouseEvent) => void;
+  onDelete: (id: string, e: React.MouseEvent) => void;
+}
+
 export function TracingBoxItem({
   box,
   isSelected,
@@ -68,9 +109,10 @@ export function TracingBoxItem({
   parentUlBox,
   onSelect,
   onUpdateTag,
+  onUpdateListPreset,
+  onUpdateListDirection,
   onToggleFlex,
   onDelete,
-  onDetachDonor,
 }: TracingBoxItemProps) {
   const effectiveTag = (box.tag || donor?.tag || "").trim();
   const tagLower = effectiveTag.toLowerCase();
@@ -87,15 +129,10 @@ export function TracingBoxItem({
       ? LIST_ROLE_LABELS[box.listItemPreset]
       : null;
 
-  const isFlexBox = Boolean(
-    box.style && /display\s*:\s*flex/i.test(box.style),
-  );
-  const donorLabel = donor
-    ? donor.text?.trim() ||
-      (donor.tag === "img" || isImageWrapperNode(donor)
-        ? "[img]"
-        : `<${donor.tag}>`)
-    : "";
+  const isFlexBox = Boolean(box.style && /display\s*:\s*flex/i.test(box.style));
+
+  const activePreset: ListItemPreset = box.listItemPreset || "none";
+  const activeDirection: ListDirection = box.listDirection || "auto";
 
   const isContainerLayer =
     !donor &&
@@ -115,8 +152,8 @@ export function TracingBoxItem({
 
   const borderStyleClass = isUlBox
     ? isSelected
-      ? "border-teal-300 bg-teal-500/25 ring-2 ring-cyan-300/80 shadow-[0_0_20px_rgba(20,184,166,0.45)]"
-      : "border-teal-400 bg-teal-500/20 hover:border-teal-300 shadow-[0_0_12px_rgba(20,184,166,0.25)]"
+      ? "border-teal-300 bg-teal-500/20 ring-2 ring-cyan-300/80 shadow-[0_0_20px_rgba(20,184,166,0.45)]"
+      : "border-teal-400 bg-teal-500/15 hover:border-teal-300 shadow-[0_0_12px_rgba(20,184,166,0.25)]"
     : isSelected
       ? "border-cyan-400 bg-cyan-500/20 shadow-[0_0_15px_rgba(6,182,212,0.45)]"
       : listRoleLabel || isLiBox
@@ -170,7 +207,7 @@ export function TracingBoxItem({
         </button>
       )}
 
-      {/* Бейдж ширины сверху */}
+      {/* Бейдж ширины сверху (при наведении или выделении) */}
       <div
         style={{
           position: "absolute",
@@ -186,14 +223,13 @@ export function TracingBoxItem({
         {Math.round(box.width)}px
       </div>
 
-      {/* Бейдж высоты слева */}
+      {/* Бейдж высоты слева (при наведении или выделении) */}
       <div
         style={{
           position: "absolute",
           left: box.x < 44 ? 4 : -6,
           top: "50%",
-          transform:
-            box.x < 44 ? "translateY(-50%)" : "translate(-100%, -50%)",
+          transform: box.x < 44 ? "translateY(-50%)" : "translate(-100%, -50%)",
           pointerEvents: "none",
         }}
         className={`px-1.5 py-0.5 bg-zinc-950/90 text-cyan-300 border border-cyan-500/60 rounded text-[10px] font-mono font-medium shadow-md leading-none whitespace-nowrap z-30 transition-opacity ${
@@ -203,9 +239,9 @@ export function TracingBoxItem({
         {Math.round(box.height)}px
       </div>
 
-      {/* Основной бейдж для обычных боксов и <li> */}
+      {/* Компактная плашка тега (без текста донора внутри) */}
       {!isUlBox && (
-        <div className="absolute top-0.5 left-0.5 right-0.5 flex items-center gap-1 font-mono text-[10px] overflow-hidden pointer-events-none">
+        <div className="absolute top-0.5 left-0.5 flex items-center font-mono text-[10px] pointer-events-none">
           {listRoleLabel ? (
             <span className="px-1 py-0.5 rounded font-bold bg-emerald-950/95 border border-emerald-400/80 text-emerald-200 shrink-0 leading-none">
               {listRoleLabel}
@@ -214,81 +250,116 @@ export function TracingBoxItem({
             <span
               className={`px-1 py-0.5 rounded font-bold border shrink-0 leading-none ${
                 effectiveTag
-                  ? "bg-indigo-950/90 border-indigo-500/80 text-indigo-300"
+                  ? "bg-indigo-950/85 border-indigo-500/80 text-indigo-300"
                   : "bg-zinc-900/85 border-dashed border-zinc-500 text-zinc-400"
               }`}
             >
               {effectiveTag || "empty"}
             </span>
           )}
-
-          {donor && (
-            <span
-              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-950/90 border border-amber-500/70 text-amber-200 truncate max-w-full leading-none pointer-events-auto transition-opacity ${
-                isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-              }`}
-            >
-              <span className="truncate font-sans">{donorLabel}</span>
-              <button
-                type="button"
-                data-wireframe-ui="true"
-                onClick={(e) => onDetachDonor(box.id, e)}
-                className="text-amber-300 hover:text-white font-bold shrink-0 cursor-pointer"
-                title="Detach donor"
-              >
-                ✕
-              </button>
-            </span>
-          )}
         </div>
       )}
 
-      {/* Панель выбора тега */}
+      {/* Панель выбора тега (+ конструкция списка, если выбран тег ul) */}
       {isSelected && (
         <div
           data-wireframe-ui="true"
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute top-full left-0 flex items-center gap-1 bg-zinc-950 border border-zinc-700 p-0.5 rounded-lg shadow-xl z-50 text-[10px] font-mono"
+          className="absolute top-full left-0 mt-0.5 flex flex-col gap-1 bg-zinc-950/95 border border-zinc-700 p-1 rounded-lg shadow-xl z-50 text-[10px] font-mono w-max"
         >
-          {AVAILABLE_TAGS.map((t) => (
+          <div className="flex items-center gap-1">
+            {AVAILABLE_TAGS.map((t) => (
+              <button
+                key={t || "empty"}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onUpdateTag(box.id, t);
+                }}
+                className={`px-1.5 py-0.5 rounded border transition cursor-pointer ${
+                  box.tag === t
+                    ? "bg-cyan-600 text-white font-bold border-cyan-400"
+                    : "bg-zinc-900 text-zinc-400 border-zinc-800 hover:bg-zinc-800 hover:text-white"
+                }`}
+              >
+                {t || "empty"}
+              </button>
+            ))}
+
             <button
-              key={t || "empty"}
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onUpdateTag(box.id, t);
-              }}
+              onClick={(e) => onToggleFlex(box.id, e)}
               className={`px-1.5 py-0.5 rounded border transition cursor-pointer ${
-                box.tag === t
-                  ? "bg-cyan-600 text-white font-bold border-cyan-400"
-                  : "bg-zinc-900 text-zinc-400 border-zinc-800 hover:bg-zinc-800 hover:text-white"
+                isFlexBox
+                  ? "bg-fuchsia-600 text-white font-bold border-fuchsia-400"
+                  : "bg-zinc-900 text-fuchsia-300 border-zinc-800 hover:bg-zinc-800"
               }`}
+              title="Toggle display: flex; flex-direction: row"
             >
-              {t || "empty"}
+              flex
             </button>
-          ))}
 
-          <button
-            type="button"
-            onClick={(e) => onToggleFlex(box.id, e)}
-            className={`px-1.5 py-0.5 rounded border transition cursor-pointer ${
-              isFlexBox
-                ? "bg-fuchsia-600 text-white font-bold border-fuchsia-400"
-                : "bg-zinc-900 text-fuchsia-300 border-zinc-800 hover:bg-zinc-800"
-            }`}
-            title="Toggle display: flex; flex-direction: row"
-          >
-            flex
-          </button>
+            <button
+              type="button"
+              onClick={(e) => onDelete(box.id, e)}
+              className="px-1 text-red-400 hover:text-white rounded hover:bg-red-900/40 ml-1 cursor-pointer"
+              title="Delete box"
+            >
+              ✕
+            </button>
+          </div>
 
-          <button
-            type="button"
-            onClick={(e) => onDelete(box.id, e)}
-            className="px-1 text-red-400 hover:text-white rounded hover:bg-red-900/40 ml-1 cursor-pointer"
-            title="Delete box"
-          >
-            ✕
-          </button>
+          {isUlBox && (
+            <div className="flex flex-col gap-1 pt-1 border-t border-zinc-800">
+              <div className="flex items-center gap-1 flex-wrap">
+                <span className="text-teal-300 font-bold mr-0.5">
+                  Состав &lt;li&gt;:
+                </span>
+                {LIST_PRESET_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    title={opt.title}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onUpdateListPreset(box.id, opt.value);
+                    }}
+                    className={`px-1.5 py-0.5 rounded border transition cursor-pointer ${
+                      activePreset === opt.value
+                        ? "bg-teal-600 text-white font-bold border-teal-400"
+                        : "bg-zinc-900 text-zinc-300 border-zinc-800 hover:bg-zinc-800 hover:border-teal-500/60"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1 flex-wrap">
+                <span className="text-cyan-300 font-bold mr-0.5">
+                  Направление:
+                </span>
+                {LIST_DIRECTION_OPTIONS.map((dir) => (
+                  <button
+                    key={dir.value}
+                    type="button"
+                    title={dir.title}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onUpdateListDirection(box.id, dir.value);
+                    }}
+                    className={`px-1.5 py-0.5 rounded border transition cursor-pointer ${
+                      activeDirection === dir.value
+                        ? "bg-cyan-600 text-white font-bold border-cyan-400"
+                        : "bg-zinc-900 text-zinc-400 border-zinc-800 hover:bg-zinc-800 hover:text-white"
+                    }`}
+                  >
+                    {dir.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -2,7 +2,7 @@
   {
     "tag": "ul",
     "text": "",
-    "class": "menu",
+    "class": "menu-horisontal",
     "style": "display: flex;  align-items: center;",
     "attributes": {},
     "children": [

@@ -46,26 +46,95 @@ export function isSyntheticNodeClass(cls: string): boolean {
   );
 }
 
+const UTILITY_EXACT_CLASSES = new Set([
+  "container",
+  "is",
+  "svg-wrapper",
+  "flex",
+  "inline-flex",
+  "grid",
+  "inline-grid",
+  "block",
+  "inline-block",
+  "inline",
+  "hidden",
+  "relative",
+  "absolute",
+  "fixed",
+  "sticky",
+  "static",
+  "truncate",
+  "rounded",
+  "shadow",
+  "border",
+  "mx-auto",
+]);
+
+const UTILITY_PREFIXES = [
+  "font-",
+  "text-",
+  "bg-",
+  "border-",
+  "p-",
+  "px-",
+  "py-",
+  "pt-",
+  "pr-",
+  "pb-",
+  "pl-",
+  "m-",
+  "mx-",
+  "my-",
+  "mt-",
+  "mr-",
+  "mb-",
+  "ml-",
+  "w-",
+  "h-",
+  "min-w-",
+  "max-w-",
+  "min-h-",
+  "max-h-",
+  "size-",
+  "flex",
+  "grid",
+  "items-",
+  "justify-",
+  "content-",
+  "self-",
+  "place-",
+  "gap-",
+  "space-",
+  "rounded-",
+  "shadow-",
+  "overflow-",
+  "z-",
+  "opacity-",
+  "cursor-",
+  "transition",
+  "duration-",
+  "ease-",
+];
+
 function isUtilityOrFontClass(cls: string): boolean {
   if (isSyntheticNodeClass(cls)) return true;
   const lower = cls.toLowerCase();
-  return (
-    lower.startsWith("font-") ||
-    lower.startsWith("text-") ||
-    lower.startsWith("bg-") ||
-    lower.startsWith("border-") ||
-    lower.startsWith("p-") ||
-    lower.startsWith("m-") ||
-    lower.startsWith("w-") ||
-    lower.startsWith("h-") ||
-    lower.startsWith("flex") ||
-    lower.startsWith("grid") ||
-    lower.includes(":") ||
-    lower === "container" ||
-    lower === "is" ||
-    lower === "svg-wrapper" ||
-    lower.includes("__")
-  );
+  if (lower.includes(":") || lower.includes("__")) return true;
+  if (UTILITY_EXACT_CLASSES.has(lower)) return true;
+  return UTILITY_PREFIXES.some((prefix) => lower.startsWith(prefix));
+}
+
+function findExistingSemanticClass(
+  classes: string[],
+  rootBlockName?: string,
+): string | null {
+  for (const cls of classes) {
+    if (!cls || isUtilityOrFontClass(cls)) continue;
+    if (rootBlockName && cls === rootBlockName) continue;
+    if (cls.startsWith("section-")) continue;
+    return cls;
+  }
+  return null;
 }
 
 const SECTION_WRAPPER_NAMES = [
@@ -188,7 +257,7 @@ function resolveBlockAndModifier(node: HtmlNode): {
   baseModifier: string;
 } {
   const rawClasses = getNodeClasses(node);
-  const semanticClass = rawClasses.find((cls) => !isUtilityOrFontClass(cls));
+  const semanticClass = findExistingSemanticClass(rawClasses);
 
   if (semanticClass) {
     return { blockName: semanticClass, baseModifier: "" };
@@ -260,8 +329,13 @@ function countDivsByDepth(
     if (tag === "div") {
       if (hasNodeClass(node, "svg-wrapper")) continue;
       if (!hasNodeClass(node, "container")) {
-        counts.set(depth, (counts.get(depth) || 0) + 1);
-        nextDepth = depth + 1;
+        const hasNamed = Boolean(
+          findExistingSemanticClass(getNodeClasses(node)),
+        );
+        if (!hasNamed) {
+          counts.set(depth, (counts.get(depth) || 0) + 1);
+          nextDepth = depth + 1;
+        }
       }
     }
 
@@ -518,12 +592,45 @@ export function applyBemClassesToSection(
         return node;
       }
 
+      const existingSemantic = findExistingSemanticClass(
+        existingClasses,
+        rootBlockName,
+      );
+      const alreadyHasBem = existingClasses.some((cls) =>
+        cls.startsWith(`${rootBlockName}__`),
+      );
+
       let generatedClass = "";
       let nextDivDepth = divDepth;
       let nextScopePrefix = scopePrefix;
       let nextInlineContext = inlineContext;
 
-      if (isSvgWrapper) {
+      if (existingSemantic && !isSvgWrapper) {
+        if (!alreadyHasBem) {
+          generatedClass = `${rootBlockName}__${existingSemantic}`;
+        }
+        nextScopePrefix = existingSemantic;
+        if (tag === "a") nextInlineContext = "link";
+        else if (/^h[1-6]$/.test(tag)) nextInlineContext = "title";
+        else if (tag === "p") nextInlineContext = "p";
+        else if (tag === "button") nextInlineContext = "button";
+        else nextInlineContext = "";
+
+        if (tag === "li") {
+          return {
+            ...node,
+            class: appendBemClass(existingClasses, generatedClass),
+            children: Array.isArray(node.children)
+              ? processScopeElements(
+                  node.children,
+                  modifier,
+                  existingSemantic,
+                  true,
+                )
+              : node.children,
+          };
+        }
+      } else if (isSvgWrapper) {
         generatedClass =
           inlineContext === "link"
             ? `${rootBlockName}__${joinBemParts(scopePrefix, "link-svg-wrapper")}${mod}`
@@ -536,12 +643,15 @@ export function applyBemClassesToSection(
         generatedClass = `${rootBlockName}__${joinBemParts(scopePrefix, "items")}${mod}`;
         nextInlineContext = "";
       } else if (tag === "li") {
-        generatedClass = `${rootBlockName}__${joinBemParts(scopePrefix, "item")}${mod}`;
+        const liScope = scopePrefix
+          ? joinBemParts(scopePrefix, "item")
+          : "item";
+        generatedClass = `${rootBlockName}__${liScope}${mod}`;
         return {
           ...node,
           class: appendBemClass(existingClasses, generatedClass),
           children: Array.isArray(node.children)
-            ? processScopeElements(node.children, modifier, "item", true)
+            ? processScopeElements(node.children, modifier, liScope, true)
             : node.children,
         };
       } else if (tag === "a") {
@@ -573,20 +683,14 @@ export function applyBemClassesToSection(
         const divName = `${depthName}${indexPart}`;
 
         const divElementName = inListItem
-          ? joinBemParts("item", divName)
+          ? joinBemParts(scopePrefix || "item", divName)
           : divName;
 
         nextScopePrefix = inListItem
           ? divDepth === 0
-            ? "item"
+            ? scopePrefix || "item"
             : divElementName
           : divName;
-
-        const alreadyHasBem = existingClasses.some(
-          (cls) =>
-            cls === `${rootBlockName}__` ||
-            cls.startsWith(`${rootBlockName}__`),
-        );
 
         if (!alreadyHasBem) {
           generatedClass = `${rootBlockName}__${divElementName}${mod}`;
@@ -617,9 +721,35 @@ export function applyBemClassesToSection(
     return children.map((child) => {
       if (hasNodeClass(child, "is")) return child;
 
+      const existingClasses = getNodeClasses(child);
+      const existingSemantic = findExistingSemanticClass(
+        existingClasses,
+        rootBlockName,
+      );
+
+      if (existingSemantic) {
+        const alreadyHasBem = existingClasses.some((cls) =>
+          cls.startsWith(`${rootBlockName}__`),
+        );
+        const bemClass = alreadyHasBem
+          ? ""
+          : `${rootBlockName}__${existingSemantic}`;
+
+        if (isWrapperDiv(child)) {
+          return {
+            ...child,
+            class: appendBemClass(existingClasses, bemClass),
+            children: Array.isArray(child.children)
+              ? processScopeElements(child.children, "", existingSemantic)
+              : child.children,
+          };
+        }
+
+        return processSingleNonWrapper(child, "");
+      }
+
       if (isWrapperDiv(child)) {
         const suffix = getOrdinalWrapperSuffix(blockIndex++);
-        const existingClasses = getNodeClasses(child);
         const wrapperClass = `${rootBlockName}__${suffix}`;
 
         return {
@@ -670,11 +800,14 @@ export function applyBemClassesToSection(
 
     if (topWrapperDivs.length === 1) {
       const singleDiv = topWrapperDivs[0];
+      const hasSemantic = Boolean(
+        findExistingSemanticClass(getNodeClasses(singleDiv), rootBlockName),
+      );
       const innerWrapperDivs = (
         Array.isArray(singleDiv.children) ? singleDiv.children : []
       ).filter(isWrapperDiv);
 
-      if (innerWrapperDivs.length >= 2) {
+      if (!hasSemantic && innerWrapperDivs.length >= 2) {
         const singleDivKey = getNodeKey(singleDiv);
 
         return children.map((child) => {

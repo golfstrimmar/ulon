@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback, useMemo, useEffect } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import type { HtmlNode } from "@/types/HtmlNode";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import {
@@ -39,8 +39,6 @@ import {
   compressPreviewImageForAi,
 } from "@/app/plaza/components/PreviewArea/models/wireframeAiBuilder";
 import { generateWireframeLayoutAction } from "@/actions/generateWireframeLayoutAction";
-
-const SNAP_GRID = 8;
 
 const NON_CAPTURE_TAGS = new Set(["section", "header", "footer", "nav"]);
 
@@ -391,7 +389,6 @@ function applyLiveTransformToUl(
       .map((b) => b.id),
   );
 
-  // Собираем коробки, относящиеся к этому <ul>
   const ownedIds = new Set<string>();
   for (const b of prevBoxes) {
     if (b.id === ulId) continue;
@@ -415,7 +412,6 @@ function applyLiveTransformToUl(
     childrenByParent.set(b.parentId, list);
   }
 
-  // Защищаем только реальные <li>/карточки: с вложенным <ul>, с <img> или оформленные карточкой (фон/бордер + 2+ ребёнка)
   const subtreeNeedsLiProtection = (rootBox: WireframeBox): boolean => {
     const kids = childrenByParent.get(rootBox.id) || [];
     for (const k of kids) {
@@ -512,7 +508,6 @@ function applyLiveTransformToUl(
     });
   }
 
-  // Удаляем все синтетические/прозрачные группирующие обёртки и пустые заглушки, чтобы не плодить пустых <li>
   const removedWrapperIds = new Set<string>();
   const extraConsumedDonorKeys = new Set<string>(ulBox.consumedDonorKeys || []);
   const contentItems: WireframeBox[] = [];
@@ -614,7 +609,6 @@ function applyLiveTransformToUl(
 
     const groups: WireframeBox[][] = otherItems.map((o) => [o]);
 
-    // Подбираем иконку к тексту
     const usedIcons = new Set<number>();
     const pairedIconForText = new Map<number, WireframeBox>();
     if (textItems.length > 0 && iconItems.length > 0) {
@@ -636,7 +630,6 @@ function applyLiveTransformToUl(
       }
     }
 
-    // Если есть плоский вложенный <ul> без своего <li>, связываем его с ближайшим заголовком сверху
     const pairedTextForNestedUl = new Map<number, number>();
     const usedTextForUl = new Set<number>();
     if (nestedUlItems.length > 0 && textItems.length > 0) {
@@ -806,7 +799,6 @@ function applyLiveTransformToUl(
     }
   }
 
-  // Просчитываем flex-стили для самого <ul>
   const protectedTopBoxes = prevBoxes.filter((b) =>
     protectedWrapperIds.has(b.id),
   );
@@ -1010,48 +1002,38 @@ function dissolveUlInBoxes(
 }
 
 interface UseTracingWireframeParams {
+  containerRef: React.RefObject<HTMLDivElement | null>;
   viewportWidth: number | string;
   boxes: WireframeBox[];
   setBoxes: React.Dispatch<React.SetStateAction<WireframeBox[]>>;
-  selectedBoxId: string | null;
-  setSelectedBoxId: React.Dispatch<React.SetStateAction<string | null>>;
   overlayMetrics?: OverlayMetrics;
   onClose: () => void;
 }
 
 export function useTracingWireframe({
+  containerRef,
   viewportWidth,
   boxes,
   setBoxes,
-  selectedBoxId,
-  setSelectedBoxId,
   overlayMetrics,
   onClose,
 }: UseTracingWireframeParams) {
+  const [selectedBoxId, setSelectedBoxId] = useState<string | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
-  const [useSnap, setUseSnap] = useState(true);
-  const [figmaScaleMode, setFigmaScaleMode] = useState<"auto" | "1x" | "2x">(
-    "auto",
-  );
-  const [isListModalOpen, setIsListModalOpen] = useState(false);
-  const [isAiTracing, setIsAiTracing] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  const [isClassModalOpen, setIsClassModalOpen] = useState(false);
-  const [sectionClassInput, setSectionClassInput] = useState("");
-  const [isCommitting, setIsCommitting] = useState(false);
-
   const [currentBox, setCurrentBox] = useState<{
     startX: number;
     startY: number;
     curX: number;
     curY: number;
   } | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+
+  const [isAiTracing, setIsAiTracing] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [isClassModalOpen, setIsClassModalOpen] = useState(false);
+  const [sectionClassInput, setSectionClassInput] = useState("");
+  const [isCommitting, setIsCommitting] = useState(false);
 
   const currentJson = useCanvasStore((s) => s.currentJson);
-  const armedDonorKey = useCanvasStore((s) => s.armedDonorKey);
-  const setArmedDonorKey = useCanvasStore((s) => s.setArmedDonorKey);
 
   useEffect(() => {
     setMounted(true);
@@ -1073,33 +1055,9 @@ export function useTracingWireframe({
     return map;
   }, [boxes, currentJson]);
 
-  const ulBoxes = useMemo(() => {
-    return boxes.filter((box) => {
-      const donor = box.donorKey ? donorNodeByKey.get(box.donorKey) : null;
-      const effectiveTag = (box.tag || donor?.tag || "").trim().toLowerCase();
-      return effectiveTag === "ul";
-    });
-  }, [boxes, donorNodeByKey]);
-
-  const configuredUlCount = useMemo(
-    () =>
-      ulBoxes.filter(
-        (b) =>
-          (b.listItemPreset && b.listItemPreset !== "none") ||
-          (b.listDirection && b.listDirection !== "auto"),
-      ).length,
-    [ulBoxes],
-  );
-
-  const snap = useCallback(
-    (val: number) =>
-      useSnap ? Math.round(val / SNAP_GRID) * SNAP_GRID : Math.round(val),
-    [useSnap],
-  );
-
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (e.button !== 0 || isClassModalOpen || isListModalOpen) return;
+      if (e.button !== 0 || isClassModalOpen) return;
       const target = e.target as HTMLElement;
       if (target.closest("[data-wireframe-ui]")) return;
 
@@ -1111,25 +1069,25 @@ export function useTracingWireframe({
       } catch {}
 
       const rect = container.getBoundingClientRect();
-      const x = snap(e.clientX - rect.left);
-      const y = snap(e.clientY - rect.top);
+      const x = Math.round(e.clientX - rect.left);
+      const y = Math.round(e.clientY - rect.top);
 
       setIsDrawing(true);
       setCurrentBox({ startX: x, startY: y, curX: x, curY: y });
       setSelectedBoxId(null);
     },
-    [isClassModalOpen, isListModalOpen, snap, setSelectedBoxId],
+    [containerRef, isClassModalOpen],
   );
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (!isDrawing || !currentBox || !containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
-      const curX = snap(e.clientX - rect.left);
-      const curY = snap(e.clientY - rect.top);
+      const curX = Math.round(e.clientX - rect.left);
+      const curY = Math.round(e.clientY - rect.top);
       setCurrentBox((prev) => (prev ? { ...prev, curX, curY } : null));
     },
-    [isDrawing, currentBox, snap],
+    [containerRef, isDrawing, currentBox],
   );
 
   const finishDrawing = useCallback(
@@ -1153,7 +1111,6 @@ export function useTracingWireframe({
       setCurrentBox(null);
 
       if (width >= 16 && height >= 16) {
-        const currentArmed = useCanvasStore.getState().armedDonorKey;
         const newBox: WireframeBox = {
           id: `box_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
           x,
@@ -1161,14 +1118,12 @@ export function useTracingWireframe({
           width,
           height,
           tag: "",
-          donorKey: currentArmed || undefined,
         };
-        if (currentArmed) setArmedDonorKey(null);
         setBoxes((prev) => [...prev, newBox]);
         setSelectedBoxId(newBox.id);
       }
     },
-    [isDrawing, currentBox, setArmedDonorKey, setBoxes, setSelectedBoxId],
+    [isDrawing, currentBox, setBoxes],
   );
 
   const handlePointerCancel = useCallback(
@@ -1184,169 +1139,15 @@ export function useTracingWireframe({
     [],
   );
 
-  const collectExistingDonorKeys = useCallback(() => {
-    const existingDonorKeys = new Set<string>();
-    for (const b of boxes) {
-      if (b.donorKey) existingDonorKeys.add(b.donorKey);
-      if (b.consumedDonorKeys) {
-        for (const ck of b.consumedDonorKeys) existingDonorKeys.add(ck);
-      }
-    }
-    return existingDonorKeys;
-  }, [boxes]);
-
-  const handleAutoTraceFigma = useCallback(() => {
-    const containerWidth =
-      containerRef.current?.clientWidth ||
-      (typeof viewportWidth === "number" ? viewportWidth : 1440);
-
-    const autoBoxes = buildWireframeBoxesFromTree(currentJson, {
-      containerWidth,
-      overlayMetrics,
-      scaleMode: figmaScaleMode,
-      existingDonorKeys: collectExistingDonorKeys(),
-    });
-
-    if (autoBoxes.length === 0) return;
-
-    setBoxes((prev) => [...prev, ...autoBoxes]);
-    setSelectedBoxId(autoBoxes[0].id);
-  }, [
-    viewportWidth,
-    currentJson,
-    overlayMetrics,
-    figmaScaleMode,
-    collectExistingDonorKeys,
-    setBoxes,
-    setSelectedBoxId,
-  ]);
-
-  const handleAiTraceFigma = useCallback(async () => {
-    if (isAiTracing) return;
-
-    const containerWidth =
-      containerRef.current?.clientWidth ||
-      (typeof viewportWidth === "number" ? viewportWidth : 1440);
-    const existingDonorKeys = collectExistingDonorKeys();
-
-    const aiNodes = prepareAiLayoutInput(currentJson, {
-      containerWidth,
-      overlayMetrics,
-      scaleMode: figmaScaleMode,
-      existingDonorKeys,
-    });
-
-    if (aiNodes.length === 0) return;
-
-    const store = useCanvasStore.getState();
-    setIsAiTracing(true);
-    try {
-      let rawPreviewImage = findFigmaPreviewImage(
-        currentJson,
-        existingDonorKeys,
-      );
-      if (!rawPreviewImage && overlayMetrics?.overlayImage) {
-        rawPreviewImage = overlayMetrics.overlayImage;
-      }
-      if (!rawPreviewImage) {
-        try {
-          const pp = await getPixelPerfectSettings();
-          if (pp?.image) rawPreviewImage = pp.image;
-        } catch {}
-      }
-
-      const previewImage = await compressPreviewImageForAi(rawPreviewImage);
-
-      const res = await generateWireframeLayoutAction({
-        nodes: aiNodes,
-        containerWidth,
-        previewImage,
-      });
-
-      if (!res.success || !res.groups || res.groups.length === 0) {
-        store.showHud(
-          res.error || "AI не смог разобрать структуру секции",
-          "warning",
-        );
-        return;
-      }
-
-      const aiBoxes = buildWireframeBoxesFromAiPlan(currentJson, res.groups, {
-        containerWidth,
-        overlayMetrics,
-        scaleMode: figmaScaleMode,
-        existingDonorKeys,
-      });
-
-      if (aiBoxes.length === 0) return;
-
-      setBoxes((prev) => [...prev, ...aiBoxes]);
-      setSelectedBoxId(aiBoxes[0].id);
-      store.showHud(
-        `AI разметил ${aiBoxes.length} блоков (включая списки)`,
-        "success",
-      );
-    } catch (err: unknown) {
-      console.error("[TracingWireframeOverlay] AI Trace error:", err);
-      const msg = err instanceof Error ? err.message : "Ошибка AI разметки";
-      store.showHud(msg, "warning");
-    } finally {
-      setIsAiTracing(false);
-    }
-  }, [
-    isAiTracing,
-    viewportWidth,
-    collectExistingDonorKeys,
-    currentJson,
-    overlayMetrics,
-    figmaScaleMode,
-    setBoxes,
-    setSelectedBoxId,
-  ]);
-
-  const selectedUlBox = useMemo(() => {
-    if (!selectedBoxId) return null;
-    const box = boxes.find((b) => b.id === selectedBoxId);
-    if (!box) return null;
-    const donor = box.donorKey ? donorNodeByKey.get(box.donorKey) : null;
-    const effectiveTag = (box.tag || donor?.tag || "").trim().toLowerCase();
-    return effectiveTag === "ul" ? box : null;
-  }, [selectedBoxId, boxes, donorNodeByKey]);
-
-  const selectedUlChildrenCount = useMemo(() => {
-    if (!selectedUlBox) return 0;
-    const directLis = boxes.filter(
-      (b) =>
-        b.parentId === selectedUlBox.id &&
-        (b.tag || "").trim().toLowerCase() === "li",
-    );
-    if (directLis.length > 0) return directLis.length;
-
-    const boxById = new Map(boxes.map((b) => [b.id, b]));
-    const ulIdSet = new Set(ulBoxes.map((b) => b.id));
-    return boxes.filter((b) => {
-      if (b.id === selectedUlBox.id || isSyntheticLayoutWrapperBox(b)) {
-        return false;
-      }
-      const ancUl = getNearestUlAncestorId(b, boxById, ulIdSet);
-      if (ancUl === selectedUlBox.id) return true;
-      if (ancUl !== null) return false;
-      const donor = b.donorKey ? donorNodeByKey.get(b.donorKey) : null;
-      const t = (b.tag || donor?.tag || "").trim().toLowerCase();
-      if (NON_CAPTURE_TAGS.has(t)) return false;
-      return isBoxInsideUl(b, selectedUlBox);
-    }).length;
-  }, [selectedUlBox, boxes, ulBoxes, donorNodeByKey]);
-
   const deleteBox = useCallback(
-    (id: string, e?: React.MouseEvent) => {
-      if (e) e.stopPropagation();
+    (id: string, e: React.MouseEvent) => {
+      e.stopPropagation();
       setBoxes((prev) =>
         dissolveUlInBoxes(prev, id, true, undefined, donorNodeByKey),
       );
-      if (selectedBoxId === id) setSelectedBoxId(null);
+      setSelectedBoxId((prev) => (prev === id ? null : prev));
     },
-    [selectedBoxId, setBoxes, setSelectedBoxId, donorNodeByKey],
+    [setBoxes, donorNodeByKey],
   );
 
   const updateBoxTag = useCallback(
@@ -1545,28 +1346,6 @@ export function useTracingWireframe({
     [setBoxes, donorNodeByKey],
   );
 
-  const applyListPresetToAll = useCallback(
-    (preset: ListItemPreset) => {
-      const ulIds = ulBoxes.map((b) => b.id);
-      setBoxes((prev) => {
-        let next = prev;
-        for (const ulId of ulIds) {
-          const ulBox = next.find((b) => b.id === ulId);
-          if (!ulBox) continue;
-          next = applyLiveTransformToUl(
-            next,
-            ulId,
-            preset,
-            ulBox.listDirection || "auto",
-            donorNodeByKey,
-          );
-        }
-        return next;
-      });
-    },
-    [ulBoxes, setBoxes, donorNodeByKey],
-  );
-
   const updateBoxListDirection = useCallback(
     (id: string, direction: ListDirection) => {
       setBoxes((prev) => {
@@ -1582,28 +1361,6 @@ export function useTracingWireframe({
       });
     },
     [setBoxes, donorNodeByKey],
-  );
-
-  const applyListDirectionToAll = useCallback(
-    (direction: ListDirection) => {
-      const ulIds = ulBoxes.map((b) => b.id);
-      setBoxes((prev) => {
-        let next = prev;
-        for (const ulId of ulIds) {
-          const ulBox = next.find((b) => b.id === ulId);
-          if (!ulBox) continue;
-          next = applyLiveTransformToUl(
-            next,
-            ulId,
-            ulBox.listItemPreset || "none",
-            direction,
-            donorNodeByKey,
-          );
-        }
-        return next;
-      });
-    },
-    [ulBoxes, setBoxes, donorNodeByKey],
   );
 
   const toggleBoxFlex = useCallback(
@@ -1638,30 +1395,96 @@ export function useTracingWireframe({
     [setBoxes],
   );
 
-  const detachBoxDonor = useCallback(
-    (id: string, e: React.MouseEvent) => {
-      e.stopPropagation();
-      setBoxes((prev) =>
-        prev.map((b) => (b.id === id ? { ...b, donorKey: undefined } : b)),
-      );
-    },
-    [setBoxes],
-  );
+  const handleAutoTraceFigma = useCallback(() => {
+    const containerWidth =
+      containerRef.current?.clientWidth ||
+      (typeof viewportWidth === "number" ? viewportWidth : 1440);
 
-  const assignArmedDonorToBox = useCallback(
-    (boxId: string) => {
-      if (armedDonorKey) {
-        setBoxes((prev) =>
-          prev.map((b) =>
-            b.id === boxId ? { ...b, donorKey: armedDonorKey } : b,
-          ),
-        );
-        setArmedDonorKey(null);
+    const autoBoxes = buildWireframeBoxesFromTree(currentJson, {
+      containerWidth,
+      overlayMetrics,
+      scaleMode: "auto",
+    });
+
+    if (autoBoxes.length === 0) return;
+    setBoxes(autoBoxes);
+    setSelectedBoxId(autoBoxes[0].id);
+  }, [containerRef, viewportWidth, currentJson, overlayMetrics, setBoxes]);
+
+  const handleAiTraceFigma = useCallback(async () => {
+    if (isAiTracing) return;
+
+    const containerWidth =
+      containerRef.current?.clientWidth ||
+      (typeof viewportWidth === "number" ? viewportWidth : 1440);
+
+    const aiNodes = prepareAiLayoutInput(currentJson, {
+      containerWidth,
+      overlayMetrics,
+      scaleMode: "auto",
+    });
+
+    if (aiNodes.length === 0) return;
+
+    const store = useCanvasStore.getState();
+    setIsAiTracing(true);
+    try {
+      let rawPreviewImage = findFigmaPreviewImage(currentJson);
+      if (!rawPreviewImage && overlayMetrics?.overlayImage) {
+        rawPreviewImage = overlayMetrics.overlayImage;
       }
-      setSelectedBoxId(boxId);
-    },
-    [armedDonorKey, setArmedDonorKey, setBoxes, setSelectedBoxId],
-  );
+      if (!rawPreviewImage) {
+        try {
+          const pp = await getPixelPerfectSettings();
+          if (pp?.image) rawPreviewImage = pp.image;
+        } catch {}
+      }
+
+      const previewImage = await compressPreviewImageForAi(rawPreviewImage);
+
+      const res = await generateWireframeLayoutAction({
+        nodes: aiNodes,
+        containerWidth,
+        previewImage,
+      });
+
+      if (!res.success || !res.groups || res.groups.length === 0) {
+        store.showHud(
+          res.error || "AI не смог разобрать структуру секции",
+          "warning",
+        );
+        return;
+      }
+
+      const aiBoxes = buildWireframeBoxesFromAiPlan(currentJson, res.groups, {
+        containerWidth,
+        overlayMetrics,
+        scaleMode: "auto",
+      });
+
+      if (aiBoxes.length === 0) return;
+
+      setBoxes(aiBoxes);
+      setSelectedBoxId(aiBoxes[0].id);
+      store.showHud(
+        `AI разметил ${aiBoxes.length} блоков (включая списки)`,
+        "success",
+      );
+    } catch (err: unknown) {
+      console.error("[TracingWireframeOverlay] AI Trace error:", err);
+      const msg = err instanceof Error ? err.message : "Ошибка AI разметки";
+      store.showHud(msg, "warning");
+    } finally {
+      setIsAiTracing(false);
+    }
+  }, [
+    isAiTracing,
+    containerRef,
+    viewportWidth,
+    currentJson,
+    overlayMetrics,
+    setBoxes,
+  ]);
 
   const executeCommit = useCallback(
     async (sectionClassName: string) => {
@@ -1823,8 +1646,6 @@ export function useTracingWireframe({
           );
         }
 
-        setArmedDonorKey(null);
-        setIsListModalOpen(false);
         setBoxes([]);
         setSelectedBoxId(null);
         setIsClassModalOpen(false);
@@ -1837,75 +1658,40 @@ export function useTracingWireframe({
         setIsCommitting(false);
       }
     },
-    [
-      boxes,
-      isCommitting,
-      setArmedDonorKey,
-      setBoxes,
-      setSelectedBoxId,
-      onClose,
-    ],
+    [boxes, isCommitting, setBoxes, onClose],
   );
 
   const handleOpenCommitModal = useCallback(() => {
     if (boxes.length === 0) return;
-    setIsListModalOpen(false);
     setSectionClassInput("");
     setIsClassModalOpen(true);
   }, [boxes.length]);
 
-  const handleClearAll = useCallback(() => {
-    setIsListModalOpen(false);
-    setBoxes([]);
-    setSelectedBoxId(null);
-  }, [setBoxes, setSelectedBoxId]);
-
-  const handleExit = useCallback(() => {
-    setIsListModalOpen(false);
-    setArmedDonorKey(null);
-    onClose();
-  }, [setArmedDonorKey, onClose]);
-
   return {
-    containerRef,
     mounted,
-    useSnap,
-    setUseSnap,
-    figmaScaleMode,
-    setFigmaScaleMode,
-    isListModalOpen,
-    setIsListModalOpen,
+    selectedBoxId,
+    setSelectedBoxId,
+    currentBox,
     isAiTracing,
     isClassModalOpen,
     setIsClassModalOpen,
     sectionClassInput,
     setSectionClassInput,
     isCommitting,
-    currentBox,
     figmaNodesCount,
     donorNodeByKey,
-    ulBoxes,
-    configuredUlCount,
-    selectedUlBox,
-    selectedUlChildrenCount,
     handlePointerDown,
     handlePointerMove,
     finishDrawing,
     handlePointerCancel,
-    handleAutoTraceFigma,
-    handleAiTraceFigma,
     deleteBox,
     updateBoxTag,
     updateBoxListPreset,
-    applyListPresetToAll,
     updateBoxListDirection,
-    applyListDirectionToAll,
     toggleBoxFlex,
-    detachBoxDonor,
-    assignArmedDonorToBox,
+    handleAutoTraceFigma,
+    handleAiTraceFigma,
     executeCommit,
     handleOpenCommitModal,
-    handleClearAll,
-    handleExit,
   };
 }

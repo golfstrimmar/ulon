@@ -18,8 +18,9 @@ import { useBoxModelHighlight } from "@/app/plaza/components/PreviewArea/hooks/u
 
 import BoxModelOverlay from "./components/BoxModelOverlay";
 import TracingWireframeOverlay from "./components/TracingWireframeOverlay";
+import { TracingToolbar } from "./components/TracingWireframeOverlay/components/TracingToolbar";
+import { useTracingWireframe } from "./components/TracingWireframeOverlay/useTracingWireframe";
 import type { WireframeBox } from "./models/wireframeTreeCompiler";
-import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 
 import ButtonHtml from "@/app/plaza/components/PreviewArea/components/ButtonHtml";
 import ButtonCss from "@/app/plaza/components/PreviewArea/components/ButtonCss";
@@ -78,9 +79,6 @@ export function PreviewArea() {
   // Режим кальки поверх макета
   const [isTracingActive, setIsTracingActive] = useState(false);
   const [tracingBoxes, setTracingBoxes] = useState<WireframeBox[]>([]);
-  const [selectedTracingBoxId, setSelectedTracingBoxId] = useState<
-    string | null
-  >(null);
   const [naturalImgWidth, setNaturalImgWidth] = useState<number>(0);
 
   // Реф экрана превью для точного позиционирования BoxModelOverlay
@@ -113,6 +111,22 @@ export function PreviewArea() {
     });
 
   const displayHeight = customHeight ?? effectiveHeight;
+
+  const tracing = useTracingWireframe({
+    containerRef: screenContainerRef,
+    viewportWidth: isFullWidth ? "100%" : effectiveWidthStyle,
+    boxes: tracingBoxes,
+    setBoxes: setTracingBoxes,
+    overlayMetrics: {
+      hasActiveOverlay: Boolean(hasImage && isOverlayActive),
+      imgWidth: naturalImgWidth,
+      align,
+      offsetX,
+      offsetY,
+      overlayImage: hasImage ? overlayImage : undefined,
+    },
+    onClose: () => setIsTracingActive(false),
+  });
 
   const { initHighlighting } = usePreviewHighlight({
     iframeRef,
@@ -175,269 +189,288 @@ export function PreviewArea() {
   return (
     <PreviewAreaContext.Provider value={previewState}>
       <div className="w-full flex flex-col border border-zinc-800 rounded-xl overflow-hidden bg-zinc-900 shadow-xl">
-      {/* Top Controls Bar */}
-      <div className="flex items-center justify-between px-2 py-1 border-b border-zinc-800 bg-zinc-900/80 shrink-0 gap-2 flex-wrap">
-        <div className="flex items-center justify-between gap-2 w-full">
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-red-500/80" />
-              <span className="w-3 h-3 rounded-full bg-yellow-500/80" />
-              <span className="w-3 h-3 rounded-full bg-green-500/80" />
-              <span className="ml-1 text-[11px] font-mono text-zinc-400 tracking-widest hidden sm:inline">
-                Preview
-              </span>
+        {/* Top Controls Bar */}
+        <div className="flex items-center justify-between px-2 py-1 border-b border-zinc-800 bg-zinc-900/80 shrink-0 gap-2 flex-wrap">
+          <div className="flex items-center justify-between gap-2 w-full">
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-red-500/80" />
+                <span className="w-3 h-3 rounded-full bg-yellow-500/80" />
+                <span className="w-3 h-3 rounded-full bg-green-500/80" />
+                <span className="ml-1 text-[11px] font-mono text-zinc-400 tracking-widest hidden sm:inline">
+                  Preview
+                </span>
+              </div>
+
+              {/* Кнопка кальки (Tracing Mode) */}
+              <button
+                type="button"
+                onClick={() => setIsTracingActive((v) => !v)}
+                title={
+                  isTracingActive
+                    ? "Exit Tracing Mode"
+                    : "Trace Layout: Draw wireframe boxes directly over prototype mockup"
+                }
+                className={`flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-mono font-bold transition cursor-pointer border ${
+                  isTracingActive
+                    ? "bg-cyan-500/20 text-cyan-300 border-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.35)]"
+                    : "bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 border-zinc-700/60"
+                }`}
+              >
+                <PencilSquareIcon className="size-3.5 text-cyan-400" />
+                <span>Trace</span>
+              </button>
+
+              {isTracingActive && (
+                <TracingToolbar
+                  figmaNodesCount={tracing.figmaNodesCount}
+                  isAiTracing={tracing.isAiTracing}
+                  onAutoTraceFigma={tracing.handleAutoTraceFigma}
+                  onAiTraceFigma={() => void tracing.handleAiTraceFigma()}
+                  hasBoxes={tracingBoxes.length > 0}
+                  onOpenCommitModal={tracing.handleOpenCommitModal}
+                />
+              )}
+
+              {hasImage && isOverlayActive && (
+                <PreviewOverlayQuickControls
+                  previewOpacity={previewOpacity}
+                  onChangeOpacity={setPreviewOpacity}
+                  align={align}
+                  offsetX={offsetX}
+                  onCenterImage={centerImage}
+                  onStepOffset={stepOffset}
+                  onSetOffsetX={setOffsetX}
+                  onSetAlignCenter={() => setAlign("center")}
+                  onWheelOffset={handleWheelOffset}
+                />
+              )}
+
+              <ButtonPixelPerfect />
+              <ButtonHtml />
+              <ButtonCss />
+              <ButtonJS />
+              <ButtonFonts />
+              <BreakpointControls />
+              <ButtonJson />
+              <Link
+                href="/plaza/export"
+                target="_blank"
+                title="Production Build — 3 clean files (HTML, CSS, JS)"
+                className="text-[10px] font-mono px-2 py-0.5 rounded border transition duration-200 cursor-pointer flex items-center gap-1.5 bg-indigo-950/70 border-indigo-500/60 text-indigo-300 hover:bg-indigo-900/70"
+              >
+                🚀 Export
+              </Link>
             </div>
 
-            {/* Кнопка кальки (Tracing Mode) */}
             <button
               type="button"
-              onClick={() => {
-                const next = !isTracingActive;
-                setIsTracingActive(next);
-                if (!next) {
-                  useCanvasStore.getState().setArmedDonorKey(null);
-                }
-              }}
-              title={
-                isTracingActive
-                  ? "Exit Tracing Mode"
-                  : "Trace Layout: Draw wireframe boxes directly over prototype mockup"
-              }
-              className={`flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-mono font-bold transition cursor-pointer border ${
-                isTracingActive
-                  ? "bg-cyan-500/20 text-cyan-300 border-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.35)]"
-                  : "bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 border-zinc-700/60"
-              }`}
+              onClick={() => setIsCollapsed((c) => !c)}
+              title={isCollapsed ? "Expand" : "Collapse"}
+              className="text-zinc-500 hover:text-zinc-200 px-2 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 transition cursor-pointer"
             >
-              <PencilSquareIcon className="size-3.5 text-cyan-400" />
-              <span>Trace</span>
-            </button>
-
-            {hasImage && isOverlayActive && (
-              <PreviewOverlayQuickControls
-                previewOpacity={previewOpacity}
-                onChangeOpacity={setPreviewOpacity}
-                align={align}
-                offsetX={offsetX}
-                onCenterImage={centerImage}
-                onStepOffset={stepOffset}
-                onSetOffsetX={setOffsetX}
-                onSetAlignCenter={() => setAlign("center")}
-                onWheelOffset={handleWheelOffset}
+              <img
+                src="/chevron-down.svg"
+                alt=""
+                className={`w-5 h-5 transition-transform duration-200 ease-out ${
+                  isCollapsed ? "rotate-0" : "rotate-180"
+                }`}
               />
-            )}
-
-            <ButtonPixelPerfect />
-            <ButtonHtml />
-            <ButtonCss />
-            <ButtonJS />
-            <ButtonFonts />
-            <BreakpointControls />
-            <ButtonJson />
-            <Link
-              href="/plaza/export"
-              target="_blank"
-              title="Production Build — 3 clean files (HTML, CSS, JS)"
-              className="text-[10px] font-mono px-2 py-0.5 rounded border transition duration-200 cursor-pointer flex items-center gap-1.5 bg-indigo-950/70 border-indigo-500/60 text-indigo-300 hover:bg-indigo-900/70"
-            >
-              🚀 Export
-            </Link>
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setIsCollapsed((c) => !c)}
-            title={isCollapsed ? "Expand" : "Collapse"}
-            className="text-zinc-500 hover:text-zinc-200 px-2 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 transition cursor-pointer"
-          >
-            <img
-              src="/chevron-down.svg"
-              alt=""
-              className={`w-5 h-5 transition-transform duration-200 ease-out ${
-                isCollapsed ? "rotate-0" : "rotate-180"
-              }`}
-            />
-          </button>
         </div>
-      </div>
 
-      <ModalFonts />
-      <ModalPixelPerfect />
+        <ModalFonts />
+        <ModalPixelPerfect />
 
-      <AnimatePresence initial={false}>
-        {!isCollapsed && (
-          <motion.div
-            initial={{ height: 0, opacity: 0, y: 0 }}
-            animate={{ height: "auto", opacity: 1, y: 0 }}
-            exit={{ height: 0, opacity: 0, y: 0 }}
-            transition={{ duration: 0.15, ease: "easeInOut" }}
-            className={`relative w-full overflow-x-auto custom-scrollbar transition-colors ${
-              isFullWidth
-                ? "bg-white"
-                : "bg-zinc-950/90 p-2 sm:p-4 flex flex-col items-center"
-            }`}
-          >
-            <div
-              ref={viewportFrameRef}
-              className={`relative bg-white pb-2.5 pr-2.5 ${
-                isResizing ? "" : "transition-[width] duration-200 ease-out"
-              } ${
+        <AnimatePresence initial={false}>
+          {!isCollapsed && (
+            <motion.div
+              initial={{ height: 0, opacity: 0, y: 0 }}
+              animate={{ height: "auto", opacity: 1, y: 0 }}
+              exit={{ height: 0, opacity: 0, y: 0 }}
+              transition={{ duration: 0.15, ease: "easeInOut" }}
+              className={`relative w-full overflow-x-auto custom-scrollbar transition-colors ${
                 isFullWidth
-                  ? "w-full"
-                  : "shadow-2xl rounded-lg border border-zinc-700/70 ring-1 ring-zinc-800 shrink-0 box-content"
+                  ? "bg-white"
+                  : "bg-zinc-950/90 p-2 sm:p-4 flex flex-col items-center"
               }`}
-              style={{
-                width: isFullWidth ? "100%" : effectiveWidthStyle,
-                maxWidth: isFullWidth ? "100%" : effectiveWidthStyle,
-              }}
             >
-              {!isFullWidth && (
-                <PreviewBreakpointBanner
-                  activeBreakpoint={activeBreakpoint}
-                  effectiveWidth={effectiveWidth}
-                  customHeight={customHeight}
-                  effectiveHeight={effectiveHeight}
-                  isRotated={isRotated}
-                />
-              )}
-
-              {/* Viewport Screen with live Tracing Overlay & DevTools Box Model Overlay */}
               <div
-                ref={screenContainerRef}
-                className={`relative w-full bg-white overflow-hidden ${
-                  isResizing ? "" : "transition-[height] duration-200 ease-out"
+                ref={viewportFrameRef}
+                className={`relative bg-white pb-2.5 pr-2.5 ${
+                  isResizing ? "" : "transition-[width] duration-200 ease-out"
+                } ${
+                  isFullWidth
+                    ? "w-full"
+                    : "shadow-2xl rounded-lg border border-zinc-700/70 ring-1 ring-zinc-800 shrink-0 box-content"
                 }`}
                 style={{
-                  height: displayHeight,
-                  minHeight: displayHeight,
+                  width: isFullWidth ? "100%" : effectiveWidthStyle,
+                  maxWidth: isFullWidth ? "100%" : effectiveWidthStyle,
                 }}
               >
-                <TracingWireframeOverlay
-                  isActive={isTracingActive}
-                  onClose={() => setIsTracingActive(false)}
-                  viewportWidth={isFullWidth ? "100%" : effectiveWidthStyle}
-                  viewportHeight={displayHeight}
-                  boxes={tracingBoxes}
-                  setBoxes={setTracingBoxes}
-                  selectedBoxId={selectedTracingBoxId}
-                  setSelectedBoxId={setSelectedTracingBoxId}
-                  overlayMetrics={{
-                    hasActiveOverlay: Boolean(hasImage && isOverlayActive),
-                    imgWidth: naturalImgWidth,
-                    align,
-                    offsetX,
-                    offsetY,
-                    overlayImage: hasImage ? overlayImage : undefined,
-                  }}
-                />
-
-                {hasImage && isOverlayActive && (
-                  <div
-                    className="absolute top-0 pointer-events-none select-none z-0"
-                    style={{
-                      left: align === "center" ? "50%" : 0,
-                      transform:
-                        align === "center"
-                          ? `translateX(calc(-50% + ${offsetX}px)) translateY(${offsetY}px)`
-                          : `translate(${offsetX}px, ${offsetY}px)`,
-                    }}
-                  >
-                    <img
-                      src={overlayImage}
-                      alt="Pixel Perfect Reference"
-                      className="max-w-none block pointer-events-none select-none"
-                      draggable={false}
-                      style={{ opacity: overlayOpacity / 100 }}
-                      onLoad={(e) => {
-                        if (e.currentTarget.naturalWidth) {
-                          setNaturalImgWidth(e.currentTarget.naturalWidth);
-                        }
-                        if (e.currentTarget.naturalHeight) {
-                          setNaturalImgHeight(e.currentTarget.naturalHeight);
-                        }
-                      }}
-                    />
-                  </div>
-                )}
-
-                {isEmpty ? (
-                  <div
-                    className="absolute inset-0 flex flex-col items-center justify-center text-zinc-300 gap-2 bg-white z-10"
-                    style={{
-                      opacity:
-                        hasImage && isOverlayActive ? previewOpacity / 100 : 1,
-                      transition: "opacity 0.05s ease-out",
-                    }}
-                  >
-                    <span className="text-2xl">🖼️</span>
-                    <p className="text-sm font-medium text-zinc-400">
-                      There are no elements to display
-                    </p>
-                    <p className="text-xs text-zinc-500">
-                      Add blocks to the canvas — they will appear here
-                    </p>
-                  </div>
-                ) : (
-                  <iframe
-                    ref={iframeRef}
-                    srcDoc={srcDoc}
-                    title="iframe Prev"
-                    sandbox="allow-scripts allow-same-origin allow-modals allow-forms"
-                    className={`w-full border-0 bg-white block relative z-10 ${
-                      isResizing ? "pointer-events-none" : ""
-                    }`}
-                    style={{
-                      height: displayHeight,
-                      minHeight: displayHeight,
-                      opacity:
-                        hasImage && isOverlayActive ? previewOpacity / 100 : 1,
-                      transition: isResizing
-                        ? "opacity 0.05s ease-out"
-                        : "height 0.2s ease-out, opacity 0.05s ease-out",
-                    }}
+                {!isFullWidth && (
+                  <PreviewBreakpointBanner
+                    activeBreakpoint={activeBreakpoint}
+                    effectiveWidth={effectiveWidth}
+                    customHeight={customHeight}
+                    effectiveHeight={effectiveHeight}
+                    isRotated={isRotated}
                   />
                 )}
-                <BoxModelOverlay data={boxModelData} />
-              </div>
 
-              {/* Right resize handle (width) */}
-              <div
-                onPointerDown={(e) => startResize("x", e)}
-                title="Drag to resize width"
-                className="absolute top-0 right-0 bottom-2.5 w-2.5 cursor-ew-resize z-30 flex items-center justify-center bg-zinc-900/70 hover:bg-indigo-600/80 transition-colors group select-none touch-none"
-              >
-                <span className="w-0.5 h-8 rounded-full bg-zinc-500 group-hover:bg-white" />
-              </div>
+                {/* Viewport Screen with live Tracing Overlay & DevTools Box Model Overlay */}
+                <div
+                  ref={screenContainerRef}
+                  className={`relative w-full bg-white overflow-hidden ${
+                    isResizing
+                      ? ""
+                      : "transition-[height] duration-200 ease-out"
+                  }`}
+                  style={{
+                    height: displayHeight,
+                    minHeight: displayHeight,
+                  }}
+                >
+                  <TracingWireframeOverlay
+                    isActive={isTracingActive}
+                    viewportWidth={isFullWidth ? "100%" : effectiveWidthStyle}
+                    viewportHeight={displayHeight}
+                    boxes={tracingBoxes}
+                    donorNodeByKey={tracing.donorNodeByKey}
+                    selectedBoxId={tracing.selectedBoxId}
+                    setSelectedBoxId={tracing.setSelectedBoxId}
+                    currentBox={tracing.currentBox}
+                    handlePointerDown={tracing.handlePointerDown}
+                    handlePointerMove={tracing.handlePointerMove}
+                    finishDrawing={tracing.finishDrawing}
+                    handlePointerCancel={tracing.handlePointerCancel}
+                    onUpdateTag={tracing.updateBoxTag}
+                    onUpdateListPreset={tracing.updateBoxListPreset}
+                    onUpdateListDirection={tracing.updateBoxListDirection}
+                    onToggleFlex={tracing.toggleBoxFlex}
+                    onDeleteBox={tracing.deleteBox}
+                    mounted={tracing.mounted}
+                    isClassModalOpen={tracing.isClassModalOpen}
+                    setIsClassModalOpen={tracing.setIsClassModalOpen}
+                    sectionClassInput={tracing.sectionClassInput}
+                    setSectionClassInput={tracing.setSectionClassInput}
+                    isCommitting={tracing.isCommitting}
+                    onCommit={(cls) => void tracing.executeCommit(cls)}
+                  />
 
-              {/* Bottom resize handle (height, double-click resets to auto) */}
-              <div
-                onPointerDown={(e) => startResize("y", e)}
-                onDoubleClick={() => setCustomHeight(null)}
-                title="Drag to resize height (double-click for auto)"
-                className="absolute left-0 right-2.5 bottom-0 h-2.5 cursor-ns-resize z-30 flex items-center justify-center bg-zinc-900/70 hover:bg-indigo-600/80 transition-colors group select-none touch-none"
-              >
-                <span className="h-0.5 w-8 rounded-full bg-zinc-500 group-hover:bg-white" />
-              </div>
+                  {hasImage && isOverlayActive && (
+                    <div
+                      className="absolute top-0 pointer-events-none select-none z-0"
+                      style={{
+                        left: align === "center" ? "50%" : 0,
+                        transform:
+                          align === "center"
+                            ? `translateX(calc(-50% + ${offsetX}px)) translateY(${offsetY}px)`
+                            : `translate(${offsetX}px, ${offsetY}px)`,
+                      }}
+                    >
+                      <img
+                        src={overlayImage}
+                        alt="Pixel Perfect Reference"
+                        className="max-w-none block pointer-events-none select-none"
+                        draggable={false}
+                        style={{ opacity: overlayOpacity / 100 }}
+                        onLoad={(e) => {
+                          if (e.currentTarget.naturalWidth) {
+                            setNaturalImgWidth(e.currentTarget.naturalWidth);
+                          }
+                          if (e.currentTarget.naturalHeight) {
+                            setNaturalImgHeight(e.currentTarget.naturalHeight);
+                          }
+                        }}
+                      />
+                    </div>
+                  )}
 
-              {/* Bottom-right corner resize handle (width & height) */}
-              <div
-                onPointerDown={(e) => startResize("xy", e)}
-                onDoubleClick={() => setCustomHeight(null)}
-                title="Drag to resize width & height"
-                className="absolute right-0 bottom-0 w-2.5 h-2.5 cursor-nwse-resize z-30 bg-zinc-800 hover:bg-indigo-500 border-t border-l border-zinc-600 transition-colors select-none touch-none"
-              />
-
-              {/* Live size badge while resizing */}
-              {isResizing && (
-                <div className="absolute right-4 bottom-4 z-40 px-2 py-0.5 rounded bg-zinc-950/90 border border-indigo-500/70 text-indigo-200 font-mono text-[11px] font-bold shadow-lg pointer-events-none">
-                  {effectiveWidth === "100%" ? "100%" : `${effectiveWidth}px`} ×{" "}
-                  {displayHeight}px
+                  {isEmpty ? (
+                    <div
+                      className="absolute inset-0 flex flex-col items-center justify-center text-zinc-300 gap-2 bg-white z-10"
+                      style={{
+                        opacity:
+                          hasImage && isOverlayActive
+                            ? previewOpacity / 100
+                            : 1,
+                        transition: "opacity 0.05s ease-out",
+                      }}
+                    >
+                      <span className="text-2xl">🖼️</span>
+                      <p className="text-sm font-medium text-zinc-400">
+                        There are no elements to display
+                      </p>
+                      <p className="text-xs text-zinc-500">
+                        Add blocks to the canvas — they will appear here
+                      </p>
+                    </div>
+                  ) : (
+                    <iframe
+                      ref={iframeRef}
+                      srcDoc={srcDoc}
+                      title="iframe Prev"
+                      sandbox="allow-scripts allow-same-origin allow-modals allow-forms"
+                      className={`w-full border-0 bg-white block relative z-10 ${
+                        isResizing ? "pointer-events-none" : ""
+                      }`}
+                      style={{
+                        height: displayHeight,
+                        minHeight: displayHeight,
+                        opacity:
+                          hasImage && isOverlayActive
+                            ? previewOpacity / 100
+                            : 1,
+                        transition: isResizing
+                          ? "opacity 0.05s ease-out"
+                          : "height 0.2s ease-out, opacity 0.05s ease-out",
+                      }}
+                    />
+                  )}
+                  <BoxModelOverlay data={boxModelData} />
                 </div>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+
+                {/* Right resize handle (width) */}
+                <div
+                  onPointerDown={(e) => startResize("x", e)}
+                  title="Drag to resize width"
+                  className="absolute top-0 right-0 bottom-2.5 w-2.5 cursor-ew-resize z-30 flex items-center justify-center bg-zinc-900/70 hover:bg-indigo-600/80 transition-colors group select-none touch-none"
+                >
+                  <span className="w-0.5 h-8 rounded-full bg-zinc-500 group-hover:bg-white" />
+                </div>
+
+                {/* Bottom resize handle (height, double-click resets to auto) */}
+                <div
+                  onPointerDown={(e) => startResize("y", e)}
+                  onDoubleClick={() => setCustomHeight(null)}
+                  title="Drag to resize height (double-click for auto)"
+                  className="absolute left-0 right-2.5 bottom-0 h-2.5 cursor-ns-resize z-30 flex items-center justify-center bg-zinc-900/70 hover:bg-indigo-600/80 transition-colors group select-none touch-none"
+                >
+                  <span className="h-0.5 w-8 rounded-full bg-zinc-500 group-hover:bg-white" />
+                </div>
+
+                {/* Bottom-right corner resize handle (width & height) */}
+                <div
+                  onPointerDown={(e) => startResize("xy", e)}
+                  onDoubleClick={() => setCustomHeight(null)}
+                  title="Drag to resize width & height"
+                  className="absolute right-0 bottom-0 w-2.5 h-2.5 cursor-nwse-resize z-30 bg-zinc-800 hover:bg-indigo-500 border-t border-l border-zinc-600 transition-colors select-none touch-none"
+                />
+
+                {/* Live size badge while resizing */}
+                {isResizing && (
+                  <div className="absolute right-4 bottom-4 z-40 px-2 py-0.5 rounded bg-zinc-950/90 border border-indigo-500/70 text-indigo-200 font-mono text-[11px] font-bold shadow-lg pointer-events-none">
+                    {effectiveWidth === "100%" ? "100%" : `${effectiveWidth}px`}{" "}
+                    × {displayHeight}px
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </PreviewAreaContext.Provider>
   );
