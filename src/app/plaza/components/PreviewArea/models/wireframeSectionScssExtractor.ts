@@ -87,8 +87,18 @@ export function applySectionClassAndExtractScss(
 
   const classStylesMap = new Map<string, string>();
   const canonicalByClass = new Map<string, string>();
-  const modifierByClassAndCanonical = new Map<string, string>();
   const classOccurrenceCounter = new Map<string, number>();
+
+  function allocateUniqueFallbackClass(baseCls: string): string {
+    let count = classOccurrenceCounter.get(baseCls) || 1;
+    let candidate = "";
+    do {
+      count += 1;
+      candidate = `${baseCls}-${count}`;
+    } while (classStylesMap.has(candidate));
+    classOccurrenceCounter.set(baseCls, count);
+    return candidate;
+  }
 
   function extractAndClean(node: HtmlNode): HtmlNode {
     const clsList = (node.class || "")
@@ -106,65 +116,65 @@ export function applySectionClassAndExtractScss(
     let nextClassList = clsList;
     let nextStyle = node.style || "";
 
-    if (bemClass) {
-      if (nextStyle.trim()) {
-        const trimmedStyle = nextStyle.trim();
+    if (bemClass && nextStyle.trim()) {
+      const trimmedStyle = nextStyle.trim();
 
-        if (trimmedStyle.includes("{")) {
-          const finalBody = `  ${replaceHexColorsWithVars(trimmedStyle, colorMap)}`;
+      if (trimmedStyle.includes("{")) {
+        const finalBody = `  ${replaceHexColorsWithVars(trimmedStyle, colorMap)}`;
+        if (!classStylesMap.has(bemClass)) {
+          classStylesMap.set(bemClass, finalBody);
+          canonicalByClass.set(bemClass, finalBody.trim());
+        } else if (
+          !isServiceIs &&
+          canonicalByClass.get(bemClass) !== finalBody.trim()
+        ) {
+          const uniqueCls = allocateUniqueFallbackClass(bemClass);
+          classStylesMap.set(uniqueCls, finalBody);
+          canonicalByClass.set(uniqueCls, finalBody.trim());
+          nextClassList = clsList.map((c) => (c === bemClass ? uniqueCls : c));
+        }
+        nextStyle = "";
+      } else {
+        const declMap = new Map<string, string>();
+        for (const rawDecl of trimmedStyle.split(";")) {
+          const trimmed = rawDecl.trim();
+          if (!trimmed) continue;
+          const colonIdx = trimmed.indexOf(":");
+          if (colonIdx === -1) continue;
+          const prop = trimmed.slice(0, colonIdx).trim().toLowerCase();
+          const val = trimmed.slice(colonIdx + 1).trim();
+          if (!prop || !val) continue;
+
+          if (MARGIN_CSS_PROPS.has(prop)) continue;
+          if (hasFontClass && FONT_CSS_PROPS.has(prop)) continue;
+
+          const finalVal = replaceHexColorsWithVars(val, colorMap);
+          declMap.set(prop, finalVal);
+        }
+
+        if (declMap.size > 0) {
+          const scssBody = Array.from(declMap.entries())
+            .map(([prop, val]) => `  ${prop}: ${val};`)
+            .join("\n");
+          const canonicalKey = buildCanonicalStyleKey(declMap);
+
           if (!classStylesMap.has(bemClass)) {
-            classStylesMap.set(bemClass, finalBody);
-            canonicalByClass.set(bemClass, finalBody.trim());
-          }
-        } else {
-          const declMap = new Map<string, string>();
-          for (const rawDecl of trimmedStyle.split(";")) {
-            const trimmed = rawDecl.trim();
-            if (!trimmed) continue;
-            const colonIdx = trimmed.indexOf(":");
-            if (colonIdx === -1) continue;
-            const prop = trimmed.slice(0, colonIdx).trim().toLowerCase();
-            const val = trimmed.slice(colonIdx + 1).trim();
-            if (!prop || !val) continue;
-
-            if (MARGIN_CSS_PROPS.has(prop)) continue;
-            if (hasFontClass && FONT_CSS_PROPS.has(prop)) continue;
-
-            const finalVal = replaceHexColorsWithVars(val, colorMap);
-            declMap.set(prop, finalVal);
-          }
-
-          if (declMap.size > 0) {
-            const scssBody = Array.from(declMap.entries())
-              .map(([prop, val]) => `  ${prop}: ${val};`)
-              .join("\n");
-            const canonicalKey = buildCanonicalStyleKey(declMap);
-
-            if (!classStylesMap.has(bemClass)) {
-              classStylesMap.set(bemClass, scssBody);
-              canonicalByClass.set(bemClass, canonicalKey);
-              nextStyle = "";
-            } else if (canonicalByClass.get(bemClass) === canonicalKey) {
-              nextStyle = "";
-            } else if (!isServiceIs) {
-              const modCacheKey = `${bemClass}::${canonicalKey}`;
-              let modClass = modifierByClassAndCanonical.get(modCacheKey);
-              if (!modClass) {
-                const count = (classOccurrenceCounter.get(bemClass) || 1) + 1;
-                classOccurrenceCounter.set(bemClass, count);
-                modClass = `${bemClass}--${count}`;
-                modifierByClassAndCanonical.set(modCacheKey, modClass);
-                classStylesMap.set(modClass, scssBody);
-              }
-              nextClassList = nextClassList.includes(modClass)
-                ? nextClassList
-                : [...clsList, modClass];
-              nextStyle = "";
-            }
-          } else {
-            nextStyle = "";
+            classStylesMap.set(bemClass, scssBody);
+            canonicalByClass.set(bemClass, canonicalKey);
+          } else if (
+            !isServiceIs &&
+            canonicalByClass.get(bemClass) !== canonicalKey
+          ) {
+            // Заменяем класс на уникальный вместо добавления модификатора поверх старого класса
+            const uniqueCls = allocateUniqueFallbackClass(bemClass);
+            classStylesMap.set(uniqueCls, scssBody);
+            canonicalByClass.set(uniqueCls, canonicalKey);
+            nextClassList = clsList.map((c) =>
+              c === bemClass ? uniqueCls : c,
+            );
           }
         }
+        nextStyle = "";
       }
     }
 

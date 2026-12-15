@@ -31,6 +31,8 @@ import {
   countImportableFigmaItems,
   importAllFigmaJsonToPlaza,
 } from "@/app/design/models/figmaBatchImport.model";
+import { extractStructureFromJson } from "@/app/design/models/figmaTextNode.model";
+import { composeFigmaPreviewImage } from "@/app/design/utils/composeFigmaPreview";
 import ModalFigmaImageCrop from "@/app/design/components/ModalFigmaImageCrop";
 import ModalFigmaSvgBatch from "@/app/design/components/ModalFigmaSvgBatch";
 
@@ -63,6 +65,11 @@ export function FigmaJsonInput({
 
   const [isImportingAll, setIsImportingAll] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
+  const [previewSize, setPreviewSize] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const isMountedRef = useRef(true);
@@ -107,6 +114,53 @@ export function FigmaJsonInput({
     () => (hasValidJson ? countImportableFigmaItems(parsedJson) : null),
     [hasValidJson, parsedJson],
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    setPreviewSize(null);
+
+    if (!parsedJson) {
+      setPreviewImage(null);
+      return;
+    }
+
+    const structureItems = extractStructureFromJson(parsedJson);
+    const hasSectionPreviews = structureItems.some((s) => Boolean(s.preview));
+
+    if (hasSectionPreviews) {
+      composeFigmaPreviewImage(structureItems)
+        .then((composed) => {
+          if (!cancelled) {
+            setPreviewImage(composed);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setPreviewImage(
+              structureItems.find((s) => s.preview)?.preview ?? null,
+            );
+          }
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (
+      typeof parsedJson === "object" &&
+      parsedJson !== null &&
+      "preview" in parsedJson &&
+      typeof (parsedJson as { preview?: unknown }).preview === "string"
+    ) {
+      setPreviewImage((parsedJson as { preview: string }).preview);
+    } else {
+      setPreviewImage(null);
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [parsedJson]);
 
   const handleImportAllToPlaza = useCallback(async () => {
     if (!parsedJson || isImportingAll) return;
@@ -391,6 +445,34 @@ export function FigmaJsonInput({
           )}
         </div>
       </div>
+
+      {previewImage && (
+        <div className="flex flex-col gap-3 w-full bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <h3 className="text-sm font-semibold text-zinc-100">
+              Preview (as received from plugin)
+            </h3>
+            {previewSize && (
+              <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-300 border border-zinc-700/60">
+                {previewSize.width} × {previewSize.height} px
+              </span>
+            )}
+          </div>
+          <div className="w-full overflow-x-auto bg-zinc-950/60 border border-zinc-800 rounded-xl p-2">
+            <img
+              src={previewImage}
+              alt="Figma Preview"
+              className="max-w-none block"
+              onLoad={(e) => {
+                setPreviewSize({
+                  width: e.currentTarget.naturalWidth,
+                  height: e.currentTarget.naturalHeight,
+                });
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* FIGMA PLUGIN JSON INPUT */}
       <div

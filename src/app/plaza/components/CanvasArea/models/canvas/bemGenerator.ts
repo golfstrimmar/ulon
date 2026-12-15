@@ -249,7 +249,7 @@ function getOrdinalWrapperSuffix(index: number): string {
 }
 
 function getDivDepthName(depth: number): string {
-  return DIV_DEPTH_NAMES[depth] || `lvl-${depth + 1}`;
+  return DIV_DEPTH_NAMES[depth] || "box";
 }
 
 function resolveBlockAndModifier(node: HtmlNode): {
@@ -308,42 +308,6 @@ function appendBemClass(
   const updated = new Set(baseClasses);
   updated.add(generatedClass);
   return Array.from(updated).join(" ");
-}
-
-function joinBemParts(...parts: (string | undefined | null)[]): string {
-  return parts.filter(Boolean).join("-");
-}
-
-function countDivsByDepth(
-  nodes: HtmlNode[],
-  depth = 0,
-  counts: Map<number, number> = new Map(),
-): Map<number, number> {
-  for (const node of nodes) {
-    if (hasNodeClass(node, "is")) continue;
-
-    const tag = (node.tag || "div").toLowerCase();
-    if (IGNORED_SVG_TAGS.has(tag) || tag === "li") continue;
-
-    let nextDepth = depth;
-    if (tag === "div") {
-      if (hasNodeClass(node, "svg-wrapper")) continue;
-      if (!hasNodeClass(node, "container")) {
-        const hasNamed = Boolean(
-          findExistingSemanticClass(getNodeClasses(node)),
-        );
-        if (!hasNamed) {
-          counts.set(depth, (counts.get(depth) || 0) + 1);
-          nextDepth = depth + 1;
-        }
-      }
-    }
-
-    if (Array.isArray(node.children)) {
-      countDivsByDepth(node.children, nextDepth, counts);
-    }
-  }
-  return counts;
 }
 
 function promoteBoldTextForBem(node: HtmlNode): HtmlNode {
@@ -559,31 +523,77 @@ export function applyBemClassesToSection(
   const { blockName: rootBlockName, baseModifier } =
     resolveBlockAndModifier(rootNode);
 
+  // Реестр уже занятых имён элементов внутри секции для короткой и 100% уникальной генерации
+  const usedBemCounts = new Map<string, number>();
+
+  function preRegisterExistingBem(list: HtmlNode[]) {
+    for (const n of list) {
+      for (const cls of getNodeClasses(n)) {
+        if (cls.startsWith(`${rootBlockName}__`)) {
+          const elemPart = cls.slice(`${rootBlockName}__`.length);
+          const numbered = /^(.*?)-(\d+)$/.exec(elemPart);
+          if (numbered) {
+            const base = numbered[1];
+            const num = parseInt(numbered[2], 10);
+            usedBemCounts.set(
+              base,
+              Math.max(usedBemCounts.get(base) || 0, num),
+            );
+          } else {
+            usedBemCounts.set(
+              elemPart,
+              Math.max(usedBemCounts.get(elemPart) || 0, 1),
+            );
+          }
+        }
+      }
+      if (Array.isArray(n.children)) {
+        preRegisterExistingBem(n.children);
+      }
+    }
+  }
+
+  function allocateBemClass(baseElem: string): string {
+    const cleanBase = baseElem.replace(/^-+|-+$/g, "") || "el";
+    const nextNum = (usedBemCounts.get(cleanBase) || 0) + 1;
+    usedBemCounts.set(cleanBase, nextNum);
+    return nextNum === 1
+      ? `${rootBlockName}__${cleanBase}`
+      : `${rootBlockName}__${cleanBase}-${nextNum}`;
+  }
+
+  function getShortBaseForTag(
+    tag: string,
+    isSvgWrapper: boolean,
+    divDepth: number,
+  ): string {
+    if (isSvgWrapper) return "icon";
+    if (tag === "nav") return "nav";
+    if (tag === "ul" || tag === "ol") return "list";
+    if (tag === "li") return "item";
+    if (tag === "a") return "link";
+    if (tag === "button") return "btn";
+    if (tag === "img") return "img";
+    if (tag === "p") return "p";
+    if (tag === "span") return "span";
+    if (/^h[1-6]$/.test(tag)) return tag;
+    if (tag === "div") return getDivDepthName(divDepth);
+    return tag || "el";
+  }
+
   function processScopeElements(
     nodes: HtmlNode[],
-    modifier: string,
-    initialScopePrefix = "",
-    inListItem = false,
+    _modifier: string,
+    inlineGuard = false,
   ): HtmlNode[] {
-    const totalByDepth = countDivsByDepth(nodes, 0);
-    const seenByDepth = new Map<number, number>();
-    const mod = modifier ? `-${modifier}` : "";
-
     function walkElement(
       rawNode: HtmlNode,
       divDepth: number,
-      scopePrefix: string,
-      inlineContext: "" | "title" | "p" | "button" | "link",
+      inInlineContext: boolean,
     ): HtmlNode {
       if (hasNodeClass(rawNode, "is")) return rawNode;
 
-      const node =
-        inlineContext === "p" ||
-        inlineContext === "button" ||
-        inlineContext === "link"
-          ? rawNode
-          : promoteBoldTextForBem(rawNode);
-
+      const node = inInlineContext ? rawNode : promoteBoldTextForBem(rawNode);
       const tag = (node.tag || "div").toLowerCase();
       const existingClasses = getNodeClasses(node);
       const isSvgWrapper = existingClasses.includes("svg-wrapper");
@@ -602,99 +612,23 @@ export function applyBemClassesToSection(
 
       let generatedClass = "";
       let nextDivDepth = divDepth;
-      let nextScopePrefix = scopePrefix;
-      let nextInlineContext = inlineContext;
+      const nextInlineContext =
+        inInlineContext ||
+        tag === "a" ||
+        tag === "p" ||
+        tag === "button" ||
+        /^h[1-6]$/.test(tag);
 
-      if (existingSemantic && !isSvgWrapper) {
-        if (!alreadyHasBem) {
-          generatedClass = `${rootBlockName}__${existingSemantic}`;
-        }
-        nextScopePrefix = existingSemantic;
-        if (tag === "a") nextInlineContext = "link";
-        else if (/^h[1-6]$/.test(tag)) nextInlineContext = "title";
-        else if (tag === "p") nextInlineContext = "p";
-        else if (tag === "button") nextInlineContext = "button";
-        else nextInlineContext = "";
-
-        if (tag === "li") {
-          return {
-            ...node,
-            class: appendBemClass(existingClasses, generatedClass),
-            children: Array.isArray(node.children)
-              ? processScopeElements(
-                  node.children,
-                  modifier,
-                  existingSemantic,
-                  true,
-                )
-              : node.children,
-          };
-        }
-      } else if (isSvgWrapper) {
-        generatedClass =
-          inlineContext === "link"
-            ? `${rootBlockName}__${joinBemParts(scopePrefix, "link-svg-wrapper")}${mod}`
-            : `${rootBlockName}__${joinBemParts(scopePrefix, "svg")}${mod}`;
-      } else if (tag === "nav") {
-        generatedClass = `${rootBlockName}__${joinBemParts(scopePrefix, "nav")}${mod}`;
-        nextScopePrefix = joinBemParts(scopePrefix, "nav");
-        nextInlineContext = "";
-      } else if (tag === "ul") {
-        generatedClass = `${rootBlockName}__${joinBemParts(scopePrefix, "items")}${mod}`;
-        nextInlineContext = "";
-      } else if (tag === "li") {
-        const liScope = scopePrefix
-          ? joinBemParts(scopePrefix, "item")
-          : "item";
-        generatedClass = `${rootBlockName}__${liScope}${mod}`;
-        return {
-          ...node,
-          class: appendBemClass(existingClasses, generatedClass),
-          children: Array.isArray(node.children)
-            ? processScopeElements(node.children, modifier, liScope, true)
-            : node.children,
-        };
-      } else if (tag === "a") {
-        generatedClass = `${rootBlockName}__${joinBemParts(scopePrefix, "link")}${mod}`;
-        nextInlineContext = "link";
-      } else if (inlineContext && tag !== "div") {
-        generatedClass = `${rootBlockName}__${joinBemParts(scopePrefix, inlineContext, tag)}${mod}`;
-      } else if (tag === "p") {
-        generatedClass = `${rootBlockName}__${joinBemParts(scopePrefix, "p")}${mod}`;
-        nextInlineContext = "p";
-      } else if (tag === "span") {
-        generatedClass = `${rootBlockName}__${joinBemParts(scopePrefix, "span")}${mod}`;
-      } else if (/^h[1-6]$/.test(tag)) {
-        generatedClass = `${rootBlockName}__${joinBemParts(scopePrefix, `title_${tag}`)}${mod}`;
-        nextInlineContext = "title";
-      } else if (tag === "button") {
-        generatedClass = `${rootBlockName}__${joinBemParts(scopePrefix, "button")}${mod}`;
-        nextInlineContext = "button";
-      } else if (tag === "img") {
-        generatedClass = `${rootBlockName}__${joinBemParts(scopePrefix, "img")}${mod}`;
-      } else if (tag === "div" && !existingClasses.includes("container")) {
-        const currentIdx = (seenByDepth.get(divDepth) || 0) + 1;
-        seenByDepth.set(divDepth, currentIdx);
-        nextDivDepth = divDepth + 1;
-
-        const totalAtDepth = totalByDepth.get(divDepth) || 1;
-        const depthName = getDivDepthName(divDepth);
-        const indexPart = totalAtDepth > 1 ? `-${currentIdx}` : "";
-        const divName = `${depthName}${indexPart}`;
-
-        const divElementName = inListItem
-          ? joinBemParts(scopePrefix || "item", divName)
-          : divName;
-
-        nextScopePrefix = inListItem
-          ? divDepth === 0
-            ? scopePrefix || "item"
-            : divElementName
-          : divName;
-
-        if (!alreadyHasBem) {
-          generatedClass = `${rootBlockName}__${divElementName}${mod}`;
-        }
+      if (alreadyHasBem) {
+        generatedClass = "";
+      } else if (existingSemantic && !isSvgWrapper) {
+        generatedClass = allocateBemClass(existingSemantic);
+      } else if (tag === "div" && existingClasses.includes("container")) {
+        generatedClass = "";
+      } else {
+        const baseName = getShortBaseForTag(tag, isSvgWrapper, divDepth);
+        generatedClass = allocateBemClass(baseName);
+        if (tag === "div") nextDivDepth = divDepth + 1;
       }
 
       return {
@@ -702,13 +636,13 @@ export function applyBemClassesToSection(
         class: appendBemClass(existingClasses, generatedClass),
         children: Array.isArray(node.children)
           ? node.children.map((c) =>
-              walkElement(c, nextDivDepth, nextScopePrefix, nextInlineContext),
+              walkElement(c, nextDivDepth, nextInlineContext),
             )
           : node.children,
       };
     }
 
-    return nodes.map((n) => walkElement(n, 0, initialScopePrefix, ""));
+    return nodes.map((n) => walkElement(n, 0, inlineGuard));
   }
 
   function processSingleNonWrapper(node: HtmlNode, modifier: string): HtmlNode {
@@ -726,21 +660,21 @@ export function applyBemClassesToSection(
         existingClasses,
         rootBlockName,
       );
+      const alreadyHasBem = existingClasses.some((cls) =>
+        cls.startsWith(`${rootBlockName}__`),
+      );
 
       if (existingSemantic) {
-        const alreadyHasBem = existingClasses.some((cls) =>
-          cls.startsWith(`${rootBlockName}__`),
-        );
         const bemClass = alreadyHasBem
           ? ""
-          : `${rootBlockName}__${existingSemantic}`;
+          : allocateBemClass(existingSemantic);
 
         if (isWrapperDiv(child)) {
           return {
             ...child,
             class: appendBemClass(existingClasses, bemClass),
             children: Array.isArray(child.children)
-              ? processScopeElements(child.children, "", existingSemantic)
+              ? processScopeElements(child.children, "")
               : child.children,
           };
         }
@@ -750,7 +684,7 @@ export function applyBemClassesToSection(
 
       if (isWrapperDiv(child)) {
         const suffix = getOrdinalWrapperSuffix(blockIndex++);
-        const wrapperClass = `${rootBlockName}__${suffix}`;
+        const wrapperClass = alreadyHasBem ? "" : allocateBemClass(suffix);
 
         return {
           ...child,
@@ -816,10 +750,7 @@ export function applyBemClassesToSection(
           if (getNodeKey(child) === singleDivKey) {
             return {
               ...child,
-              class: appendBemClass(
-                getNodeClasses(child),
-                `${rootBlockName}__wrap`,
-              ),
+              class: appendBemClass(getNodeClasses(child), wrapClass),
               children: processBlocksLevel(
                 Array.isArray(child.children) ? child.children : [],
               ),
@@ -879,6 +810,8 @@ export function applyBemClassesToSection(
           !baseModifier && isSectionLike
             ? ensureSectionContainerAndWrap(item, rootBlockName)
             : item;
+
+        preRegisterExistingBem([normalizedRoot]);
 
         const rootExisting = getNodeClasses(normalizedRoot);
         const isBareNav =

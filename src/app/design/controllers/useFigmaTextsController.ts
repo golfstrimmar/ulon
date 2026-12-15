@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { getColorVariables } from "@/store/figmaColorStorage";
 import { setPixelPerfectImage } from "@/app/plaza/components/PreviewArea/hooks/usePixelPerfect";
+import { composeFigmaPreviewImage } from "@/app/design/utils/composeFigmaPreview";
 import {
   buildColorMap,
   createHtmlNodeFromText,
@@ -96,12 +97,19 @@ export function useFigmaTextsController() {
             createHtmlNodeFromStructureItem(item, colorMap),
           );
 
-          const sectionPreview = structureItems.find((s) => s.preview)?.preview;
-          if (sectionPreview) {
-            setPixelPerfectImage(
-              sectionPreview,
-              structureItems[0]?.name || "Figma Section Preview",
-            ).catch(() => {});
+          const hasSectionPreviews = structureItems.some((s) =>
+            Boolean(s.preview),
+          );
+          if (hasSectionPreviews) {
+            composeFigmaPreviewImage(structureItems)
+              .then((composed) => {
+                if (!composed) return;
+                return setPixelPerfectImage(
+                  composed,
+                  structureItems[0]?.name || "Figma Section Preview",
+                );
+              })
+              .catch(() => {});
           }
 
           setNodes(generatedNodes);

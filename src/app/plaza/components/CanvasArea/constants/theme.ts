@@ -87,6 +87,7 @@ export const STYLE_PRESETS: { category: string; items: StylePreset[] }[] = [
       { name: "Overflow Auto", css: "overflow: auto;" },
       { name: "Overflow Visible", css: "overflow: visible;" },
       { name: "Overflow Scroll", css: "overflow: scroll;" },
+      { name: "Overflow-y Сlip", css: "overflow-y: clip;" },
       // { name: "Opacity 1", css: "opacity: 1;" },
       // { name: "Opacity 0", css: "opacity: 0;" },
       { name: "Visible", css: "visibility: visible;" },

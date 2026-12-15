@@ -1,0 +1,39 @@
+[
+  {
+    "tag": "ul",
+    "text": "",
+    "class": "menu-horisontal menu-horisontal-active-point",
+    "style": "display: flex; align-items: center;",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "li",
+        "text": "",
+        "class": "menu-item",
+        "style": "",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "a",
+            "text": "",
+            "class": "menu-link",
+            "style": "display: inline-block; position: relative; transition: color 0.3s ease; &:after { content: \"\"; z-index: 19; background: var(--accent-hover); width: 120%; height: 100%; position: absolute; top: 0%; left: 50%; transform: translate(-50%, 0%); border-radius: 5px; opacity: 0; pointer-events: none; transition: opacity 0.3s ease, background 0.3s ease; } &:hover { color: var(--accent-hover); } &._is-active { color: var(--color-3); &:after { opacity: 0.1; } }",
+            "attributes": {
+              "rel": "noopener noreferrer",
+              "href": "#!",
+              "target": ""
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "tag": "script",
+    "text": "/* @component: menu-horisontal-active-point */\n(function () {\n  if (window.__menuHorisontalActivePointInit) return;\n  window.__menuHorisontalActivePointInit = true;\n  document.addEventListener('click', function (e) {\n    const link = e.target.closest('.menu-horisontal-active-point .menu-link');\n    if (!link) return;\n    if (link.getAttribute('href') === '#!') e.preventDefault();\n    const menu = link.closest('.menu-horisontal-active-point');\n    if (!menu) return;\n    menu.querySelectorAll('.menu-link._is-active').forEach(function (el) {\n      if (el !== link) el.classList.remove('_is-active');\n    });\n    link.classList.add('_is-active');\n  });\n})();\n/* @end: menu-horisontal-active-point */",
+    "class": "",
+    "style": "",
+    "attributes": {},
+    "children": []
+  }
+]

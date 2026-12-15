@@ -58,6 +58,7 @@ export function PreviewArea() {
     offsetX,
     offsetY,
     align,
+    imageWidth: overlayWidth,
     imageHeight: overlayHeight,
     setPreviewOpacity,
     setOffsetX,
@@ -111,6 +112,7 @@ export function PreviewArea() {
     });
 
   const displayHeight = customHeight ?? effectiveHeight;
+  const effectiveOverlayWidth = overlayWidth || naturalImgWidth;
 
   const tracing = useTracingWireframe({
     containerRef: screenContainerRef,
@@ -307,7 +309,14 @@ export function PreviewArea() {
                 }`}
                 style={{
                   width: isFullWidth ? "100%" : effectiveWidthStyle,
-                  maxWidth: isFullWidth ? "100%" : effectiveWidthStyle,
+                  minWidth:
+                    isFullWidth &&
+                    hasImage &&
+                    isOverlayActive &&
+                    effectiveOverlayWidth > 0
+                      ? `${effectiveOverlayWidth + 10}px`
+                      : undefined,
+                  maxWidth: isFullWidth ? "none" : effectiveWidthStyle,
                 }}
               >
                 {!isFullWidth && (

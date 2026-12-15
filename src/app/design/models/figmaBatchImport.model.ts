@@ -5,6 +5,7 @@ import {
 } from "@/store/figmaColorStorage";
 import { setPixelPerfectImage } from "@/app/plaza/components/PreviewArea/hooks/usePixelPerfect";
 import { parseFigmaColors } from "@/app/design/utils/figmaColorParser";
+import { composeFigmaPreviewImage } from "@/app/design/utils/composeFigmaPreview";
 import {
   buildColorMap,
   createHtmlNodeFromStructureItem,
@@ -221,17 +222,24 @@ export async function importAllFigmaJsonToPlaza(
       createHtmlNodeFromStructureItem(item, colorMap),
     );
 
-    const sectionPreview = enriched.find((s) => s.preview)?.preview;
-    if (sectionPreview) {
-      hasPreviewImage = true;
-      await withTimeout(
-        setPixelPerfectImage(
-          sectionPreview,
-          enriched[0]?.name || "Figma Section Preview",
-        ),
-        2500,
-        undefined,
+    const hasSectionPreviews = enriched.some((s) => Boolean(s.preview));
+    if (hasSectionPreviews) {
+      const composedPreview = await withTimeout(
+        composeFigmaPreviewImage(enriched),
+        5000,
+        enriched.find((s) => s.preview)?.preview ?? null,
       );
+      if (composedPreview) {
+        hasPreviewImage = true;
+        await withTimeout(
+          setPixelPerfectImage(
+            composedPreview,
+            enriched[0]?.name || "Figma Section Preview",
+          ),
+          2500,
+          undefined,
+        );
+      }
     }
   } else {
     const textItems = extractTextsFromJson(parsedJson);
