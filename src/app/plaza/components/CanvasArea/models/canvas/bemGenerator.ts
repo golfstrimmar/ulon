@@ -124,12 +124,47 @@ function isUtilityOrFontClass(cls: string): boolean {
   return UTILITY_PREFIXES.some((prefix) => lower.startsWith(prefix));
 }
 
+const COMPONENT_ROOT_CLASSES = new Set([
+  "header-menu",
+  "burger-wrap",
+  "menu-horisontal-active-point",
+]);
+
+const COMPONENT_CLASSES_TO_KEEP = new Set([
+  "menu-horisontal",
+  "menu-horisontal-active-point",
+  "menu-vertical",
+  "menu-vertical-active-point",
+  "menu-active-point",
+  "menu-item",
+  "menu-link",
+  "_is-active",
+  "_active",
+  "burger-wrap",
+  "burger",
+  "burger-span",
+  "burger-span--top",
+  "burger-span--bottom",
+  "burger-drawer",
+  "header-menu",
+  "header-menu__drawer",
+  "header-menu__list",
+]);
+
+function isFigmaTextSlugClass(cls: string): boolean {
+  if (cls.includes("--")) return true;
+  if (/\d/.test(cls) && cls.includes("-")) return true;
+  return false;
+}
+
 function findExistingSemanticClass(
   classes: string[],
   rootBlockName?: string,
 ): string | null {
   for (const cls of classes) {
     if (!cls || isUtilityOrFontClass(cls)) continue;
+    if (COMPONENT_CLASSES_TO_KEEP.has(cls)) continue;
+    if (isFigmaTextSlugClass(cls)) continue;
     if (rootBlockName && cls === rootBlockName) continue;
     if (cls.startsWith("section-")) continue;
     return cls;
@@ -593,8 +628,17 @@ export function applyBemClassesToSection(
     ): HtmlNode {
       if (hasNodeClass(rawNode, "is")) return rawNode;
 
+      const tag = (rawNode.tag || "div").toLowerCase();
+      if (tag === "script" || tag === "style") {
+        return rawNode;
+      }
+
+      const rawClasses = getNodeClasses(rawNode);
+      if (rawClasses.some((c) => COMPONENT_ROOT_CLASSES.has(c))) {
+        return rawNode;
+      }
+
       const node = inInlineContext ? rawNode : promoteBoldTextForBem(rawNode);
-      const tag = (node.tag || "div").toLowerCase();
       const existingClasses = getNodeClasses(node);
       const isSvgWrapper = existingClasses.includes("svg-wrapper");
 
@@ -656,6 +700,9 @@ export function applyBemClassesToSection(
       if (hasNodeClass(child, "is")) return child;
 
       const existingClasses = getNodeClasses(child);
+      if (existingClasses.some((c) => COMPONENT_ROOT_CLASSES.has(c))) {
+        return child;
+      }
       const existingSemantic = findExistingSemanticClass(
         existingClasses,
         rootBlockName,

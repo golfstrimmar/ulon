@@ -2,6 +2,11 @@ import type { HtmlNode } from "@/types/HtmlNode";
 
 export type ListItemPreset = "none" | "a" | "a-i" | "i-span" | "a-i-span";
 export type ListDirection = "auto" | "row" | "column" | "wrap";
+export type ComponentPreset =
+  | "none"
+  | "menu-horisontal-active-point"
+  | "burger"
+  | "header-menu";
 
 export interface WireframeBox {
   id: string;
@@ -20,6 +25,8 @@ export interface WireframeBox {
   sortPriority?: number;
   listItemPreset?: ListItemPreset;
   listDirection?: ListDirection;
+  componentPreset?: ComponentPreset;
+  activeDonorKey?: string;
   parentId?: string;
 }
 

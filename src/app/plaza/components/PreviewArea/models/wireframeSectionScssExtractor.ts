@@ -108,10 +108,30 @@ export function applySectionClassAndExtractScss(
     const hasFontClass = clsList.some((c) => c.startsWith("font-"));
     const isServiceIs = clsList.includes("is");
 
+const PRESERVED_COMPONENT_CLASSES = new Set([
+  "header-menu",
+  "burger",
+  "burger-span",
+  "burger-span--top",
+  "burger-span--bottom",
+  "header-menu__drawer",
+  "header-menu__list",
+  "menu-active-point",
+  "menu-horisontal",
+  "menu-horisontal-active-point",
+  "menu-vertical",
+  "menu-vertical-active-point",
+  "menu-item",
+  "menu-link",
+  "burger-wrap",
+  "burger-drawer",
+]);
+
     const bemClass = isServiceIs
       ? "is"
       : clsList.find((c) => c.startsWith(`${sectionClass}__`)) ||
-        clsList.find((c) => c === sectionClass);
+        clsList.find((c) => c === sectionClass) ||
+        clsList.find((c) => PRESERVED_COMPONENT_CLASSES.has(c));
 
     let nextClassList = clsList;
     let nextStyle = node.style || "";

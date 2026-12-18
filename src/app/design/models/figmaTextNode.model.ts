@@ -112,6 +112,7 @@ export interface FigmaTextItem extends FigmaStyleBase {
 
 export interface FigmaStructureItem extends FigmaStyleBase {
   name?: string;
+  padding?: string;
   preview?: string;
   children?: FigmaStructureItem[];
 }
@@ -279,6 +280,10 @@ export function resolveSemanticTextTag(params: {
   fontSize?: number | string;
   className?: string;
   hasChildren?: boolean;
+  text?: string;
+  color?: string;
+  backgroundColor?: string | null;
+  sectionBgColor?: string;
 }): string {
   const rawTag = (params.rawTag || "").trim().toLowerCase();
 
@@ -292,6 +297,27 @@ export function resolveSemanticTextTag(params: {
 
   if (params.hasChildren && rawTag !== "p" && rawTag !== "span") {
     return rawTag || "div";
+  }
+
+  const trimmedText = (params.text || "").trim();
+  const bgNorm = (params.backgroundColor || "").trim().toLowerCase();
+  const colorNorm = (params.color || "").trim().toLowerCase();
+  const secBgNorm = (params.sectionBgColor || "").trim().toLowerCase();
+  const hasDistinctButtonBg =
+    Boolean(bgNorm) &&
+    bgNorm !== "transparent" &&
+    bgNorm !== "none" &&
+    (!secBgNorm || bgNorm !== secBgNorm) &&
+    (!colorNorm || bgNorm !== colorNorm);
+
+  if (
+    !params.hasChildren &&
+    trimmedText.length > 0 &&
+    trimmedText.length <= 48 &&
+    hasDistinctButtonBg &&
+    (rawTag === "" || rawTag === "p" || rawTag === "span")
+  ) {
+    return "button";
   }
 
   const fromClass = parseFontMetricsFromClassName(params.className);
@@ -601,8 +627,15 @@ export function formatBoxShadowFromMeta(
 export function createHtmlNodeFromStructureItem(
   item: FigmaStructureItem,
   colorMap: ColorVariableMap,
+  sectionBgColor?: string,
 ): FigmaHtmlNode {
   const styles: string[] = [];
+  const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+  const effectiveSectionBg =
+    sectionBgColor ??
+    (hasChildren && item.backgroundColor
+      ? item.backgroundColor.trim().toLowerCase()
+      : undefined);
 
   if (item.fontFamily) {
     styles.push(`font-family: '${item.fontFamily}', sans-serif`);
@@ -625,7 +658,13 @@ export function createHtmlNodeFromStructureItem(
   if (item.color) {
     styles.push(`color: ${resolveColorWithMap(item.color, colorMap)}`);
   }
-  if (item.backgroundColor) {
+  const isLeafText = !hasChildren && Boolean((item.text || "").trim());
+  const skipRedundantSectionBg =
+    isLeafText &&
+    effectiveSectionBg &&
+    item.backgroundColor &&
+    item.backgroundColor.trim().toLowerCase() === effectiveSectionBg;
+  if (item.backgroundColor && !skipRedundantSectionBg) {
     styles.push(
       `background-color: ${resolveColorWithMap(item.backgroundColor, colorMap)}`,
     );
@@ -664,12 +703,23 @@ export function createHtmlNodeFromStructureItem(
   if (shadowVal) {
     styles.push(`box-shadow: ${shadowVal}`);
   }
+  if (item.padding) {
+    styles.push(`padding: ${item.padding}`);
+  }
+  if ((item.tag || "").toLowerCase() === "button") {
+    styles.push(
+      "display: inline-flex; align-items: center; justify-content: center; cursor: pointer",
+    );
+    if (!borderVal && !item.borderBottom && !item.borderLeft) {
+      styles.push("border: none");
+    }
+  }
 
   const inlineStyles = styles.length > 0 ? styles.join("; ") + ";" : "";
 
   const children: FigmaHtmlNode[] = Array.isArray(item.children)
     ? sortByFigmaId(item.children).map((child) =>
-        createHtmlNodeFromStructureItem(child, colorMap),
+        createHtmlNodeFromStructureItem(child, colorMap, effectiveSectionBg),
       )
     : [];
 
@@ -708,11 +758,28 @@ export function createHtmlNodeFromStructureItem(
     fontSize: item.fontSize,
     className: item.className,
     hasChildren: children.length > 0,
+    text: item.text,
+    color: item.color,
+    backgroundColor: item.backgroundColor,
+    sectionBgColor: effectiveSectionBg,
   });
 
+  if (resolvedTag === "button" && (item.tag || "").toLowerCase() !== "button") {
+    styles.push(
+      "display: inline-flex; align-items: center; justify-content: center; cursor: pointer",
+    );
+    if (!borderVal && !item.borderBottom && !item.borderLeft) {
+      styles.push("border: none");
+    }
+  }
+
   const rawClass = (item.className || "").trim();
-  const resolvedClass = rawClass
-    ? rawClass
+  const isTextSlugClass =
+    rawClass.includes("--") ||
+    (/\d/.test(rawClass) && rawClass.includes("-") && !rawClass.startsWith("font-"));
+  const cleanRawClass = isTextSlugClass ? "" : rawClass;
+  const resolvedClass = cleanRawClass
+    ? cleanRawClass
     : item.fontSize !== undefined || item.fontWeight !== undefined
       ? getFontBaseClassName({
           fontSize: item.fontSize,

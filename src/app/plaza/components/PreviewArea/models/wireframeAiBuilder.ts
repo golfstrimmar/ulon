@@ -2,6 +2,7 @@ import type { HtmlNode } from "@/types/HtmlNode";
 import type {
   AiLayoutGroup,
   AiLayoutInputNode,
+  TracingSectionContext,
 } from "@/actions/generateWireframeLayoutAction";
 import { getNodeKey } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import {
@@ -412,6 +413,7 @@ export function buildWireframeBoxesFromAiPlan(
     overlayMetrics?: OverlayMetrics;
     scaleMode?: "auto" | "1x" | "2x";
     existingDonorKeys?: Set<string>;
+    sectionContext?: TracingSectionContext;
   },
 ): WireframeBox[] {
   const ctx = prepareFigmaContext(tree, options);
@@ -478,10 +480,17 @@ export function buildWireframeBoxesFromAiPlan(
         "display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: 16px;";
     }
 
-    const isUl = g.tag === "ul";
-    const isLi = g.tag === "li";
+    const hasMenuPreset =
+      g.componentPreset === "header-menu" ||
+      g.componentPreset === "burger" ||
+      g.componentPreset === "menu-horisontal-active-point";
+    const resolvedTag = hasMenuPreset ? "ul" : g.tag || "div";
+    const isUl = resolvedTag === "ul";
+    const isLi = resolvedTag === "li";
     const sortPriority =
-      g.tag === "section" || g.tag === "header" || g.tag === "footer"
+      resolvedTag === "section" ||
+      resolvedTag === "header" ||
+      resolvedTag === "footer"
         ? 3
         : isLi
           ? 1
@@ -494,13 +503,22 @@ export function buildWireframeBoxesFromAiPlan(
       width: 2,
       height: 2,
       scale: ctx.scale,
-      tag: g.tag || "div",
+      tag: resolvedTag,
       style: style || undefined,
       sortPriority,
       parentId: mappedParentId,
-      listItemPreset:
-        isUl && g.listPreset && g.listPreset !== "none"
+      listItemPreset: hasMenuPreset
+        ? "a"
+        : isUl && g.listPreset && g.listPreset !== "none"
           ? g.listPreset
+          : undefined,
+      componentPreset:
+        isUl && g.componentPreset && g.componentPreset !== "none"
+          ? g.componentPreset
+          : undefined,
+      activeDonorKey:
+        isUl && g.activeDonorId && g.activeDonorId.trim()
+          ? g.activeDonorId.trim()
           : undefined,
     };
 
@@ -691,5 +709,646 @@ export function buildWireframeBoxesFromAiPlan(
     }
   }
 
-  return [...nonEmptyGroupBoxes, ...Array.from(leafBoxByKey.values())];
+  const allLeafBoxes = Array.from(leafBoxByKey.values());
+
+  // 8. Для контекста header: детерминированно опознаём горизонтальный ряд текстовых нод
+  // с одинаковыми типографическими свойствами и заменяем на menu-horisontal-active-point
+  if (
+    options.sectionContext === "header" &&
+    !nonEmptyGroupBoxes.some(
+      (gb) =>
+        gb.componentPreset === "header-menu" ||
+        gb.componentPreset === "burger" ||
+        gb.componentPreset === "menu-horisontal-active-point",
+    )
+  ) {
+    const entryByKey = new Map(ctx.leafEntries.map((e) => [e.key, e]));
+
+    const getStyleProp = (style: string | undefined, prop: string): string => {
+      if (!style) return "";
+      const m = style.match(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`, "i"));
+      return m ? m[1].trim().toLowerCase() : "";
+    };
+
+    const hasButtonChrome = (style: string | undefined): boolean => {
+      if (!style) return false;
+      return /(?:background|background-color|border|border-radius|box-shadow)\s*:/i.test(
+        style,
+      );
+    };
+
+    const getMenuTextProps = (box: WireframeBox) => {
+      if (!box.donorKey) return null;
+      const entry = entryByKey.get(box.donorKey);
+      if (
+        !entry ||
+        entry.isImageBlock ||
+        entry.isSvgShape ||
+        entry.tag === "button"
+      ) {
+        return null;
+      }
+      const text = getTextPreview(entry.node).trim();
+      if (!text || text.length > 42) return null;
+      if (hasButtonChrome(entry.node.style) || hasButtonChrome(box.style)) {
+        return null;
+      }
+      const fontCls =
+        (entry.node.class || "")
+          .split(/\s+/)
+          .find((c) => c.startsWith("font-")) || "";
+      const fontSize = getStyleProp(entry.node.style, "font-size");
+      const fontFamily = getStyleProp(entry.node.style, "font-family");
+      const color = getStyleProp(entry.node.style, "color");
+      const typoKey = fontCls || `${fontSize}|${fontFamily}`;
+      if (!typoKey || typoKey === "|") return null;
+      return { typoKey, color };
+    };
+
+    const detectActiveDonorKey = (
+      candidates: Array<{ box: WireframeBox; color: string }>,
+    ): string | undefined => {
+      const colorCounts = new Map<string, number>();
+      for (const c of candidates) {
+        if (!c.color) continue;
+        colorCounts.set(c.color, (colorCounts.get(c.color) || 0) + 1);
+      }
+      if (colorCounts.size < 2) return undefined;
+      let dominantColor = "";
+      let maxCount = 0;
+      for (const [col, cnt] of colorCounts.entries()) {
+        if (cnt > maxCount) {
+          maxCount = cnt;
+          dominantColor = col;
+        }
+      }
+      const outlier = candidates.find(
+        (c) => c.color && c.color !== dominantColor,
+      );
+      return outlier?.box.donorKey;
+    };
+
+    let promoted = false;
+    const yTol = Math.max(10, Math.round(12 * ctx.scale));
+
+    // Сначала проверяем уже выделенные AI контейнеры (ul / nav / div)
+    for (const gb of nonEmptyGroupBoxes) {
+      if (gb.tag !== "ul" && gb.tag !== "nav" && gb.tag !== "div") continue;
+      const directLeafKids = allLeafBoxes.filter((lb) => lb.parentId === gb.id);
+      const childGroups = nonEmptyGroupBoxes.filter((cg) => cg.parentId === gb.id);
+
+      let candidateBoxes: WireframeBox[] = [];
+      if (
+        directLeafKids.length >= 2 &&
+        childGroups.length === 0
+      ) {
+        candidateBoxes = directLeafKids;
+      } else if (
+        gb.tag === "ul" &&
+        directLeafKids.length === 0 &&
+        childGroups.length >= 2 &&
+        childGroups.every((cg) => cg.tag === "li")
+      ) {
+        candidateBoxes = childGroups
+          .map((li) => {
+            const kids = allLeafBoxes.filter((lb) => lb.parentId === li.id);
+            return kids.length === 1 ? kids[0] : null;
+          })
+          .filter((b): b is WireframeBox => b !== null);
+        if (candidateBoxes.length !== childGroups.length) {
+          candidateBoxes = [];
+        }
+      }
+
+      if (candidateBoxes.length < 2) continue;
+      const infos = candidateBoxes.map((box) => ({
+        box,
+        meta: getMenuTextProps(box),
+      }));
+      if (infos.some((i) => !i.meta)) continue;
+
+      const firstTypo = infos[0].meta!.typoKey;
+      const firstCenterY = infos[0].box.y + infos[0].box.height / 2;
+      const allSameTypoAndRow = infos.every(
+        (i) =>
+          i.meta!.typoKey === firstTypo &&
+          Math.abs(i.box.y + i.box.height / 2 - firstCenterY) <= yTol,
+      );
+      if (!allSameTypoAndRow) continue;
+
+      gb.tag = "ul";
+      gb.listItemPreset = "a";
+      gb.componentPreset = "header-menu";
+      gb.style = mergeInlineStyles(
+        gb.style,
+        "display: flex; flex-direction: row; align-items: center;",
+      );
+      const activeKey = detectActiveDonorKey(
+        infos.map((i) => ({ box: i.box, color: i.meta!.color })),
+      );
+      if (activeKey) gb.activeDonorKey = activeKey;
+      promoted = true;
+      break;
+    }
+
+    // Если AI не обернул ряд в контейнер, ищем максимальный горизонтальный ряд одинаковых текстовых нод в одном родителе
+    if (!promoted) {
+      const byParent = new Map<string, WireframeBox[]>();
+      for (const lb of allLeafBoxes) {
+        const meta = getMenuTextProps(lb);
+        if (!meta) continue;
+        const pKey = lb.parentId || "__root__";
+        const arr = byParent.get(pKey) || [];
+        arr.push(lb);
+        byParent.set(pKey, arr);
+      }
+
+      let bestRun: Array<{ box: WireframeBox; typoKey: string; color: string }> =
+        [];
+      let bestParentId: string | undefined;
+
+      for (const [pKey, boxesInParent] of byParent.entries()) {
+        if (boxesInParent.length < 2) continue;
+        const sorted = [...boxesInParent].sort((a, b) => a.x - b.x);
+        const byTypo = new Map<
+          string,
+          Array<{ box: WireframeBox; typoKey: string; color: string }>
+        >();
+        for (const box of sorted) {
+          const meta = getMenuTextProps(box);
+          if (!meta) continue;
+          const list = byTypo.get(meta.typoKey) || [];
+          list.push({ box, typoKey: meta.typoKey, color: meta.color });
+          byTypo.set(meta.typoKey, list);
+        }
+
+        for (const group of byTypo.values()) {
+          if (group.length < 2) continue;
+          // Берём самую длинную горизонтальную цепочку на одной линии y
+          for (const anchor of group) {
+            const anchorY = anchor.box.y + anchor.box.height / 2;
+            const rowItems = group.filter(
+              (item) =>
+                Math.abs(item.box.y + item.box.height / 2 - anchorY) <= yTol,
+            );
+            if (rowItems.length > bestRun.length) {
+              bestRun = rowItems;
+              bestParentId = pKey === "__root__" ? undefined : pKey;
+            }
+          }
+        }
+      }
+
+      if (bestRun.length >= 2) {
+        // Если родительский контейнер — одиночный <nav> без других детей, разворачиваем его,
+        // чтобы div.header-menu (уже содержащий <nav class="header-menu__drawer">) не оборачивался в двойной <nav>
+        let targetParentId = bestParentId;
+        if (targetParentId) {
+          const parentGroup = nonEmptyGroupBoxes.find(
+            (gb) => gb.id === targetParentId,
+          );
+          if (parentGroup && parentGroup.tag === "nav") {
+            const siblingGroups = nonEmptyGroupBoxes.filter(
+              (gb) => gb.parentId === parentGroup.id,
+            );
+            const siblingLeaves = allLeafBoxes.filter(
+              (lb) =>
+                lb.parentId === parentGroup.id &&
+                !bestRun.some((r) => r.box.id === lb.id),
+            );
+            if (siblingGroups.length === 0 && siblingLeaves.length === 0) {
+              targetParentId = parentGroup.parentId;
+            }
+          }
+        }
+
+        const bbox = computeBoundingRect(
+          bestRun.map((r) => ({
+            rect: {
+              x: r.box.x,
+              y: r.box.y,
+              width: r.box.width,
+              height: r.box.height,
+            },
+          })),
+        );
+        const menuUlId = nextId("ai_ul_menu");
+        const menuUlBox: WireframeBox = {
+          id: menuUlId,
+          x: bbox.x,
+          y: bbox.y,
+          width: bbox.width,
+          height: bbox.height,
+          scale: ctx.scale,
+          tag: "ul",
+          style: "display: flex; flex-direction: row; align-items: center;",
+          sortPriority: 2,
+          parentId: targetParentId,
+          listItemPreset: "a",
+          componentPreset: "header-menu",
+          activeDonorKey: detectActiveDonorKey(
+            bestRun.map((r) => ({ box: r.box, color: r.color })),
+          ),
+        };
+        for (const r of bestRun) {
+          r.box.parentId = menuUlId;
+        }
+        nonEmptyGroupBoxes.push(menuUlBox);
+      }
+    }
+  }
+
+  // 9. Универсальное распознавание кнопок при любом контексте:
+  // цветной/окантованный фон больше текста -> tag: "button" с padding и border-radius
+  const entryByKeyForButtons = new Map(ctx.leafEntries.map((e) => [e.key, e]));
+  const removedLeafIds = new Set<string>();
+
+  const hasVisibleFillOrBorder = (style?: string): boolean => {
+    if (!style) return false;
+    return /(?:^|;)\s*(?:background|background-color|border|border-top|border-right|border-bottom|border-left)\s*:/i.test(
+      style,
+    );
+  };
+
+  const extractButtonVisualCss = (style?: string): string => {
+    if (!style) return "";
+    const keep = new Set([
+      "background",
+      "background-color",
+      "background-image",
+      "border",
+      "border-top",
+      "border-right",
+      "border-bottom",
+      "border-left",
+      "border-radius",
+      "box-shadow",
+    ]);
+    const parts: string[] = [];
+    for (const raw of style.split(";")) {
+      const t = raw.trim();
+      if (!t) continue;
+      const idx = t.indexOf(":");
+      if (idx === -1) continue;
+      const prop = t.slice(0, idx).trim().toLowerCase();
+      const val = t.slice(idx + 1).trim();
+      if (prop && val && keep.has(prop)) {
+        parts.push(`${prop}: ${val}`);
+      }
+    }
+    return parts.join("; ");
+  };
+
+  const computeButtonPaddingCss = (
+    outer: LayoutRect,
+    inner: LayoutRect,
+    scale: number,
+  ): string => {
+    const s = scale || 1;
+    let pt = Math.max(0, Math.round((inner.y - outer.y) / s));
+    let pb = Math.max(
+      0,
+      Math.round((outer.y + outer.height - (inner.y + inner.height)) / s),
+    );
+    let pl = Math.max(0, Math.round((inner.x - outer.x) / s));
+    let pr = Math.max(
+      0,
+      Math.round((outer.x + outer.width - (inner.x + inner.width)) / s),
+    );
+    if (Math.abs(pt - pb) <= 2) {
+      const avg = Math.round((pt + pb) / 2);
+      pt = avg;
+      pb = avg;
+    }
+    if (Math.abs(pl - pr) <= 2) {
+      const avg = Math.round((pl + pr) / 2);
+      pl = avg;
+      pr = avg;
+    }
+    if (pt === 0 && pr === 0 && pb === 0 && pl === 0) return "";
+    if (pt === pb && pl === pr) {
+      return pt === pl ? `padding: ${pt}px;` : `padding: ${pt}px ${pl}px;`;
+    }
+    return `padding: ${pt}px ${pr}px ${pb}px ${pl}px;`;
+  };
+
+  const isShortButtonTextBox = (box: WireframeBox): boolean => {
+    if (!box.donorKey) return false;
+    const entry = entryByKeyForButtons.get(box.donorKey);
+    if (!entry || entry.isImageBlock || entry.isSvgShape) return false;
+    const text = getTextPreview(entry.node).trim();
+    return text.length > 0 && text.length <= 48;
+  };
+
+  const isButtonIconBox = (box: WireframeBox): boolean => {
+    if (!box.donorKey) return false;
+    const entry = entryByKeyForButtons.get(box.donorKey);
+    return Boolean(entry && entry.isSvgShape);
+  };
+
+  const extractColorVal = (style?: string): string => {
+    if (!style) return "";
+    const m = style.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
+    return m ? m[1].trim().toLowerCase() : "";
+  };
+
+  const extractBgVal = (style?: string): string => {
+    if (!style) return "";
+    const m = style.match(/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/i);
+    return m ? m[1].trim().toLowerCase() : "";
+  };
+
+  // Случай А: svgCssBoxesMap-плашка (div без donorKey с фоном/бордером) + текст (и опционально иконка) поверх неё
+  const btnTol = Math.max(4, Math.round(4 * ctx.scale));
+  const minPadPx = Math.max(4, Math.round(4 * ctx.scale));
+
+  for (const bgBox of allLeafBoxes) {
+    if (removedLeafIds.has(bgBox.id)) continue;
+    if (bgBox.donorKey || bgBox.tag !== "div") continue;
+    if (!hasVisibleFillOrBorder(bgBox.style)) continue;
+
+    const insideItems = allLeafBoxes.filter(
+      (other) =>
+        other.id !== bgBox.id &&
+        !removedLeafIds.has(other.id) &&
+        isContained(other, bgBox, btnTol),
+    );
+    if (insideItems.length === 0 || insideItems.length > 2) continue;
+
+    const textItems = insideItems.filter(isShortButtonTextBox);
+    const iconItems = insideItems.filter(isButtonIconBox);
+    if (
+      textItems.length !== 1 ||
+      textItems.length + iconItems.length !== insideItems.length
+    ) {
+      continue;
+    }
+
+    const textBox = textItems[0];
+    if (iconItems.length > 0 && (!textBox.tag || textBox.tag === "")) {
+      textBox.tag = "span";
+    }
+    const contentRect = computeBoundingRect(
+      insideItems.map((it) => ({ rect: it })),
+    );
+    const isLargerThanContent =
+      bgBox.width - contentRect.width >= minPadPx ||
+      bgBox.height - contentRect.height >= minPadPx;
+    if (!isLargerThanContent) continue;
+
+    const textEntry = textBox.donorKey
+      ? entryByKeyForButtons.get(textBox.donorKey)
+      : undefined;
+    const textColor = extractColorVal(textEntry?.node.style);
+    const bgColor = extractBgVal(bgBox.style);
+    if (textColor && bgColor && textColor === bgColor) continue;
+
+    const visualCss = extractButtonVisualCss(bgBox.style);
+    const paddingCss = computeButtonPaddingCss(bgBox, contentRect, ctx.scale);
+    const hasBorder = /(?:^|;)\s*border(?:-top|-right|-bottom|-left)?\s*:/i.test(
+      visualCss,
+    );
+    const baseBtnCss = [
+      visualCss,
+      paddingCss,
+      "display: inline-flex; align-items: center; justify-content: center; cursor: pointer;",
+      hasBorder ? "" : "border: none;",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    if (insideItems.length === 1) {
+      textBox.tag = "button";
+      textBox.x = bgBox.x;
+      textBox.y = bgBox.y;
+      textBox.width = bgBox.width;
+      textBox.height = bgBox.height;
+      textBox.parentId = bgBox.parentId || textBox.parentId;
+      textBox.style = mergeInlineStyles(textBox.style, baseBtnCss);
+      textBox.consumedDonorKeys = [
+        ...(textBox.consumedDonorKeys || []),
+        ...(bgBox.consumedDonorKeys || []),
+      ];
+      removedLeafIds.add(bgBox.id);
+    } else {
+      bgBox.tag = "button";
+      bgBox.sortPriority = 2;
+      bgBox.style = mergeInlineStyles(
+        bgBox.style,
+        `${baseBtnCss} flex-direction: row;`,
+      );
+      for (const child of insideItems) {
+        child.parentId = bgBox.id;
+      }
+      nonEmptyGroupBoxes.push(bgBox);
+      removedLeafIds.add(bgBox.id);
+    }
+  }
+
+  // Случай Б: AI уже сгруппировал кнопку в groupBox (button или div с фоном и 1 текстом внутри)
+  for (const gb of nonEmptyGroupBoxes) {
+    if (gb.tag !== "button" && gb.tag !== "div") continue;
+    if (gb.componentPreset && gb.componentPreset !== "none") continue;
+    if (gb.tag === "div" && !hasVisibleFillOrBorder(gb.style)) continue;
+
+    const childGroups = nonEmptyGroupBoxes.filter((cg) => cg.parentId === gb.id);
+    if (childGroups.length > 0) continue;
+
+    const directKids = allLeafBoxes.filter(
+      (lb) => lb.parentId === gb.id && !removedLeafIds.has(lb.id),
+    );
+    if (directKids.length === 0 || directKids.length > 2) continue;
+
+    const textItems = directKids.filter(isShortButtonTextBox);
+    const iconItems = directKids.filter(isButtonIconBox);
+    if (
+      textItems.length !== 1 ||
+      textItems.length + iconItems.length !== directKids.length
+    ) {
+      continue;
+    }
+
+    const textBox = textItems[0];
+    if (iconItems.length > 0 && (!textBox.tag || textBox.tag === "")) {
+      textBox.tag = "span";
+    }
+    const contentRect = computeBoundingRect(
+      directKids.map((it) => ({ rect: it })),
+    );
+    if (
+      gb.tag === "div" &&
+      gb.width - contentRect.width < minPadPx &&
+      gb.height - contentRect.height < minPadPx
+    ) {
+      continue;
+    }
+
+    const paddingCss = computeButtonPaddingCss(gb, contentRect, ctx.scale);
+    const hasBorder = /(?:^|;)\s*border(?:-top|-right|-bottom|-left)?\s*:/i.test(
+      gb.style || "",
+    );
+
+    gb.tag = "button";
+    gb.style = mergeInlineStyles(
+      gb.style,
+      [
+        paddingCss,
+        "display: inline-flex; align-items: center; justify-content: center; cursor: pointer;",
+        hasBorder ? "" : "border: none;",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
+
+    if (directKids.length === 1 && !gb.donorKey && textBox.donorKey) {
+      gb.donorKey = textBox.donorKey;
+      if (textBox.style) {
+        gb.style = mergeInlineStyles(textBox.style, gb.style);
+      }
+      gb.consumedDonorKeys = [
+        ...(gb.consumedDonorKeys || []),
+        ...(textBox.consumedDonorKeys || []),
+      ];
+      removedLeafIds.add(textBox.id);
+    } else if (directKids.length === 2) {
+      gb.style = mergeInlineStyles(gb.style, "flex-direction: row;");
+    }
+  }
+
+  // Случай В: подложки из absorbedSvgByContainerKey и containerEntries (которые были скрыты от AI или не совпали с groupBox)
+  const usedRectKeys = new Set<string>();
+  const bgRectCandidates: Array<{
+    rect: LayoutRect;
+    visualCss: string;
+    consumedKeys: string[];
+    parentId?: string;
+  }> = [];
+
+  for (const [key, svgInfo] of ctx.absorbedSvgByContainerKey.entries()) {
+    const entry = ctx.entries.find((e) => e.key === key);
+    if (!entry || entry.isImageBlock || !svgInfo.css) continue;
+    const entryRect = ctx.toScreenRect(entry);
+    const alreadyMatchedGroup = nonEmptyGroupBoxes.some((gb) =>
+      isSameBounds(entryRect, gb, tol),
+    );
+    if (alreadyMatchedGroup) continue;
+    if (!hasVisibleFillOrBorder(svgInfo.css)) continue;
+    usedRectKeys.add(key);
+    bgRectCandidates.push({
+      rect: entryRect,
+      visualCss: svgInfo.css,
+      consumedKeys: [key, ...svgInfo.consumedKeys],
+    });
+  }
+
+  for (const containerEntry of ctx.containerEntries) {
+    if (usedRectKeys.has(containerEntry.key)) continue;
+    const visualCss = extractVisualContainerStyles(containerEntry.node.style);
+    if (!visualCss || !hasVisibleFillOrBorder(visualCss)) continue;
+    const entryRect = ctx.toScreenRect(containerEntry);
+    const alreadyMatchedGroup = nonEmptyGroupBoxes.some((gb) =>
+      isSameBounds(entryRect, gb, tol),
+    );
+    if (alreadyMatchedGroup) continue;
+    bgRectCandidates.push({
+      rect: entryRect,
+      visualCss,
+      consumedKeys: [containerEntry.key],
+    });
+  }
+
+  for (const cand of bgRectCandidates) {
+    const insideItems = allLeafBoxes.filter(
+      (other) =>
+        !removedLeafIds.has(other.id) &&
+        other.tag !== "button" &&
+        isContained(other, cand.rect, btnTol),
+    );
+    if (insideItems.length === 0 || insideItems.length > 2) continue;
+
+    const textItems = insideItems.filter(isShortButtonTextBox);
+    const iconItems = insideItems.filter(isButtonIconBox);
+    if (
+      textItems.length !== 1 ||
+      textItems.length + iconItems.length !== insideItems.length
+    ) {
+      continue;
+    }
+
+    const textBox = textItems[0];
+    if (iconItems.length > 0 && (!textBox.tag || textBox.tag === "")) {
+      textBox.tag = "span";
+    }
+    const contentRect = computeBoundingRect(
+      insideItems.map((it) => ({ rect: it })),
+    );
+    const isLargerThanContent =
+      cand.rect.width - contentRect.width >= minPadPx ||
+      cand.rect.height - contentRect.height >= minPadPx;
+    if (!isLargerThanContent) continue;
+
+    const textEntry = textBox.donorKey
+      ? entryByKeyForButtons.get(textBox.donorKey)
+      : undefined;
+    const textColor = extractColorVal(textEntry?.node.style);
+    const bgColor = extractBgVal(cand.visualCss);
+    if (textColor && bgColor && textColor === bgColor) continue;
+
+    const visualCss = extractButtonVisualCss(cand.visualCss);
+    if (!visualCss) continue;
+    const paddingCss = computeButtonPaddingCss(
+      cand.rect,
+      contentRect,
+      ctx.scale,
+    );
+    const hasBorder = /(?:^|;)\s*border(?:-top|-right|-bottom|-left)?\s*:/i.test(
+      visualCss,
+    );
+    const baseBtnCss = [
+      visualCss,
+      paddingCss,
+      "display: inline-flex; align-items: center; justify-content: center; cursor: pointer;",
+      hasBorder ? "" : "border: none;",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    if (insideItems.length === 1) {
+      textBox.tag = "button";
+      textBox.x = cand.rect.x;
+      textBox.y = cand.rect.y;
+      textBox.width = cand.rect.width;
+      textBox.height = cand.rect.height;
+      textBox.style = mergeInlineStyles(textBox.style, baseBtnCss);
+      textBox.consumedDonorKeys = [
+        ...(textBox.consumedDonorKeys || []),
+        ...cand.consumedKeys,
+      ];
+    } else {
+      const btnId = nextId("ai_btn");
+      const btnBox: WireframeBox = {
+        id: btnId,
+        x: cand.rect.x,
+        y: cand.rect.y,
+        width: cand.rect.width,
+        height: cand.rect.height,
+        scale: ctx.scale,
+        tag: "button",
+        sortPriority: 2,
+        parentId: textBox.parentId,
+        style: `${baseBtnCss} flex-direction: row;`,
+        consumedDonorKeys: [...cand.consumedKeys],
+      };
+      for (const child of insideItems) {
+        child.parentId = btnId;
+      }
+      nonEmptyGroupBoxes.push(btnBox);
+    }
+  }
+
+  const finalLeafBoxes = allLeafBoxes.filter(
+    (lb) => !removedLeafIds.has(lb.id),
+  );
+
+  return [...nonEmptyGroupBoxes, ...finalLeafBoxes];
 }

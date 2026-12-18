@@ -227,6 +227,8 @@ export function PreviewArea() {
                 <TracingToolbar
                   figmaNodesCount={tracing.figmaNodesCount}
                   isAiTracing={tracing.isAiTracing}
+                  sectionContext={tracing.sectionContext}
+                  onChangeSectionContext={tracing.setSectionContext}
                   onAutoTraceFigma={tracing.handleAutoTraceFigma}
                   onAiTraceFigma={() => void tracing.handleAiTraceFigma()}
                   hasBoxes={tracingBoxes.length > 0}

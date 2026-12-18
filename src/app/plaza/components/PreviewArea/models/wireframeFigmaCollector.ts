@@ -638,8 +638,13 @@ export function collectFigmaNodesFromTree(
         const hasChildren =
           Array.isArray(node.children) && node.children.length > 0;
         const isImageBlock = isImgWrap || tag === "img";
+        const isButton = tag === "button";
         const isContainerNode =
-          !isSvgShape && !isImgWrap && !LEAF_TAGS.has(tag) && hasChildren;
+          !isSvgShape &&
+          !isImgWrap &&
+          !isButton &&
+          !LEAF_TAGS.has(tag) &&
+          hasChildren;
 
         if (!isNaN(x) && !isNaN(y) && !isNaN(width) && !isNaN(height)) {
           collected.push({
@@ -661,7 +666,12 @@ export function collectFigmaNodesFromTree(
         }
       }
 
-      if (isSvgShape || (node.tag || "").toLowerCase() === "svg" || isImgWrap) {
+      if (
+        isSvgShape ||
+        (node.tag || "").toLowerCase() === "svg" ||
+        (node.tag || "").toLowerCase() === "button" ||
+        isImgWrap
+      ) {
         continue;
       }
 

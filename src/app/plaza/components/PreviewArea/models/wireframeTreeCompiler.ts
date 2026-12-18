@@ -20,6 +20,7 @@ import {
 } from "./wireframeTypes";
 import { isSvgDonorNode } from "@/app/plaza/components/PreviewArea/models/wireframeFigmaCollector";
 import { applyListItemPresetToUl } from "@/app/plaza/components/PreviewArea/models/wireframeListPresets";
+import { applyComponentPresetToNode } from "./wireframeComponentPresets";
 
 export {
   isImageWrapperNode,
@@ -713,7 +714,20 @@ export function compileWireframeBoxesToTree(
   applyManualDirectionToUls(rootNodes, donorMap);
   applySpacingToTree(rootNodes);
 
-  function convertToHtmlNode(node: IntermediateNode): HtmlNode {
+  function hasDonorKeyInSubtree(
+    intNode: IntermediateNode,
+    targetKey: string,
+  ): boolean {
+    if (
+      intNode.box.donorKey === targetKey ||
+      intNode.box.consumedDonorKeys?.includes(targetKey)
+    ) {
+      return true;
+    }
+    return intNode.children.some((ch) => hasDonorKeyInSubtree(ch, targetKey));
+  }
+
+  function convertToHtmlNodes(node: IntermediateNode): HtmlNode[] {
     const isManualDir = Boolean(
       node.box.listDirection && node.box.listDirection !== "auto",
     );
@@ -740,7 +754,19 @@ export function compileWireframeBoxesToTree(
       node.computedStyle || "",
       MARGIN_STYLE_PROPS,
     );
-    const compiledChildren = node.children.map(convertToHtmlNode);
+    const activeChildKeys = new Set<string>();
+    const compiledChildren = node.children.flatMap((childIntNode) => {
+      const produced = convertToHtmlNodes(childIntNode);
+      if (
+        node.box.activeDonorKey &&
+        hasDonorKeyInSubtree(childIntNode, node.box.activeDonorKey)
+      ) {
+        for (const p of produced) {
+          if (p._key) activeChildKeys.add(p._key);
+        }
+      }
+      return produced;
+    });
 
     const baseNode: HtmlNode = {
       tag: node.box.tag ? node.box.tag : "",
@@ -811,15 +837,39 @@ export function compileWireframeBoxesToTree(
 
     resultNode = {
       ...resultNode,
+      class: (resultNode.class || "")
+        .trim()
+        .split(/\s+/)
+        .filter((c) => {
+          if (!c) return false;
+          if (
+            c.startsWith("font-") ||
+            c.startsWith("section-") ||
+            c.startsWith("menu-") ||
+            c === "is" ||
+            c === "svg-wrapper" ||
+            c === "container" ||
+            c === "_is-active" ||
+            c.includes("__")
+          ) {
+            return true;
+          }
+          return !c.includes("--") && !(/\d/.test(c) && c.includes("-"));
+        })
+        .join(" "),
       style: removeStyleProps(resultNode.style || "", MARGIN_STYLE_PROPS),
     };
+
+    if (node.box.componentPreset && node.box.componentPreset !== "none") {
+      return applyComponentPresetToNode(resultNode, node.box, activeChildKeys);
+    }
 
     if ((resultNode.tag || "").trim().toLowerCase() === "ul") {
       resultNode = applyListItemPresetToUl(resultNode, node.box.listItemPreset);
     }
 
-    return resultNode;
+    return [resultNode];
   }
 
-  return rootNodes.map(convertToHtmlNode);
+  return rootNodes.flatMap(convertToHtmlNodes);
 }

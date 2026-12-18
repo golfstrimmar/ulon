@@ -2,10 +2,21 @@
 
 import React from "react";
 import { CheckIcon, BoltIcon, SparklesIcon } from "@heroicons/react/24/outline";
+import type { TracingSectionContext } from "@/actions/generateWireframeLayoutAction";
+
+const SECTION_CONTEXT_OPTIONS: Array<{
+  value: TracingSectionContext;
+  label: string;
+}> = [
+  { value: "auto", label: "Auto" },
+  { value: "header", label: "Header" },
+];
 
 interface TracingToolbarProps {
   figmaNodesCount: number;
   isAiTracing: boolean;
+  sectionContext: TracingSectionContext;
+  onChangeSectionContext: (ctx: TracingSectionContext) => void;
   onAutoTraceFigma: () => void;
   onAiTraceFigma: () => void;
   hasBoxes: boolean;
@@ -15,6 +26,8 @@ interface TracingToolbarProps {
 export function TracingToolbar({
   figmaNodesCount,
   isAiTracing,
+  sectionContext,
+  onChangeSectionContext,
   onAutoTraceFigma,
   onAiTraceFigma,
   hasBoxes,
@@ -32,6 +45,22 @@ export function TracingToolbar({
         <BoltIcon className="w-3 h-3" />
         <span>Auto Figma ({figmaNodesCount})</span>
       </button>
+
+      <select
+        value={sectionContext}
+        onChange={(e) =>
+          onChangeSectionContext(e.target.value as TracingSectionContext)
+        }
+        disabled={isAiTracing}
+        title="Контекст секции для AI Auto"
+        className="px-1.5 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-violet-200 border border-violet-500/40 font-mono text-[10px] outline-none cursor-pointer"
+      >
+        {SECTION_CONTEXT_OPTIONS.map((opt) => (
+          <option key={opt.value} value={opt.value} className="bg-zinc-900">
+            {opt.label}
+          </option>
+        ))}
+      </select>
 
       <button
         type="button"

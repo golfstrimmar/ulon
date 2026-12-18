@@ -12,9 +12,17 @@ import {
 import {
   getGlobalScss,
   saveGlobalScss,
+  getGlobalJs,
+  saveGlobalJs,
   getPixelPerfectSettings,
 } from "@/store/htmlStorage";
-import { updateClassInGlobalScss } from "@/lib/scssCompiler";
+import {
+  mergeScriptsWithoutDuplicates,
+} from "@/app/plaza/components/CanvasArea/models/canvas/stylesAndScriptsUtils";
+import {
+  extractClassSnippet,
+  updateClassInGlobalScss,
+} from "@/lib/scssCompiler";
 import {
   getColorVariables,
   embedColorVariablesIntoScss,
@@ -38,7 +46,10 @@ import {
   findFigmaPreviewImage,
   compressPreviewImageForAi,
 } from "@/app/plaza/components/PreviewArea/models/wireframeAiBuilder";
-import { generateWireframeLayoutAction } from "@/actions/generateWireframeLayoutAction";
+import {
+  generateWireframeLayoutAction,
+  type TracingSectionContext,
+} from "@/actions/generateWireframeLayoutAction";
 
 const NON_CAPTURE_TAGS = new Set(["section", "header", "footer", "nav"]);
 
@@ -1028,6 +1039,8 @@ export function useTracingWireframe({
   } | null>(null);
 
   const [isAiTracing, setIsAiTracing] = useState(false);
+  const [sectionContext, setSectionContext] =
+    useState<TracingSectionContext>("auto");
   const [mounted, setMounted] = useState(false);
   const [isClassModalOpen, setIsClassModalOpen] = useState(false);
   const [sectionClassInput, setSectionClassInput] = useState("");
@@ -1446,6 +1459,7 @@ export function useTracingWireframe({
         nodes: aiNodes,
         containerWidth,
         previewImage,
+        sectionContext,
       });
 
       if (!res.success || !res.groups || res.groups.length === 0) {
@@ -1460,14 +1474,24 @@ export function useTracingWireframe({
         containerWidth,
         overlayMetrics,
         scaleMode: "auto",
+        sectionContext,
       });
 
       if (aiBoxes.length === 0) return;
 
+      const hasActiveMenu = aiBoxes.some(
+        (b) =>
+          b.componentPreset === "header-menu" ||
+          b.componentPreset === "burger" ||
+          b.componentPreset === "menu-horisontal-active-point",
+      );
+
       setBoxes(aiBoxes);
       setSelectedBoxId(aiBoxes[0].id);
       store.showHud(
-        `AI разметил ${aiBoxes.length} блоков (включая списки)`,
+        hasActiveMenu
+          ? `AI разметил ${aiBoxes.length} блоков + меню (header-menu)`
+          : `AI разметил ${aiBoxes.length} блоков (включая списки)`,
         "success",
       );
     } catch (err: unknown) {
@@ -1479,6 +1503,7 @@ export function useTracingWireframe({
     }
   }, [
     isAiTracing,
+    sectionContext,
     containerRef,
     viewportWidth,
     currentJson,
@@ -1526,7 +1551,82 @@ export function useTracingWireframe({
           }
         }
 
-        let generatedNodes = compileWireframeBoxesToTree(boxes, donorMap);
+        const rawScss = (await getGlobalScss().catch(() => "")) || "";
+
+        if (rawScss && donorMap.size > 0) {
+          const normalizedScss = rawScss.replace(/\r\n/g, "\n");
+          const extractSnippetInner = (cls: string): string => {
+            const snippet = extractClassSnippet(normalizedScss, cls);
+            const openIdx = snippet.indexOf("{");
+            const closeIdx = snippet.lastIndexOf("}");
+            if (openIdx !== -1 && closeIdx > openIdx) {
+              const inner = snippet.slice(openIdx + 1, closeIdx).trim();
+              if (inner) return inner;
+            }
+            const escaped = cls.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const looseRegex = new RegExp(
+              `(?:^|[\\s};])\\.${escaped}\\s*\\{([^{}]*)\\}`,
+            );
+            const m = looseRegex.exec(normalizedScss);
+            return m ? m[1].trim() : "";
+          };
+
+          const hydrateSyntheticStyles = (node: HtmlNode): HtmlNode => {
+            const synParts: string[] = [];
+            for (const cls of (node.class || "").trim().split(/\s+/)) {
+              if (cls && isSyntheticNodeClass(cls)) {
+                const body = extractSnippetInner(cls);
+                if (body) synParts.push(body);
+              }
+            }
+            const nextChildren = Array.isArray(node.children)
+              ? node.children.map(hydrateSyntheticStyles)
+              : node.children;
+            if (synParts.length === 0 && nextChildren === node.children) {
+              return node;
+            }
+            const mergedStyle = [
+              ...synParts,
+              (node.style || "").trim(),
+            ]
+              .filter(Boolean)
+              .join("; ");
+            return {
+              ...node,
+              style: mergedStyle,
+              children: nextChildren,
+            };
+          };
+
+          for (const [k, dNode] of donorMap.entries()) {
+            donorMap.set(k, hydrateSyntheticStyles(dNode));
+          }
+        }
+
+        const compiledRawNodes = compileWireframeBoxesToTree(boxes, donorMap);
+        const extractedScripts: { name: string; code: string }[] = [];
+        const stripScriptsOnly = (list: HtmlNode[]): HtmlNode[] =>
+          list
+            .filter((n) => {
+              if ((n.tag || "").toLowerCase() === "script") {
+                const code = (n.text || "").trim();
+                if (code) {
+                  const m = /\/\*\s*@component:\s*\.?([a-zA-Z0-9_-]+)/.exec(code);
+                  extractedScripts.push({
+                    name: m ? m[1] : "script",
+                    code,
+                  });
+                }
+                return false;
+              }
+              return true;
+            })
+            .map((n) =>
+              Array.isArray(n.children)
+                ? { ...n, children: stripScriptsOnly(n.children) }
+                : n,
+            );
+        let generatedNodes = stripScriptsOnly(compiledRawNodes);
 
         if (generatedNodes.length === 0) {
           store.showHud(
@@ -1564,7 +1664,6 @@ export function useTracingWireframe({
         const nextTree = [...treeWithoutDonors, ...generatedNodes];
 
         if (pendingScssMap.size > 0 || donorSyntheticClasses.size > 0) {
-          const rawScss = (await getGlobalScss().catch(() => "")) || "";
           let currentScss = rawScss;
 
           if (colorVarsForEmbed.length > 0) {
@@ -1610,6 +1709,21 @@ export function useTracingWireframe({
               window.dispatchEvent(
                 new CustomEvent("plaza-styles-updated", {
                   detail: currentScss,
+                }),
+              );
+            }
+          }
+        }
+
+        if (extractedScripts.length > 0) {
+          const rawJs = (await getGlobalJs().catch(() => "")) || "";
+          const nextJs = mergeScriptsWithoutDuplicates(rawJs, extractedScripts);
+          if (nextJs !== rawJs) {
+            await saveGlobalJs(nextJs);
+            if (typeof window !== "undefined") {
+              window.dispatchEvent(
+                new CustomEvent("plaza-scripts-updated", {
+                  detail: nextJs,
                 }),
               );
             }
@@ -1673,6 +1787,8 @@ export function useTracingWireframe({
     setSelectedBoxId,
     currentBox,
     isAiTracing,
+    sectionContext,
+    setSectionContext,
     isClassModalOpen,
     setIsClassModalOpen,
     sectionClassInput,

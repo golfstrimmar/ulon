@@ -15,6 +15,11 @@ import {
   type FigmaHtmlNode,
 } from "../models/figmaTextNode.model";
 import { appendNodesToTree } from "../models/figmaTreeAppender";
+import {
+  assembleButtonsInFigmaNodes,
+  buildSvgWrapperNode,
+} from "../models/figmaBatchImport.model";
+import { extractSvgsFromJson, isCssBoxSvg } from "../models/figmaSvgNode.model";
 
 export function useFigmaTextsController() {
   const [nodes, setNodes] = useState<FigmaHtmlNode[]>([]);
@@ -93,9 +98,15 @@ export function useFigmaTextsController() {
             rawStructureItems,
             parsed,
           );
-          const generatedNodes = structureItems.map((item) =>
+          const rawGeneratedNodes = structureItems.map((item) =>
             createHtmlNodeFromStructureItem(item, colorMap),
           );
+          const svgNodes = extractSvgsFromJson(parsed)
+            .filter((item) => !isCssBoxSvg(item))
+            .map(buildSvgWrapperNode)
+            .filter((n): n is FigmaHtmlNode => n !== null);
+          const { structureNodes: generatedNodes } =
+            assembleButtonsInFigmaNodes(rawGeneratedNodes, svgNodes);
 
           const hasSectionPreviews = structureItems.some((s) =>
             Boolean(s.preview),

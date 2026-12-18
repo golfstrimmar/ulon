@@ -233,10 +233,16 @@ function deriveElementClassName(node: FigmaHtmlNode, suffix = "box"): string {
     .toLowerCase()
     .replace(/[^a-z0-9_-]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  if (rawName && !/^\d/.test(rawName)) {
+  const isTextSlug =
+    rawName.includes("--") ||
+    rawName.length > 24 ||
+    (/\d/.test(rawName) && rawName.includes("-"));
+  if (rawName && !/^\d/.test(rawName) && !isTextSlug) {
     return rawName;
   }
-  return node.tag ? `el-${node.tag.toLowerCase()}` : `el-${suffix}`;
+  const tag = (node.tag || "").toLowerCase();
+  if (tag === "button") return "el-btn";
+  return tag ? `el-${tag}` : `el-${suffix}`;
 }
 
 function extractAndStripNodeStyles(

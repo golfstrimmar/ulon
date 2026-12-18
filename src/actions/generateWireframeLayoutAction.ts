@@ -12,12 +12,22 @@ export interface AiLayoutInputNode {
   h: number;
 }
 
+export type TracingSectionContext = "auto" | "header";
+
+export type AiComponentPreset =
+  | "none"
+  | "menu-horisontal-active-point"
+  | "burger"
+  | "header-menu";
+
 export interface AiLayoutGroup {
   id: string;
   parentId: string;
-  tag: "section" | "div" | "ul" | "li" | "nav" | "header" | "footer";
+  tag: "section" | "div" | "ul" | "li" | "nav" | "header" | "footer" | "button";
   direction: "row" | "column" | "wrap" | "none";
   listPreset: "none" | "a" | "a-i" | "i-span" | "a-i-span";
+  componentPreset?: AiComponentPreset;
+  activeDonorId?: string;
   childDonorIds: string[];
 }
 
@@ -25,6 +35,7 @@ export interface GenerateWireframeLayoutParams {
   nodes: AiLayoutInputNode[];
   containerWidth?: number;
   previewImage?: string;
+  sectionContext?: TracingSectionContext;
 }
 
 function parseBase64Image(
@@ -73,12 +84,38 @@ RULES:
      - "i-span": non-clickable icon + single text item (ul > li > i + span)
      - "a-i-span": clickable link with icon + text (ul > li > a > i + span)
      - "none": leave inner elements as-is (always use "none" for rich cards with headings + descriptions or images).
+   - Set "componentPreset" to "none" and "activeDonorId" to "" unless a section-specific rule below instructs otherwise.
 4. Layout Containers (<div> / <section> / <header> / <footer> / <nav>):
    - Create a root "section" (or "header"/"footer") group when appropriate.
    - When distinct blocks sit side-by-side (e.g. left text column + right image, or 2 columns), create a parent "div" with direction "row" and child column "div" groups with direction "column".
    - Do not create redundant empty wrapper groups that contain nothing and have no child groups.
 5. Keep ordering natural (top-to-bottom, left-to-right).
+6. Buttons (<button>):
+   - Anywhere on the page (header, hero, cards, forms, CTA), identify buttons by these strict criteria:
+     * A short text label (or icon + text) sitting inside/on a colored or bordered background that sharply differs from the main section background and from the text color, with inner padding between text and edges.
+     * Regardless of what the text says or its font-weight (never classify it as h1..h6), group the background and label as a single container with tag "button" and direction "row".
 `;
+
+const HEADER_CONTEXT_PROMPT = `
+SECTION CONTEXT: HEADER (Website Top Navigation Bar)
+Apply these header-specific rules:
+1. Root container: Use tag "header" (with direction "row") as the root group.
+2. Separate header zones cleanly:
+   - Logo / Brand (left): keep logo image/svg + brand text in its own "a" or "div" container, NEVER inside the navigation <ul>.
+   - Main Navigation Menu (center/left): wrap the navigation links in <nav> -> <ul> -> <li> items with direction "row".
+   - Right-side Actions (right): login/sign-up buttons, CTA buttons, search/cart/profile icons, or language switchers must be in a separate "div" (direction "row") OUTSIDE the navigation <ul>.
+   - Mobile burger icon (if present) stays outside <ul>.
+3. Component Preset for Horizontal Navigation Menu (MANDATORY when a row of nav links exists):
+   - Find the horizontal row of text links with matching typography (same fontClass / font size) in the header (e.g. Home, About, Services, Pricing, Contact).
+   - Group ALL those menu link nodes directly into ONE "ul" group (direction: "row", listPreset: "a", componentPreset: "header-menu"). Do NOT leave them as loose sibling nodes inside "header" or "div".
+   - Inspect the visual screenshot and node styles: if one navigation link is visually highlighted as active (different text color, underline/border, pill background, or bolder weight), set "activeDonorId" to that link's exact input node ID. Otherwise set "activeDonorId" to "".
+   - For any non-menu <ul> (or if not a horizontal text menu), set "componentPreset" to "none" and "activeDonorId" to "".
+`;
+
+const SECTION_CONTEXT_PROMPTS: Record<TracingSectionContext, string> = {
+  auto: "",
+  header: HEADER_CONTEXT_PROMPT,
+};
 
 export async function generateWireframeLayoutAction(
   params: GenerateWireframeLayoutParams,
@@ -112,7 +149,14 @@ export async function generateWireframeLayoutAction(
     }
   }
 
+  const sectionContext: TracingSectionContext = params.sectionContext || "auto";
+  const contextAddon = SECTION_CONTEXT_PROMPTS[sectionContext] || "";
+  const fullSystemPrompt = contextAddon
+    ? `${SYSTEM_PROMPT}\n${contextAddon}`
+    : SYSTEM_PROMPT;
+
   const userPrompt = `
+Section context: ${sectionContext}.
 Viewport/container width: ${params.containerWidth || 1440}px.
 Total nodes: ${params.nodes.length}.${params.previewImage ? "\nA visual preview screenshot of the section is attached above. Use it to verify visual grouping, card boundaries, columns, headers, and list arrangements." : ""}
 
@@ -134,7 +178,7 @@ ${JSON.stringify(params.nodes)}
         },
       ],
       systemInstruction: {
-        parts: [{ text: SYSTEM_PROMPT }],
+        parts: [{ text: fullSystemPrompt }],
       },
       generationConfig: {
         responseMimeType: "application/json",
@@ -166,6 +210,7 @@ ${JSON.stringify(params.nodes)}
                       "nav",
                       "header",
                       "footer",
+                      "button",
                     ],
                   },
                   direction: {
@@ -175,6 +220,20 @@ ${JSON.stringify(params.nodes)}
                   listPreset: {
                     type: "STRING",
                     enum: ["none", "a", "a-i", "i-span", "a-i-span"],
+                  },
+                  componentPreset: {
+                    type: "STRING",
+                    enum: [
+                      "none",
+                      "menu-horisontal-active-point",
+                      "burger",
+                      "header-menu",
+                    ],
+                  },
+                  activeDonorId: {
+                    type: "STRING",
+                    description:
+                      "Exact input node ID of the visually active menu item, or empty string '' if none",
                   },
                   childDonorIds: {
                     type: "ARRAY",
@@ -189,6 +248,8 @@ ${JSON.stringify(params.nodes)}
                   "tag",
                   "direction",
                   "listPreset",
+                  "componentPreset",
+                  "activeDonorId",
                   "childDonorIds",
                 ],
               },

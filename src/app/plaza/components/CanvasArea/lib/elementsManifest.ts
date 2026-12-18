@@ -18,6 +18,8 @@ export const ROOT_TAGS: ElementItem[] = [
   { name: "menu-horisontal-active-point", path: "/json/menu-horisontal-active-point.json" },
   { name: "menu-vertical", path: "/json/menu-vertical.json" },
   { name: "menu-vertical-active-point", path: "/json/menu-vertical-active-point.json" },
+  { name: "burger", path: "/json/burger.json" },
+  { name: "header-menu", path: "/json/header-menu.json" },
   { name: "p", path: "/json/p.json" },
   { name: "span", path: "/json/span.json" },
   { name: "a", path: "/json/a.json" },
