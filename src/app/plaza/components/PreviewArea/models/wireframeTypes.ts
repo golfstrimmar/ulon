@@ -16,6 +16,7 @@ export interface WireframeBox {
   height: number;
   scale?: number;
   tag?: string;
+  boxClass?: string;
   prevTag?: string;
   prevParentId?: string;
   isLiveListWrapper?: boolean;

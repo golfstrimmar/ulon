@@ -495,7 +495,7 @@ function applySpacingToTree(nodes: IntermediateNode[]) {
   };
 
   function processNode(node: IntermediateNode, isRoot: boolean) {
-    if (node.computedStyle) {
+    if (node.computedStyle && node.box.boxClass !== "container") {
       node.computedStyle = removeStyleProps(
         node.computedStyle,
         MARGIN_STYLE_PROPS,
@@ -560,7 +560,9 @@ function applySpacingToTree(nodes: IntermediateNode[]) {
       }
     }
 
-    if (!isHandDrawnUl && !isSyntheticLi) {
+    const isContainerBox = node.box.boxClass === "container";
+
+    if (!isHandDrawnUl && !isSyntheticLi && !isContainerBox) {
       const padTop = cleanPx(minChildY - node.box.y, scale);
       let padLeft = cleanPx(minChildX - node.box.x, scale);
       let padRight = cleanPx(
@@ -750,10 +752,10 @@ export function compileWireframeBoxesToTree(
       }
     }
 
-    const finalBoxStyle = removeStyleProps(
-      node.computedStyle || "",
-      MARGIN_STYLE_PROPS,
-    );
+    const isContainerBoxNode = node.box.boxClass === "container";
+    const finalBoxStyle = isContainerBoxNode
+      ? node.computedStyle || ""
+      : removeStyleProps(node.computedStyle || "", MARGIN_STYLE_PROPS);
     const activeChildKeys = new Set<string>();
     const compiledChildren = node.children.flatMap((childIntNode) => {
       const produced = convertToHtmlNodes(childIntNode);
@@ -770,7 +772,7 @@ export function compileWireframeBoxesToTree(
 
     const baseNode: HtmlNode = {
       tag: node.box.tag ? node.box.tag : "",
-      class: "",
+      class: node.box.boxClass || "",
       style: finalBoxStyle,
       children: compiledChildren,
       _key: generateNodeKey(),
@@ -835,6 +837,11 @@ export function compileWireframeBoxesToTree(
       resultNode = promoteBoldTextTagIfNeeded(stripFigmaAttributes(baseNode));
     }
 
+    const isContainerResult = (resultNode.class || "")
+      .trim()
+      .split(/\s+/)
+      .includes("container");
+
     resultNode = {
       ...resultNode,
       class: (resultNode.class || "")
@@ -857,7 +864,9 @@ export function compileWireframeBoxesToTree(
           return !c.includes("--") && !(/\d/.test(c) && c.includes("-"));
         })
         .join(" "),
-      style: removeStyleProps(resultNode.style || "", MARGIN_STYLE_PROPS),
+      style: isContainerResult
+        ? resultNode.style || ""
+        : removeStyleProps(resultNode.style || "", MARGIN_STYLE_PROPS),
     };
 
     if (node.box.componentPreset && node.box.componentPreset !== "none") {

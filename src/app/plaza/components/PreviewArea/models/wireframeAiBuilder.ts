@@ -19,6 +19,7 @@ import {
   collectFigmaNodesFromTree,
   extractCssFromSvgNode,
 } from "./wireframeFigmaCollector";
+import containerJson from "../../../../../../public/json/container.json";
 
 interface PreparedFigmaContext {
   entries: RawFigmaNodeEntry[];
@@ -1349,6 +1350,92 @@ export function buildWireframeBoxesFromAiPlan(
   const finalLeafBoxes = allLeafBoxes.filter(
     (lb) => !removedLeafIds.has(lb.id),
   );
+
+  // 10. Определяем ширину .container по крайним границам самой левой и самой правой нод
+  const rootGroup =
+    nonEmptyGroupBoxes.find((gb) => !gb.parentId) || nonEmptyGroupBoxes[0];
+
+  if (rootGroup && !nonEmptyGroupBoxes.some((gb) => gb.boxClass === "container")) {
+    const scale = ctx.scale || 1;
+    const sectionWidth1x =
+      ctx.leafEntries[0]?.sectionWidth ||
+      ctx.containerEntries[0]?.sectionWidth ||
+      Math.round(rootGroup.width / scale);
+
+    const contentBoxesForWidth = [
+      ...finalLeafBoxes,
+      ...nonEmptyGroupBoxes.filter((gb) => gb !== rootGroup && gb.tag === "button"),
+    ].filter((b) => {
+      const w1x = b.width / scale;
+      // Исключаем полноширинные линии/фоны (например, 1920px на 1920px секции)
+      return w1x > 1 && w1x < sectionWidth1x * 0.92;
+    });
+
+    if (contentBoxesForWidth.length >= 2) {
+      const minLeft1x = Math.min(
+        ...contentBoxesForWidth.map((b) => b.x / scale),
+      );
+      const maxRight1x = Math.max(
+        ...contentBoxesForWidth.map((b) => (b.x + b.width) / scale),
+      );
+      const containerMaxWidth = Math.max(
+        320,
+        Math.round(maxRight1x - minLeft1x),
+      );
+
+      const directChildGroups = nonEmptyGroupBoxes.filter(
+        (gb) => gb.parentId === rootGroup.id,
+      );
+      const directChildLeaves = finalLeafBoxes.filter(
+        (lb) => lb.parentId === rootGroup.id,
+      );
+      const directChildren = [...directChildGroups, ...directChildLeaves];
+
+      if (directChildren.length > 0) {
+        const tplContainer = (containerJson as unknown as HtmlNode[])[0];
+        const tplStyle =
+          tplContainer?.style ||
+          "max-width: 1790px; margin: 0 auto; width: calc(100vw - 40px);";
+        const containerStyle = /max-width\s*:/i.test(tplStyle)
+          ? tplStyle.replace(
+              /max-width\s*:\s*[^;]+/i,
+              `max-width: ${containerMaxWidth}px`,
+            )
+          : `max-width: ${containerMaxWidth}px; ${tplStyle}`;
+
+        const cRect = computeBoundingRect(
+          directChildren.map((ch) => ({
+            rect: {
+              x: ch.x,
+              y: ch.y,
+              width: ch.width,
+              height: ch.height,
+            },
+          })),
+        );
+
+        const containerBoxId = nextId("ai_container");
+        const containerBox: WireframeBox = {
+          id: containerBoxId,
+          x: cRect.x,
+          y: cRect.y,
+          width: cRect.width,
+          height: cRect.height,
+          scale: ctx.scale,
+          tag: tplContainer?.tag || "div",
+          boxClass: tplContainer?.class || "container",
+          style: containerStyle,
+          sortPriority: 2,
+          parentId: rootGroup.id,
+        };
+
+        for (const ch of directChildren) {
+          ch.parentId = containerBoxId;
+        }
+        nonEmptyGroupBoxes.push(containerBox);
+      }
+    }
+  }
 
   return [...nonEmptyGroupBoxes, ...finalLeafBoxes];
 }

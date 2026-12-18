@@ -131,6 +131,7 @@ const PRESERVED_COMPONENT_CLASSES = new Set([
       ? "is"
       : clsList.find((c) => c.startsWith(`${sectionClass}__`)) ||
         clsList.find((c) => c === sectionClass) ||
+        clsList.find((c) => c === "container") ||
         clsList.find((c) => PRESERVED_COMPONENT_CLASSES.has(c));
 
     let nextClassList = clsList;
@@ -165,7 +166,7 @@ const PRESERVED_COMPONENT_CLASSES = new Set([
           const val = trimmed.slice(colonIdx + 1).trim();
           if (!prop || !val) continue;
 
-          if (MARGIN_CSS_PROPS.has(prop)) continue;
+          if (bemClass !== "container" && MARGIN_CSS_PROPS.has(prop)) continue;
           if (hasFontClass && FONT_CSS_PROPS.has(prop)) continue;
 
           const finalVal = replaceHexColorsWithVars(val, colorMap);
