@@ -32,6 +32,7 @@ export const createUiAndDndSlice: StateCreator<
   customBreakpointWidth: null,
   customBreakpointHeight: null,
   isBreakpointRotated: false,
+  previewMeasuredWidth: null,
 
   selectionBox: null,
   selectedKeys: new Set<string>(),
@@ -117,6 +118,19 @@ export const createUiAndDndSlice: StateCreator<
     set((state) => ({
       isBreakpointRotated: !state.isBreakpointRotated,
     }));
+  },
+
+  setPreviewMeasuredWidth: (width: number | null) => {
+    if (width === null || !Number.isFinite(width) || width <= 0) {
+      set({ previewMeasuredWidth: null });
+      return;
+    }
+    const rounded = Math.round(width);
+    set((state) =>
+      state.previewMeasuredWidth === rounded
+        ? state
+        : { previewMeasuredWidth: rounded },
+    );
   },
 
   setSelectionBox: (box) => set({ selectionBox: box }),

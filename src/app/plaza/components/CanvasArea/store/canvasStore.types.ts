@@ -101,6 +101,7 @@ export interface UiAndDndSlice {
   customBreakpointWidth: number | null;
   customBreakpointHeight: number | null;
   isBreakpointRotated: boolean;
+  previewMeasuredWidth: number | null;
 
   selectionBox: SelectionBox | null;
   selectedKeys: Set<string>;
@@ -127,6 +128,7 @@ export interface UiAndDndSlice {
   setCustomBreakpointWidth: (width: number) => void;
   setCustomBreakpointHeight: (height: number | null) => void;
   toggleBreakpointRotate: () => void;
+  setPreviewMeasuredWidth: (width: number | null) => void;
 
   setSelectionBox: (box: SelectionBox | null) => void;
   setSelectedKeys: (

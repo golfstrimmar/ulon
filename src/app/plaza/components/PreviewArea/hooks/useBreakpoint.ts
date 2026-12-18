@@ -15,6 +15,10 @@ export function useBreakpoint() {
   const setCustomWidth = useCanvasStore((s) => s.setCustomBreakpointWidth);
   const setCustomHeight = useCanvasStore((s) => s.setCustomBreakpointHeight);
   const toggleRotate = useCanvasStore((s) => s.toggleBreakpointRotate);
+  const previewMeasuredWidth = useCanvasStore((s) => s.previewMeasuredWidth);
+  const setPreviewMeasuredWidth = useCanvasStore(
+    (s) => s.setPreviewMeasuredWidth,
+  );
 
   const activeBreakpoint: BreakpointItem =
     activeId === "custom"
@@ -46,6 +50,11 @@ export function useBreakpoint() {
   const effectiveWidthStyle =
     effectiveWidth === "100%" ? "100%" : `${effectiveWidth}px`;
 
+  const workingPreviewWidth =
+    typeof effectiveWidth === "number"
+      ? Math.round(effectiveWidth)
+      : previewMeasuredWidth;
+
   return {
     activeId,
     activeBreakpoint,
@@ -55,10 +64,12 @@ export function useBreakpoint() {
     isFullWidth: activeId === "full",
     effectiveWidth,
     effectiveWidthStyle,
+    workingPreviewWidth,
     selectBreakpoint,
     setCustomWidth,
     setCustomHeight,
     toggleRotate,
+    setPreviewMeasuredWidth,
     breakpoints: BREAKPOINTS,
   };
 }

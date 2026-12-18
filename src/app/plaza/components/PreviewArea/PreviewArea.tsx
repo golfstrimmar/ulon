@@ -75,6 +75,7 @@ export function PreviewArea() {
     isFullWidth,
     activeBreakpoint,
     isRotated,
+    setPreviewMeasuredWidth,
   } = useBreakpoint();
 
   // Режим кальки поверх макета
@@ -85,6 +86,29 @@ export function PreviewArea() {
   // Реф экрана превью для точного позиционирования BoxModelOverlay
   const viewportFrameRef = useRef<HTMLDivElement>(null);
   const screenContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isCollapsed) return;
+    const el = screenContainerRef.current;
+    if (!el) return;
+
+    const updateWidth = () => {
+      const w = el.getBoundingClientRect().width;
+      if (w > 0) setPreviewMeasuredWidth(w);
+    };
+
+    updateWidth();
+
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const w = entry.contentRect.width;
+      if (w > 0) setPreviewMeasuredWidth(w);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isCollapsed, setPreviewMeasuredWidth]);
 
   const { isResizing, startResize } = usePreviewResize({
     viewportFrameRef,

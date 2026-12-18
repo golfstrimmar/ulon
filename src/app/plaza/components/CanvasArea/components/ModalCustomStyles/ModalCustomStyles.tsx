@@ -12,6 +12,7 @@ import {
 import { usePortalDropdown } from "./hooks/usePortalDropdown";
 import { PseudoDropdown } from "./components/PseudoDropdown";
 import { MediaDropdown } from "./components/MediaDropdown";
+import { useBreakpoint } from "@/app/plaza/components/PreviewArea/hooks/useBreakpoint";
 
 interface ModalCustomStylesProps {
   currentClass: string | null;
@@ -58,6 +59,7 @@ export default function ModalCustomStyles({
 
   const [internalScope, setInternalScope] = useState<string>("base");
   const activeScope = externalScope ?? internalScope;
+  const { workingPreviewWidth } = useBreakpoint();
 
   const pseudoDropdown = usePortalDropdown(260, 380);
   const bpDropdown = usePortalDropdown(290, 420);
@@ -81,8 +83,22 @@ export default function ModalCustomStyles({
   }, [pseudoDropdown, bpDropdown]);
 
   const handleSelectScope = (scope: string) => {
-    setInternalScope(scope);
-    if (onScopeChange) onScopeChange(scope);
+    const normalizedScope = scope.startsWith("@media")
+      ? normalizeMediaQuery(scope)
+      : scope;
+
+    if (normalizedScope.startsWith("@media")) {
+      const existingMediaQueries = extractExistingMediaQueries(currentScssText);
+      const alreadyExists = existingMediaQueries.some(
+        (q) => normalizeMediaQuery(q) === normalizedScope,
+      );
+      if (!alreadyExists) {
+        onApplySnippet(`${normalizedScope} {\n  \n}`);
+      }
+    }
+
+    setInternalScope(normalizedScope);
+    if (onScopeChange) onScopeChange(normalizedScope);
     setIsOpen(true);
     pseudoDropdown.close();
     bpDropdown.close();
@@ -192,6 +208,7 @@ export default function ModalCustomStyles({
             isModalOpen={isOpen}
             activeScope={activeScope}
             presentMediaQueries={presentMediaQueries}
+            workingPreviewWidth={workingPreviewWidth}
             onSelectScope={handleSelectScope}
           />
         </div>

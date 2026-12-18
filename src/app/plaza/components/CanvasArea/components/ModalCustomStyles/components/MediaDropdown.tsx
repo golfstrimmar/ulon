@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import {
   BREAKPOINT_LIBRARY,
   BREAKPOINT_CATEGORY_LABELS,
+  PREVIEW_BREAKPOINT_OFFSET_PX,
+  buildPreviewMaxWidthMediaQuery,
   normalizeMediaQuery,
   formatMediaQueryInput,
 } from "../constants/breakpointLibrary";
@@ -17,6 +19,7 @@ interface MediaDropdownProps {
   isModalOpen: boolean;
   activeScope: string;
   presentMediaQueries: string[];
+  workingPreviewWidth: number | null;
   onSelectScope: (scope: string) => void;
 }
 
@@ -34,11 +37,30 @@ export function MediaDropdown({
   isModalOpen,
   activeScope,
   presentMediaQueries,
+  workingPreviewWidth,
   onSelectScope,
 }: MediaDropdownProps) {
   const [customBpInput, setCustomBpInput] = useState("");
 
   if (!isOpen || !coords || typeof document === "undefined") return null;
+
+  const previewBreakpoint =
+    workingPreviewWidth !== null && workingPreviewWidth > 0
+      ? buildPreviewMaxWidthMediaQuery(workingPreviewWidth)
+      : null;
+  const isPreviewBpPresent = previewBreakpoint
+    ? presentMediaQueries.some(
+        (q) =>
+          normalizeMediaQuery(q) ===
+          normalizeMediaQuery(previewBreakpoint.selector),
+      )
+    : false;
+  const isPreviewBpActive = Boolean(
+    previewBreakpoint &&
+      isModalOpen &&
+      normalizeMediaQuery(activeScope) ===
+        normalizeMediaQuery(previewBreakpoint.selector),
+  );
 
   const handleAddCustomBreakpoint = (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,6 +87,32 @@ export function MediaDropdown({
       <span className="text-[10px] font-mono text-zinc-400 font-bold px-1">
         Select a media query (breakpoint):
       </span>
+
+      {previewBreakpoint && (
+        <button
+          type="button"
+          onClick={() => onSelectScope(previewBreakpoint.selector)}
+          title={`Create ${previewBreakpoint.selector} from current preview width (${workingPreviewWidth}px + ${PREVIEW_BREAKPOINT_OFFSET_PX}px)`}
+          className={`px-2 py-1.5 rounded border text-left text-[10px] font-mono transition cursor-pointer flex items-center justify-between gap-1.5 shrink-0 ${
+            isPreviewBpActive
+              ? "bg-sky-600 border-sky-400 text-white font-bold shadow"
+              : "bg-sky-950/60 border-sky-500/60 text-sky-200 hover:bg-sky-600/80 hover:border-sky-400 hover:text-white"
+          }`}
+        >
+          <span className="flex items-center gap-1 font-bold truncate">
+            <span>⚡</span>
+            <span>max-width: {previewBreakpoint.maxWidth}px</span>
+          </span>
+          <span className="flex items-center gap-1 shrink-0 text-[9px] text-sky-300/90">
+            <span>
+              {workingPreviewWidth}px + {PREVIEW_BREAKPOINT_OFFSET_PX}px
+            </span>
+            {isPreviewBpPresent && (
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
+            )}
+          </span>
+        </button>
+      )}
 
       <div className="flex flex-col gap-2 overflow-y-auto custom-scrollbar pr-1 ">
         {CATEGORIES.map((cat) => {

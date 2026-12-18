@@ -322,3 +322,19 @@ export function formatMediaQueryInput(rawInput: string): string {
 
   return normalizeMediaQuery(`@media (${trimmed})`);
 }
+
+export const PREVIEW_BREAKPOINT_OFFSET_PX = 2;
+
+/**
+ * Строит @media (max-width: Npx) на основе текущей рабочей ширины превью + небольшой запас
+ */
+export function buildPreviewMaxWidthMediaQuery(
+  workingWidth: number,
+  offsetPx: number = PREVIEW_BREAKPOINT_OFFSET_PX,
+): { maxWidth: number; selector: string } {
+  const maxWidth = Math.max(1, Math.round(workingWidth) + offsetPx);
+  return {
+    maxWidth,
+    selector: `@media (max-width: ${maxWidth}px)`,
+  };
+}
