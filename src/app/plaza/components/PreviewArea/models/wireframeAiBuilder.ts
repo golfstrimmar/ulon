@@ -362,6 +362,82 @@ export function compressPreviewImageForAi(
   });
 }
 
+function getFigmaLayerName(node: HtmlNode | undefined): string {
+  if (!node) return "";
+  const figma = (node as HtmlNode & { _figma?: { name?: string } })._figma;
+  return figma?.name || node.attributes?.["data-name"] || "";
+}
+
+function isMagnifyingGlassSvg(node: HtmlNode | undefined): boolean {
+  if (!node) return false;
+  const cls = `${getFigmaLayerName(node)} ${node.class || ""} ${node.attributes?.["aria-label"] || ""}`.toLowerCase();
+  if (
+    cls.includes("search") ||
+    cls.includes("magnif") ||
+    cls.includes("loupe") ||
+    cls.includes("find") ||
+    cls.includes("поиск") ||
+    cls.includes("лупа")
+  ) {
+    return true;
+  }
+
+  const findSvg = (n: HtmlNode): HtmlNode | null => {
+    if ((n.tag || "").trim().toLowerCase() === "svg") return n;
+    if (Array.isArray(n.children)) {
+      for (const ch of n.children) {
+        if (typeof ch !== "string") {
+          const found = findSvg(ch);
+          if (found) return found;
+        }
+      }
+    }
+    return null;
+  };
+
+  const svg = findSvg(node);
+  if (!svg || !Array.isArray(svg.children)) return false;
+
+  const kids = svg.children.filter(
+    (ch): ch is HtmlNode => typeof ch !== "string",
+  );
+  if (kids.length === 0 || kids.length > 3) return false;
+
+  const tags = kids.map((k) => (k.tag || "").trim().toLowerCase());
+  const hasCircle = tags.includes("circle");
+  const lines = kids.filter((k) => (k.tag || "").trim().toLowerCase() === "line");
+  const paths = kids.filter((k) => (k.tag || "").trim().toLowerCase() === "path");
+
+  // Классическая лупа: <circle> + прямая диагональная ручка (<line> или <path> без кривых C/Q/A/S/T)
+  if (hasCircle && kids.length === 2) {
+    if (lines.length === 1) {
+      const x1 = parseFloat(lines[0].attributes?.x1 || "0");
+      const y1 = parseFloat(lines[0].attributes?.y1 || "0");
+      const x2 = parseFloat(lines[0].attributes?.x2 || "0");
+      const y2 = parseFloat(lines[0].attributes?.y2 || "0");
+      if (Math.abs(x2 - x1) >= 2 && Math.abs(y2 - y1) >= 2) {
+        return true;
+      }
+    }
+    if (paths.length === 1) {
+      const d = (paths[0].attributes?.d || "").trim();
+      const hasCurves = /[cqast]/i.test(d);
+      // Только короткий прямой отрезок-ручка (без кривых, иначе это может быть иконка профиля/часов)
+      if (!hasCurves && /^[mM]\s*[\d.-]+[\s,]+[\d.-]+\s*[lL]\s*[\d.-]+[\s,]+[\d.-]+\s*$/.test(d)) {
+        return true;
+      }
+    }
+  }
+
+  // Heroicons / стандартный single-path поиска (m21 21...)
+  const pathDs = paths.map((k) => k.attributes?.d || "");
+  if (pathDs.some((d) => /^m21\s*21\b/i.test(d.trim()))) {
+    return true;
+  }
+
+  return false;
+}
+
 export function prepareAiLayoutInput(
   tree: HtmlNode[],
   options: {
@@ -398,6 +474,11 @@ export function prepareAiLayoutInput(
           ? getTextPreview(e.node)
           : undefined,
       fontClass,
+      hint: e.isSvgShape
+        ? isMagnifyingGlassSvg(e.node)
+          ? "search-icon"
+          : getFigmaLayerName(e.node) || undefined
+        : undefined,
       x: Math.round(rawX),
       y: Math.round(rawY),
       w: Math.round(e.width),
@@ -485,7 +566,14 @@ export function buildWireframeBoxesFromAiPlan(
       g.componentPreset === "header-menu" ||
       g.componentPreset === "burger" ||
       g.componentPreset === "menu-horisontal-active-point";
-    const resolvedTag = hasMenuPreset ? "ul" : g.tag || "div";
+    const hasSearchPreset =
+      g.componentPreset === "search-f" ||
+      g.componentPreset === "search-small";
+    const resolvedTag = hasMenuPreset
+      ? "ul"
+      : hasSearchPreset
+        ? "div"
+        : g.tag || "div";
     const isUl = resolvedTag === "ul";
     const isLi = resolvedTag === "li";
     const sortPriority =
@@ -514,7 +602,9 @@ export function buildWireframeBoxesFromAiPlan(
           ? g.listPreset
           : undefined,
       componentPreset:
-        isUl && g.componentPreset && g.componentPreset !== "none"
+        (isUl || hasSearchPreset) &&
+        g.componentPreset &&
+        g.componentPreset !== "none"
           ? g.componentPreset
           : undefined,
       activeDonorKey:
@@ -1350,6 +1440,93 @@ export function buildWireframeBoxesFromAiPlan(
   const finalLeafBoxes = allLeafBoxes.filter(
     (lb) => !removedLeafIds.has(lb.id),
   );
+
+  // 9.7. Fallback-детект поиска (search-f / search-small), если AI сгруппировал элементы в обычный div или оставил лупу голым листом
+  const leafEntryByKey = new Map(ctx.leafEntries.map((e) => [e.key, e]));
+  const groupById = new Map(nonEmptyGroupBoxes.map((gb) => [gb.id, gb]));
+
+  for (const gb of nonEmptyGroupBoxes) {
+    if (gb.tag !== "div") continue;
+    if (gb.componentPreset && gb.componentPreset !== "none") continue;
+    if (nonEmptyGroupBoxes.some((cg) => cg.parentId === gb.id)) continue;
+
+    const directKids = finalLeafBoxes.filter((lb) => lb.parentId === gb.id);
+    if (directKids.length === 0 || directKids.length > 4) continue;
+
+    const hasSearchText = directKids.some((k) => {
+      const donorNode = k.donorKey ? leafEntryByKey.get(k.donorKey)?.node : undefined;
+      const txt = (donorNode?.text || "").trim().toLowerCase();
+      return /^(search|поиск|найти|что ищете)/.test(txt);
+    });
+    const hasSearchSvgOrClass = directKids.some((k) => {
+      const donorNode = k.donorKey ? leafEntryByKey.get(k.donorKey)?.node : undefined;
+      const cls = `${getFigmaLayerName(donorNode)} ${k.boxClass || ""} ${donorNode?.class || ""}`.toLowerCase();
+      return (
+        cls.includes("search") ||
+        cls.includes("magnif") ||
+        cls.includes("поиск") ||
+        isMagnifyingGlassSvg(donorNode)
+      );
+    });
+
+    if (!hasSearchText && !hasSearchSvgOrClass) continue;
+
+    const scale = ctx.scale || 1;
+    const w1x = gb.width / scale;
+    const aspect = gb.height > 0 ? gb.width / gb.height : 1;
+
+    if (
+      (hasSearchText || hasVisibleFillOrBorder(gb.style)) &&
+      w1x >= 100 &&
+      aspect >= 2.0
+    ) {
+      gb.componentPreset = "search-f";
+    } else if (!hasSearchText && w1x <= 64 && aspect < 1.6) {
+      gb.componentPreset = "search-small";
+    }
+  }
+
+  // Если иконка лупы осталась голым листом внутри header/actions div — оборачиваем её в отдельный div.search-small
+  for (const lb of finalLeafBoxes) {
+    const donorEntry = lb.donorKey ? leafEntryByKey.get(lb.donorKey) : undefined;
+    if (!donorEntry?.isSvgShape || !isMagnifyingGlassSvg(donorEntry.node)) {
+      continue;
+    }
+
+    const parentGroup = lb.parentId ? groupById.get(lb.parentId) : undefined;
+    if (
+      parentGroup &&
+      (parentGroup.componentPreset === "search-f" ||
+        parentGroup.componentPreset === "search-small" ||
+        parentGroup.componentPreset === "header-menu" ||
+        parentGroup.componentPreset === "burger" ||
+        parentGroup.tag === "button")
+    ) {
+      continue;
+    }
+
+    const scale = ctx.scale || 1;
+    const w1x = lb.width / scale;
+    const aspect = lb.height > 0 ? lb.width / lb.height : 1;
+    if (w1x > 64 || aspect >= 1.6) continue;
+
+    const searchBoxId = nextId("ai_search");
+    const searchGroup: WireframeBox = {
+      id: searchBoxId,
+      x: lb.x,
+      y: lb.y,
+      width: lb.width,
+      height: lb.height,
+      scale: ctx.scale,
+      tag: "div",
+      sortPriority: 2,
+      parentId: lb.parentId,
+      componentPreset: "search-small",
+    };
+    lb.parentId = searchBoxId;
+    nonEmptyGroupBoxes.push(searchGroup);
+    groupById.set(searchBoxId, searchGroup);
+  }
 
   // 10. Определяем ширину .container по крайним границам самой левой и самой правой нод
   const rootGroup =

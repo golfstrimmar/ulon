@@ -154,7 +154,8 @@ export function buildSvgWrapperNode(item: FigmaSvgItem): FigmaHtmlNode | null {
         ? Math.max(1, Math.round(item.height))
         : 24;
 
-    const figmaMeta: FigmaBoundsMeta = {
+    const figmaMeta: FigmaBoundsMeta & { name?: string } = {
+      name: item.name,
       x: item.x,
       y: item.y,
       width: item.width,
@@ -173,7 +174,7 @@ export function buildSvgWrapperNode(item: FigmaSvgItem): FigmaHtmlNode | null {
       text: "",
       class: "svg-wrapper",
       style: `display: inline-block; line-height: 0; vertical-align: middle; width: ${itemW}px; height: ${itemH}px;`,
-      attributes: {},
+      attributes: item.name ? { "data-name": item.name } : {},
       children: [parsedNode],
       _key: key,
     };

@@ -128,6 +128,7 @@ const COMPONENT_ROOT_CLASSES = new Set([
   "header-menu",
   "burger-wrap",
   "menu-horisontal-active-point",
+  "search-slot",
 ]);
 
 const COMPONENT_CLASSES_TO_KEEP = new Set([
@@ -149,6 +150,20 @@ const COMPONENT_CLASSES_TO_KEEP = new Set([
   "header-menu",
   "header-menu__drawer",
   "header-menu__list",
+  "search-slot",
+  "search-small",
+  "search-trigger",
+  "svg-search",
+  "search-dropdown",
+  "search-slot-inner",
+  "field-t",
+  "js-container-input",
+  "field-t-legend",
+  "field-t-span",
+  "field-t-input",
+  "field-t-label",
+  "search-f__submit",
+  "input-submit",
 ]);
 
 function isFigmaTextSlugClass(cls: string): boolean {

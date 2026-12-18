@@ -6,7 +6,9 @@ export type ComponentPreset =
   | "none"
   | "menu-horisontal-active-point"
   | "burger"
-  | "header-menu";
+  | "header-menu"
+  | "search-f"
+  | "search-small";
 
 export interface WireframeBox {
   id: string;

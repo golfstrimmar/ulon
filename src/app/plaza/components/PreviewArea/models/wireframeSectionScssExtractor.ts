@@ -125,6 +125,20 @@ const PRESERVED_COMPONENT_CLASSES = new Set([
   "menu-link",
   "burger-wrap",
   "burger-drawer",
+  "search-slot",
+  "search-small",
+  "search-trigger",
+  "svg-search",
+  "search-dropdown",
+  "search-slot-inner",
+  "field-t",
+  "js-container-input",
+  "field-t-legend",
+  "field-t-span",
+  "field-t-input",
+  "field-t-label",
+  "search-f__submit",
+  "input-submit",
 ]);
 
     const bemClass = isServiceIs

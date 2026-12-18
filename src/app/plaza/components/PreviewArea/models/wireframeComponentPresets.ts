@@ -3,6 +3,8 @@ import { isSyntheticNodeClass } from "@/app/plaza/components/CanvasArea/models/c
 import menuHorisontalActivePointJson from "../../../../../../public/json/menu-horisontal-active-point.json";
 import burgerJson from "../../../../../../public/json/burger.json";
 import headerMenuJson from "../../../../../../public/json/header-menu.json";
+import searchFJson from "../../../../../../public/json/inputs/search-f.json";
+import searchSmallJson from "../../../../../../public/json/inputs/search-small.json";
 import {
   makeNodeKey,
   mergeInlineStyles,
@@ -329,6 +331,29 @@ function buildWrapperTemplateMenuNodes(
   return [wrapNode, ...scriptNodes];
 }
 
+function buildSearchPresetNodes(
+  templateJson: unknown,
+  donorNode: HtmlNode,
+): HtmlNode[] {
+  const arr = templateJson as unknown as HtmlNode[];
+  const templateSlot = arr.find((n) => n.tag !== "script");
+  const templateScripts = arr.filter((n) => n.tag === "script");
+  if (!templateSlot) return [donorNode];
+
+  const slotNode = cloneNodeTreeWithFreshKeys(templateSlot);
+  const scriptNodes: HtmlNode[] = templateScripts.map((scr) => ({
+    ...scr,
+    tag: "script",
+    class: scr.class || "",
+    style: scr.style || "",
+    attributes: { ...(scr.attributes || {}) },
+    children: [],
+    _key: makeNodeKey("script"),
+  }));
+
+  return [slotNode, ...scriptNodes];
+}
+
 type ComponentPresetHandler = (
   node: HtmlNode,
   box: WireframeBox,
@@ -344,6 +369,8 @@ const COMPONENT_PRESET_REGISTRY: Partial<
     buildWrapperTemplateMenuNodes(burgerJson, node, activeChildKeys),
   "header-menu": (node, _box, activeChildKeys) =>
     buildWrapperTemplateMenuNodes(headerMenuJson, node, activeChildKeys),
+  "search-f": (node) => buildSearchPresetNodes(searchFJson, node),
+  "search-small": (node) => buildSearchPresetNodes(searchSmallJson, node),
 };
 
 export function applyComponentPresetToNode(

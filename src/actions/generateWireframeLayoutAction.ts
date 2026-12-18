@@ -6,6 +6,7 @@ export interface AiLayoutInputNode {
   role: "image" | "svg" | "action" | "text";
   text?: string;
   fontClass?: string;
+  hint?: string;
   x: number;
   y: number;
   w: number;
@@ -18,7 +19,9 @@ export type AiComponentPreset =
   | "none"
   | "menu-horisontal-active-point"
   | "burger"
-  | "header-menu";
+  | "header-menu"
+  | "search-f"
+  | "search-small";
 
 export interface AiLayoutGroup {
   id: string;
@@ -94,6 +97,11 @@ RULES:
    - Anywhere on the page (header, hero, cards, forms, CTA), identify buttons by these strict criteria:
      * A short text label (or icon + text) sitting inside/on a colored or bordered background that sharply differs from the main section background and from the text color, with inner padding between text and edges.
      * Regardless of what the text says or its font-weight (never classify it as h1..h6), group the background and label as a single container with tag "button" and direction "row".
+7. Search Inputs ("search-f" vs "search-small"):
+   - Anywhere on the page (header, hero, toolbar, catalog), look for a magnifying glass (search) icon and check its surrounding elements and geometry:
+   - "search-f" (full search bar): A magnifying glass icon paired with an elongated rectangular input box/border/background and/or placeholder text (e.g. "Search", "Search...", "Поиск", "What are you looking for?"). Group all parts of the search bar (input background/frame, placeholder text, magnifying glass icon/button) into ONE "div" group with direction "row", listPreset "none", componentPreset "search-f", activeDonorId "".
+   - "search-small" (compact search trigger): A standalone magnifying glass icon (or icon inside a small square/circle trigger ~16–56px, aspect ratio w/h < 1.6, or marked with hint "search-icon") with NO elongated input box or placeholder text attached. ALWAYS wrap even a single magnifying glass icon in its OWN "div" group (direction "row", listPreset "none", componentPreset "search-small", activeDonorId "") — never leave it as a bare leaf inside header or actions div.
+   - Do NOT confuse a zoom/enlarge icon inside a photo/gallery card with a search input.
 `;
 
 const HEADER_CONTEXT_PROMPT = `
@@ -103,7 +111,7 @@ Apply these header-specific rules:
 2. Separate header zones cleanly:
    - Logo / Brand (left): keep logo image/svg + brand text in its own "a" or "div" container, NEVER inside the navigation <ul>.
    - Main Navigation Menu (center/left): wrap the navigation links in <nav> -> <ul> -> <li> items with direction "row".
-   - Right-side Actions (right): login/sign-up buttons, CTA buttons, search/cart/profile icons, or language switchers must be in a separate "div" (direction "row") OUTSIDE the navigation <ul>.
+   - Right-side Actions (right): login/sign-up buttons, CTA buttons, search/cart/profile icons, or language switchers must be in a separate "div" (direction "row") OUTSIDE the navigation <ul>. If a search icon or search bar is among the right-side actions, STILL wrap that search icon/bar in its own nested "div" with componentPreset "search-small" (for icon only) or "search-f" (for full search bar).
    - Mobile burger icon (if present) stays outside <ul>.
 3. Component Preset for Horizontal Navigation Menu (MANDATORY when a row of nav links exists):
    - Find the horizontal row of text links with matching typography (same fontClass / font size) in the header (e.g. Home, About, Services, Pricing, Contact).
@@ -228,6 +236,8 @@ ${JSON.stringify(params.nodes)}
                       "menu-horisontal-active-point",
                       "burger",
                       "header-menu",
+                      "search-f",
+                      "search-small",
                     ],
                   },
                   activeDonorId: {
