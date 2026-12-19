@@ -276,7 +276,7 @@ export function mergeScssWithoutDuplicates(
       continue;
     }
 
-    if (norm && existingSelectors.has(norm)) {
+    if (norm && !norm.startsWith("@font-face") && existingSelectors.has(norm)) {
       if (!existingRules.has(block.full) && norm.startsWith(".")) {
         const cls = norm.replace(/^\./, "");
         result = updateClassInGlobalScss(result, cls, block.full);

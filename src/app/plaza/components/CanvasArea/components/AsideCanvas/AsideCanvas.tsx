@@ -17,7 +17,7 @@ import {
 } from "@heroicons/react/24/outline";
 import ButtonAddSwiper from "@/app/plaza/components/CanvasArea/components/ButtonAddSwiper";
 import ButtonAddRange from "@/app/plaza/components/CanvasArea/components/ButtonAddRange";
-import ButtonAiSiteBuilder from "@/app/plaza/components/CanvasArea/components/ButtonAiSiteBuilder";
+import ButtonAiSiteBuilder from "@/app/plaza/components/CanvasArea/components/AsideCanvas/ButtonAiSiteBuilder";
 import { SectionsExplorer } from "./components/SectionsExplorer";
 
 export default function AsideCanvas() {

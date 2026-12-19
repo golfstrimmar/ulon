@@ -15,6 +15,7 @@ import {
   hasClassInScss,
   updateClassInGlobalScss,
 } from "@/lib/scssCompiler";
+import { extractFontFaceBlocks } from "@/app/plaza/components/PreviewArea/models/fontFaceUtils";
 import {
   findNodeInTree,
   collectAllDescendantKeys,
@@ -401,9 +402,12 @@ export const createTreeHistorySlice: StateCreator<
       getGlobalJs().catch(() => ""),
     ]);
     get().recordSnapshot({ scss: prevScss, js: prevJs });
+
+    const preservedFontFaces = extractFontFaceBlocks(prevScss);
+
     await Promise.all([
       deleteHtmlJson(DB_KEY),
-      persistGlobalScss(""),
+      persistGlobalScss(preservedFontFaces),
       persistGlobalJs(""),
     ]);
     const nextCollapsed = new Set<string>();

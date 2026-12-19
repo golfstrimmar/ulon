@@ -4,6 +4,7 @@ import { compileClassesCss } from "@/lib/cssCompiler";
 import { prepareScriptsForExecution } from "@/lib/jsCompiler";
 import { getFontsSettings, saveFontsSettings } from "@/store/htmlStorage";
 import { getColorVariables } from "@/store/figmaColorStorage";
+import { extractFontFamiliesFromCss } from "./fontFaceUtils";
 
 /* ==========================================================================
    1. СХЕМЫ ДАННЫХ
@@ -46,7 +47,10 @@ export function renderTree(nodes: HtmlNode[]): string {
   return nodes.map((n) => treeToHtml(n, 0)).join("\n");
 }
 
-export function extractFontFamilies(entries: string[]): string[] {
+export function extractFontFamilies(
+  entries: string[],
+  cssText: string = "",
+): string[] {
   const families: Set<string> = new Set();
   const regex = /family=([^&:'"\s\)]+)/g;
 
@@ -65,6 +69,10 @@ export function extractFontFamilies(entries: string[]): string[] {
         }
       }
     }
+  }
+
+  for (const cssFamily of extractFontFamiliesFromCss(cssText)) {
+    families.add(cssFamily);
   }
 
   return Array.from(families);
@@ -185,8 +193,11 @@ export function buildDocument({
     .filter(Boolean)
     .join("\n  ");
 
-  const detectedFamilies = extractFontFamilies(fontEntries);
   const compiledClassesStyles = globalCss || "";
+  const detectedFamilies = extractFontFamilies(
+    fontEntries,
+    compiledClassesStyles,
+  );
 
   const rawJs =
     globalJs || scriptsJs.__bundle__ || Object.values(scriptsJs).join("\n\n");

@@ -1,9 +1,11 @@
 "use client";
-import React from "react";
+import React, { useRef, useState } from "react";
 import { usePreviewArea } from "@/app/plaza/components/PreviewArea/hooks/usePreviewArea";
 import { motion, AnimatePresence } from "framer-motion";
 //  ─────🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹──────
 export default function ModalFonts() {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [customFamily, setCustomFamily] = useState<string>("");
   const {
     isFontsPanelOpen,
     newFontInput,
@@ -14,7 +16,19 @@ export default function ModalFonts() {
     handleAddFont,
     handleRemoveFont,
     handleSetDefaultFont,
+    handleUploadFontFiles,
+    isUploadingFont,
+    fontUploadError,
   } = usePreviewArea();
+
+  const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      await handleUploadFontFiles(files, customFamily);
+      setCustomFamily("");
+    }
+    e.target.value = "";
+  };
   return (
     <AnimatePresence>
       {isFontsPanelOpen && (
@@ -56,6 +70,45 @@ export default function ModalFonts() {
               + Add to &lt;head&gt;
             </button>
           </form>
+
+          {/* Загрузка локального файла шрифта → @font-face в общие стили */}
+          <div className="flex flex-col gap-1.5 pt-1 border-t border-zinc-800/80">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input
+                type="text"
+                value={customFamily}
+                onChange={(e) => setCustomFamily(e.target.value)}
+                placeholder="font-family (optional, auto from filename)"
+                className="sm:w-64 px-2.5 py-1.5 text-xs font-mono rounded bg-zinc-900 border border-zinc-700 focus:border-indigo-500 focus:outline-none text-zinc-100 placeholder-zinc-600 transition"
+              />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".woff2,.woff,.ttf,.otf,.eot"
+                multiple
+                onChange={onFileChange}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={isUploadingFont}
+                onClick={() => fileInputRef.current?.click()}
+                className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 border border-zinc-700 text-zinc-200 text-xs font-mono rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <span>📁</span>
+                <span>
+                  {isUploadingFont
+                    ? "Uploading & compiling @font-face..."
+                    : "Upload font file (.woff2, .woff, .ttf, .otf)"}
+                </span>
+              </button>
+            </div>
+            {fontUploadError && (
+              <p className="text-[11px] text-red-400 bg-red-950/40 border border-red-500/30 rounded px-2 py-1 font-mono">
+                {fontUploadError}
+              </p>
+            )}
+          </div>
 
           {/* Список распознанных семейств шрифтов */}
           {detectedFamilies.length > 0 && (

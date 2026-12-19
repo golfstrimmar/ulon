@@ -34,6 +34,338 @@ export interface ThemeConfig {
   textColor: string;
   borderColor: string;
   isDark: boolean;
+  radiusPx: number;
+  buttonRadiusPx: number;
+  borderWidthPx: number;
+  cardShadow: string;
+  backdropBlurPx?: number;
+  stylePromptHint: string;
+}
+
+export const CANDIDATE_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-flash-latest",
+];
+
+export const THEME_PALETTES: Record<string, ThemeConfig> = {
+  "light-blue": {
+    id: "light-blue",
+    name: "Light Business",
+    accent: "#2563eb",
+    accentHover: "#1d4ed8",
+    accentSubtle: "rgba(37, 99, 235, 0.1)",
+    bg: "#f8fafc",
+    cardBg: "#ffffff",
+    titleColor: "#0f172a",
+    textColor: "#475569",
+    borderColor: "#e2e8f0",
+    isDark: false,
+    radiusPx: 12,
+    buttonRadiusPx: 8,
+    borderWidthPx: 1,
+    cardShadow: "0 4px 20px rgba(15, 23, 42, 0.05)",
+    stylePromptHint:
+      "Clean modern SaaS aesthetic, crisp 1px borders, balanced whitespace.",
+  },
+  dark: {
+    id: "dark",
+    name: "Dark Premium",
+    accent: "#f59e0b",
+    accentHover: "#d97706",
+    accentSubtle: "rgba(245, 158, 11, 0.15)",
+    bg: "#090d16",
+    cardBg: "#131b2e",
+    titleColor: "#f8fafc",
+    textColor: "#94a3b8",
+    borderColor: "#1e293b",
+    isDark: true,
+    radiusPx: 12,
+    buttonRadiusPx: 8,
+    borderWidthPx: 1,
+    cardShadow: "0 12px 32px rgba(0, 0, 0, 0.35)",
+    stylePromptHint:
+      "Deep obsidian dark UI with warm amber highlights and refined contrast.",
+  },
+  emerald: {
+    id: "emerald",
+    name: "Emerald Eco",
+    accent: "#10b981",
+    accentHover: "#059669",
+    accentSubtle: "rgba(16, 185, 129, 0.12)",
+    bg: "#f0fdf4",
+    cardBg: "#ffffff",
+    titleColor: "#064e3b",
+    textColor: "#374151",
+    borderColor: "#bbf7d0",
+    isDark: false,
+    radiusPx: 16,
+    buttonRadiusPx: 999,
+    borderWidthPx: 1,
+    cardShadow: "0 6px 24px rgba(6, 78, 59, 0.06)",
+    stylePromptHint:
+      "Fresh organic aesthetic, pill-shaped buttons, generous soft corners.",
+  },
+  purple: {
+    id: "purple",
+    name: "Neon Cyber",
+    accent: "#8b5cf6",
+    accentHover: "#7c3aed",
+    accentSubtle: "rgba(139, 92, 246, 0.16)",
+    bg: "#09090b",
+    cardBg: "#141419",
+    titleColor: "#fafafa",
+    textColor: "#a1a1aa",
+    borderColor: "#4c1d95",
+    isDark: true,
+    radiusPx: 10,
+    buttonRadiusPx: 8,
+    borderWidthPx: 1,
+    cardShadow: "0 0 28px rgba(139, 92, 246, 0.22)",
+    stylePromptHint:
+      "Futuristic dark neon style with subtle violet glow on cards and CTAs.",
+  },
+  "warm-orange": {
+    id: "warm-orange",
+    name: "Warm Craft",
+    accent: "#ea580c",
+    accentHover: "#c2410c",
+    accentSubtle: "rgba(234, 88, 12, 0.12)",
+    bg: "#fffbeb",
+    cardBg: "#ffffff",
+    titleColor: "#78350f",
+    textColor: "#92400e",
+    borderColor: "#fed7aa",
+    isDark: false,
+    radiusPx: 14,
+    buttonRadiusPx: 10,
+    borderWidthPx: 1,
+    cardShadow: "0 8px 20px rgba(120, 53, 15, 0.07)",
+    stylePromptHint:
+      "Warm artisanal studio vibe, friendly rounded cards and terracotta accents.",
+  },
+  "neo-brutal": {
+    id: "neo-brutal",
+    name: "Neo-Brutalism",
+    accent: "#ff4d00",
+    accentHover: "#e04300",
+    accentSubtle: "#fde047",
+    bg: "#fef9c3",
+    cardBg: "#ffffff",
+    titleColor: "#09090b",
+    textColor: "#18181b",
+    borderColor: "#09090b",
+    isDark: false,
+    radiusPx: 0,
+    buttonRadiusPx: 0,
+    borderWidthPx: 2,
+    cardShadow: "6px 6px 0px #09090b",
+    stylePromptHint:
+      "Neo-Brutalist design: 0px sharp corners, thick 2px solid #09090b borders, hard offset box-shadow (6px 6px 0 #09090b), bold uppercase badges and high contrast.",
+  },
+  "glass-aurora": {
+    id: "glass-aurora",
+    name: "Glass Aurora",
+    accent: "#22d3ee",
+    accentHover: "#06b6d4",
+    accentSubtle: "rgba(34, 211, 238, 0.15)",
+    bg: "radial-gradient(circle at 15% 20%, #1e1b4b 0%, #090d16 55%, #06283d 100%)",
+    cardBg: "rgba(255, 255, 255, 0.06)",
+    titleColor: "#f8fafc",
+    textColor: "#cbd5e1",
+    borderColor: "rgba(255, 255, 255, 0.18)",
+    isDark: true,
+    radiusPx: 20,
+    buttonRadiusPx: 999,
+    borderWidthPx: 1,
+    cardShadow: "0 16px 40px rgba(0, 0, 0, 0.35)",
+    backdropBlurPx: 14,
+    stylePromptHint:
+      "Glassmorphism UI: translucent frosted cards with backdrop-filter: blur(14px), luminous 1px rgba(255,255,255,0.18) borders, 20px corners and cyan accents.",
+  },
+  "swiss-editorial": {
+    id: "swiss-editorial",
+    name: "Swiss Editorial",
+    accent: "#dc2626",
+    accentHover: "#b91c1c",
+    accentSubtle: "rgba(220, 38, 38, 0.09)",
+    bg: "#f5f5f0",
+    cardBg: "#f5f5f0",
+    titleColor: "#111111",
+    textColor: "#404040",
+    borderColor: "#111111",
+    isDark: false,
+    radiusPx: 0,
+    buttonRadiusPx: 0,
+    borderWidthPx: 1,
+    cardShadow: "none",
+    stylePromptHint:
+      "Swiss International / Editorial layout: 0px radius, zero box-shadows, crisp 1px architectural divider lines, numbered indices (01, 02, 03) and bold typographic hierarchy.",
+  },
+  "luxury-noir": {
+    id: "luxury-noir",
+    name: "Luxury Noir",
+    accent: "#d4af37",
+    accentHover: "#b8962e",
+    accentSubtle: "rgba(212, 175, 55, 0.14)",
+    bg: "#0c0a09",
+    cardBg: "#171412",
+    titleColor: "#fafaf9",
+    textColor: "#a8a29e",
+    borderColor: "#292524",
+    isDark: true,
+    radiusPx: 2,
+    buttonRadiusPx: 2,
+    borderWidthPx: 1,
+    cardShadow: "0 14px 36px rgba(0, 0, 0, 0.5)",
+    stylePromptHint:
+      "Quiet luxury aesthetic: champagne gold accent, ultra-subtle 2px corners, generous padding, hairline borders and restrained high-fashion tone.",
+  },
+  "pastel-clay": {
+    id: "pastel-clay",
+    name: "Pastel Soft UI",
+    accent: "#6366f1",
+    accentHover: "#4f46e5",
+    accentSubtle: "rgba(99, 102, 241, 0.12)",
+    bg: "#f5f3ff",
+    cardBg: "#ffffff",
+    titleColor: "#1e1b4b",
+    textColor: "#5b557a",
+    borderColor: "#e0e7ff",
+    isDark: false,
+    radiusPx: 24,
+    buttonRadiusPx: 999,
+    borderWidthPx: 1,
+    cardShadow: "0 14px 34px rgba(99, 102, 241, 0.12)",
+    stylePromptHint:
+      "Soft tactile UI: extra-round 24px cards, pill buttons, airy pastel background and diffused lavender shadows.",
+  },
+  "nordic-mono": {
+    id: "nordic-mono",
+    name: "Nordic Minimal",
+    accent: "#0d9488",
+    accentHover: "#0f766e",
+    accentSubtle: "rgba(13, 148, 136, 0.1)",
+    bg: "#f1f5f9",
+    cardBg: "#ffffff",
+    titleColor: "#0f172a",
+    textColor: "#64748b",
+    borderColor: "#cbd5e1",
+    isDark: false,
+    radiusPx: 8,
+    buttonRadiusPx: 6,
+    borderWidthPx: 1,
+    cardShadow: "0 1px 3px rgba(15, 23, 42, 0.06)",
+    stylePromptHint:
+      "Scandinavian minimalism: calm cool slate surfaces, 8px corners, muted borders and crisp utilitarian clarity.",
+  },
+  "sunset-coral": {
+    id: "sunset-coral",
+    name: "Sunset Studio",
+    accent: "#f43f5e",
+    accentHover: "#e11d48",
+    accentSubtle: "rgba(244, 63, 94, 0.13)",
+    bg: "#fff1f2",
+    cardBg: "#ffffff",
+    titleColor: "#4c0519",
+    textColor: "#881337",
+    borderColor: "#fecdd3",
+    isDark: false,
+    radiusPx: 18,
+    buttonRadiusPx: 12,
+    borderWidthPx: 1,
+    cardShadow: "0 10px 28px rgba(244, 63, 94, 0.12)",
+    stylePromptHint:
+      "Expressive creative agency style: warm blush backdrop, vibrant coral CTA buttons and 18px curved cards.",
+  },
+};
+
+export function resolveTheme(
+  themeId?: string,
+  promptText: string = "",
+): ThemeConfig {
+  if (themeId && themeId !== "auto" && THEME_PALETTES[themeId]) {
+    return THEME_PALETTES[themeId];
+  }
+
+  const p = promptText.toLowerCase();
+  if (
+    p.includes("брутал") ||
+    p.includes("brutal") ||
+    p.includes("стрит") ||
+    p.includes("street")
+  ) {
+    return THEME_PALETTES["neo-brutal"];
+  }
+  if (
+    p.includes("стекл") ||
+    p.includes("glass") ||
+    p.includes("web3") ||
+    p.includes("космос")
+  ) {
+    return THEME_PALETTES["glass-aurora"];
+  }
+  if (
+    p.includes("архитек") ||
+    p.includes("журнал") ||
+    p.includes("editorial") ||
+    p.includes("swiss")
+  ) {
+    return THEME_PALETTES["swiss-editorial"];
+  }
+  if (
+    p.includes("люкс") ||
+    p.includes("ювелир") ||
+    p.includes("часы") ||
+    p.includes("luxury") ||
+    p.includes("отель")
+  ) {
+    return THEME_PALETTES["luxury-noir"];
+  }
+  if (
+    p.includes("детск") ||
+    p.includes("образован") ||
+    p.includes("pastel") ||
+    p.includes("медицин")
+  ) {
+    return THEME_PALETTES["pastel-clay"];
+  }
+  if (
+    p.includes("барбер") ||
+    p.includes("темн") ||
+    p.includes("dark") ||
+    p.includes("crypto")
+  ) {
+    return THEME_PALETTES.dark;
+  }
+  if (
+    p.includes("фитнес") ||
+    p.includes("эко") ||
+    p.includes("зелен") ||
+    p.includes("здоров") ||
+    p.includes("eco")
+  ) {
+    return THEME_PALETTES.emerald;
+  }
+  if (
+    p.includes("кофе") ||
+    p.includes("еда") ||
+    p.includes("пекарн") ||
+    p.includes("крафт") ||
+    p.includes("coffee")
+  ) {
+    return THEME_PALETTES["warm-orange"];
+  }
+  if (
+    p.includes("кибер") ||
+    p.includes("гейм") ||
+    p.includes("неон") ||
+    p.includes("ai") ||
+    p.includes("saas")
+  ) {
+    return THEME_PALETTES.purple;
+  }
+  return THEME_PALETTES["light-blue"];
 }
 
 interface ParsedRgb {
@@ -128,10 +460,10 @@ function pickVarByKeywordsOrScore(
   return `var(${sorted[0].name})`;
 }
 
-/**
- * Builds a ThemeConfig whose values reference existing canvas CSS variables (`var(--...)`).
- */
-export function buildThemeFromCanvasTokens(colors: CanvasTokenVar[]): ThemeConfig {
+export function buildThemeFromCanvasTokens(
+  colors: CanvasTokenVar[],
+  styleReference?: ThemeConfig,
+): ThemeConfig {
   const entries = colors.map((c) => {
     const rgb = parseCssColorToRgb(c.value);
     return {
@@ -184,21 +516,19 @@ export function buildThemeFromCanvasTokens(colors: CanvasTokenVar[]): ThemeConfi
     (e) => e.sat * 2 + (1 - Math.abs(e.lum - 0.5)) * 0.3,
   );
 
-  const accentHover =
-    entries.find((e) => {
-      const n = e.name.toLowerCase();
-      return n.includes("accent-hover") || n.includes("hover");
-    })?.name;
+  const accentHover = entries.find((e) => {
+    const n = e.name.toLowerCase();
+    return n.includes("accent-hover") || n.includes("hover");
+  })?.name;
 
-  const accentSubtle =
-    entries.find((e) => {
-      const n = e.name.toLowerCase();
-      return n.includes("subtle") || n.includes("tint");
-    })?.name;
+  const accentSubtle = entries.find((e) => {
+    const n = e.name.toLowerCase();
+    return n.includes("subtle") || n.includes("tint");
+  })?.name;
 
   return {
-    id: "canvas-tokens",
-    name: "Canvas Tokens",
+    id: styleReference?.id || "canvas-tokens",
+    name: styleReference?.name || "Canvas Tokens",
     bg,
     cardBg,
     titleColor,
@@ -210,6 +540,14 @@ export function buildThemeFromCanvasTokens(colors: CanvasTokenVar[]): ThemeConfi
       ? `var(${accentSubtle})`
       : `color-mix(in srgb, ${accent} 14%, transparent)`,
     isDark,
+    radiusPx: styleReference?.radiusPx ?? 12,
+    buttonRadiusPx: styleReference?.buttonRadiusPx ?? 8,
+    borderWidthPx: styleReference?.borderWidthPx ?? 1,
+    cardShadow: styleReference?.cardShadow ?? "none",
+    backdropBlurPx: styleReference?.backdropBlurPx,
+    stylePromptHint:
+      styleReference?.stylePromptHint ??
+      "Follow canvas color tokens with clean balanced spacing.",
   };
 }
 
@@ -226,12 +564,9 @@ export function buildDefaultPaletteVars(theme: ThemeConfig): CanvasTokenVar[] {
   ];
 }
 
-export function buildCssVarThemeProxy(vars: CanvasTokenVar[]): ThemeConfig {
-  const byName = new Map(vars.map((v) => [v.name, v]));
-  const bgRgb = parseCssColorToRgb(byName.get("--section-bg")?.value ?? "");
+export function buildCssVarThemeProxy(theme: ThemeConfig): ThemeConfig {
   return {
-    id: "palette-vars",
-    name: "Palette Vars",
+    ...theme,
     bg: "var(--section-bg)",
     cardBg: "var(--card-bg)",
     titleColor: "var(--title-color)",
@@ -240,7 +575,6 @@ export function buildCssVarThemeProxy(vars: CanvasTokenVar[]): ThemeConfig {
     accent: "var(--accent)",
     accentHover: "var(--accent-hover)",
     accentSubtle: "var(--accent-subtle)",
-    isDark: bgRgb ? getLuminance(bgRgb) < 0.45 : false,
   };
 }
 
@@ -254,6 +588,50 @@ export function buildRootStyleNode(vars: CanvasTokenVar[]): HtmlNode {
     attributes: {},
     children: [],
   };
+}
+
+/**
+ * Attaches palette CSS variables onto the first non-script/style root node under
+ * a unique theme scope class so the section keeps its own colors without overwriting
+ * global `:root` variables of existing sections on the canvas.
+ */
+export function applyIsolatedPaletteVars(
+  nodes: HtmlNode[],
+  vars: CanvasTokenVar[],
+  themeId: string,
+): HtmlNode[] {
+  if (vars.length === 0 || nodes.length === 0) return nodes;
+
+  const safeTheme = (themeId || "custom")
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const scopeUid = `${Date.now().toString(36).slice(-4)}${Math.random()
+    .toString(36)
+    .slice(2, 5)}`;
+  const scopeClass = `palette-${safeTheme}-${scopeUid}`;
+  const varsDecl = vars.map((v) => `${v.name}: ${v.value};`).join(" ");
+
+  let applied = false;
+  return nodes.map((node) => {
+    const tag = (node.tag || "").toLowerCase();
+    if (applied || tag === "script" || tag === "style") {
+      return node;
+    }
+    applied = true;
+    const existingClass = (node.class || "").trim();
+    const nextClass = existingClass
+      ? `${scopeClass} ${existingClass}`
+      : scopeClass;
+    const existingStyle = (node.style || "").trim();
+    const nextStyle = existingStyle ? `${varsDecl} ${existingStyle}` : varsDecl;
+
+    return {
+      ...node,
+      class: nextClass,
+      style: nextStyle,
+    };
+  });
 }
 
 function findClosestColorVar(
@@ -274,6 +652,8 @@ function findClosestColorVar(
 
   for (const c of candidates) {
     if (!c.rgb) continue;
+    if (Math.abs(targetRgb.a - c.rgb.a) > 0.25) continue;
+
     const dist = colorDistance(targetRgb, c.rgb);
     if (dist < bestDist) {
       bestDist = dist;
@@ -281,16 +661,12 @@ function findClosestColorVar(
     }
   }
 
-  return best;
+  return bestDist <= 3500 ? best : null;
 }
 
 const RAW_COLOR_REGEX =
   /#(?:[0-9a-fA-F]{3,8})\b|rgba?\([^)]+\)|hsla?\([^)]+\)/g;
 
-/**
- * Replaces raw color literals outside `var(...)` with matching `var(--...)` tokens,
- * and aligns `font-family` declarations with active canvas font tokens.
- */
 function rewriteStyleWithCanvasTokens(
   style: string,
   colorCandidates: Array<{
@@ -299,24 +675,30 @@ function rewriteStyleWithCanvasTokens(
     rgb: ParsedRgb | null;
   }>,
   tokens: CanvasTokens,
+  rewriteColors = true,
 ): string {
   if (!style) return style;
   let next = style;
 
-  if (colorCandidates.length > 0) {
-    // Protect existing var(...) blocks so fallback values inside var(--x, #fff) aren't rewritten
-    const varBlocks: string[] = [];
-    next = next.replace(/var\([^)]*\)/g, (m) => {
-      const idx = varBlocks.length;
-      varBlocks.push(m);
-      return `__VAR_BLOCK_${idx}__`;
-    });
+  if (rewriteColors && colorCandidates.length > 0) {
+    const protectedBlocks: string[] = [];
+    const protect = (m: string) => {
+      const idx = protectedBlocks.length;
+      protectedBlocks.push(m);
+      return `__PROTECTED_BLOCK_${idx}__`;
+    };
+
+    next = next.replace(/:root\s*\{[\s\S]*?\}/gi, protect);
+    next = next.replace(/var\([^)]*\)/g, protect);
 
     next = next.replace(RAW_COLOR_REGEX, (match) => {
       return findClosestColorVar(match, colorCandidates) ?? match;
     });
 
-    next = next.replace(/__VAR_BLOCK_(\d+)__/g, (_, i) => varBlocks[Number(i)]);
+    next = next.replace(
+      /__PROTECTED_BLOCK_(\d+)__/g,
+      (_, i) => protectedBlocks[Number(i)],
+    );
   }
 
   const fontVar = tokens.fontVars[0]?.name;
@@ -373,28 +755,27 @@ const TEXT_TAGS = new Set([
   "small",
 ]);
 
-const DEFAULT_TAG_TYPOGRAPHY: Record<string, { size: number; weight: number }> = {
-  h1: { size: 42, weight: 700 },
-  h2: { size: 32, weight: 700 },
-  h3: { size: 20, weight: 600 },
-  h4: { size: 18, weight: 600 },
-  h5: { size: 16, weight: 600 },
-  h6: { size: 14, weight: 600 },
-  p: { size: 15, weight: 400 },
-  li: { size: 15, weight: 400 },
-  button: { size: 15, weight: 600 },
-  a: { size: 15, weight: 600 },
-  span: { size: 13, weight: 500 },
-  label: { size: 13, weight: 500 },
-  strong: { size: 15, weight: 700 },
-  em: { size: 15, weight: 400 },
-  small: { size: 12, weight: 400 },
-};
+const DEFAULT_TAG_TYPOGRAPHY: Record<string, { size: number; weight: number }> =
+  {
+    h1: { size: 42, weight: 700 },
+    h2: { size: 32, weight: 700 },
+    h3: { size: 20, weight: 600 },
+    h4: { size: 18, weight: 600 },
+    h5: { size: 16, weight: 600 },
+    h6: { size: 14, weight: 600 },
+    p: { size: 15, weight: 400 },
+    li: { size: 15, weight: 400 },
+    button: { size: 15, weight: 600 },
+    a: { size: 15, weight: 600 },
+    span: { size: 13, weight: 500 },
+    label: { size: 13, weight: 500 },
+    strong: { size: 15, weight: 700 },
+    em: { size: 15, weight: 400 },
+    small: { size: 12, weight: 400 },
+  };
 
 function hasFilledBackground(style: string): boolean {
-  const bgMatch = style.match(
-    /(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/i,
-  );
+  const bgMatch = style.match(/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/i);
   if (!bgMatch) return false;
   const val = bgMatch[1].trim().toLowerCase();
   return val !== "transparent" && val !== "none" && val !== "inherit";
@@ -443,10 +824,7 @@ function stripTypographyFromStyle(
   );
 
   if (!preserveColor && matched.color) {
-    next = next.replace(
-      /(?:^|;)\s*color\s*:[^;]*(?=;|$)/gi,
-      "",
-    );
+    next = next.replace(/(?:^|;)\s*color\s*:[^;]*(?=;|$)/gi, "");
   }
 
   if (matched.textAlign) {
@@ -468,7 +846,9 @@ function stripTypographyFromStyle(
 export function applyCanvasTokensToNodes(
   nodes: HtmlNode[],
   tokens: CanvasTokens,
+  options?: { rewriteColors?: boolean },
 ): HtmlNode[] {
+  const rewriteColors = options?.rewriteColors ?? true;
   const colorCandidates = tokens.colors.map((c) => ({
     name: c.name,
     rawLower: c.value.trim().toLowerCase(),
@@ -487,7 +867,12 @@ export function applyCanvasTokensToNodes(
     let nextClass = (node.class || "").trim();
     let nextStyle =
       typeof node.style === "string"
-        ? rewriteStyleWithCanvasTokens(node.style, colorCandidates, tokens)
+        ? rewriteStyleWithCanvasTokens(
+            node.style,
+            colorCandidates,
+            tokens,
+            rewriteColors,
+          )
         : node.style;
 
     if (
@@ -500,7 +885,8 @@ export function applyCanvasTokensToNodes(
       const classList = nextClass.split(/\s+/).filter(Boolean);
       const existingTextClassName = classList.find((c) => textClassSet.has(c));
       const matched = existingTextClassName
-        ? textClasses.find((t) => t.className === existingTextClassName) ?? null
+        ? (textClasses.find((t) => t.className === existingTextClassName) ??
+          null)
         : pickBestTextClass(tag, nextStyle, textClasses);
 
       if (matched) {

@@ -6,8 +6,19 @@ import {
   type CanvasTextClass,
   type CanvasTokens,
   type CanvasTokenVar,
+  type SectionLayoutVariant,
   type SectionType,
 } from "@/actions/generateAiSiteAction";
+import { generateAiHeaderAction } from "@/actions/generateAiHeaderAction";
+import {
+  DEFAULT_HEADER_OPTIONS,
+  type HeaderBuilderOptions,
+} from "@/actions/headerTemplateBuilder";
+import { generateAiFooterAction } from "@/actions/generateAiFooterAction";
+import {
+  DEFAULT_FOOTER_OPTIONS,
+  type FooterBuilderOptions,
+} from "@/actions/footerTemplateBuilder";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import {
   clearColorVariables,
@@ -17,10 +28,23 @@ import {
 import { getFontsSettings, getGlobalScss } from "@/store/htmlStorage";
 import { extractFontFamilies } from "@/app/plaza/components/PreviewArea/models/previewModel";
 
+function normalizeDbColorList(raw: unknown): string[] {
+  if (Array.isArray(raw)) return raw;
+  if (
+    raw &&
+    typeof raw === "object" &&
+    Array.isArray((raw as { variables?: unknown }).variables)
+  ) {
+    return (raw as { variables: string[] }).variables;
+  }
+  return [];
+}
+
 function parseColorVarEntries(entries: string[]): CanvasTokenVar[] {
   const result: CanvasTokenVar[] = [];
   for (const entry of entries) {
-    const m = entry.trim().match(/^(\$|--)?([a-zA-Z0-9_-]+)\s*:\s*([^;]+)/);
+    if (typeof entry !== "string") continue;
+    const m = entry.trim().match(/^(\$|--)?([a-zA-Z0-9_-]+)\s*:\s*([^;/\n]+)/);
     if (m) {
       result.push({
         name: `--${m[2].trim()}`,
@@ -38,7 +62,8 @@ function extractFontVarsFromScss(scss: string): CanvasTokenVar[] {
   const rootRegex = /:root\s*\{([\s\S]*?)\}/gi;
   let rootMatch: RegExpExecArray | null;
   while ((rootMatch = rootRegex.exec(scss)) !== null) {
-    const propRegex = /(--[a-zA-Z0-9_-]*font[a-zA-Z0-9_-]*)\s*:\s*([^;}\n]+);?/gi;
+    const propRegex =
+      /(--[a-zA-Z0-9_-]*font[a-zA-Z0-9_-]*)\s*:\s*([^;}\n]+);?/gi;
     let propMatch: RegExpExecArray | null;
     while ((propMatch = propRegex.exec(rootMatch[1])) !== null) {
       const name = propMatch[1].trim();
@@ -90,11 +115,14 @@ async function loadCanvasTokens(): Promise<CanvasTokens> {
   const [rawDbColors, globalScss, dbFonts] = await Promise.all([
     getColorVariables().catch(() => [] as string[]),
     getGlobalScss().catch(() => ""),
-    getFontsSettings().catch(() => ({ fonts: [] as string[], defaultFont: "" })),
+    getFontsSettings().catch(() => ({
+      fonts: [] as string[],
+      defaultFont: "",
+    })),
   ]);
 
   const colorMap = new Map<string, string>();
-  for (const c of parseColorVarEntries(rawDbColors)) {
+  for (const c of parseColorVarEntries(normalizeDbColorList(rawDbColors))) {
     if (!colorMap.has(c.name)) colorMap.set(c.name, c.value);
   }
   for (const c of parseColorVarEntries(
@@ -125,7 +153,16 @@ export function useModalAiSiteBuilder(
 ) {
   const [prompt, setPrompt] = useState("");
   const [sectionType, setSectionType] = useState<SectionType>("auto");
+  const [layoutVariant, setLayoutVariant] =
+    useState<SectionLayoutVariant>("auto");
+  const [headerOptions, setHeaderOptions] = useState<HeaderBuilderOptions>(
+    DEFAULT_HEADER_OPTIONS,
+  );
+  const [footerOptions, setFooterOptions] = useState<FooterBuilderOptions>(
+    DEFAULT_FOOTER_OPTIONS,
+  );
   const [selectedTheme, setSelectedTheme] = useState("light-blue");
+  const [useCanvasPalette, setUseCanvasPalette] = useState(true);
   const [clearCanvasFirst, setClearCanvasFirst] = useState(false);
   const [loading, setLoading] = useState(false);
   const [stepText, setStepText] = useState("");
@@ -166,10 +203,22 @@ export function useModalAiSiteBuilder(
 
     setLoading(true);
     setError(null);
-    setStepText("🎨 Designing section layout and palette...");
+    setStepText(
+      sectionType === "header"
+        ? "🧭 Assembling header from public/json templates..."
+        : sectionType === "footer"
+          ? "📌 Assembling footer from public/json templates..."
+          : "🎨 Designing section layout and palette...",
+    );
 
     const stepTimer1 = setTimeout(() => {
-      setStepText("✍️ Writing section copy and clean CSS...");
+      setStepText(
+        sectionType === "header"
+          ? "✍️ Adapting menu items, logo & theme styles..."
+          : sectionType === "footer"
+            ? "✍️ Adapting footer columns, newsletter & contacts..."
+            : "✍️ Writing section copy and clean CSS...",
+      );
     }, 1500);
 
     const stepTimer2 = setTimeout(() => {
@@ -180,22 +229,46 @@ export function useModalAiSiteBuilder(
 
     try {
       const freshTokens = await loadCanvasTokens();
-      const tokensForGeneration: CanvasTokens = clearCanvasFirst
-        ? {
+      const hasExistingColors = freshTokens.colors.length > 0;
+      const shouldSyncColors = !clearCanvasFirst && useCanvasPalette;
+      const isolatePalette =
+        !clearCanvasFirst && !useCanvasPalette && hasExistingColors;
+
+      const tokensForGeneration: CanvasTokens = shouldSyncColors
+        ? freshTokens
+        : {
             colors: [],
             fontVars: freshTokens.fontVars,
             defaultFont: freshTokens.defaultFont,
             fontFamilies: freshTokens.fontFamilies,
             textClasses: [],
-          }
-        : freshTokens;
+          };
 
-      const res = await generateAiSectionAction({
-        prompt: cleanPrompt,
-        themeStyle: selectedTheme,
-        sectionType,
-        canvasTokens: tokensForGeneration,
-      });
+      const res =
+        sectionType === "header"
+          ? await generateAiHeaderAction({
+              prompt: cleanPrompt,
+              themeStyle: selectedTheme,
+              canvasTokens: tokensForGeneration,
+              headerOptions,
+              isolatePalette,
+            })
+          : sectionType === "footer"
+            ? await generateAiFooterAction({
+                prompt: cleanPrompt,
+                themeStyle: selectedTheme,
+                canvasTokens: tokensForGeneration,
+                footerOptions,
+                isolatePalette,
+              })
+            : await generateAiSectionAction({
+                prompt: cleanPrompt,
+                themeStyle: selectedTheme,
+                sectionType,
+                layoutVariant,
+                canvasTokens: tokensForGeneration,
+                isolatePalette,
+              });
 
       clearTimeout(stepTimer1);
       clearTimeout(stepTimer2);
@@ -228,19 +301,39 @@ export function useModalAiSiteBuilder(
       clearTimeout(stepTimer1);
       clearTimeout(stepTimer2);
       const message =
-        err instanceof Error ? err.message : "An error occurred while building.";
+        err instanceof Error
+          ? err.message
+          : "An error occurred while building.";
       setError(message);
       setLoading(false);
     }
-  }, [prompt, selectedTheme, sectionType, clearCanvasFirst, setIsOpen]);
+  }, [
+    prompt,
+    selectedTheme,
+    sectionType,
+    layoutVariant,
+    headerOptions,
+    footerOptions,
+    useCanvasPalette,
+    clearCanvasFirst,
+    setIsOpen,
+  ]);
 
   return {
     prompt,
     setPrompt,
     sectionType,
     setSectionType,
+    layoutVariant,
+    setLayoutVariant,
+    headerOptions,
+    setHeaderOptions,
+    footerOptions,
+    setFooterOptions,
     selectedTheme,
     setSelectedTheme,
+    useCanvasPalette,
+    setUseCanvasPalette,
     clearCanvasFirst,
     setClearCanvasFirst,
     loading,
