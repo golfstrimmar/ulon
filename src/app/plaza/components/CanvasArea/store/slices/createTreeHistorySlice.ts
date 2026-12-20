@@ -460,7 +460,7 @@ export const createTreeHistorySlice: StateCreator<
           prevScssForHistory = currentScss;
           await persistGlobalScss(nextScss);
         }
-        void syncColorsFromScssToDb(extractedScss);
+        await syncColorsFromScssToDb(extractedScss);
       }
 
       if (extractedScripts.length > 0) {

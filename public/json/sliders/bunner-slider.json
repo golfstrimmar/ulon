@@ -302,7 +302,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "swiper-button-next bunner-slider__swiper-button-next",
-                "style": "left: 20px; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px); color: var(--text-color); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%); &::after { display: none; } &:hover { background: var(--accent); outline-color: var(--accent); color: var(--color-white); } &:active { background: var(--teal-300); outline-color: var(--accent); color: var(--color-white); } margin-top: 0; &.bunner-slider__swiper-button-next { transform: translate(-100%, -50%); top: auto; bottom: -5px; right: 50%; }  ",
+                "style": "left: 20px; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px);  outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%); &::after { display: none; } &:hover { background: var(--accent); outline-color: var(--accent); color: var(--color-white); } &:active { background: var(--teal-300); outline-color: var(--accent); color: var(--color-white); } margin-top: 0; &.bunner-slider__swiper-button-next { transform: translate(-100%, -50%); top: auto; bottom: -5px; right: 50%; color: var(--text-color);}",
                 "attributes": {
                   "aria-label": "Previous slide"
                 },
@@ -350,7 +350,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "swiper-button-prev bunner-slider__swiper-button-prev",
-                "style": "right: 20px; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px); color: var(--text-color); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%); &::after { display: none; } &:hover { background: var(--accent); outline-color: var(--accent); color: var(--color-white); } &:active { background: var(--teal-300); outline-color: var(--accent); color: var(--color-white); } margin-top: 0; &.bunner-slider__swiper-button-prev { left: auto; top: auto; bottom: -5px; right: 50%; transform: translate(100%, -50%); }",
+                "style": "right: 20px; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px);  outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%); &::after { display: none; } &:hover { background: var(--accent); outline-color: var(--accent); color: var(--color-white); } &:active { background: var(--teal-300); outline-color: var(--accent); color: var(--color-white); } margin-top: 0; &.bunner-slider__swiper-button-prev { left: auto; top: auto; bottom: -5px; right: 50%; transform: translate(100%, -50%); color: var(--text-color);}",
                 "attributes": {
                   "aria-label": "Next slide"
                 },

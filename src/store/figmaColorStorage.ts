@@ -150,6 +150,13 @@ export async function clearColorVariables(): Promise<void> {
 
 function isColorCssValue(value: string): boolean {
   const v = value.trim().toLowerCase();
+  const variableWithFallback = v.match(
+    /^var\(\s*--[a-zA-Z0-9_-]+\s*,\s*(.+)\s*\)$/i,
+  );
+  if (variableWithFallback) {
+    return isColorCssValue(variableWithFallback[1]);
+  }
+
   return (
     v.startsWith("#") ||
     v.startsWith("rgb") ||
@@ -160,44 +167,47 @@ function isColorCssValue(value: string): boolean {
 }
 
 /**
- * Извлекает переменные цветов (`--btn-bg: #1e293b;`, `--color-1: #F9F9F9;` и др.) из `:root` в SCSS
+ * Извлекает цветовые custom properties из :root и компонентных правил SCSS.
  */
 export function extractColorVariablesFromScss(scss: string): string[] {
   if (!scss) return [];
   const result: string[] = [];
   const seenNames = new Set<string>();
+  const sourceWithoutComments = scss
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[ \t])\/\/.*$/gm, "$1");
 
-  // 1. Из всех блоков :root { ... }
-  const rootRegex = /:root\s*\{([\s\S]*?)\}/gi;
-  let rootMatch: RegExpExecArray | null;
-  while ((rootMatch = rootRegex.exec(scss)) !== null) {
-    const inner = rootMatch[1];
+  const addColorVariablesFrom = (source: string) => {
     const propRegex = /(--[a-zA-Z0-9_-]+)\s*:\s*([^;}\n]+);?/g;
     let propMatch: RegExpExecArray | null;
-    while ((propMatch = propRegex.exec(inner)) !== null) {
+    while ((propMatch = propRegex.exec(source)) !== null) {
       const varName = propMatch[1].trim();
-      const value = propMatch[2]
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/\/\/.*$/, "")
-        .trim();
+      const value = propMatch[2].trim();
 
       if (value && isColorCssValue(value) && !seenNames.has(varName)) {
         seenNames.add(varName);
         result.push(`${varName}: ${value};`);
       }
     }
+  };
+
+  // Keep root tokens first so they remain authoritative over component-local names.
+  const rootRegex = /:root\s*\{([\s\S]*?)\}/gi;
+  let rootMatch: RegExpExecArray | null;
+  while ((rootMatch = rootRegex.exec(sourceWithoutComments)) !== null) {
+    addColorVariablesFrom(rootMatch[1]);
   }
 
-  // 2. Фоллбэк для старых $color-... строк верхнего уровня (переводим в --...)
-  const lines = scss.split("\n");
+  // Also collect color custom properties declared on component selectors.
+  addColorVariablesFrom(sourceWithoutComments);
+
+  // Fallback for legacy top-level $color-... declarations.
+  const lines = sourceWithoutComments.split("\n");
   for (const line of lines) {
     const match = line.trim().match(/^\$([a-zA-Z0-9_-]+)\s*:\s*([^;]+);?/);
     if (match) {
       const varName = `--${match[1].trim()}`;
-      const value = match[2]
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/\/\/.*$/, "")
-        .trim();
+      const value = match[2].trim();
       if (value && isColorCssValue(value) && !seenNames.has(varName)) {
         seenNames.add(varName);
         result.push(`${varName}: ${value};`);
@@ -307,7 +317,7 @@ export function embedColorVariablesIntoScss(
 }
 
 /**
- * Извлекает CSS-переменные цветов из `:root` в SCSS и синхронизирует их с базой
+ * Извлекает CSS-переменные цветов из SCSS и синхронизирует их с локальной базой
  */
 export async function syncColorsFromScssToDb(scss: string): Promise<string[]> {
   if (!scss) return [];

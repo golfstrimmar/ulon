@@ -31,6 +31,7 @@ vi.mock("@/store/htmlStorage", () => ({
 vi.mock("@/store/figmaColorStorage", () => ({
   getColorVariables: vi.fn(async () => [
     "--color-1: #112233;",
+    "--banner-bg: var(--slate-900, #0f172a);",
     "$accent: #ff0000;",
   ]),
 }));
@@ -90,6 +91,9 @@ describe("export CSS pipeline (cssPurger & cssDeduper)", () => {
 
     expect(bundle.css).toContain("box-sizing: border-box");
     expect(bundle.css).toContain("--color-1: #112233;");
+    expect(bundle.css).toContain(
+      "--banner-bg: var(--slate-900, #0f172a);",
+    );
     expect(bundle.css).toContain(".hero");
     expect(bundle.html).not.toContain("data-node-key");
   });
