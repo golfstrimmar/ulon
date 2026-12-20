@@ -85,7 +85,7 @@
                                 "tag": "h1",
                                 "text": "Welcome Home ",
                                 "class": "bunner-slider__h1",
-                                "style": "text-shadow: 0 4px 4px rgba(0, 0, 0, 0.25); font-size: 96px; font-weight: bold; line-height: 1.04; width: max-content; max-width: 814px; text-align: left; color: var(--card-bg); white-space: wrap; @media (max-width: 942px) { max-width: 70vw; font-size: 60px; } @media (max-width: 468px) { max-width: 70vw; font-size: 48px; }",
+                                "style": "text-shadow: 0 4px 4px rgba(0, 0, 0, 0.25); font-size: 96px; font-weight: bold; line-height: 1.04; width: max-content; max-width: 814px; text-align: left;  color: var(--banner-text); white-space: wrap; @media (max-width: 942px) { max-width: 70vw; font-size: 60px; } @media (max-width: 468px) { max-width: 70vw; font-size: 48px; }",
                                 "attributes": {},
                                 "children": [
                                   {
@@ -214,7 +214,7 @@
                                 "tag": "h1",
                                 "text": "Come back Home ",
                                 "class": "bunner-slider__h1",
-                                "style": "text-shadow: 0 4px 4px rgba(0, 0, 0, 0.25); font-size: 96px; font-weight: bold; line-height: 1.04; width: max-content; max-width: 814px; text-align: left; color: var(--card-bg); white-space: wrap; @media (max-width: 942px) { max-width: 70vw; font-size: 60px; } @media (max-width: 468px) { max-width: 70vw; font-size: 48px; }",
+                                "style": "text-shadow: 0 4px 4px rgba(0, 0, 0, 0.25); font-size: 96px; font-weight: bold; line-height: 1.04; width: max-content; max-width: 814px; text-align: left;  color: var(--banner-text); white-space: wrap; @media (max-width: 942px) { max-width: 70vw; font-size: 60px; } @media (max-width: 468px) { max-width: 70vw; font-size: 48px; }",
                                 "attributes": {},
                                 "children": [
                                   {
@@ -302,7 +302,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "swiper-button-next bunner-slider__swiper-button-next",
-                "style": "left: 20px; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px);  outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%); &::after { display: none; } &:hover { background: var(--accent); outline-color: var(--accent); color: var(--color-white); } &:active { background: var(--teal-300); outline-color: var(--accent); color: var(--color-white); } margin-top: 0; &.bunner-slider__swiper-button-next { transform: translate(-100%, -50%); top: auto; bottom: -5px; right: 50%; color: var(--text-color);}",
+                "style": "left: 20px; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px);  outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%); &::after { display: none; } &:hover { background: var(--accent); outline-color: var(--accent); color: var(--color-white); } &:active { background: var(--teal-300); outline-color: var(--accent); color: var(--color-white); } margin-top: 0; &.bunner-slider__swiper-button-next { transform: translate(-100%, -50%); top: auto; bottom: -5px; right: 50%;  color: var(--banner-text);}",
                 "attributes": {
                   "aria-label": "Previous slide"
                 },
@@ -350,7 +350,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "swiper-button-prev bunner-slider__swiper-button-prev",
-                "style": "right: 20px; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px);  outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%); &::after { display: none; } &:hover { background: var(--accent); outline-color: var(--accent); color: var(--color-white); } &:active { background: var(--teal-300); outline-color: var(--accent); color: var(--color-white); } margin-top: 0; &.bunner-slider__swiper-button-prev { left: auto; top: auto; bottom: -5px; right: 50%; transform: translate(100%, -50%); color: var(--text-color);}",
+                "style": "right: 20px; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px);  outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%); &::after { display: none; } &:hover { background: var(--accent); outline-color: var(--accent); color: var(--color-white); } &:active { background: var(--teal-300); outline-color: var(--accent); color: var(--color-white); } margin-top: 0; &.bunner-slider__swiper-button-prev { left: auto; top: auto; bottom: -5px; right: 50%; transform: translate(100%, -50%);  color: var(--banner-text);}",
                 "attributes": {
                   "aria-label": "Next slide"
                 },
@@ -421,7 +421,7 @@
                         "tag": "a",
                         "text": "",
                         "class": "soc-link bunner-slider__soc-link",
-                        "style": "display: inline-block; &:hover { color: var(--accent-hover); }",
+                        "style": "display: inline-block;color: var(--banner-text); &:hover { color: var(--accent-hover); }",
                         "attributes": {
                           "rel": "noopener noreferrer",
                           "href": "#!",
@@ -479,7 +479,7 @@
                         "tag": "a",
                         "text": "",
                         "class": "soc-link bunner-slider__soc-link-2",
-                        "style": "display: inline-block; &:hover { color: var(--accent-hover); }",
+                        "style": "display: inline-block;color: var(--banner-text); &:hover { color: var(--accent-hover); }",
                         "attributes": {
                           "rel": "noopener noreferrer",
                           "href": "#!",
@@ -548,7 +548,7 @@
                         "tag": "a",
                         "text": "",
                         "class": "soc-link bunner-slider__soc-link-3",
-                        "style": "display: inline-block; &:hover { color: var(--accent-hover); }",
+                        "style": "display: inline-block;color: var(--banner-text); &:hover { color: var(--accent-hover); }",
                         "attributes": {
                           "rel": "noopener noreferrer",
                           "href": "#!",
@@ -606,7 +606,7 @@
                         "tag": "a",
                         "text": "",
                         "class": "soc-link bunner-slider__soc-link-4",
-                        "style": "display: inline-block; &:hover { color: var(--accent-hover); }",
+                        "style": "display: inline-block;color: var(--banner-text); &:hover { color: var(--accent-hover); }",
                         "attributes": {
                           "rel": "noopener noreferrer",
                           "href": "#!",
@@ -664,7 +664,7 @@
                         "tag": "a",
                         "text": "",
                         "class": "soc-link bunner-slider__soc-link-5",
-                        "style": "display: inline-block; &:hover { color: var(--accent-hover); }",
+                        "style": "display: inline-block;color: var(--banner-text); &:hover { color: var(--accent-hover); }",
                         "attributes": {
                           "rel": "noopener noreferrer",
                           "href": "#!",
