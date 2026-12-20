@@ -18,7 +18,6 @@ import {
   findNodeByCriteria,
   isPointInsideElement,
   splitWorkspaceNodes,
-  getNodeKey,
   findNodeInTree,
   findRootAncestorKey,
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
@@ -71,6 +70,8 @@ export function useCanvasArea() {
 
       let currentScss = dbScss || "";
       let currentJs = dbJs || "";
+      let stylesChanged = false;
+      let scriptsChanged = false;
 
       if (data) {
         const list = Array.isArray(data) ? data : [data];
@@ -78,13 +79,24 @@ export function useCanvasArea() {
           extractStylesAndScriptsFromNodes(list);
 
         if (extractedScss) {
-          currentScss = mergeScssWithoutDuplicates(currentScss, extractedScss);
+          const mergedScss = mergeScssWithoutDuplicates(
+            currentScss,
+            extractedScss,
+          );
+          if (mergedScss !== currentScss) {
+            currentScss = mergedScss;
+            stylesChanged = true;
+          }
         }
         if (extractedScripts.length > 0) {
-          currentJs = mergeScriptsWithoutDuplicates(
+          const mergedJs = mergeScriptsWithoutDuplicates(
             currentJs,
             extractedScripts,
           );
+          if (mergedJs !== currentJs) {
+            currentJs = mergedJs;
+            scriptsChanged = true;
+          }
         }
 
         const nodesWithKeys = ensureUniqueKeys(cleanNodes);
@@ -119,13 +131,27 @@ export function useCanvasArea() {
           );
         }
       }
+
+      // Если во время старта доизвлеклись стили/скрипты — оповещаем PreviewArea
+      if (typeof window !== "undefined") {
+        if (stylesChanged) {
+          window.dispatchEvent(
+            new CustomEvent("plaza-styles-updated", { detail: currentScss }),
+          );
+        }
+        if (scriptsChanged) {
+          window.dispatchEvent(
+            new CustomEvent("plaza-scripts-updated", { detail: currentJs }),
+          );
+        }
+      }
     } catch (err) {
       console.error("[useCanvasArea] Mount error:", err);
     }
   };
 
   useEffect(() => {
-    jsonDownload();
+    void jsonDownload();
   }, []);
 
   // ─────🔹 Перенос перетаскиваемых узлов между левой и правой панелями в split-режиме
@@ -179,7 +205,6 @@ export function useCanvasArea() {
       if (target && target._key) {
         const rootKey = findRootAncestorKey(currentTree, target._key);
         if (rootKey && store.collapsedKeys.has(rootKey)) {
-          // Если корневой узел был свёрнут, разворачиваем его
           const nextCollapsed = new Set(store.collapsedKeys);
           nextCollapsed.delete(rootKey);
           store.setCollapsedKeys(nextCollapsed);
@@ -213,7 +238,7 @@ export function useCanvasArea() {
         const withKeys = ensureUniqueKeys(nodes);
         useCanvasStore.getState().setCurrentJson(withKeys);
       } else {
-        jsonDownload();
+        void jsonDownload();
       }
     };
 
@@ -257,14 +282,14 @@ export function useCanvasArea() {
         e.key.toLowerCase() === "z"
       ) {
         e.preventDefault();
-        useCanvasStore.getState().undo();
+        void useCanvasStore.getState().undo();
       } else if (
         (e.ctrlKey || e.metaKey) &&
         (e.key.toLowerCase() === "y" ||
           (e.shiftKey && e.key.toLowerCase() === "z"))
       ) {
         e.preventDefault();
-        useCanvasStore.getState().redo();
+        void useCanvasStore.getState().redo();
       }
     };
 

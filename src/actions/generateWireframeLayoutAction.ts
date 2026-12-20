@@ -1,5 +1,7 @@
 "use server";
 
+import { CANDIDATE_MODELS } from "./aiSectionTokenUtils";
+
 export interface AiLayoutInputNode {
   id: string;
   tag: string;
@@ -57,6 +59,14 @@ function parseBase64Image(
     return { mimeType: "image/jpeg", data: dataUri.trim() };
   }
   return null;
+}
+
+function stripMarkdownFences(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
 }
 
 export interface GenerateWireframeLayoutResult {
@@ -128,7 +138,7 @@ const SECTION_CONTEXT_PROMPTS: Record<TracingSectionContext, string> = {
 export async function generateWireframeLayoutAction(
   params: GenerateWireframeLayoutParams,
 ): Promise<GenerateWireframeLayoutResult> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.replace(/^["']|["']$/g, "").trim();
   if (!apiKey) {
     return {
       success: false,
@@ -175,142 +185,153 @@ ${JSON.stringify(params.nodes)}
 
   parts.push({ text: userPrompt });
 
-  try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-
-    const body = {
-      contents: [
-        {
-          role: "user",
-          parts,
-        },
-      ],
-      systemInstruction: {
-        parts: [{ text: fullSystemPrompt }],
+  const body = {
+    contents: [
+      {
+        role: "user",
+        parts,
       },
-      generationConfig: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: "OBJECT",
-          properties: {
-            groups: {
-              type: "ARRAY",
-              description: "Flat list of semantic layout containers",
-              items: {
-                type: "OBJECT",
-                properties: {
-                  id: {
-                    type: "STRING",
-                    description: "Unique group ID like g1, g2, g3",
-                  },
-                  parentId: {
-                    type: "STRING",
-                    description:
-                      "Parent group ID, or empty string '' for root group",
-                  },
-                  tag: {
-                    type: "STRING",
-                    enum: [
-                      "section",
-                      "div",
-                      "ul",
-                      "li",
-                      "nav",
-                      "header",
-                      "footer",
-                      "button",
-                    ],
-                  },
-                  direction: {
-                    type: "STRING",
-                    enum: ["row", "column", "wrap", "none"],
-                  },
-                  listPreset: {
-                    type: "STRING",
-                    enum: ["none", "a", "a-i", "i-span", "a-i-span"],
-                  },
-                  componentPreset: {
-                    type: "STRING",
-                    enum: [
-                      "none",
-                      "menu-horisontal-active-point",
-                      "burger",
-                      "header-menu",
-                      "search-f",
-                      "search-small",
-                    ],
-                  },
-                  activeDonorId: {
-                    type: "STRING",
-                    description:
-                      "Exact input node ID of the visually active menu item, or empty string '' if none",
-                  },
-                  childDonorIds: {
-                    type: "ARRAY",
-                    items: { type: "STRING" },
-                    description:
-                      "Exact IDs from input nodes placed directly in this group",
-                  },
+    ],
+    systemInstruction: {
+      parts: [{ text: fullSystemPrompt }],
+    },
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "OBJECT",
+        properties: {
+          groups: {
+            type: "ARRAY",
+            description: "Flat list of semantic layout containers",
+            items: {
+              type: "OBJECT",
+              properties: {
+                id: {
+                  type: "STRING",
+                  description: "Unique group ID like g1, g2, g3",
                 },
-                required: [
-                  "id",
-                  "parentId",
-                  "tag",
-                  "direction",
-                  "listPreset",
-                  "componentPreset",
-                  "activeDonorId",
-                  "childDonorIds",
-                ],
+                parentId: {
+                  type: "STRING",
+                  description:
+                    "Parent group ID, or empty string '' for root group",
+                },
+                tag: {
+                  type: "STRING",
+                  enum: [
+                    "section",
+                    "div",
+                    "ul",
+                    "li",
+                    "nav",
+                    "header",
+                    "footer",
+                    "button",
+                  ],
+                },
+                direction: {
+                  type: "STRING",
+                  enum: ["row", "column", "wrap", "none"],
+                },
+                listPreset: {
+                  type: "STRING",
+                  enum: ["none", "a", "a-i", "i-span", "a-i-span"],
+                },
+                componentPreset: {
+                  type: "STRING",
+                  enum: [
+                    "none",
+                    "menu-horisontal-active-point",
+                    "burger",
+                    "header-menu",
+                    "search-f",
+                    "search-small",
+                  ],
+                },
+                activeDonorId: {
+                  type: "STRING",
+                  description:
+                    "Exact input node ID of the visually active menu item, or empty string '' if none",
+                },
+                childDonorIds: {
+                  type: "ARRAY",
+                  items: { type: "STRING" },
+                  description:
+                    "Exact IDs from input nodes placed directly in this group",
+                },
               },
+              required: [
+                "id",
+                "parentId",
+                "tag",
+                "direction",
+                "listPreset",
+                "componentPreset",
+                "activeDonorId",
+                "childDonorIds",
+              ],
             },
           },
-          required: ["groups"],
         },
+        required: ["groups"],
       },
-    };
+    },
+  };
 
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
+  let lastError = "Gemini did not return any layout groups";
 
-    if (!response.ok) {
-      const errText = await response.text();
+  for (const model of CANDIDATE_MODELS) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const errText = await response.text();
+        lastError = `Gemini API error (${response.status}): ${errText.slice(0, 300)}`;
+        continue;
+      }
+
+      const data = await response.json();
+      const partsList = data?.candidates?.[0]?.content?.parts;
+      const rawJson = Array.isArray(partsList)
+        ? (partsList.find(
+            (p: any) => !p?.thought && typeof p?.text === "string",
+          )?.text ?? partsList[0]?.text)
+        : undefined;
+
+      if (!rawJson) {
+        lastError = "Gemini did not return any layout groups";
+        continue;
+      }
+
+      const parsed = JSON.parse(stripMarkdownFences(rawJson));
+      const groups = Array.isArray(parsed?.groups) ? parsed.groups : [];
+
       return {
-        success: false,
-        error: `Gemini API error (${response.status}): ${errText.slice(0, 300)}`,
+        success: true,
+        groups,
       };
+    } catch (err: any) {
+      lastError =
+        err?.name === "AbortError"
+          ? "Gemini layout request timed out"
+          : err?.message || String(err);
     }
-
-    const data = await response.json();
-    const partsList = data?.candidates?.[0]?.content?.parts;
-    const rawJson = Array.isArray(partsList)
-      ? (partsList.find((p: any) => !p?.thought && typeof p?.text === "string")
-          ?.text ?? partsList[0]?.text)
-      : undefined;
-
-    if (!rawJson) {
-      return {
-        success: false,
-        error: "Gemini did not return any layout groups",
-      };
-    }
-
-    const parsed = JSON.parse(rawJson);
-    const groups = Array.isArray(parsed?.groups) ? parsed.groups : [];
-
-    return {
-      success: true,
-      groups,
-    };
-  } catch (err: any) {
-    return {
-      success: false,
-      error: err?.message || String(err),
-    };
   }
+
+  return {
+    success: false,
+    error: lastError,
+  };
 }

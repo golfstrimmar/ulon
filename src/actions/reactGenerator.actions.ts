@@ -1,5 +1,7 @@
 "use server";
 
+import { CANDIDATE_MODELS } from "./aiSectionTokenUtils";
+
 export interface GeneratedComponent {
   name: string;
   path: string;
@@ -47,10 +49,29 @@ REQUIREMENTS:
    - Strict TypeScript syntax, clean formatting, no placeholders or ellipsis (...).
 `;
 
+function prepareCssForPrompt(rawCss?: string): string {
+  const trimmed = rawCss?.trim();
+  if (!trimmed) return "/* Tailwind utility classes only */";
+
+  const withoutBase64 = trimmed.replace(
+    /data:image\/[a-z0-9+.-]+;base64,[A-Za-z0-9+/=]+/gi,
+    "data:image/inline;base64,[omitted]",
+  );
+  return withoutBase64.slice(0, 60000);
+}
+
+function stripMarkdownFences(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+}
+
 export async function generateReactProjectAction(
   params: GenerateReactParams,
 ): Promise<GenerateReactResult> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.replace(/^["']|["']$/g, "").trim();
   if (!apiKey) {
     return {
       success: false,
@@ -68,101 +89,112 @@ ${params.html || "<div>No HTML provided</div>"}
 ${params.js?.trim() ? params.js : "// No custom JavaScript logic"}
 
 --- CUSTOM CSS / TOKENS ---
-${params.css?.trim() ? params.css.slice(0, 3000) : "/* Tailwind utility classes only */"}
+${prepareCssForPrompt(params.css)}
 
 Please decompose this layout into logical React TypeScript components and provide the complete App.tsx and all child components.
 `;
 
-  try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-
-    const body = {
-      contents: [
-        {
-          role: "user",
-          parts: [{ text: userPrompt }],
-        },
-      ],
-      systemInstruction: {
-        parts: [{ text: SYSTEM_PROMPT }],
+  const body = {
+    contents: [
+      {
+        role: "user",
+        parts: [{ text: userPrompt }],
       },
-      generationConfig: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: "OBJECT",
-          properties: {
-            appCode: {
-              type: "STRING",
-              description:
-                "Complete TypeScript code for src/App.tsx that connects all child components",
-            },
-            components: {
-              type: "ARRAY",
-              description: "Decomposed reusable React components",
-              items: {
-                type: "OBJECT",
-                properties: {
-                  name: {
-                    type: "STRING",
-                    description: "PascalCase component name, e.g. Header, HeroSection, FeatureCard",
-                  },
-                  path: {
-                    type: "STRING",
-                    description:
-                      "File path relative to project root, e.g. src/components/Header.tsx",
-                  },
-                  code: {
-                    type: "STRING",
-                    description:
-                      "Complete TypeScript code of the component with imports, props interface, and Tailwind styles",
-                  },
+    ],
+    systemInstruction: {
+      parts: [{ text: SYSTEM_PROMPT }],
+    },
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "OBJECT",
+        properties: {
+          appCode: {
+            type: "STRING",
+            description:
+              "Complete TypeScript code for src/App.tsx that connects all child components",
+          },
+          components: {
+            type: "ARRAY",
+            description: "Decomposed reusable React components",
+            items: {
+              type: "OBJECT",
+              properties: {
+                name: {
+                  type: "STRING",
+                  description:
+                    "PascalCase component name, e.g. Header, HeroSection, FeatureCard",
                 },
-                required: ["name", "path", "code"],
+                path: {
+                  type: "STRING",
+                  description:
+                    "File path relative to project root, e.g. src/components/Header.tsx",
+                },
+                code: {
+                  type: "STRING",
+                  description:
+                    "Complete TypeScript code of the component with imports, props interface, and Tailwind styles",
+                },
               },
+              required: ["name", "path", "code"],
             },
           },
-          required: ["appCode", "components"],
         },
+        required: ["appCode", "components"],
       },
-    };
+    },
+  };
 
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
+  let lastError = "Gemini did not return any content in response";
 
-    if (!response.ok) {
-      const errText = await response.text();
+  for (const model of CANDIDATE_MODELS) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 45000);
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const errText = await response.text();
+        lastError = `Gemini API error (${response.status}): ${errText.slice(0, 300)}`;
+        continue;
+      }
+
+      const data = await response.json();
+      const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+      if (!rawJson) {
+        lastError = "Gemini did not return any content in response";
+        continue;
+      }
+
+      const parsed = JSON.parse(stripMarkdownFences(rawJson));
+
       return {
-        success: false,
-        error: `Gemini API error (${response.status}): ${errText.slice(0, 300)}`,
+        success: true,
+        appCode: parsed.appCode || "",
+        components: Array.isArray(parsed.components) ? parsed.components : [],
       };
+    } catch (err: any) {
+      lastError =
+        err?.name === "AbortError"
+          ? "React generation timed out"
+          : err?.message || String(err);
     }
-
-    const data = await response.json();
-    const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-
-    if (!rawJson) {
-      return {
-        success: false,
-        error: "Gemini did not return any content in response",
-      };
-    }
-
-    const parsed = JSON.parse(rawJson);
-
-    return {
-      success: true,
-      appCode: parsed.appCode || "",
-      components: parsed.components || [],
-    };
-  } catch (err: any) {
-    return {
-      success: false,
-      error: err?.message || String(err),
-    };
   }
+
+  return {
+    success: false,
+    error: lastError,
+  };
 }

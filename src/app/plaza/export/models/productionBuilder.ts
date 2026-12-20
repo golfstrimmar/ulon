@@ -92,10 +92,16 @@ function dataUrlToBlob(dataUrl: string): Blob | null {
     const commaIndex = dataUrl.indexOf(",");
     if (commaIndex === -1) return null;
     const header = dataUrl.slice(0, commaIndex);
-    const base64 = dataUrl.slice(commaIndex + 1);
+    const payload = dataUrl.slice(commaIndex + 1);
     const mimeMatch = header.match(/^data:([^;]+)/);
     const mimeType = mimeMatch ? mimeMatch[1] : "image/png";
-    const binary = atob(base64);
+
+    if (!/;base64$/i.test(header)) {
+      const decoded = decodeURIComponent(payload);
+      return new Blob([decoded], { type: mimeType });
+    }
+
+    const binary = atob(payload);
     const len = binary.length;
     const u8 = new Uint8Array(len);
     for (let i = 0; i < len; i++) {
@@ -230,12 +236,6 @@ export interface SvgSpriteResult {
   symbolCount: number;
 }
 
-/**
- * Извлекает все теги <svg>...</svg> из HTML-разметки,
- * объединяет их в единый SVG-спрайт с тегами <symbol id="...">,
- * заменяет использование на <svg ...><use href="#id" xlink:href="#id"></use></svg>,
- * а также формирует контейнер спрайта для вставки в body и отдельный файл sprite.svg.
- */
 /**
  * Находит следующий верхнеуровневый <svg ...>...</svg> с учётом вложенных <svg>.
  */
@@ -445,14 +445,12 @@ export function extractAndProcessSvgSprite(html: string): SvgSpriteResult {
 function buildProductionHtml({
   bodyHtml,
   fontEntries,
-  defaultFont,
-  colorVariables,
+  compiledCss,
   spriteContainer = "",
 }: {
   bodyHtml: string;
   fontEntries: string[];
-  defaultFont: string;
-  colorVariables: string[];
+  compiledCss: string;
   spriteContainer?: string;
 }): string {
   const fontsHtml = fontEntries
@@ -460,7 +458,7 @@ function buildProductionHtml({
     .filter(Boolean)
     .join("\n  ");
 
-  const detectedFamilies = extractFontFamilies(fontEntries);
+  const detectedFamilies = extractFontFamilies(fontEntries, compiledCss);
 
   const tailwindFamiliesObj = detectedFamilies
     .map((name) => {
@@ -511,14 +509,12 @@ ${bodyHtml}
 function buildPreviewDoc({
   bodyHtml,
   fontEntries,
-  defaultFont,
   css,
   js,
   spriteContainer = "",
 }: {
   bodyHtml: string;
   fontEntries: string[];
-  defaultFont: string;
   css: string;
   js: string;
   spriteContainer?: string;
@@ -528,7 +524,7 @@ function buildPreviewDoc({
     .filter(Boolean)
     .join("\n  ");
 
-  const detectedFamilies = extractFontFamilies(fontEntries);
+  const detectedFamilies = extractFontFamilies(fontEntries, css);
 
   const tailwindFamiliesObj = detectedFamilies
     .map((name) => {
@@ -589,8 +585,6 @@ async function buildProductionCss({
   purge: boolean;
   dedup: boolean;
 }): Promise<{ css: string; purgeResult: PurgeResult }> {
-  const detectedFamilies = extractFontFamilies(fontEntries);
-
   // 1. Reset
   const reset = `/* === Reset === */
 *, *::before, *::after { box-sizing: border-box; }
@@ -603,18 +597,10 @@ html, body {
   min-height: 100%;
 }`;
 
-  // 2. Font helper classes
-  const fontHelpers = detectedFamilies
-    .map((name) => {
-      const slug = name.toLowerCase().replace(/\s+/g, "-");
-      return `.${slug}, .font-${slug} {\n  font-family: '${name}', sans-serif !important;\n}`;
-    })
-    .join("\n\n");
-
-  // 3. Figma color variables → :root { --color: value; }
+  // 2. Figma color variables → :root { --color: value; }
   const figmaVarsBlock = buildCssColorVariables(colorVariables);
 
-  // 4. Compile SCSS → CSS (передаём только SCSS-переменные `$...`, т.к. `--...` уже в :root)
+  // 3. Compile SCSS → CSS (передаём только SCSS-переменные `$...`, т.к. `--...` уже в :root)
   const scssColorDefs = colorVariables
     .filter((v) => typeof v === "string" && v.trim().startsWith("$"))
     .join("\n");
@@ -622,6 +608,15 @@ html, body {
     ? `${scssColorDefs}\n${rawScss}`
     : rawScss;
   const compiledScss = await compileScssToCss(scssWithColors);
+
+  // 4. Font helper classes (с учётом @font-face из compiledScss)
+  const detectedFamilies = extractFontFamilies(fontEntries, compiledScss);
+  const fontHelpers = detectedFamilies
+    .map((name) => {
+      const slug = name.toLowerCase().replace(/\s+/g, "-");
+      return `.${slug}, .font-${slug} {\n  font-family: '${name}', sans-serif !important;\n}`;
+    })
+    .join("\n\n");
 
   // 5. Собираем полный CSS
   let sections = [reset, figmaVarsBlock, fontHelpers, compiledScss]
@@ -851,8 +846,7 @@ export async function buildProductionBundle(
   const html = buildProductionHtml({
     bodyHtml: productionBodyHtml,
     fontEntries,
-    defaultFont,
-    colorVariables,
+    compiledCss: css,
     spriteContainer,
   });
 
@@ -866,7 +860,6 @@ export async function buildProductionBundle(
   const previewDoc = buildPreviewDoc({
     bodyHtml: bodyHtmlWithSprite,
     fontEntries,
-    defaultFont,
     css,
     js: previewJs,
     spriteContainer,

@@ -454,13 +454,13 @@ export const createTreeHistorySlice: StateCreator<
       let prevJsForHistory: string | undefined;
 
       if (extractedScss) {
+        await syncColorsFromScssToDb(extractedScss);
         const currentScss = (await getGlobalScss().catch(() => "")) || "";
         const nextScss = mergeScssWithoutDuplicates(currentScss, extractedScss);
         if (nextScss !== currentScss) {
           prevScssForHistory = currentScss;
           await persistGlobalScss(nextScss);
         }
-        await syncColorsFromScssToDb(extractedScss);
       }
 
       if (extractedScripts.length > 0) {

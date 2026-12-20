@@ -46,8 +46,14 @@ const ModalPixelPerfect = dynamic(
 
 export function PreviewArea() {
   const previewState = usePreviewAreaProviderState();
-  const { iframeRef, srcDoc, isEmpty, isCollapsed, setIsCollapsed } =
-    previewState;
+  const {
+    iframeRef,
+    srcDoc,
+    confirmIframeLoaded,
+    isEmpty,
+    isCollapsed,
+    setIsCollapsed,
+  } = previewState;
 
   const {
     image: overlayImage,
@@ -164,11 +170,12 @@ export function PreviewArea() {
   const handleLoad = useCallback(() => {
     const doc = iframeRef.current?.contentDocument;
     if (!doc) return;
+    if (!confirmIframeLoaded(doc)) return;
 
     highlightCleanupRef.current?.();
     highlightCleanupRef.current = initHighlighting(doc) ?? null;
     initHeightMeasurement(doc);
-  }, [iframeRef, initHighlighting, initHeightMeasurement]);
+  }, [iframeRef, confirmIframeLoaded, initHighlighting, initHeightMeasurement]);
 
   // Гарантируем пересчёт высоты и подсветки при загрузке документа или смене srcDoc
   useEffect(() => {

@@ -33,6 +33,14 @@ export function extractStylesAndScriptsFromNodes(nodes: HtmlNode[]): {
       return null;
     }
 
+    if (tag === "style") {
+      const css = (node.text || "").trim();
+      if (css) {
+        extractedRules.push(css);
+      }
+      return null;
+    }
+
     const anyNode = node as any;
     const directScript = anyNode.script || anyNode.js;
     if (typeof directScript === "string" && directScript.trim()) {
@@ -277,8 +285,13 @@ export function mergeScssWithoutDuplicates(
     }
 
     if (norm && !norm.startsWith("@font-face") && existingSelectors.has(norm)) {
-      if (!existingRules.has(block.full) && norm.startsWith(".")) {
-        const cls = norm.replace(/^\./, "");
+      // Не перезаписываем настроенный пользователем .container и не ломаем составные селекторы
+      if (norm === ".container") {
+        continue;
+      }
+
+      if (!existingRules.has(block.full) && /^\.[a-zA-Z0-9_-]+$/.test(norm)) {
+        const cls = norm.slice(1);
         result = updateClassInGlobalScss(result, cls, block.full);
         existingRules.add(block.full);
       }

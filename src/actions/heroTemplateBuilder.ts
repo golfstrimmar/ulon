@@ -74,6 +74,7 @@ export function buildHeroFromTemplates({
   const cardTemplate = cloneNodes(cardJson)[0];
   const bunnerSliderNodes = cloneNodes(bunnerSliderJson);
 
+  const rootPrefix = rootCssVars ? `${rootCssVars}\n` : "";
   const radius = theme.radiusPx;
   const borderWidth = theme.borderWidthPx;
   const isSplit =
@@ -81,7 +82,7 @@ export function buildHeroFromTemplates({
   const isCentered = !isSplit && layoutVariant !== "floating-card";
 
   root.class = "hero ai-hero";
-  root.style = `${rootCssVars ? "" : ""}width: 100%; min-height: 520px; padding: 88px 20px; box-sizing: border-box; display: flex; align-items: center; background: ${theme.bg}; color: ${theme.titleColor}; position: relative; overflow: hidden; border-radius: ${layoutVariant === "floating-card" ? radius : 0}px;`;
+  root.style = `${rootPrefix}width: 100%; min-height: 520px; padding: 88px 20px; box-sizing: border-box; display: flex; align-items: center; background: ${theme.bg}; color: ${theme.titleColor}; position: relative; overflow: hidden; border-radius: ${layoutVariant === "floating-card" ? radius : 0}px;`;
 
   const backgroundImage = findNodeByClass(root.children || [], "hero__bg");
   if (backgroundImage) {
@@ -196,7 +197,7 @@ export function buildHeroFromTemplates({
     ],
   }));
 
-  let rightVisual: HtmlNode = visual;
+  const rightVisual: HtmlNode = visual;
 
   if (showSlider) {
     const sliderRoot =
@@ -207,15 +208,11 @@ export function buildHeroFromTemplates({
     );
 
     sliderRoot.class = "bunner-slider ai-hero__slider";
-    sliderRoot.style = `width: 100vw; max-width: none; min-height: 620px; height: min(720px, 82vh); left: 50%; margin-left: -50vw; margin-right: -50vw; padding: 0; box-sizing: border-box; background: ${theme.bg}; position: relative; overflow: hidden;`;
+    sliderRoot.style = `${rootPrefix}width: 100%; max-width: none; min-height: 620px; height: min(720px, 82vh); padding: 0; box-sizing: border-box; background: ${theme.bg}; position: relative; overflow: hidden;`;
 
-    const sliderContainer = findNodeByClass(
-      sliderRoot.children || [],
-      "bunner-slider__track",
-    ) || findNodeByClass(
-      sliderRoot.children || [],
-      "container",
-    );
+    const sliderContainer =
+      findNodeByClass(sliderRoot.children || [], "bunner-slider__track") ||
+      findNodeByClass(sliderRoot.children || [], "container");
     if (sliderContainer) {
       const swiper =
         findNodeByClass(sliderContainer.children || [], "bunner-swiper") ||
@@ -223,10 +220,7 @@ export function buildHeroFromTemplates({
       const assets = (sliderRoot.children || []).filter(
         (child) => child.tag === "link",
       );
-      sliderRoot.children = [
-        ...assets,
-        ...(sliderContainer.children || []),
-      ];
+      sliderRoot.children = [...assets, ...(sliderContainer.children || [])];
 
       if (swiper) {
         swiper.class = "swiper bunner-swiper ai-hero__swiper";
@@ -373,7 +367,6 @@ export function buildHeroFromTemplates({
             return slide;
           });
         }
-
       }
     }
 

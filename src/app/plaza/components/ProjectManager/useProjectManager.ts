@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import {
-  saveHtmlJson,
   saveGlobalScss,
   saveGlobalJs,
   getHtmlJson,
@@ -13,7 +12,6 @@ import {
 import {
   getColorVariables,
   saveColorVariables,
-  clearColorVariables,
   extractColorVariablesFromScss,
   embedColorVariablesIntoScss,
 } from "@/store/figmaColorStorage";
@@ -21,6 +19,7 @@ import { DB_KEY } from "@/app/plaza/components/CanvasArea/constants/theme";
 import {
   ensureUniqueKeys,
   mergeScssWithoutDuplicates,
+  mergeScriptsWithoutDuplicates,
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import { collectAllTreeKeys } from "@/app/plaza/components/CanvasArea/models/canvas/treeUtils";
 import type { FolderItem } from "./projectManager.types";
@@ -46,6 +45,39 @@ const activeProjectListeners = new Set<() => void>();
 
 function notifyActiveProjectChange() {
   activeProjectListeners.forEach((fn) => fn());
+}
+
+function parseIncomingScriptBlocks(
+  rawJs: string,
+): { name: string; code: string }[] {
+  const blocks: { name: string; code: string }[] = [];
+  const blockRegex =
+    /\/\*\s*@component:\s*([^\s*]+)\s*\*\/([\s\S]*?)\/\*\s*@end:\s*([^\s*]+)\s*\*\//g;
+
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = blockRegex.exec(rawJs)) !== null) {
+    const before = rawJs.slice(lastIndex, match.index).trim();
+    if (before) {
+      blocks.push({ name: `chunk-${blocks.length + 1}`, code: before });
+    }
+    blocks.push({
+      name: match[1].trim(),
+      code: match[2].trim(),
+    });
+    lastIndex = blockRegex.lastIndex;
+  }
+
+  const tail = rawJs.slice(lastIndex).trim();
+  if (tail) {
+    blocks.push({
+      name:
+        blocks.length === 0 ? "project-script" : `chunk-${blocks.length + 1}`,
+      code: tail,
+    });
+  }
+
+  return blocks;
 }
 
 export function useProjectManager() {
@@ -101,7 +133,7 @@ export function useProjectManager() {
   }, []);
 
   useEffect(() => {
-    fetchFolders();
+    void fetchFolders();
   }, [fetchFolders]);
 
   // ─── Папки ───
@@ -209,7 +241,6 @@ export function useProjectManager() {
     setActionError(null);
 
     try {
-      // 🎯 Читаем текущую версию напрямую из локальной базы IndexedDB
       const [dbJson, currentScss, currentJs, colorVars] = await Promise.all([
         getHtmlJson(DB_KEY).catch(() => null),
         getGlobalScss().catch(() => ""),
@@ -255,7 +286,7 @@ export function useProjectManager() {
     }
   };
 
-  // ─── 🚀 ДОБАВИТЬ ПРОЕКТ ИЗ БАЗЫ В КОНЕЦ ТЕКУЩЕГО ХОЛСТА (БЕЗ ПЕРЕЗАТИРАНИЯ) ───
+  // ─── ДОБАВИТЬ ПРОЕКТ ИЗ БАЗЫ В КОНЕЦ ТЕКУЩЕГО ХОЛСТА (С ПОДДЕРЖКОЙ UNDO) ───
   const loadProjectToCanvas = async (projectId: string): Promise<boolean> => {
     setIsLoading(true);
     setActionError(null);
@@ -272,15 +303,12 @@ export function useProjectManager() {
       const incomingScss = (project.scss || "").trim();
       const incomingJs = (project.js || "").trim();
 
-      // 1. Гарантируем уникальные ключи для входящих нод (исключаем коллизии с уже стоящими на холсте)
-      const currentTree = useCanvasStore.getState().currentJson;
+      const store = useCanvasStore.getState();
+      const currentTree = store.currentJson;
       const existingKeys = collectAllTreeKeys(currentTree);
       const incomingNodes = ensureUniqueKeys(incomingRawNodes, existingKeys);
-
-      // 2. 🎯 ДОБАВЛЯЕМ В КОНЕЦ: объединяем текущее дерево с новыми нодами
       const nextTree = [...currentTree, ...incomingNodes];
 
-      // 3. Берем текущие стили и скрипты и объединяем их без дубликатов
       const [currentScss, currentJs] = await Promise.all([
         getGlobalScss().catch(() => ""),
         getGlobalJs().catch(() => ""),
@@ -290,21 +318,16 @@ export function useProjectManager() {
         ? mergeScssWithoutDuplicates(currentScss, incomingScss)
         : currentScss;
 
+      const parsedIncomingScripts = incomingJs
+        ? parseIncomingScriptBlocks(incomingJs)
+        : [];
       const nextJs =
-        incomingJs && !currentJs.includes(incomingJs)
-          ? `${currentJs ? `${currentJs}\n\n` : ""}${incomingJs}`
+        parsedIncomingScripts.length > 0
+          ? mergeScriptsWithoutDuplicates(currentJs, parsedIncomingScripts)
           : currentJs;
 
-      // 4. Обновляем Zustand стор и локальную базу IndexedDB объединенными данными
-      useCanvasStore.getState().setCurrentJson(nextTree);
+      await Promise.all([saveGlobalScss(nextScss), saveGlobalJs(nextJs)]);
 
-      await Promise.all([
-        saveHtmlJson(DB_KEY, nextTree),
-        saveGlobalScss(nextScss),
-        saveGlobalJs(nextJs),
-      ]);
-
-      // 5. Синхронизируем цвета из объединённого SCSS, не затирая цвета уже имеющихся секций
       const mergedColors = extractColorVariablesFromScss(nextScss);
       if (mergedColors.length > 0) {
         await saveColorVariables(mergedColors);
@@ -313,39 +336,33 @@ export function useProjectManager() {
         window.dispatchEvent(
           new CustomEvent("figma_colors:saved", { detail: mergedColors }),
         );
+        if (nextScss !== currentScss) {
+          window.dispatchEvent(
+            new CustomEvent("plaza-styles-updated", { detail: nextScss }),
+          );
+        }
+        if (nextJs !== currentJs) {
+          window.dispatchEvent(
+            new CustomEvent("plaza-scripts-updated", { detail: nextJs }),
+          );
+        }
       }
 
-      // 6. Запоминаем проект как активный в рабочей сессии
       setGlobalActive({
         id: project.id,
         name: project.name,
         folderId: project.folderId,
       });
 
-      // 6. Оповещаем все компоненты и iframe превью об обновлении
-      window.dispatchEvent(
-        new CustomEvent("plaza-tree-updated", {
-          detail: { nodes: nextTree, source: "project-manager" },
-        }),
+      await store.persist(nextTree, true, {
+        scss: nextScss !== currentScss ? currentScss : undefined,
+        js: nextJs !== currentJs ? currentJs : undefined,
+      });
+
+      store.showHud(
+        `Appended: «${project.name}» (${incomingNodes.length} nodes)`,
+        "success",
       );
-
-      if (nextScss !== currentScss) {
-        window.dispatchEvent(
-          new CustomEvent("plaza-styles-updated", { detail: nextScss }),
-        );
-      }
-      if (nextJs !== currentJs) {
-        window.dispatchEvent(
-          new CustomEvent("plaza-scripts-updated", { detail: nextJs }),
-        );
-      }
-
-      useCanvasStore
-        .getState()
-        .showHud(
-          `Appended: «${project.name}» (${incomingNodes.length} nodes)`,
-          "success",
-        );
       return true;
     } catch (err: any) {
       setActionError(err.message);
