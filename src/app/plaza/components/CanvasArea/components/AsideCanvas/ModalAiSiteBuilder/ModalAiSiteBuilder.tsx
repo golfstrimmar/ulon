@@ -30,6 +30,9 @@ export default function ModalAiSiteBuilder({
   isOpen,
   setIsOpen,
 }: ModalAiSiteBuilderProps) {
+  const [selectedPreset, setSelectedPreset] = React.useState<string | null>(
+    null,
+  );
   const {
     prompt,
     setPrompt,
@@ -196,14 +199,27 @@ export default function ModalAiSiteBuilder({
                     <button
                       key={chip.label}
                       type="button"
+                      aria-pressed={selectedPreset === chip.label}
                       disabled={loading}
                       onClick={() => {
+                        setSelectedPreset(chip.label);
                         setPrompt(chip.prompt);
                         setSectionType(chip.sectionType);
+                        if (chip.layoutVariant) {
+                          setLayoutVariant(chip.layoutVariant);
+                        } else {
+                          setLayoutVariant("auto");
+                        }
                       }}
-                      className="px-2.5 py-1 text-xs rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition-colors cursor-pointer disabled:opacity-50"
+                      className={`px-2.5 py-1 text-xs rounded-full border transition-colors cursor-pointer disabled:opacity-50 ${
+                        selectedPreset === chip.label
+                          ? "bg-indigo-600/25 border-indigo-400 text-indigo-200 font-semibold"
+                          : "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-zinc-300"
+                      }`}
                     >
-                      {chip.label}
+                      {selectedPreset === chip.label
+                        ? `✓ ${chip.label}`
+                        : chip.label}
                     </button>
                   ))}
                 </div>

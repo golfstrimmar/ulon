@@ -6,6 +6,7 @@ import type {
 export interface PresetChip {
   label: string;
   sectionType: SectionType;
+  layoutVariant?: SectionLayoutVariant;
   prompt: string;
 }
 
@@ -118,10 +119,17 @@ export const PRESET_CHIPS: PresetChip[] = [
       "Footer for a modern AI analytics SaaS platform with 3 link columns, newsletter email form, contact details, social links, and legal links.",
   },
   {
-    label: "🎯 SaaS Hero",
+    label: "🎯 Hero + image",
+    sectionType: "hero",
+    layoutVariant: "split-left",
+    prompt:
+      "Build a SaaS hero with content on the left and a polished product image visual on the right, based on the ULON hero, container, heading, paragraph, button, image, and card JSON templates. Use a bold headline, 2 CTA buttons, and 3 compact performance metrics in the selected theme.",
+  },
+  {
+    label: "🎞️ Hero slider",
     sectionType: "hero",
     prompt:
-      "Hero section for an AI analytics SaaS platform: bold headline, short value proposition, 2 CTA buttons (Start Free Trial, Book Demo), and 3 compact key metrics below.",
+      "Build a premium full-width SaaS hero slider. The background image in every slide must cover the entire page width and span edge to edge: no outer container, no inset card, no horizontal padding on the root section, and no image inside a narrow split column. Add a responsive 1160px inner content frame for copy only. Keep the headline, subtitle, and 2 outlined CTA buttons positioned consistently in the left content area while slides change. Add a visible Swiper-style previous/next navigation outside the moving swiper-wrapper: 44px or 48px circular glass/accent buttons with inline chevron SVG icons, placed at the left and right edges with 16px to 24px offset and a subtle shadow. Add clean numbered pagination or short progress pills below or near the bottom outside the moving swiper-wrapper. Do not place navigation or pagination inside the swiper-wrapper. Use the selected theme's exact colors, typography, radius, borders, shadows, and cover/blur overlay.",
   },
   {
     label: "💳 Pricing 3-tier",

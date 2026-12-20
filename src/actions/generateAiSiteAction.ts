@@ -134,6 +134,14 @@ STRICT RULES FOR HtmlNode:
 3. INTERACTIVITY (only when needed, e.g. FAQ accordion, tabs, or form submit):
    - You may include ONE sibling node at the end of "nodes" with "tag": "script", "class": "", "style": "", "attributes": {}, "children": [], and "text" containing a clean self-invoking IIFE wrapped in "/* @component: ai-section */ ... /* @end: ai-section */" using event delegation.
 
+3.1. HERO SLIDER RULES (mandatory when the prompt requests a hero slider, banner slider, or bunner-slider):
+   - The root section and active slide must span 100% of the available page width; never put the background image in a padded container or a 50/50 split column.
+   - Each slide background must use position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; and a separate readable overlay if needed.
+   - Use a max-width inner content frame (around 1160px) for the left-aligned copy and CTAs only. The copy position must remain fixed across slides.
+   - Render previous/next buttons as siblings outside the swiper-wrapper, with 44px or 48px circles, inline chevron SVGs, glass/accent background, border/shadow, and 16px to 24px edge offset.
+   - Render pagination as a sibling outside the swiper-wrapper, either numbered or short pills, with a clearly active state and hover state.
+   - The script must initialize Swiper with loop, navigation, pagination, autoplay, and observer; navigation and pagination selectors must target sibling elements outside the swiper-wrapper.
+
 4. LANGUAGE & COPY:
    - Write all visible UI text in the same language as the user's prompt.
    - Make copy specific, realistic, and tailored to the user's topic — no generic "Lorem ipsum".`;

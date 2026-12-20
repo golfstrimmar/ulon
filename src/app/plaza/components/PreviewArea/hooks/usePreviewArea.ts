@@ -115,6 +115,7 @@ export function usePreviewAreaProviderState() {
   const [defaultFont, setDefaultFont] = useState<string>("");
 
   const compiledCssRef = useRef<string>("");
+  const compiledCssRevisionRef = useRef(0);
   const [compiledCss, setCompiledCss] = useState<string>("");
 
   const scriptsJsRef = useRef<Record<string, string>>({});
@@ -262,7 +263,19 @@ export function usePreviewAreaProviderState() {
         setScriptsJs(loadedScripts);
         scriptsJsRef.current = loadedScripts;
 
-        const css = await compileScssWithColors(resolvedScss, loadedColors);
+        let css = "";
+        while (!cancelled) {
+          const revision = compiledCssRevisionRef.current;
+          const scss =
+            revision === 0
+              ? resolvedScss
+              : (await getGlobalScss().catch(() => "")) || "";
+          css = await compileScssWithColors(
+            scss,
+            colorVariablesRef.current,
+          );
+          if (revision === compiledCssRevisionRef.current) break;
+        }
         if (cancelled) return;
 
         setCompiledCss(css);
@@ -339,6 +352,7 @@ export function usePreviewAreaProviderState() {
 
   useEffect(() => {
     const handleStylesUpdate = async (e: Event) => {
+      const revision = ++compiledCssRevisionRef.current;
       const detail = (e as CustomEvent<string | Record<string, string>>).detail;
       const rawScss =
         typeof detail === "string"
@@ -351,6 +365,8 @@ export function usePreviewAreaProviderState() {
         rawScss,
         colorVariablesRef.current,
       );
+      if (revision !== compiledCssRevisionRef.current) return;
+
       setCompiledCss(css);
       compiledCssRef.current = css;
 
@@ -371,6 +387,7 @@ export function usePreviewAreaProviderState() {
     };
 
     const handleColorsUpdate = async (e: Event) => {
+      const revision = ++compiledCssRevisionRef.current;
       const detail = (e as CustomEvent<any>).detail;
       const rawColors =
         detail !== undefined
@@ -381,6 +398,8 @@ export function usePreviewAreaProviderState() {
 
       const rawScss = await getGlobalScss().catch(() => "");
       const css = await compileScssWithColors(rawScss || "", normalizedColors);
+      if (revision !== compiledCssRevisionRef.current) return;
+
       setCompiledCss(css);
       compiledCssRef.current = css;
 

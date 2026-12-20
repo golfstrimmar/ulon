@@ -15,6 +15,7 @@ import {
   type HeaderBuilderOptions,
 } from "@/actions/headerTemplateBuilder";
 import { generateAiFooterAction } from "@/actions/generateAiFooterAction";
+import { generateAiHeroAction } from "@/actions/generateAiHeroAction";
 import {
   DEFAULT_FOOTER_OPTIONS,
   type FooterBuilderOptions,
@@ -174,7 +175,6 @@ export function useModalAiSiteBuilder(
     let cancelled = false;
     if (isOpen) {
       document.body.style.overflow = "hidden";
-      setError(null);
       void loadCanvasTokens().then((tokens) => {
         if (!cancelled) setCanvasTokens(tokens);
       });
@@ -261,7 +261,15 @@ export function useModalAiSiteBuilder(
                 footerOptions,
                 isolatePalette,
               })
-            : await generateAiSectionAction({
+            : sectionType === "hero"
+              ? await generateAiHeroAction({
+                  prompt: cleanPrompt,
+                  themeStyle: selectedTheme,
+                  layoutVariant,
+                  canvasTokens: tokensForGeneration,
+                  isolatePalette,
+                })
+              : await generateAiSectionAction({
                 prompt: cleanPrompt,
                 themeStyle: selectedTheme,
                 sectionType,
