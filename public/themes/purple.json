@@ -1,0 +1,42 @@
+{
+  "id": "purple",
+  "name": "⚡ Neon Cyber",
+  "colors": {
+    "bg": "#09090b",
+    "surface": "#141419",
+    "surfaceAlt": "#1c1a24",
+    "overlay": "rgba(9, 9, 11, 0.86)",
+    "text": "#fafafa",
+    "textMuted": "#a1a1aa",
+    "border": "var(--purple-900, #581c87)",
+    "primary": "#8b5cf6",
+    "primaryHover": "var(--purple-500, #a855f7)",
+    "onPrimary": "var(--color-white, #ffffff)",
+    "secondary": "#27272a",
+    "secondaryHover": "#3f3f46",
+    "accent": "var(--cyan-400, #22d3ee)",
+    "accentHover": "var(--cyan-300, #67e8f9)",
+    "success": "var(--green-400, #4ade80)",
+    "warning": "var(--amber-400, #fbbf24)",
+    "error": "var(--rose-500, #f43f5e)"
+  },
+  "typography": {
+    "fontDisplay": "var(--font-oswald, 'Oswald', sans-serif)",
+    "fontBody": "var(--font-inter, 'Inter', sans-serif)",
+    "fontMono": "var(--font-mono, monospace)",
+    "sizeDisplay": "var(--font-size-4xl, 3rem)",
+    "sizeH1": "var(--font-size-3xl, 2.25rem)",
+    "sizeH2": "var(--font-size-2xl, 1.875rem)",
+    "sizeH3": "var(--font-size-xl, 1.5rem)",
+    "sizeBody": "var(--font-size-base, 1rem)",
+    "sizeSm": "var(--font-size-sm, 0.875rem)",
+    "lineHeightHeading": "1.15",
+    "lineHeightBody": "var(--line-height-normal, 1.5)"
+  },
+  "shape": {
+    "radius": "10px",
+    "radiusBtn": "6px",
+    "borderWidth": "1px",
+    "shadow": "0 0 18px rgba(139, 92, 246, 0.28)"
+  }
+}

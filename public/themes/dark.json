@@ -1,0 +1,42 @@
+{
+  "id": "dark",
+  "name": "🌙 Dark Premium",
+  "colors": {
+    "bg": "#090d16",
+    "surface": "#131b2e",
+    "surfaceAlt": "var(--navy-950, #0a192f)",
+    "overlay": "rgba(0, 0, 0, 0.82)",
+    "text": "var(--slate-50, #f8fafc)",
+    "textMuted": "var(--slate-400, #94a3b8)",
+    "border": "var(--slate-800, #1e293b)",
+    "primary": "var(--amber-500, #f59e0b)",
+    "primaryHover": "var(--amber-400, #fbbf24)",
+    "onPrimary": "#090d16",
+    "secondary": "var(--slate-800, #3a4259)",
+    "secondaryHover": "var(--slate-700, #4f5875)",
+    "accent": "var(--teal-400, #64ffda)",
+    "accentHover": "var(--teal-500, #3de6c1)",
+    "success": "var(--green-500, #22c55e)",
+    "warning": "var(--amber-400, #fbbf24)",
+    "error": "var(--red-500, #ef4444)"
+  },
+  "typography": {
+    "fontDisplay": "var(--font-montserrat, 'Montserrat', sans-serif)",
+    "fontBody": "var(--font-inter, 'Inter', sans-serif)",
+    "fontMono": "var(--font-mono, monospace)",
+    "sizeDisplay": "var(--font-size-4xl, 3rem)",
+    "sizeH1": "var(--font-size-3xl, 2.25rem)",
+    "sizeH2": "var(--font-size-2xl, 1.875rem)",
+    "sizeH3": "var(--font-size-xl, 1.5rem)",
+    "sizeBody": "var(--font-size-base, 1rem)",
+    "sizeSm": "var(--font-size-sm, 0.875rem)",
+    "lineHeightHeading": "var(--line-height-tight, 1.25)",
+    "lineHeightBody": "var(--line-height-relaxed, 1.625)"
+  },
+  "shape": {
+    "radius": "12px",
+    "radiusBtn": "8px",
+    "borderWidth": "1px",
+    "shadow": "0 8px 20px rgba(0, 0, 0, 0.45)"
+  }
+}

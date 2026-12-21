@@ -11,6 +11,8 @@ import {
   getFontsSettings,
 } from "@/store/htmlStorage";
 import { getColorVariables } from "@/store/figmaColorStorage";
+import { getActiveThemeMapping } from "@/store/themeMappingStorage";
+import { themeMappingToCss } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import { compileScssToCss } from "@/lib/scssCompiler";
 import { purgeUnusedCss, type PurgeResult } from "@/lib/cssPurger";
 import { deduplicateCss } from "@/lib/cssDeduper";
@@ -571,6 +573,7 @@ ${js ? `\n<script>\n${js}\n</script>` : ""}
 async function buildProductionCss({
   rawScss,
   colorVariables,
+  themeMappingCss = "",
   fontEntries,
   defaultFont,
   bodyHtml,
@@ -579,6 +582,7 @@ async function buildProductionCss({
 }: {
   rawScss: string;
   colorVariables: string[];
+  themeMappingCss?: string;
   fontEntries: string[];
   defaultFont: string;
   bodyHtml: string;
@@ -619,14 +623,26 @@ html, body {
     .join("\n\n");
 
   // 5. Собираем полный CSS
-  let sections = [reset, figmaVarsBlock, fontHelpers, compiledScss]
+  let sections = [
+    reset,
+    figmaVarsBlock,
+    themeMappingCss,
+    fontHelpers,
+    compiledScss,
+  ]
     .filter(Boolean)
     .join("\n\n");
 
-  // 6. Дедупликация (только compiled SCSS — reset/figma не трогаем)
+  // 6. Дедупликация (только compiled SCSS — reset/figma/themeMapping не трогаем)
   if (dedup && compiledScss.trim()) {
     const dedupedScss = deduplicateCss(compiledScss);
-    sections = [reset, figmaVarsBlock, fontHelpers, dedupedScss]
+    sections = [
+      reset,
+      figmaVarsBlock,
+      themeMappingCss,
+      fontHelpers,
+      dedupedScss,
+    ]
       .filter(Boolean)
       .join("\n\n");
   }
@@ -690,13 +706,15 @@ function buildProductionJs(rawJs: string): string {
 export async function buildProductionBundle(
   options: BuildOptions = { purge: true, dedup: true },
 ): Promise<ProductionBundle> {
-  const [rawTree, rawScss, rawJs, fontsData, colorVars] = await Promise.all([
-    getHtmlJson(DB_KEY).catch(() => null),
-    getGlobalScss().catch(() => ""),
-    getGlobalJs().catch(() => ""),
-    getFontsSettings().catch(() => ({ fonts: [], defaultFont: "" })),
-    getColorVariables().catch(() => []),
-  ]);
+  const [rawTree, rawScss, rawJs, fontsData, colorVars, activeThemeMapping] =
+    await Promise.all([
+      getHtmlJson(DB_KEY).catch(() => null),
+      getGlobalScss().catch(() => ""),
+      getGlobalJs().catch(() => ""),
+      getFontsSettings().catch(() => ({ fonts: [], defaultFont: "" })),
+      getColorVariables().catch(() => []),
+      getActiveThemeMapping().catch(() => null),
+    ]);
 
   const fontEntries: string[] = fontsData?.fonts || [];
   const defaultFont: string = fontsData?.defaultFont || "";
@@ -705,6 +723,9 @@ export async function buildProductionBundle(
     : Array.isArray((colorVars as any)?.variables)
       ? (colorVars as any).variables
       : [];
+  const themeMappingCss = activeThemeMapping
+    ? themeMappingToCss(activeThemeMapping)
+    : "";
 
   // Body HTML из дерева нод (без служебных ключей data-node-key)
   let rawBodyHtml = "";
@@ -835,6 +856,7 @@ export async function buildProductionBundle(
   const { css, purgeResult } = await buildProductionCss({
     rawScss: rawScss || "",
     colorVariables,
+    themeMappingCss,
     fontEntries,
     defaultFont,
     bodyHtml: productionBodyHtml,

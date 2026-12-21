@@ -1,0 +1,42 @@
+{
+  "id": "emerald",
+  "name": "🌿 Emerald Eco",
+  "colors": {
+    "bg": "var(--green-50, #f0fdf4)",
+    "surface": "var(--color-white, #ffffff)",
+    "surfaceAlt": "var(--green-100, #dcfce7)",
+    "overlay": "rgba(6, 78, 59, 0.68)",
+    "text": "#064e3b",
+    "textMuted": "#374151",
+    "border": "var(--green-300, #86efac)",
+    "primary": "#10b981",
+    "primaryHover": "#059669",
+    "onPrimary": "var(--color-white, #ffffff)",
+    "secondary": "var(--green-100, #dcfce7)",
+    "secondaryHover": "var(--green-200, #bbf7d0)",
+    "accent": "var(--teal-600, #2bccaa)",
+    "accentHover": "var(--teal-700, #1fb393)",
+    "success": "var(--green-600, #16a34a)",
+    "warning": "var(--amber-500, #f59e0b)",
+    "error": "var(--red-500, #ef4444)"
+  },
+  "typography": {
+    "fontDisplay": "var(--font-lato, 'Lato', sans-serif)",
+    "fontBody": "var(--font-open-sans, 'Open Sans', sans-serif)",
+    "fontMono": "var(--font-mono, monospace)",
+    "sizeDisplay": "var(--font-size-4xl, 3rem)",
+    "sizeH1": "var(--font-size-3xl, 2.25rem)",
+    "sizeH2": "var(--font-size-2xl, 1.875rem)",
+    "sizeH3": "var(--font-size-xl, 1.5rem)",
+    "sizeBody": "var(--font-size-base, 1rem)",
+    "sizeSm": "var(--font-size-sm, 0.875rem)",
+    "lineHeightHeading": "var(--line-height-snug, 1.375)",
+    "lineHeightBody": "var(--line-height-relaxed, 1.625)"
+  },
+  "shape": {
+    "radius": "16px",
+    "radiusBtn": "9999px",
+    "borderWidth": "1px",
+    "shadow": "0 6px 18px rgba(16, 185, 129, 0.12)"
+  }
+}

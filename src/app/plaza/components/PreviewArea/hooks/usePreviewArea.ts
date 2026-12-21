@@ -45,6 +45,13 @@ import {
   injectBundleScripts,
 } from "@/app/plaza/components/PreviewArea/models/previewAreaUtils";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
+import {
+  THEME_MAPPING_STYLE_ID,
+  THEME_MAPPING_UPDATED_EVENT,
+  themeMappingToCss,
+  type ThemeMapping,
+} from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
+import { useThemeMappingStore } from "@/app/plaza/components/ThemeMapping/store/useThemeMappingStore";
 
 function restoreMissingFontFacesInScss(
   scss: string,
@@ -157,6 +164,7 @@ export function usePreviewAreaProviderState() {
 
   const [currentBodyHtml, setCurrentBodyHtml] = useState<string>("");
   const colorVariablesRef = useRef<string[]>([]);
+  const themeMappingCssRef = useRef<string>("");
 
   const rebuildEntireIframe = useCallback(
     (
@@ -166,6 +174,7 @@ export function usePreviewAreaProviderState() {
       css = compiledCssRef.current,
       scripts = scriptsJsRef.current,
       colors = colorVariablesRef.current,
+      themeCss = themeMappingCssRef.current,
     ) => {
       currentBodyHtmlRef.current = bodyHtml;
       setCurrentBodyHtml(bodyHtml);
@@ -196,6 +205,7 @@ export function usePreviewAreaProviderState() {
         globalCss: css,
         scriptsJs: scripts,
         colorVariables: colors,
+        themeMappingCss: themeCss,
       });
 
       const docWithId = rawDoc.replace(
@@ -244,6 +254,12 @@ export function usePreviewAreaProviderState() {
         doc.getElementById("figma-color-tokens")?.textContent || "";
       if (latestColorsCss !== existingColorsCss) {
         injectStyleTag(doc, "figma-color-tokens", latestColorsCss);
+      }
+
+      const existingThemeCss =
+        doc.getElementById(THEME_MAPPING_STYLE_ID)?.textContent || "";
+      if (themeMappingCssRef.current !== existingThemeCss) {
+        injectStyleTag(doc, THEME_MAPPING_STYLE_ID, themeMappingCssRef.current);
       }
 
       const existingStylesCss =
@@ -449,16 +465,20 @@ export function usePreviewAreaProviderState() {
       pendingCompileRef.current = initGate;
 
       try {
-        const [rawTree, dbScss, dbScripts, dbFonts, dbColors] =
+        const [rawTree, dbScss, dbScripts, dbFonts, dbColors, activeMapping] =
           await Promise.all([
             getHtmlJson(DB_KEY).catch(() => null),
             getGlobalScss().catch(() => ""),
             getScriptsJs().catch(() => ({})),
             getFontsSettings().catch(() => ({ fonts: [], defaultFont: "" })),
             getColorVariables().catch(() => []),
+            useThemeMappingStore.getState().init(),
           ]);
 
         if (cancelled) return;
+
+        const loadedThemeCss = themeMappingToCss(activeMapping);
+        themeMappingCssRef.current = loadedThemeCss;
 
         const loadedScripts = dbScripts || {};
         const initialFonts = dbFonts?.fonts || [];
@@ -551,6 +571,7 @@ export function usePreviewAreaProviderState() {
           css,
           loadedScripts,
           loadedColors,
+          loadedThemeCss,
         );
       } catch (err) {
         console.error("[usePreviewArea] IndexedDB init preview error:", err);
@@ -681,6 +702,35 @@ export function usePreviewAreaProviderState() {
       }
     };
 
+    const handleThemeMappingUpdate = (e: Event) => {
+      const mapping = (e as CustomEvent<ThemeMapping>).detail;
+      if (!mapping) return;
+      const nextThemeCss = themeMappingToCss(mapping);
+      themeMappingCssRef.current = nextThemeCss;
+
+      const iframeDoc = canPatchIframeDom();
+      if (iframeDoc) {
+        injectStyleTag(iframeDoc, THEME_MAPPING_STYLE_ID, nextThemeCss);
+        return;
+      }
+
+      if (
+        !isCollapsedRef.current &&
+        currentBodyHtmlRef.current.trim() &&
+        pendingTreeApplyCountRef.current === 0
+      ) {
+        rebuildEntireIframe(
+          currentBodyHtmlRef.current,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          nextThemeCss,
+        );
+      }
+    };
+
     const handleScriptsUpdate = (e: Event) => {
       const detail = (e as CustomEvent<string | Record<string, string>>).detail;
       const nextScripts: Record<string, string> =
@@ -736,12 +786,20 @@ export function usePreviewAreaProviderState() {
 
     window.addEventListener("plaza-styles-updated", handleStylesUpdate);
     window.addEventListener("figma_colors:saved", handleColorsUpdate);
+    window.addEventListener(
+      THEME_MAPPING_UPDATED_EVENT,
+      handleThemeMappingUpdate,
+    );
     window.addEventListener("plaza-scripts-updated", handleScriptsUpdate);
     window.addEventListener("plaza-fonts-updated", handleFontsSync);
 
     return () => {
       window.removeEventListener("plaza-styles-updated", handleStylesUpdate);
       window.removeEventListener("figma_colors:saved", handleColorsUpdate);
+      window.removeEventListener(
+        THEME_MAPPING_UPDATED_EVENT,
+        handleThemeMappingUpdate,
+      );
       window.removeEventListener("plaza-scripts-updated", handleScriptsUpdate);
       window.removeEventListener("plaza-fonts-updated", handleFontsSync);
     };
@@ -914,6 +972,7 @@ export function usePreviewAreaProviderState() {
       globalCss: compiledCssRef.current,
       scriptsJs: scriptsJsRef.current,
       colorVariables: colorVariablesRef.current,
+      themeMappingCss: themeMappingCssRef.current,
     });
   }, []);
 

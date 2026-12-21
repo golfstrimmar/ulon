@@ -5,6 +5,7 @@ import { prepareScriptsForExecution } from "@/lib/jsCompiler";
 import { getFontsSettings, saveFontsSettings } from "@/store/htmlStorage";
 import { getColorVariables } from "@/store/figmaColorStorage";
 import { extractFontFamiliesFromCss } from "./fontFaceUtils";
+import { THEME_MAPPING_STYLE_ID } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 
 /* ==========================================================================
    1. СХЕМЫ ДАННЫХ
@@ -26,6 +27,7 @@ export interface BuildDocumentParams {
   classesCss?: Record<string, string>;
   scriptsJs?: Record<string, string>;
   colorVariables?: string[];
+  themeMappingCss?: string;
 }
 
 export interface FontMutationResult {
@@ -187,6 +189,7 @@ export function buildDocument({
   classesCss = {},
   scriptsJs = {},
   colorVariables = [],
+  themeMappingCss = "",
 }: BuildDocumentParams): string {
   const fontsHtml = fontEntries
     .map(parseFontHeaderTag)
@@ -235,6 +238,15 @@ export function buildDocument({
    <link rel="stylesheet" href="/api/tokens/null.css" />
 
    ${figmaColorsStyle}
+
+   ${
+     themeMappingCss
+       ? `<!-- Токены активной дизайн-системы (ThemeMapping --site-*) -->
+   <style id="${THEME_MAPPING_STYLE_ID}">
+${themeMappingCss}
+   </style>`
+       : ""
+   }
 
    ${fontsHtml}
 

@@ -13,6 +13,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import ButtonTokens from "@/app/plaza/components/CanvasArea/components/ButtonTokens";
+import { ButtonThemeMapping } from "@/app/plaza/components/ThemeMapping";
 
 interface CanvasToolbarProps {
   graphZoom: number;
@@ -122,6 +123,7 @@ export function CanvasToolbar({
         </button>
 
         <ButtonTokens />
+        <ButtonThemeMapping />
 
         <button
           type="button"
@@ -139,7 +141,7 @@ export function CanvasToolbar({
           onClick={toggleTemplateMode}
           title={
             isTemplateMode
-              ? "Template mode: ON (click right nodes to set slots [1], [2]..., then click or marquee-select left nodes to clone — numbers stay active for repeat)"
+              ? "Template mode: ON (click right nodes to set slots [1], [2]..., then click or marquee left nodes to clone — numbers stay active for repeat)"
               : "Template mode: OFF"
           }
           className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono transition-all cursor-pointer border ${

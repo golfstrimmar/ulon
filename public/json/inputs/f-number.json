@@ -3,14 +3,14 @@
     "tag": "div",
     "text": "",
     "class": "f-number",
-    "style": "--num-text: var(--text-main, #334155); --num-accent: var(--accent, #2563eb); --num-border: var(--border-color, var(--slate-300, #cbd5e1)); position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 2px 0;",
+    "style": "--num-bg: var(--site-surface, transparent); --num-text: var(--site-text, #334155); --num-accent: var(--site-primary, #2563eb); --num-border: var(--site-border, #cbd5e1); position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; font-family: var(--site-font-body, sans-serif);",
     "attributes": {},
     "children": [
       {
         "tag": "button",
         "text": "−",
         "class": "num-btn num-btn--dec",
-        "style": "width: 28px; height: 28px; border-radius: 50%; border: none; outline: 1px solid var(--num-border); background: transparent; color: var(--num-text); font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s ease-in-out; &:hover { outline-color: var(--num-accent); color: var(--num-accent); }",
+        "style": "width: 28px; height: 28px; border-radius: var(--site-radius-btn, 50%); border: none; outline: var(--site-border-width, 1px) solid var(--num-border); background: var(--num-bg); color: var(--num-text); font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s ease-in-out; &:hover { outline-color: var(--num-accent); color: var(--num-accent); }",
         "attributes": {
           "type": "button",
           "aria-label": "Decrease value"
@@ -21,7 +21,7 @@
         "tag": "input",
         "text": "",
         "class": "num-input",
-        "style": "width: min-content; height: 100%; max-width: 50px; cursor: pointer; position: relative; background: transparent; z-index: 5; outline: 1px solid var(--num-border); border: none; padding: 5px; transition: all 0.2s ease-in-out; border-radius: 8px; font-size: 14px; text-align: center; color: var(--num-text); -moz-appearance: textfield; &::placeholder { opacity: 0; } &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; } &:hover, &:focus { outline-color: var(--num-accent); }",
+        "style": "width: min-content; height: 100%; max-width: 50px; cursor: pointer; position: relative; background: var(--num-bg); z-index: 5; outline: var(--site-border-width, 1px) solid var(--num-border); border: none; padding: 5px; transition: all 0.2s ease-in-out; border-radius: var(--site-radius, 8px); font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); text-align: center; color: var(--num-text); -moz-appearance: textfield; &::placeholder { opacity: 0; } &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; } &:hover, &:focus { outline-color: var(--num-accent); }",
         "attributes": {
           "id": "f-number-input",
           "max": "10",
@@ -38,7 +38,7 @@
         "tag": "button",
         "text": "+",
         "class": "num-btn num-btn--inc",
-        "style": "width: 28px; height: 28px; border-radius: 50%; border: none; outline: 1px solid var(--num-border); background: transparent; color: var(--num-text); font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s ease-in-out; &:hover { outline-color: var(--num-accent); color: var(--num-accent); }",
+        "style": "width: 28px; height: 28px; border-radius: var(--site-radius-btn, 50%); border: none; outline: var(--site-border-width, 1px) solid var(--num-border); background: var(--num-bg); color: var(--num-text); font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s ease-in-out; &:hover { outline-color: var(--num-accent); color: var(--num-accent); }",
         "attributes": {
           "type": "button",
           "aria-label": "Increase value"

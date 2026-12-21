@@ -1,0 +1,42 @@
+{
+  "id": "pastel-clay",
+  "name": "🍡 Pastel Soft UI",
+  "colors": {
+    "bg": "#f5f3ff",
+    "surface": "var(--color-white, #ffffff)",
+    "surfaceAlt": "var(--indigo-50, #eef2ff)",
+    "overlay": "rgba(30, 27, 75, 0.55)",
+    "text": "var(--indigo-950, #1e1b4b)",
+    "textMuted": "#5b557a",
+    "border": "var(--indigo-100, #e0e7ff)",
+    "primary": "var(--indigo-500, #6366f1)",
+    "primaryHover": "var(--indigo-600, #4f46e5)",
+    "onPrimary": "var(--color-white, #ffffff)",
+    "secondary": "var(--indigo-100, #e0e7ff)",
+    "secondaryHover": "var(--indigo-200, #c7d2fe)",
+    "accent": "var(--pink-400, #f472b6)",
+    "accentHover": "var(--pink-500, #ec4899)",
+    "success": "var(--green-500, #22c55e)",
+    "warning": "var(--amber-400, #fbbf24)",
+    "error": "var(--rose-500, #f43f5e)"
+  },
+  "typography": {
+    "fontDisplay": "var(--font-montserrat, 'Montserrat', sans-serif)",
+    "fontBody": "var(--font-open-sans, 'Open Sans', sans-serif)",
+    "fontMono": "var(--font-mono, monospace)",
+    "sizeDisplay": "var(--font-size-4xl, 3rem)",
+    "sizeH1": "var(--font-size-3xl, 2.25rem)",
+    "sizeH2": "var(--font-size-2xl, 1.875rem)",
+    "sizeH3": "var(--font-size-xl, 1.5rem)",
+    "sizeBody": "var(--font-size-base, 1rem)",
+    "sizeSm": "var(--font-size-sm, 0.875rem)",
+    "lineHeightHeading": "var(--line-height-snug, 1.375)",
+    "lineHeightBody": "var(--line-height-relaxed, 1.625)"
+  },
+  "shape": {
+    "radius": "22px",
+    "radiusBtn": "9999px",
+    "borderWidth": "1px",
+    "shadow": "0 10px 24px rgba(99, 102, 241, 0.16)"
+  }
+}

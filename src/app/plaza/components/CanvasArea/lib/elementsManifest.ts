@@ -15,9 +15,15 @@ export const ROOT_TAGS: ElementItem[] = [
   { name: "header", path: "/json/header.json" },
   { name: "soc", path: "/json/soc.json" },
   { name: "menu-horisontal", path: "/json/menu-horisontal.json" },
-  { name: "menu-horisontal-active-point", path: "/json/menu-horisontal-active-point.json" },
+  {
+    name: "menu-horisontal-active-point",
+    path: "/json/menu-horisontal-active-point.json",
+  },
   { name: "menu-vertical", path: "/json/menu-vertical.json" },
-  { name: "menu-vertical-active-point", path: "/json/menu-vertical-active-point.json" },
+  {
+    name: "menu-vertical-active-point",
+    path: "/json/menu-vertical-active-point.json",
+  },
   { name: "burger", path: "/json/burger.json" },
   { name: "header-menu", path: "/json/header-menu.json" },
   { name: "p", path: "/json/p.json" },
@@ -95,6 +101,11 @@ export const ELEMENT_FOLDERS: ElementFolder[] = [
     name: "inputs",
     items: [
       { name: "input", path: "/json/inputs/input.json" },
+      {
+        name: "input-placeholder",
+        path: "/json/inputs/input-placeholder.json",
+      },
+      { name: "input-underline", path: "/json/inputs/input-underline.json" },
       { name: "input-field", path: "/json/inputs/input-field.json" },
       { name: "textarea", path: "/json/inputs/textarea.json" },
       { name: "textarea-field", path: "/json/inputs/textarea-field.json" },

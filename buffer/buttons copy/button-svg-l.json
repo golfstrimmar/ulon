@@ -1,0 +1,38 @@
+[
+  {
+    "tag": "button",
+    "text": "",
+    "class": "button-svg-l",
+    "style": "--btn-size: 40px; --btn-icon-size: 20px; --btn-bg: color-mix(in srgb, var(--accent, #3b82f6) 13%, transparent); --btn-color: var(--slate-400, #94a3b8); --btn-hover-bg: var(--accent, #3b82f6); --btn-hover-outline: var(--accent, #3b82f6); --btn-hover-color: var(--teal-400, #2dd4bf); --btn-active-bg: var(--teal-300, #5eead4); --btn-active-color: var(--teal-200, #99f6e4); width: var(--btn-size); height: var(--btn-size); display: flex; justify-content: center; align-items: center; cursor: pointer; border-radius: 50%; border: none; background: var(--btn-bg); backdrop-filter: blur(8px); color: var(--btn-color); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; &:hover { background: var(--btn-hover-bg); outline-color: var(--btn-hover-outline); color: var(--btn-hover-color); } &:active { background: var(--btn-active-bg); outline-color: var(--btn-hover-outline); color: var(--btn-active-color); }",
+    "children": [
+      {
+        "tag": "svg",
+        "text": "",
+        "class": "button-svg-l__icon",
+        "style": "width: var(--btn-icon-size); height: var(--btn-icon-size); display: block;",
+        "children": [
+          {
+            "tag": "path",
+            "text": "",
+            "class": "",
+            "style": "",
+            "children": [],
+            "attributes": {
+              "d": "M7.72 12.53a.75.75 0 0 1 0-1.06l7.5-7.5a.75.75 0 1 1 1.06 1.06L9.31 12l6.97 6.97a.75.75 0 1 1-1.06 1.06l-7.5-7.5Z",
+              "clip-rule": "evenodd",
+              "fill-rule": "evenodd"
+            }
+          }
+        ],
+        "attributes": {
+          "fill": "currentColor",
+          "xmlns": "http://www.w3.org/2000/svg",
+          "viewBox": "0 0 24 24"
+        }
+      }
+    ],
+    "attributes": {
+      "type": "button"
+    }
+  }
+]

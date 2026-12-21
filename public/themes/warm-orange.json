@@ -1,0 +1,42 @@
+{
+  "id": "warm-orange",
+  "name": "🍂 Warm Craft",
+  "colors": {
+    "bg": "var(--amber-50, #fffbeb)",
+    "surface": "var(--color-white, #ffffff)",
+    "surfaceAlt": "var(--amber-100, #fef3c7)",
+    "overlay": "rgba(120, 53, 15, 0.68)",
+    "text": "var(--amber-900, #78350f)",
+    "textMuted": "var(--amber-800, #92400e)",
+    "border": "var(--orange-300, #fdba74)",
+    "primary": "var(--orange-600, #ea580c)",
+    "primaryHover": "var(--orange-700, #c2410c)",
+    "onPrimary": "var(--color-white, #ffffff)",
+    "secondary": "var(--amber-100, #fef3c7)",
+    "secondaryHover": "var(--amber-200, #fde68a)",
+    "accent": "var(--amber-500, #f59e0b)",
+    "accentHover": "var(--amber-600, #d97706)",
+    "success": "var(--green-600, #16a34a)",
+    "warning": "var(--amber-500, #f59e0b)",
+    "error": "var(--red-600, #dc2626)"
+  },
+  "typography": {
+    "fontDisplay": "var(--font-merriweather, 'Merriweather', serif)",
+    "fontBody": "var(--font-lato, 'Lato', sans-serif)",
+    "fontMono": "var(--font-mono, monospace)",
+    "sizeDisplay": "var(--font-size-4xl, 3rem)",
+    "sizeH1": "var(--font-size-3xl, 2.25rem)",
+    "sizeH2": "var(--font-size-2xl, 1.875rem)",
+    "sizeH3": "var(--font-size-xl, 1.5rem)",
+    "sizeBody": "var(--font-size-base, 1rem)",
+    "sizeSm": "var(--font-size-sm, 0.875rem)",
+    "lineHeightHeading": "var(--line-height-tight, 1.25)",
+    "lineHeightBody": "var(--line-height-relaxed, 1.625)"
+  },
+  "shape": {
+    "radius": "14px",
+    "radiusBtn": "10px",
+    "borderWidth": "1px",
+    "shadow": "0 6px 16px rgba(234, 88, 12, 0.1)"
+  }
+}

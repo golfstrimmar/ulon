@@ -3,21 +3,21 @@
     "tag": "fieldset",
     "text": "",
     "class": "field-textarea js-container-input",
-    "style": "--field-border: var(--border-color, rgba(0, 0, 0, 0.1)); --field-accent: var(--accent, #38bdf8); --field-text: var(--navy-900, #0f172a); position: relative; width: 100%; text-align: left; display: block; flex: 0 0 auto; padding: 0 0 0 10px; border-radius: 4px; border: 1px solid var(--field-border); outline: none; transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1); height: 80px; box-sizing: border-box; &:hover { border-color: var(--field-accent); } &:has(textarea:focus), &:has(textarea:not(:placeholder-shown)) { border-color: var(--field-accent); } &:has(textarea:focus) > legend, &:has(textarea:not(:placeholder-shown)) > legend { visibility: visible; max-width: 100%; } &:has(textarea:focus) > label, &:has(textarea:not(:placeholder-shown)) > label { top: 0; padding: 0 10px; left: 5px; font-size: 11px; color: var(--field-accent); transform: translateY(-50%); }",
+    "style": "--field-bg: var(--site-surface, transparent); --field-border: var(--site-border, rgba(0, 0, 0, 0.1)); --field-accent: var(--site-primary, #38bdf8); --field-text: var(--site-text, #0f172a); --field-muted: var(--site-text-muted, #6b7694); position: relative; width: 100%; text-align: left; display: block; flex: 0 0 auto; padding: 0 0 0 10px; background-color: var(--field-bg); border-radius: var(--site-radius, 4px); border: var(--site-border-width, 1px) solid var(--field-border); box-shadow: var(--site-shadow, none); outline: none; transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1); height: 80px; box-sizing: border-box; &:hover { border-color: var(--field-accent); } &:has(textarea:focus), &:has(textarea:not(:placeholder-shown)) { border-color: var(--field-accent); } &:has(textarea:focus) > legend, &:has(textarea:not(:placeholder-shown)) > legend { visibility: visible; max-width: 100%; } &:has(textarea:focus) > label, &:has(textarea:not(:placeholder-shown)) > label { top: 0; padding: 0 10px; left: 5px; font-size: 11px; color: var(--field-accent); transform: translateY(-50%); }",
     "attributes": {},
     "children": [
       {
         "tag": "legend",
         "text": "",
         "class": "field-textarea-legend",
-        "style": "display: block; width: auto; float: none; padding: 0; font-size: 11px; visibility: hidden; max-width: 0%; height: 0; transition: max-width 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: 'Montserrat', sans-serif; white-space: nowrap;",
+        "style": "display: block; width: auto; float: none; padding: 0; font-size: 11px; visibility: hidden; max-width: 0%; height: 0; transition: max-width 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: var(--site-font-body, sans-serif); white-space: nowrap;",
         "attributes": {},
         "children": [
           {
             "tag": "span",
             "text": "",
             "class": "field-textarea-span",
-            "style": "padding: 0 5px 0 5px; display: inline-block; line-height: 1; opacity: 0; transition: all 200ms cubic-bezier(0.0,0,0.2,1);font-family: 'Montserrat', sans-serif;",
+            "style": "padding: 0 5px 0 5px; display: inline-block; line-height: 1; opacity: 0; transition: all 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: var(--site-font-body, sans-serif);",
             "attributes": {},
             "children": []
           }
@@ -27,7 +27,7 @@
         "tag": "textarea",
         "text": "",
         "class": "field-textarea-textarea",
-        "style": "display: block; width: 100%; height: 100%; padding: 10px 10px 0px 10px; font-size: 14px; border: 0; appearance: none; outline: none; background-color: transparent; cursor: pointer; position: absolute; top: 0px; left: 0; z-index: 10; min-height: 100px; color: var(--color-black); line-height: 1; font-family: 'Montserrat', sans-serif;&::placeholder {opacity: 0;}",
+        "style": "display: block; width: 100%; height: 100%; padding: 10px 10px 0px 10px; font-size: var(--site-size-sm, 14px); border: 0; appearance: none; outline: none; background-color: transparent; cursor: pointer; position: absolute; top: 0px; left: 0; z-index: 10; min-height: 100px; color: var(--field-text); line-height: 1; font-family: var(--site-font-body, sans-serif); &::placeholder { opacity: 0; }",
         "attributes": {
           "id": "textarea4",
           "name": "textarea4",
@@ -40,7 +40,7 @@
         "tag": "label",
         "text": "lorem",
         "class": "field-textarea-label",
-        "style": "display: inline-block; position: absolute; line-height: 1; font-family: 'Montserrat', sans-serif; top: 15%; transform: translateY(-50%); left: 10px; z-index: 20; color: #000000; font-size: 14px; padding: 0; transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1); pointer-events: none;",
+        "style": "display: inline-block; position: absolute; line-height: 1; font-family: var(--site-font-body, sans-serif); top: 15%; transform: translateY(-50%); left: 10px; z-index: 20; color: var(--field-muted); font-size: var(--site-size-sm, 14px); padding: 0; transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1); pointer-events: none;",
         "attributes": {
           "for": "textarea4"
         },

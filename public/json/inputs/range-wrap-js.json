@@ -3,14 +3,14 @@
     "tag": "div",
     "text": "",
     "class": "range-wrap js-range-wrap",
-    "style": "--range-accent: var(--accent, #10b981); --range-track: var(--slate-200, #e5e7eb); --range-text: var(--navy-900, #0f172a); position: relative; width: 100%; box-sizing: border-box;",
+    "style": "--range-accent: var(--site-primary, #10b981); --range-track: var(--site-border, #e5e7eb); --range-text: var(--site-text, #0f172a); position: relative; width: 100%; box-sizing: border-box;",
     "attributes": {},
     "children": [
       {
         "tag": "div",
         "text": "0",
         "class": "range-value",
-        "style": "text-align: center; font-size: 14px; font-weight: 600; color: var(--range-text); margin-bottom: 4px;",
+        "style": "text-align: center; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); font-weight: 600; color: var(--range-text); margin-bottom: 4px;",
         "attributes": {},
         "children": []
       },
@@ -18,7 +18,7 @@
         "tag": "input",
         "text": "",
         "class": "range-input",
-        "style": "accent-color: var(--range-accent); -webkit-appearance: none; appearance: none; height: 4px; padding: 0; display: block; width: 100%; border-radius: 12px; border: none !important; background: var(--range-track); outline: none !important; cursor: pointer; margin: 12px 0; &::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; height: 16px; width: 16px; border-radius: 50%; background-color: var(--range-accent); cursor: ew-resize; border: none; transition: transform 0.1s ease; } &::-moz-range-thumb { height: 16px; width: 16px; border-radius: 50%; background-color: var(--range-accent); cursor: ew-resize; border: none; } &:active::-webkit-slider-thumb { transform: scale(1.15); }",
+        "style": "accent-color: var(--range-accent); -webkit-appearance: none; appearance: none; height: 4px; padding: 0; display: block; width: 100%; border-radius: var(--site-radius, 12px); border: none !important; background: var(--range-track); outline: none !important; cursor: pointer; margin: 12px 0; &::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; height: 16px; width: 16px; border-radius: var(--site-radius-btn, 50%); background-color: var(--range-accent); cursor: ew-resize; border: none; transition: transform 0.1s ease; } &::-moz-range-thumb { height: 16px; width: 16px; border-radius: var(--site-radius-btn, 50%); background-color: var(--range-accent); cursor: ew-resize; border: none; } &:active::-webkit-slider-thumb { transform: scale(1.15); }",
         "attributes": {
           "max": "100",
           "min": "0",

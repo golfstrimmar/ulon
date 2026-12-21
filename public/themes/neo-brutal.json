@@ -1,0 +1,42 @@
+{
+  "id": "neo-brutal",
+  "name": "🟨 Neo-Brutalism",
+  "colors": {
+    "bg": "var(--yellow-100, #fef9c3)",
+    "surface": "var(--color-white, #ffffff)",
+    "surfaceAlt": "var(--yellow-200, #fef08a)",
+    "overlay": "rgba(9, 9, 11, 0.78)",
+    "text": "#09090b",
+    "textMuted": "#27272a",
+    "border": "#09090b",
+    "primary": "#ff4d00",
+    "primaryHover": "var(--orange-600, #ea580c)",
+    "onPrimary": "#09090b",
+    "secondary": "var(--color-white, #ffffff)",
+    "secondaryHover": "var(--yellow-200, #fef08a)",
+    "accent": "var(--yellow-400, #facc15)",
+    "accentHover": "var(--amber-400, #fbbf24)",
+    "success": "var(--green-500, #22c55e)",
+    "warning": "var(--amber-500, #f59e0b)",
+    "error": "var(--red-600, #dc2626)"
+  },
+  "typography": {
+    "fontDisplay": "var(--font-archivo-black, 'Archivo Black', sans-serif)",
+    "fontBody": "var(--font-inter, 'Inter', sans-serif)",
+    "fontMono": "var(--font-mono, monospace)",
+    "sizeDisplay": "var(--font-size-4xl, 3rem)",
+    "sizeH1": "var(--font-size-3xl, 2.25rem)",
+    "sizeH2": "var(--font-size-2xl, 1.875rem)",
+    "sizeH3": "var(--font-size-xl, 1.5rem)",
+    "sizeBody": "var(--font-size-base, 1rem)",
+    "sizeSm": "var(--font-size-sm, 0.875rem)",
+    "lineHeightHeading": "1.1",
+    "lineHeightBody": "var(--line-height-normal, 1.5)"
+  },
+  "shape": {
+    "radius": "0px",
+    "radiusBtn": "0px",
+    "borderWidth": "2px",
+    "shadow": "4px 4px 0px #09090b"
+  }
+}

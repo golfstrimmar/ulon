@@ -182,6 +182,23 @@ export const THEME_OPTIONS: ThemeOption[] = [
     },
   },
   {
+    id: "material-design",
+    name: "🔷 Material Design",
+    tag: "M3 + Pill",
+    desc: "Clean #f9fafb surface, indigo #4f46e5, 16px cards & pill buttons",
+    preview: {
+      bg: "#f9fafb",
+      cardBg: "#ffffff",
+      titleColor: "#171825",
+      textColor: "#5e6077",
+      borderColor: "#e0e7ff",
+      accent: "#4f46e5",
+      radiusPx: 16,
+      borderWidthPx: 1,
+      shadow: "0 4px 12px rgba(23, 24, 37, 0.08)",
+    },
+  },
+  {
     id: "dark",
     name: "🌙 Dark Premium",
     tag: "Obsidian",

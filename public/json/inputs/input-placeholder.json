@@ -1,0 +1,13 @@
+[
+  {
+    "tag": "input",
+    "text": "",
+    "class": "input-placeholder",
+    "style": "--input-bg: var(--site-surface, #ffffff); --input-border: var(--site-border, #cbd5e1); --input-accent: var(--site-primary, #4f46e5); --input-text: var(--site-text, #171825); --input-muted: var(--site-text-muted, #6b7694); width: 100%; height: 44px; padding: 0 14px; background-color: var(--input-bg); border-radius: var(--site-radius, 8px); border: var(--site-border-width, 1px) solid var(--input-border); color: var(--input-text); font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); box-shadow: var(--site-shadow, none); box-sizing: border-box; transition: border-color 0.2s ease, box-shadow 0.2s ease; &::placeholder { color: var(--input-muted); opacity: 0.8; } &:hover { border-color: var(--input-accent); } &:focus { outline: none; border-color: var(--input-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--input-accent) 18%, transparent); }",
+    "attributes": {
+      "type": "text",
+      "placeholder": "Enter text..."
+    },
+    "children": []
+  }
+]

@@ -3,7 +3,7 @@
     "tag": "fieldset",
     "text": "",
     "class": "field-radio",
-    "style": "--radio-accent: var(--accent, #00ae9a); --radio-border: var(--slate-400, #94a3b8); --radio-text: var(--navy-900, #0f172a); margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 8px;",
+    "style": "--radio-accent: var(--site-primary, #00ae9a); --radio-border: var(--site-text-muted, #6b7694); --radio-text: var(--site-text, #0f172a); margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 8px; font-family: var(--site-font-body, sans-serif);",
     "attributes": {},
     "children": [
       {
@@ -31,7 +31,7 @@
             "tag": "label",
             "text": "16-25",
             "class": "f-radio-label",
-            "style": "display: inline-flex; align-items: center; position: relative; cursor: pointer; opacity: 1; line-height: 1.2; padding: 0 0 0 26px; user-select: none; color: var(--radio-text); transition: color 0.2s ease-in-out; &:hover { color: var(--radio-accent); } &:hover::before { border-color: var(--radio-accent); } &::before, &::after { display: block; content: ''; position: absolute; border-radius: 50%; transition: all 0.2s ease-in-out; } &::before { left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border: 2px solid var(--radio-border); background: transparent; box-sizing: border-box; } &::after { left: 4px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: var(--radio-accent); opacity: 0; box-sizing: border-box; }",
+            "style": "display: inline-flex; align-items: center; position: relative; cursor: pointer; opacity: 1; font-size: var(--site-size-sm, 14px); line-height: 1.2; padding: 0 0 0 26px; user-select: none; color: var(--radio-text); transition: color 0.2s ease-in-out; &:hover { color: var(--radio-accent); } &:hover::before { border-color: var(--radio-accent); } &::before, &::after { display: block; content: ''; position: absolute; border-radius: 50%; transition: all 0.2s ease-in-out; } &::before { left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border: 2px solid var(--radio-border); background: transparent; box-sizing: border-box; } &::after { left: 4px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: var(--radio-accent); opacity: 0; box-sizing: border-box; }",
             "attributes": {
               "for": "radio-10"
             },
@@ -63,7 +63,7 @@
             "tag": "label",
             "text": "26-35",
             "class": "f-radio-label",
-            "style": "display: inline-flex; align-items: center; position: relative; cursor: pointer; opacity: 1; line-height: 1.2; padding: 0 0 0 26px; user-select: none; color: var(--radio-text); transition: color 0.2s ease-in-out; &:hover { color: var(--radio-accent); } &:hover::before { border-color: var(--radio-accent); } &::before, &::after { display: block; content: ''; position: absolute; border-radius: 50%; transition: all 0.2s ease-in-out; } &::before { left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border: 2px solid var(--radio-border); background: transparent; box-sizing: border-box; } &::after { left: 4px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: var(--radio-accent); opacity: 0; box-sizing: border-box; }",
+            "style": "display: inline-flex; align-items: center; position: relative; cursor: pointer; opacity: 1; font-size: var(--site-size-sm, 14px); line-height: 1.2; padding: 0 0 0 26px; user-select: none; color: var(--radio-text); transition: color 0.2s ease-in-out; &:hover { color: var(--radio-accent); } &:hover::before { border-color: var(--radio-accent); } &::before, &::after { display: block; content: ''; position: absolute; border-radius: 50%; transition: all 0.2s ease-in-out; } &::before { left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border: 2px solid var(--radio-border); background: transparent; box-sizing: border-box; } &::after { left: 4px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: var(--radio-accent); opacity: 0; box-sizing: border-box; }",
             "attributes": {
               "for": "radio-11"
             },
@@ -95,7 +95,7 @@
             "tag": "label",
             "text": "36-45",
             "class": "f-radio-label",
-            "style": "display: inline-flex; align-items: center; position: relative; cursor: pointer; opacity: 1; line-height: 1.2; padding: 0 0 0 26px; user-select: none; color: var(--radio-text); transition: color 0.2s ease-in-out; &:hover { color: var(--radio-accent); } &:hover::before { border-color: var(--radio-accent); } &::before, &::after { display: block; content: ''; position: absolute; border-radius: 50%; transition: all 0.2s ease-in-out; } &::before { left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border: 2px solid var(--radio-border); background: transparent; box-sizing: border-box; } &::after { left: 4px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: var(--radio-accent); opacity: 0; box-sizing: border-box; }",
+            "style": "display: inline-flex; align-items: center; position: relative; cursor: pointer; opacity: 1; font-size: var(--site-size-sm, 14px); line-height: 1.2; padding: 0 0 0 26px; user-select: none; color: var(--radio-text); transition: color 0.2s ease-in-out; &:hover { color: var(--radio-accent); } &:hover::before { border-color: var(--radio-accent); } &::before, &::after { display: block; content: ''; position: absolute; border-radius: 50%; transition: all 0.2s ease-in-out; } &::before { left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border: 2px solid var(--radio-border); background: transparent; box-sizing: border-box; } &::after { left: 4px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: var(--radio-accent); opacity: 0; box-sizing: border-box; }",
             "attributes": {
               "for": "radio-12"
             },
@@ -127,7 +127,7 @@
             "tag": "label",
             "text": "more 45",
             "class": "f-radio-label",
-            "style": "display: inline-flex; align-items: center; position: relative; cursor: pointer; opacity: 1; line-height: 1.2; padding: 0 0 0 26px; user-select: none; color: var(--radio-text); transition: color 0.2s ease-in-out; &:hover { color: var(--radio-accent); } &:hover::before { border-color: var(--radio-accent); } &::before, &::after { display: block; content: ''; position: absolute; border-radius: 50%; transition: all 0.2s ease-in-out; } &::before { left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border: 2px solid var(--radio-border); background: transparent; box-sizing: border-box; } &::after { left: 4px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: var(--radio-accent); opacity: 0; box-sizing: border-box; }",
+            "style": "display: inline-flex; align-items: center; position: relative; cursor: pointer; opacity: 1; font-size: var(--site-size-sm, 14px); line-height: 1.2; padding: 0 0 0 26px; user-select: none; color: var(--radio-text); transition: color 0.2s ease-in-out; &:hover { color: var(--radio-accent); } &:hover::before { border-color: var(--radio-accent); } &::before, &::after { display: block; content: ''; position: absolute; border-radius: 50%; transition: all 0.2s ease-in-out; } &::before { left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border: 2px solid var(--radio-border); background: transparent; box-sizing: border-box; } &::after { left: 4px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: var(--radio-accent); opacity: 0; box-sizing: border-box; }",
             "attributes": {
               "for": "radio-13"
             },
