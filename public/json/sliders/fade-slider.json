@@ -1,142 +1,133 @@
 [
   {
     "tag": "section",
-    "text": "section",
+    "text": "",
     "class": "fade-slider-section",
-    "style": "--fade-slider-bg: var(--slate-900, #0f172a); --fade-slider-text: var(--color-white, #ffffff); --fade-slider-accent: var(--accent, #2563eb); padding: 0 !important; margin: 0 !important; width: 100%; position: relative; overflow: hidden;",
+    "style": "--fade-slider-bg: var(--site-bg, #0f172a); --fade-slider-overlay: var(--site-overlay, rgba(15, 23, 42, 0.62)); --fade-slider-text: var(--color-white, #ffffff); --fade-slider-accent: var(--site-primary, #2563eb); padding: 0 !important; margin: 0 !important; background-color: var(--fade-slider-bg); color: var(--fade-slider-text); font-family: var(--site-font-body, sans-serif); width: 100%; box-sizing: border-box; position: relative; overflow: hidden;",
     "attributes": {},
     "children": [
       {
         "tag": "div",
-        "text": "container",
-        "class": "container",
-        "style": "",
+        "text": "",
+        "class": "fade-slider__swiper swiper",
+        "style": "width: 100%; height: 500px; position: relative; @media (max-width: 640px) { height: 360px; }",
         "attributes": {},
         "children": [
           {
             "tag": "div",
             "text": "",
-            "class": "swiper fadeSwiper",
-            "style": "width: 100%; height: 500px; position: relative;",
+            "class": "swiper-wrapper",
+            "style": "",
             "attributes": {},
             "children": [
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-wrapper",
-                "style": "",
+                "class": "fade-slider__slide swiper-slide",
+                "style": "position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; height: 100%;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "swiper-slide",
-                    "style": "position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;",
+                    "class": "fade-slider__media",
+                    "style": "position: absolute !important; inset: 0; width: 100%; height: 100%; z-index: 1; overflow: hidden; &::after { content: \"\"; position: absolute; inset: 0; background: var(--fade-slider-overlay); z-index: 2; pointer-events: none; }",
                     "attributes": {},
                     "children": [
                       {
-                        "tag": "div",
+                        "tag": "img",
                         "text": "",
-                        "class": "is",
-                        "style": "position: absolute !important; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; overflow: hidden; & img { width: 100%; height: 100%; object-fit: cover; filter: blur(5px); transform: scale(1.1); } &::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.4); z-index: 2; }",
-                        "attributes": {},
-                        "children": [
-                          {
-                            "tag": "img",
-                            "text": "",
-                            "class": "fade-slider__bg",
-                            "style": "",
-                            "attributes": {
-                              "alt": "Slide 1",
-                              "src": ""
-                            },
-                            "children": []
-                          }
-                        ]
-                      },
-                      {
-                        "tag": "div",
-                        "text": "Elegant Appearance",
-                        "class": "fade-slider__content",
-                        "style": "position: relative; z-index: 10; font-family: var(--font-montserrat); font-size: var(--font-size-2xl); font-weight: var(--font-weight-light); letter-spacing: 3px; text-transform: uppercase; color: var(--color-white); text-align: center; padding: 20px;",
-                        "attributes": {},
+                        "class": "fade-slider__bg",
+                        "style": "width: 100%; height: 100%; object-fit: cover; display: block; filter: blur(5px); transform: scale(1.1);",
+                        "attributes": {
+                          "alt": "Slide 1",
+                          "src": "/demo/poster-1.jpg"
+                        },
                         "children": []
                       }
                     ]
                   },
                   {
                     "tag": "div",
+                    "text": "Elegant Appearance",
+                    "class": "fade-slider__content",
+                    "style": "position: relative; z-index: 10; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h2, 1.875rem); font-weight: 300; line-height: var(--site-line-height-heading, 1.25); letter-spacing: 3px; text-transform: uppercase; color: var(--fade-slider-text); text-align: center; padding: 20px; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); @media (max-width: 640px) { font-size: var(--site-size-h3, 1.5rem); letter-spacing: 2px; }",
+                    "attributes": {},
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "text": "",
+                "class": "fade-slider__slide swiper-slide",
+                "style": "position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; height: 100%;",
+                "attributes": {},
+                "children": [
+                  {
+                    "tag": "div",
                     "text": "",
-                    "class": "swiper-slide",
-                    "style": "position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;",
+                    "class": "fade-slider__media",
+                    "style": "position: absolute !important; inset: 0; width: 100%; height: 100%; z-index: 1; overflow: hidden; &::after { content: \"\"; position: absolute; inset: 0; background: var(--fade-slider-overlay); z-index: 2; pointer-events: none; }",
                     "attributes": {},
                     "children": [
                       {
-                        "tag": "div",
+                        "tag": "img",
                         "text": "",
-                        "class": "is",
-                        "style": "position: absolute !important; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; overflow: hidden; & img { width: 100%; height: 100%; object-fit: cover; filter: blur(5px); transform: scale(1.1); } &::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.4); z-index: 2; }",
-                        "attributes": {},
-                        "children": [
-                          {
-                            "tag": "img",
-                            "text": "",
-                            "class": "fade-slider__bg",
-                            "style": "",
-                            "attributes": {
-                              "alt": "Slide 2",
-                              "src": ""
-                            },
-                            "children": []
-                          }
-                        ]
-                      },
-                      {
-                        "tag": "div",
-                        "text": "Smooth Transitions",
-                        "class": "fade-slider__content",
-                        "style": "position: relative; z-index: 10; font-family: var(--font-montserrat); font-size: var(--font-size-2xl); font-weight: var(--font-weight-light); letter-spacing: 3px; text-transform: uppercase; color: var(--color-white); text-align: center; padding: 20px;",
-                        "attributes": {},
+                        "class": "fade-slider__bg",
+                        "style": "width: 100%; height: 100%; object-fit: cover; display: block; filter: blur(5px); transform: scale(1.1);",
+                        "attributes": {
+                          "alt": "Slide 2",
+                          "src": "/demo/poster-2.jpg"
+                        },
                         "children": []
                       }
                     ]
                   },
                   {
                     "tag": "div",
+                    "text": "Smooth Transitions",
+                    "class": "fade-slider__content",
+                    "style": "position: relative; z-index: 10; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h2, 1.875rem); font-weight: 300; line-height: var(--site-line-height-heading, 1.25); letter-spacing: 3px; text-transform: uppercase; color: var(--fade-slider-text); text-align: center; padding: 20px; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); @media (max-width: 640px) { font-size: var(--site-size-h3, 1.5rem); letter-spacing: 2px; }",
+                    "attributes": {},
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "text": "",
+                "class": "fade-slider__slide swiper-slide",
+                "style": "position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; height: 100%;",
+                "attributes": {},
+                "children": [
+                  {
+                    "tag": "div",
                     "text": "",
-                    "class": "swiper-slide",
-                    "style": "position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;",
+                    "class": "fade-slider__media",
+                    "style": "position: absolute !important; inset: 0; width: 100%; height: 100%; z-index: 1; overflow: hidden; &::after { content: \"\"; position: absolute; inset: 0; background: var(--fade-slider-overlay); z-index: 2; pointer-events: none; }",
                     "attributes": {},
                     "children": [
                       {
-                        "tag": "div",
+                        "tag": "img",
                         "text": "",
-                        "class": "is",
-                        "style": "position: absolute !important; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; overflow: hidden; & img { width: 100%; height: 100%; object-fit: cover; filter: blur(5px); transform: scale(1.1); } &::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.4); z-index: 2; }",
-                        "attributes": {},
-                        "children": [
-                          {
-                            "tag": "img",
-                            "text": "",
-                            "class": "fade-slider__bg",
-                            "style": "",
-                            "attributes": {
-                              "alt": "Slide 3",
-                              "src": ""
-                            },
-                            "children": []
-                          }
-                        ]
-                      },
-                      {
-                        "tag": "div",
-                        "text": "Minimalist Design",
-                        "class": "fade-slider__content",
-                        "style": "position: relative; z-index: 10; font-family: var(--font-montserrat); font-size: var(--font-size-2xl); font-weight: var(--font-weight-light); letter-spacing: 3px; text-transform: uppercase; color: var(--color-white); text-align: center; padding: 20px;",
-                        "attributes": {},
+                        "class": "fade-slider__bg",
+                        "style": "width: 100%; height: 100%; object-fit: cover; display: block; filter: blur(5px); transform: scale(1.1);",
+                        "attributes": {
+                          "alt": "Slide 3",
+                          "src": "/demo/poster-3.jpg"
+                        },
                         "children": []
                       }
                     ]
+                  },
+                  {
+                    "tag": "div",
+                    "text": "Minimalist Design",
+                    "class": "fade-slider__content",
+                    "style": "position: relative; z-index: 10; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h2, 1.875rem); font-weight: 300; line-height: var(--site-line-height-heading, 1.25); letter-spacing: 3px; text-transform: uppercase; color: var(--fade-slider-text); text-align: center; padding: 20px; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); @media (max-width: 640px) { font-size: var(--site-size-h3, 1.5rem); letter-spacing: 2px; }",
+                    "attributes": {},
+                    "children": []
                   }
                 ]
               }
@@ -148,7 +139,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: .fade-slider-section */ (function () { function initFadeSwiper() { if (typeof Swiper !== 'undefined') { document.querySelectorAll('.fadeSwiper').forEach(function (el) { if (el.dataset.init === 'true') return; el.dataset.init = 'true'; new Swiper(el, { loop: true, effect: 'fade', fadeEffect: { crossFade: true }, speed: 1000, autoplay: { delay: 4000, disableOnInteraction: false }, allowTouchMove: false, observer: true, observeParents: true }); }); } else { setTimeout(initFadeSwiper, 150); } } if (!document.getElementById('swiper-css')) { const link = document.createElement('link'); link.id = 'swiper-css'; link.rel = 'stylesheet'; link.href = '/vendor/swiper/swiper-bundle.min.css'; document.head.appendChild(link); } let script = document.getElementById('swiper-js'); if (!script) { script = document.createElement('script'); script.id = 'swiper-js'; script.src = '/vendor/swiper/swiper-bundle.min.js'; script.onload = initFadeSwiper; document.head.appendChild(script); } else if (typeof Swiper === 'undefined') { script.addEventListener('load', initFadeSwiper); } else { initFadeSwiper(); } })(); /* @end: .fade-slider-section */",
+    "text": "/* @component: .fade-slider-section */ (function () { function initFadeSwiper() { document.querySelectorAll('.fade-slider__swiper').forEach(function (el) { if (el.swiper) { el.swiper.destroy(true, true); } new Swiper(el, { loop: true, effect: 'fade', fadeEffect: { crossFade: true }, speed: 1000, autoplay: { delay: 4000, disableOnInteraction: false }, allowTouchMove: false, observer: true, observeParents: true }); }); } let cssLink = document.getElementById('swiper-css'); if (!cssLink) { cssLink = document.createElement('link'); cssLink.id = 'swiper-css'; cssLink.rel = 'stylesheet'; cssLink.href = '/vendor/swiper/swiper-bundle.min.css'; cssLink.addEventListener('load', function () { document.querySelectorAll('.fade-slider__swiper').forEach(function (c) { if (c.swiper) c.swiper.update(); }); }); document.head.appendChild(cssLink); } if (typeof Swiper !== 'undefined') { initFadeSwiper(); } else { let script = document.getElementById('swiper-js'); if (!script) { script = document.createElement('script'); script.id = 'swiper-js'; script.src = '/vendor/swiper/swiper-bundle.min.js'; document.head.appendChild(script); } script.addEventListener('load', initFadeSwiper); } })(); /* @end: .fade-slider-section */",
     "class": "",
     "style": "",
     "attributes": {},

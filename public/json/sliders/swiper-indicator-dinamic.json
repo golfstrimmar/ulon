@@ -3,14 +3,14 @@
     "tag": "section",
     "text": "",
     "class": "swiper-indicator-ellipsis",
-    "style": "--slider-bg: var(--color-white, #ffffff); --slider-text: var(--navy-900, #0f172a); --slider-accent: var(--accent, #2563eb); position: relative; padding: 0 44px; width: 100%; box-sizing: border-box;",
+    "style": "--slider-bg: var(--site-bg, #ffffff); --slider-surface: var(--site-surface, #ffffff); --slider-surface-alt: var(--site-surface-alt, #f1f5f9); --slider-text: var(--site-text, #0f172a); --slider-muted: var(--site-text-muted, #64748b); --slider-border: var(--site-border, #cbd5e1); --slider-accent: var(--site-primary, #2563eb); --slider-accent-hover: var(--site-primary-hover, #1d4ed8); --slider-on-accent: var(--site-on-primary, #ffffff); --slider-arrow-bg: var(--site-surface-alt, #f1f5f9); position: relative; padding: 40px 76px; width: 100%; box-sizing: border-box; background-color: var(--slider-bg); color: var(--slider-text); font-family: var(--site-font-body, sans-serif); @media (max-width: 640px) { padding: 32px 56px; }",
     "attributes": {},
     "children": [
       {
         "tag": "div",
         "text": "",
-        "class": "swiper custom-swiper-indicator-ellipsis",
-        "style": "width: 90%;",
+        "class": "ellipsis-slider__swiper swiper",
+        "style": "width: 100%; margin: 0 auto;",
         "attributes": {},
         "children": [
           {
@@ -23,22 +23,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 1",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -49,22 +49,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 2",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -75,22 +75,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 3",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -101,22 +101,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 4",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -127,22 +127,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 5",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -153,22 +153,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 6",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -179,22 +179,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 7",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -205,22 +205,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 8",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -231,22 +231,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 9",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -257,22 +257,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 10",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -283,22 +283,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 11",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -309,22 +309,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 12",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -335,22 +335,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 13",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -361,22 +361,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 14",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -387,22 +387,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 15",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -413,22 +413,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 16",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -439,22 +439,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 17",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -465,22 +465,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 18",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -491,22 +491,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 19",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -517,22 +517,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 20",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -543,22 +543,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 21",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -569,22 +569,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 22",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -595,22 +595,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 23",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -621,22 +621,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 24",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -647,22 +647,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 25",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -673,22 +673,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 26",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -699,22 +699,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 27",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -725,22 +725,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 28",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -751,22 +751,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 29",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -777,22 +777,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 30",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -803,22 +803,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 31",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -829,22 +829,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 32",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -855,22 +855,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 33",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -881,22 +881,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 34",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -907,22 +907,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 35",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -933,22 +933,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 36",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -959,22 +959,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 37",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -985,22 +985,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 38",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -1011,22 +1011,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 39",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -1037,22 +1037,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 40",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -1063,22 +1063,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 41",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -1089,22 +1089,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 42",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -1115,22 +1115,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 43",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -1141,22 +1141,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 44",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -1167,22 +1167,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 45",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -1193,22 +1193,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 46",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -1219,22 +1219,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 47",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -1245,22 +1245,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 48",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -1271,22 +1271,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 49",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -1297,22 +1297,22 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "swiper-slide",
-                "style": "",
+                "class": "ellipsis-slider__slide swiper-slide",
+                "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "slide-content",
-                    "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                    "class": "ellipsis-slider__card",
+                    "style": "height: 100%; min-height: 200px; padding: 24px; background-color: var(--slider-surface); color: var(--slider-text); border: var(--site-border-width, 1px) solid var(--slider-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "slide 50",
-                        "class": "",
-                        "style": "",
+                        "class": "ellipsis-slider__title",
+                        "style": "margin: 0; color: var(--slider-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                         "attributes": {},
                         "children": []
                       }
@@ -1325,8 +1325,8 @@
           {
             "tag": "div",
             "text": "",
-            "class": "swiper-indicator-ellipsis-pagination",
-            "style": "display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; margin-top: 16px; .custom-bullet { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--color-white); background: color-mix(in srgb, var(--slate-500) 30%, transparent); transition: all 0.2s ease; &.is-active { color: #ffffff; background: var(--teal-500); font-weight: bold; } &:hover:not(.is-active) { background: color-mix(in srgb, var(--slate-500) 50%, transparent); } } .custom-ellipsis { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 28px; color: var(--slate-400); font-size: 14px; font-weight: bold; pointer-events: none; }",
+            "class": "ellipsis-slider__pagination",
+            "style": "padding-top: 5px;padding-bottom: 5px; display: flex; flex-direction: row; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; .custom-bullet { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border-radius: var(--site-radius-btn, 6px); border: var(--site-border-width, 1px) solid var(--slider-border); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 13px); font-weight: 600; color: var(--slider-text); background: var(--slider-surface-alt); transition: all 0.2s ease; &.is-active { color: var(--slider-on-accent); background: var(--slider-accent); border-color: var(--slider-accent); font-weight: 700; } &:hover:not(.is-active) { border-color: var(--slider-accent); color: var(--slider-accent); } } .custom-ellipsis { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 28px; color: var(--slider-muted); font-size: var(--site-size-sm, 14px); font-weight: 700; pointer-events: none; }",
             "attributes": {},
             "children": []
           }
@@ -1335,15 +1335,17 @@
       {
         "tag": "div",
         "text": "",
-        "class": "swiper-button-prev swiper-button-ellipsis swiper-button-ellipsis-prev",
-        "style": "left: 0; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px); color: var(--slate-400); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%); &::after { display: none; } &:hover { background: var(--accent); outline-color: var(--acent); color: var(--teal-400); } &:active { background: var(--teal-300); outline-color: var(--acent); color: var(--teal-200); }",
-        "attributes": {},
+        "class": "ellipsis-slider__prev swiper-button-prev",
+        "style": "left: 24px; right: auto; z-index: 20; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--slider-border); background: var(--slider-arrow-bg); backdrop-filter: blur(8px); color: var(--slider-text); box-shadow: var(--site-shadow, none); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%); margin-top: 0px; &::after { display: none; } &:hover { background: var(--slider-accent); border-color: var(--slider-accent); outline-color: var(--slider-accent); color: var(--slider-on-accent); } &:active { background: var(--slider-accent-hover); border-color: var(--slider-accent-hover); outline-color: var(--slider-accent-hover); color: var(--slider-on-accent); } &.swiper-button-disabled { opacity: 0.35; cursor: not-allowed; } @media (max-width: 640px) { left: 12px; }",
+        "attributes": {
+          "aria-label": "Previous slide"
+        },
         "children": [
           {
             "tag": "i",
             "text": "",
             "class": "svg-wrapper",
-            "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px; svg { width: 100%; height: 100%; display: inline-block; }",
+            "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px;",
             "attributes": {},
             "children": [
               {
@@ -1380,15 +1382,17 @@
       {
         "tag": "div",
         "text": "",
-        "class": "swiper-button-next swiper-button-ellipsis swiper-button-ellipsis-next",
-        "style": "right: 0; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px); color: var(--slate-400); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%); &::after { display: none; } &:hover { background: var(--accent); outline-color: var(--acent); color: var(--teal-400); } &:active { background: var(--teal-300); outline-color: var(--acent); color: var(--teal-200); }",
-        "attributes": {},
+        "class": "ellipsis-slider__next swiper-button-next",
+        "style": "right: 24px; left: auto; z-index: 20; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--slider-border); background: var(--slider-arrow-bg); backdrop-filter: blur(8px); color: var(--slider-text); box-shadow: var(--site-shadow, none); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%); margin-top: 0px; &::after { display: none; } &:hover { background: var(--slider-accent); border-color: var(--slider-accent); outline-color: var(--slider-accent); color: var(--slider-on-accent); } &:active { background: var(--slider-accent-hover); border-color: var(--slider-accent-hover); outline-color: var(--slider-accent-hover); color: var(--slider-on-accent); } &.swiper-button-disabled { opacity: 0.35; cursor: not-allowed; } @media (max-width: 640px) { right: 12px; }",
+        "attributes": {
+          "aria-label": "Next slide"
+        },
         "children": [
           {
             "tag": "i",
             "text": "",
             "class": "svg-wrapper",
-            "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px; svg { width: 100%; height: 100%; display: inline-block; }",
+            "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px;",
             "attributes": {},
             "children": [
               {
@@ -1426,7 +1430,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: .custom-swiper-indicator-ellipsis */ (function () { function initEllipsisSwiper() { document.querySelectorAll('.custom-swiper-indicator-ellipsis').forEach(function (container) { if (container.dataset.init === 'true') return; container.dataset.init = 'true'; const parentSection = container.closest('.custom-swiper-indicator-ellipsis-section') || container.parentElement || container; const q = String.fromCharCode(34); function updatePagination(swiper) { const total = swiper.slides.length; const current = swiper.realIndex + 1; const paginationEl = parentSection.querySelector('.swiper-indicator-ellipsis-pagination'); if (!paginationEl) return; let html = ''; function makeBullet(page, isActive) { return '<span class=' + q + 'custom-bullet ' + (isActive ? 'is-active' : '') + q + ' data-index=' + q + (page - 1) + q + '>' + page + '</span>'; } function makeEllipsis() { return '<span class=' + q + 'custom-ellipsis' + q + '>...</span>'; } if (total <= 7) { for (let i = 1; i <= total; i++) { html += makeBullet(i, i === current); } } else { html += makeBullet(1, current === 1); if (current > 3) html += makeEllipsis(); let start = Math.max(2, current - 1); let end = Math.min(total - 1, current + 1); if (current <= 3) end = 4; else if (current >= total - 2) start = total - 3; for (let i = start; i <= end; i++) { html += makeBullet(i, i === current); } if (current < total - 2) html += makeEllipsis(); html += makeBullet(total, current === total); } paginationEl.innerHTML = html; paginationEl.querySelectorAll('.custom-bullet').forEach(function (b) { b.onclick = function () { const idx = parseInt(b.getAttribute('data-index'), 10); swiper.slideTo(idx); }; }); } new Swiper(container, { slidesPerView: 1, spaceBetween: 20, loop: false, observer: true, observeParents: true, navigation: { nextEl: parentSection.querySelector('.swiper-button-ellipsis-next'), prevEl: parentSection.querySelector('.swiper-button-ellipsis-prev') }, on: { init: function () { updatePagination(this); }, slideChange: function () { updatePagination(this); } } }); }); } if (!document.getElementById('swiper-css')) { const link = document.createElement('link'); link.id = 'swiper-css'; link.rel = 'stylesheet'; link.href = '/vendor/swiper/swiper-bundle.min.css'; document.head.appendChild(link); } if (typeof Swiper !== 'undefined') { initEllipsisSwiper(); } else { let script = document.getElementById('swiper-js'); if (!script) { script = document.createElement('script'); script.id = 'swiper-js'; script.src = '/vendor/swiper/swiper-bundle.min.js'; document.head.appendChild(script); } script.addEventListener('load', initEllipsisSwiper); } })(); /* @end: .custom-swiper-indicator-ellipsis */",
+    "text": "/* @component: .ellipsis-slider__swiper */ (function () { function initEllipsisSwiper() { document.querySelectorAll('.ellipsis-slider__swiper').forEach(function (container) { if (container.swiper) { container.swiper.destroy(true, true); } const parentSection = container.closest('.swiper-indicator-ellipsis') || container.parentElement || container; const q = String.fromCharCode(34); function updatePagination(swiper) { const total = swiper.slides.length; const current = swiper.realIndex + 1; const paginationEl = parentSection.querySelector('.ellipsis-slider__pagination'); if (!paginationEl) return; let html = ''; function makeBullet(page, isActive) { return '<span class=' + q + 'custom-bullet ' + (isActive ? 'is-active' : '') + q + ' data-index=' + q + (page - 1) + q + '>' + page + '</span>'; } function makeEllipsis() { return '<span class=' + q + 'custom-ellipsis' + q + '>...</span>'; } if (total <= 7) { for (let i = 1; i <= total; i++) { html += makeBullet(i, i === current); } } else { html += makeBullet(1, current === 1); if (current > 3) html += makeEllipsis(); let start = Math.max(2, current - 1); let end = Math.min(total - 1, current + 1); if (current <= 3) end = 4; else if (current >= total - 2) start = total - 3; for (let i = start; i <= end; i++) { html += makeBullet(i, i === current); } if (current < total - 2) html += makeEllipsis(); html += makeBullet(total, current === total); } paginationEl.innerHTML = html; paginationEl.querySelectorAll('.custom-bullet').forEach(function (b) { b.onclick = function () { const idx = parseInt(b.getAttribute('data-index'), 10); swiper.slideTo(idx); }; }); } new Swiper(container, { slidesPerView: 1, spaceBetween: 0, loop: false, observer: true, observeParents: true, navigation: { nextEl: parentSection.querySelector('.ellipsis-slider__next'), prevEl: parentSection.querySelector('.ellipsis-slider__prev') }, on: { init: function () { updatePagination(this); }, slideChange: function () { updatePagination(this); } } }); }); } let cssLink = document.getElementById('swiper-css'); if (!cssLink) { cssLink = document.createElement('link'); cssLink.id = 'swiper-css'; cssLink.rel = 'stylesheet'; cssLink.href = '/vendor/swiper/swiper-bundle.min.css'; cssLink.addEventListener('load', function () { document.querySelectorAll('.ellipsis-slider__swiper').forEach(function (c) { if (c.swiper) c.swiper.update(); }); }); document.head.appendChild(cssLink); } if (typeof Swiper !== 'undefined') { initEllipsisSwiper(); } else { let script = document.getElementById('swiper-js'); if (!script) { script = document.createElement('script'); script.id = 'swiper-js'; script.src = '/vendor/swiper/swiper-bundle.min.js'; document.head.appendChild(script); } script.addEventListener('load', initEllipsisSwiper); } })(); /* @end: .ellipsis-slider__swiper */",
     "class": "",
     "style": "",
     "attributes": {},

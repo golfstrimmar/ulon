@@ -3,14 +3,14 @@
     "tag": "section",
     "text": "",
     "class": "carousel-section",
-    "style": "--carousel-bg: var(--color-white, #ffffff); --carousel-text: var(--navy-900, #0f172a); --carousel-accent: var(--accent, #2563eb); --carousel-arrow-bg: var(--color-white, #ffffff); --carousel-arrow-hover: var(--accent, #2563eb); padding: 60px 0; overflow: hidden; width: 100%; position: relative; background-color: var(--carousel-bg);",
+    "style": "--carousel-bg: var(--site-bg, #ffffff); --carousel-surface: var(--site-surface, #ffffff); --carousel-text: var(--site-text, #0f172a); --carousel-muted: var(--site-text-muted, #64748b); --carousel-border: var(--site-border, #cbd5e1); --carousel-accent: var(--site-primary, #2563eb); --carousel-accent-hover: var(--site-primary-hover, #1d4ed8); --carousel-on-accent: var(--site-on-primary, #ffffff); --carousel-arrow-bg: var(--site-surface-alt, #f1f5f9); --carousel-arrow-hover: var(--site-primary, #2563eb); padding: 60px 0; overflow: hidden; width: 100%; box-sizing: border-box; position: relative; background-color: var(--carousel-bg); color: var(--carousel-text); font-family: var(--site-font-body, sans-serif);",
     "attributes": {},
     "children": [
       {
         "tag": "div",
         "text": "",
         "class": "container",
-        "style": "max-width: 1200px; margin: 0 auto; padding: 0 15px;",
+        "style": "max-width: 1200px; margin: 0 auto; padding: 0 15px; box-sizing: border-box;",
         "attributes": {},
         "children": [
           {
@@ -31,7 +31,7 @@
                     "tag": "h2",
                     "text": "Our Latest Projects",
                     "class": "carousel__title",
-                    "style": "font-size: 28px; font-weight: 700; margin-bottom: 12px; color: var(--color-white);",
+                    "style": "margin: 0 0 12px 0; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h2, 28px); font-weight: 700; line-height: var(--site-line-height-heading, 1.25); color: var(--carousel-text);",
                     "attributes": {},
                     "children": []
                   },
@@ -39,7 +39,7 @@
                     "tag": "p",
                     "text": "Check out how we help our clients grow their business with modern web solutions.",
                     "class": "carousel__text",
-                    "style": "font-size: 14px; color: var(--slate-400); line-height: 1.5;",
+                    "style": "margin: 0; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); color: var(--carousel-muted); line-height: var(--site-line-height-body, 1.5);",
                     "attributes": {},
                     "children": []
                   },
@@ -54,9 +54,10 @@
                         "tag": "button",
                         "text": "",
                         "class": "carousel__btn carousel__btn--prev",
-                        "style": "backdrop-filter: blur(8px); width: 40px; height: 40px; cursor: pointer; border-radius: 50%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--slate-400); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; &:hover { background: var(--accent); outline-color: var(--accent); color: var(--teal-400); } &:active { background: var(--teal-300); outline-color: var(--accent); color: var(--teal-200); }",
+                        "style": "backdrop-filter: blur(8px); width: 40px; height: 40px; cursor: pointer; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--carousel-border); background: var(--carousel-arrow-bg); color: var(--carousel-text); box-shadow: var(--site-shadow, none); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; &:hover { background: var(--carousel-arrow-hover); border-color: var(--carousel-arrow-hover); outline-color: var(--carousel-arrow-hover); color: var(--carousel-on-accent); } &:active { background: var(--carousel-accent-hover); border-color: var(--carousel-accent-hover); outline-color: var(--carousel-accent-hover); color: var(--carousel-on-accent); }",
                         "attributes": {
-                          "type": "button"
+                          "type": "button",
+                          "aria-label": "Previous slide"
                         },
                         "children": [
                           {
@@ -90,9 +91,10 @@
                         "tag": "button",
                         "text": "",
                         "class": "carousel__btn carousel__btn--next",
-                        "style": "backdrop-filter: blur(8px); width: 40px; height: 40px; cursor: pointer; border-radius: 50%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--slate-400); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; &:hover { background: var(--accent); outline-color: var(--accent); color: var(--teal-400); } &:active { background: var(--teal-300); outline-color: var(--accent); color: var(--teal-200); }",
+                        "style": "backdrop-filter: blur(8px); width: 40px; height: 40px; cursor: pointer; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--carousel-border); background: var(--carousel-arrow-bg); color: var(--carousel-text); box-shadow: var(--site-shadow, none); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; &:hover { background: var(--carousel-arrow-hover); border-color: var(--carousel-arrow-hover); outline-color: var(--carousel-arrow-hover); color: var(--carousel-on-accent); } &:active { background: var(--carousel-accent-hover); border-color: var(--carousel-accent-hover); outline-color: var(--carousel-accent-hover); color: var(--carousel-on-accent); }",
                         "attributes": {
-                          "type": "button"
+                          "type": "button",
+                          "aria-label": "Next slide"
                         },
                         "children": [
                           {
@@ -137,7 +139,7 @@
                     "tag": "div",
                     "text": "",
                     "class": "swiper carouselSwiper",
-                    "style": "width: 100%;",
+                    "style": "width: calc(100% + 32px); margin: -24px -16px -36px -16px; box-sizing: border-box;",
                     "attributes": {},
                     "children": [
                       {
@@ -151,21 +153,21 @@
                             "tag": "div",
                             "text": "",
                             "class": "swiper-slide swiper-slide--carousel",
-                            "style": "",
+                            "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                             "attributes": {},
                             "children": [
                               {
                                 "tag": "div",
                                 "text": "",
                                 "class": "slide-content",
-                                "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                                "style": "height: 100%; padding: 24px; background-color: var(--carousel-surface); color: var(--carousel-text); border: var(--site-border-width, 1px) solid var(--carousel-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                                 "attributes": {},
                                 "children": [
                                   {
                                     "tag": "h3",
                                     "text": "Project A",
                                     "class": "",
-                                    "style": "",
+                                    "style": "margin: 0; color: var(--carousel-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                                     "attributes": {},
                                     "children": []
                                   }
@@ -177,21 +179,21 @@
                             "tag": "div",
                             "text": "",
                             "class": "swiper-slide swiper-slide--carousel",
-                            "style": "",
+                            "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                             "attributes": {},
                             "children": [
                               {
                                 "tag": "div",
                                 "text": "",
                                 "class": "slide-content",
-                                "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                                "style": "height: 100%; padding: 24px; background-color: var(--carousel-surface); color: var(--carousel-text); border: var(--site-border-width, 1px) solid var(--carousel-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                                 "attributes": {},
                                 "children": [
                                   {
                                     "tag": "h3",
                                     "text": "Project B",
                                     "class": "",
-                                    "style": "",
+                                    "style": "margin: 0; color: var(--carousel-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                                     "attributes": {},
                                     "children": []
                                   }
@@ -203,21 +205,21 @@
                             "tag": "div",
                             "text": "",
                             "class": "swiper-slide swiper-slide--carousel",
-                            "style": "",
+                            "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                             "attributes": {},
                             "children": [
                               {
                                 "tag": "div",
                                 "text": "",
                                 "class": "slide-content",
-                                "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                                "style": "height: 100%; padding: 24px; background-color: var(--carousel-surface); color: var(--carousel-text); border: var(--site-border-width, 1px) solid var(--carousel-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                                 "attributes": {},
                                 "children": [
                                   {
                                     "tag": "h3",
                                     "text": "Project C",
                                     "class": "",
-                                    "style": "",
+                                    "style": "margin: 0; color: var(--carousel-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                                     "attributes": {},
                                     "children": []
                                   }
@@ -229,21 +231,21 @@
                             "tag": "div",
                             "text": "",
                             "class": "swiper-slide swiper-slide--carousel",
-                            "style": "",
+                            "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                             "attributes": {},
                             "children": [
                               {
                                 "tag": "div",
                                 "text": "",
                                 "class": "slide-content",
-                                "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                                "style": "height: 100%; padding: 24px; background-color: var(--carousel-surface); color: var(--carousel-text); border: var(--site-border-width, 1px) solid var(--carousel-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                                 "attributes": {},
                                 "children": [
                                   {
                                     "tag": "h3",
                                     "text": "Project D",
                                     "class": "",
-                                    "style": "",
+                                    "style": "margin: 0; color: var(--carousel-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                                     "attributes": {},
                                     "children": []
                                   }
@@ -255,21 +257,21 @@
                             "tag": "div",
                             "text": "",
                             "class": "swiper-slide swiper-slide--carousel",
-                            "style": "",
+                            "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                             "attributes": {},
                             "children": [
                               {
                                 "tag": "div",
                                 "text": "",
                                 "class": "slide-content",
-                                "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                                "style": "height: 100%; padding: 24px; background-color: var(--carousel-surface); color: var(--carousel-text); border: var(--site-border-width, 1px) solid var(--carousel-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                                 "attributes": {},
                                 "children": [
                                   {
                                     "tag": "h3",
                                     "text": "Project E",
                                     "class": "",
-                                    "style": "",
+                                    "style": "margin: 0; color: var(--carousel-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                                     "attributes": {},
                                     "children": []
                                   }
@@ -281,21 +283,21 @@
                             "tag": "div",
                             "text": "",
                             "class": "swiper-slide swiper-slide--carousel",
-                            "style": "",
+                            "style": "padding: 24px 16px 36px; box-sizing: border-box; height: auto;",
                             "attributes": {},
                             "children": [
                               {
                                 "tag": "div",
                                 "text": "",
                                 "class": "slide-content",
-                                "style": "height: 100%; border: 1px solid color-mix(in srgb, var(--slate-500) 78%, transparent); margin: 0 auto;",
+                                "style": "height: 100%; padding: 24px; background-color: var(--carousel-surface); color: var(--carousel-text); border: var(--site-border-width, 1px) solid var(--carousel-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                                 "attributes": {},
                                 "children": [
                                   {
                                     "tag": "h3",
                                     "text": "Project F",
                                     "class": "",
-                                    "style": "",
+                                    "style": "margin: 0; color: var(--carousel-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                                     "attributes": {},
                                     "children": []
                                   }
@@ -317,7 +319,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: .carousel-section */ (function () { function initCarousel() { document.querySelectorAll('.carouselSwiper').forEach(function (container) { if (container.dataset.init === 'true') return; container.dataset.init = 'true'; const parentSection = container.closest('.carousel-section') || container.parentElement; const nextBtn = parentSection ? parentSection.querySelector('.carousel__btn--next') : null; const prevBtn = parentSection ? parentSection.querySelector('.carousel__btn--prev') : null; new Swiper(container, { slidesPerView: 1.2, spaceBetween: 16, loop: true, grabCursor: true, navigation: { nextEl: nextBtn, prevEl: prevBtn }, breakpoints: { 480: { slidesPerView: 1.5, spaceBetween: 20 }, 768: { slidesPerView: 2.2, spaceBetween: 25 }, 1024: { slidesPerView: 3.5, spaceBetween: 30 } }, observer: true, observeParents: true }); }); } if (!document.getElementById('swiper-css')) { const link = document.createElement('link'); link.id = 'swiper-css'; link.rel = 'stylesheet'; link.href = '/vendor/swiper/swiper-bundle.min.css'; document.head.appendChild(link); } if (typeof Swiper !== 'undefined') { initCarousel(); } else { let script = document.getElementById('swiper-js'); if (!script) { script = document.createElement('script'); script.id = 'swiper-js'; script.src = '/vendor/swiper/swiper-bundle.min.js'; document.head.appendChild(script); } script.addEventListener('load', initCarousel); } })(); /* @end: .carousel-section */",
+    "text": "/* @component: .carousel-section */ (function () { function initCarousel() { document.querySelectorAll('.carouselSwiper').forEach(function (container) { if (container.swiper) { container.swiper.destroy(true, true); } const parentSection = container.closest('.carousel-section') || container.parentElement; const nextBtn = parentSection ? parentSection.querySelector('.carousel__btn--next') : null; const prevBtn = parentSection ? parentSection.querySelector('.carousel__btn--prev') : null; new Swiper(container, { slidesPerView: 1.2, spaceBetween: 0, loop: true, grabCursor: true, navigation: { nextEl: nextBtn, prevEl: prevBtn }, breakpoints: { 480: { slidesPerView: 1.5, spaceBetween: 0 }, 768: { slidesPerView: 2.2, spaceBetween: 0 }, 1024: { slidesPerView: 3.5, spaceBetween: 0 } }, observer: true, observeParents: true }); }); } let cssLink = document.getElementById('swiper-css'); if (!cssLink) { cssLink = document.createElement('link'); cssLink.id = 'swiper-css'; cssLink.rel = 'stylesheet'; cssLink.href = '/vendor/swiper/swiper-bundle.min.css'; cssLink.addEventListener('load', function () { document.querySelectorAll('.carouselSwiper').forEach(function (c) { if (c.swiper) c.swiper.update(); }); }); document.head.appendChild(cssLink); } if (typeof Swiper !== 'undefined') { initCarousel(); } else { let script = document.getElementById('swiper-js'); if (!script) { script = document.createElement('script'); script.id = 'swiper-js'; script.src = '/vendor/swiper/swiper-bundle.min.js'; document.head.appendChild(script); } script.addEventListener('load', initCarousel); } })(); /* @end: .carousel-section */",
     "class": "",
     "style": "",
     "attributes": {},
