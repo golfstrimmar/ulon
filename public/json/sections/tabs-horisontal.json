@@ -3,14 +3,14 @@
     "tag": "div",
     "text": "",
     "class": "container tabs-horizontal-container",
-    "style": "--tab-accent: var(--accent, #2563eb); --tab-text: var(--slate-500, #64748b); --tab-bg: var(--color-white, #ffffff); --tab-border: var(--grey-200, #e2e8f0); width: 100%; max-width: calc(100vw - 20px); margin: 0 auto;",
+    "style": "--tab-bg: var(--site-surface, #ffffff); --tab-nav-bg: var(--site-surface-alt, #f8fafc); --tab-text: var(--site-text, #0f172a); --tab-muted: var(--site-text-muted, #64748b); --tab-accent: var(--site-primary, #2563eb); --tab-on-accent: var(--site-on-primary, #ffffff); --tab-border: var(--site-border, #e2e8f0); width: 100%; max-width: 1200px; margin: 0 auto; font-family: var(--site-font-body, sans-serif); box-sizing: border-box;",
     "attributes": {},
     "children": [
       {
         "tag": "section",
         "text": "",
-        "class": "tabsG",
-        "style": "background: var(--color-white); display: flex; gap: 4px; .tabsG__nav { display: flex; gap: 10px; border-right: 2px solid var(--grey-200); flex-direction: column; align-items: center; } .tabsG__btn { padding: 2px 4px; border: none; background: none; cursor: pointer; font-family: 'Montserrat', sans-serif; font-weight: 600; color: var(--slate-500); transition: all 0.3s ease; border-bottom: 2px solid transparent; margin-bottom: -2px; display: flex; align-items: center; gap: 8px; white-space: nowrap; &:hover { color: var(--accent); } &._is-active { color: var(--accent); border-bottom-color: var(--accent); } } .tabsG__btn .svg-wrapper { transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; } .tabsG__btn svg { display: block; width: 18px; height: 18px; transition: all 0.3s ease; } .tabsG__content { background: var(--color-white); padding: 4px; border-radius: 4px; flex: 0 1 100%; } .tabsG__pane { display: none; overflow: hidden; height: 0; opacity: 0; transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease; border: 1px solid var(--grey-300); padding: 4px 6px; box-sizing: border-box; &._is-active { display: block; height: auto; opacity: 1; overflow: visible; } } }",
+        "class": "tabsG _has-active",
+        "style": "background-color: var(--tab-bg); color: var(--tab-text); border: var(--site-border-width, 1px) solid var(--tab-border); border-radius: var(--site-radius, 12px); box-shadow: var(--site-shadow, none); display: flex; width: 100%; max-width: 100%; overflow: hidden; box-sizing: border-box; &:not(._has-active) { width: fit-content; > .tabsG__nav { border-right: none; border-bottom: none; } > .tabsG__content { display: none; } } .tabsG { box-shadow: none; } @media (max-width: 640px) { flex-direction: column; } .tabsG__nav { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 12px; background-color: var(--tab-nav-bg); border-right: var(--site-border-width, 1px) solid var(--tab-border); flex-shrink: 0; box-sizing: border-box; @media (max-width: 640px) { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: var(--site-border-width, 1px) solid var(--tab-border); } } .tabsG__btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 14px; border: var(--site-border-width, 1px) solid transparent; border-radius: var(--site-radius-btn, 8px); background: transparent; cursor: pointer; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: 1.25; color: var(--tab-muted); white-space: nowrap; text-align: left; user-select: none; box-sizing: border-box; transition: all 0.2s ease; @media (max-width: 640px) { width: auto; } &:hover { color: var(--tab-text); background-color: color-mix(in srgb, var(--tab-accent) 10%, transparent); } &._is-active { color: var(--tab-on-accent); background-color: var(--tab-accent); border-color: var(--tab-accent); box-shadow: var(--site-shadow, none); } } .tabsG__btn .svg-wrapper { transition: transform 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; } .tabsG__btn svg { display: block; width: 18px; height: 18px; transition: all 0.2s ease; } .tabsG__content { background: transparent; padding: 16px; flex: 1 1 auto; min-width: 0; box-sizing: border-box; } .tabsG__pane { display: none; overflow: hidden; height: 0; opacity: 0; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.9375rem); line-height: var(--site-line-height-body, 1.6); color: var(--tab-text); transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease; box-sizing: border-box; &._is-active { display: block; height: auto; opacity: 1; overflow: visible; } }",
         "attributes": {},
         "children": [
           {
@@ -25,14 +25,18 @@
                 "text": "Tab 1",
                 "class": "tabsG__btn _is-active",
                 "style": "",
-                "attributes": {},
+                "attributes": {
+                  "type": "button"
+                },
                 "children": [
                   {
                     "tag": "i",
                     "text": "",
                     "class": "svg-wrapper",
                     "style": "",
-                    "attributes": {},
+                    "attributes": {
+                      "aria-hidden": "true"
+                    },
                     "children": [
                       {
                         "tag": "svg",
@@ -73,14 +77,18 @@
                 "text": "Tab 2",
                 "class": "tabsG__btn",
                 "style": "",
-                "attributes": {},
+                "attributes": {
+                  "type": "button"
+                },
                 "children": [
                   {
                     "tag": "i",
                     "text": "",
                     "class": "svg-wrapper",
                     "style": "",
-                    "attributes": {},
+                    "attributes": {
+                      "aria-hidden": "true"
+                    },
                     "children": [
                       {
                         "tag": "svg",
@@ -121,14 +129,18 @@
                 "text": "Tab 3",
                 "class": "tabsG__btn",
                 "style": "",
-                "attributes": {},
+                "attributes": {
+                  "type": "button"
+                },
                 "children": [
                   {
                     "tag": "i",
                     "text": "",
                     "class": "svg-wrapper",
                     "style": "",
-                    "attributes": {},
+                    "attributes": {
+                      "aria-hidden": "true"
+                    },
                     "children": [
                       {
                         "tag": "svg",
@@ -211,8 +223,8 @@
                   {
                     "tag": "section",
                     "text": "",
-                    "class": "tabsG",
-                    "style": "background: var(--color-white); display: flex; gap: 4px; .tabsG__nav { display: flex; gap: 10px; border-right: 2px solid var(--grey-200); flex-direction: column; align-items: center; } .tabsG__btn { padding: 2px 4px; border: none; background: none; cursor: pointer; font-family: 'Montserrat', sans-serif; font-weight: 600; color: var(--slate-500); transition: all 0.3s ease; border-bottom: 2px solid transparent; margin-bottom: -2px; display: flex; align-items: center; gap: 8px; white-space: nowrap; &:hover { color: var(--accent); } &._is-active { color: var(--accent); border-bottom-color: var(--accent); } } .tabsG__btn .svg-wrapper { transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; } .tabsG__btn svg { display: block; width: 18px; height: 18px; transition: all 0.3s ease; } .tabsG__content { background: var(--color-white); padding: 4px; border-radius: 4px; flex: 0 1 100%; } .tabsG__pane { display: none; overflow: hidden; height: 0; opacity: 0; transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease; border: 1px solid var(--grey-300); padding: 4px 6px; box-sizing: border-box; &._is-active { display: block; height: auto; opacity: 1; overflow: visible; } } }",
+                    "class": "tabsG _has-active",
+                    "style": "background-color: var(--tab-bg); color: var(--tab-text); border: var(--site-border-width, 1px) solid var(--tab-border); border-radius: var(--site-radius, 12px); box-shadow: none; display: flex; width: 100%; max-width: 100%; overflow: hidden; box-sizing: border-box; &:not(._has-active) { width: fit-content; > .tabsG__nav { border-right: none; border-bottom: none; } > .tabsG__content { display: none; } } @media (max-width: 640px) { flex-direction: column; } .tabsG__nav { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 12px; background-color: var(--tab-nav-bg); border-right: var(--site-border-width, 1px) solid var(--tab-border); flex-shrink: 0; box-sizing: border-box; @media (max-width: 640px) { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: var(--site-border-width, 1px) solid var(--tab-border); } } .tabsG__btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 14px; border: var(--site-border-width, 1px) solid transparent; border-radius: var(--site-radius-btn, 8px); background: transparent; cursor: pointer; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: 1.25; color: var(--tab-muted); white-space: nowrap; text-align: left; user-select: none; box-sizing: border-box; transition: all 0.2s ease; @media (max-width: 640px) { width: auto; } &:hover { color: var(--tab-text); background-color: color-mix(in srgb, var(--tab-accent) 10%, transparent); } &._is-active { color: var(--tab-on-accent); background-color: var(--tab-accent); border-color: var(--tab-accent); box-shadow: var(--site-shadow, none); } } .tabsG__btn .svg-wrapper { transition: transform 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; } .tabsG__btn svg { display: block; width: 18px; height: 18px; transition: all 0.2s ease; } .tabsG__content { background: transparent; padding: 16px; flex: 1 1 auto; min-width: 0; box-sizing: border-box; } .tabsG__pane { display: none; overflow: hidden; height: 0; opacity: 0; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.9375rem); line-height: var(--site-line-height-body, 1.6); color: var(--tab-text); transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease; box-sizing: border-box; &._is-active { display: block; height: auto; opacity: 1; overflow: visible; } }",
                     "attributes": {},
                     "children": [
                       {
@@ -227,14 +239,18 @@
                             "text": "Tab 1",
                             "class": "tabsG__btn _is-active",
                             "style": "",
-                            "attributes": {},
+                            "attributes": {
+                              "type": "button"
+                            },
                             "children": [
                               {
                                 "tag": "i",
                                 "text": "",
                                 "class": "svg-wrapper",
                                 "style": "",
-                                "attributes": {},
+                                "attributes": {
+                                  "aria-hidden": "true"
+                                },
                                 "children": [
                                   {
                                     "tag": "svg",
@@ -275,14 +291,18 @@
                             "text": "Tab 2",
                             "class": "tabsG__btn",
                             "style": "",
-                            "attributes": {},
+                            "attributes": {
+                              "type": "button"
+                            },
                             "children": [
                               {
                                 "tag": "i",
                                 "text": "",
                                 "class": "svg-wrapper",
                                 "style": "",
-                                "attributes": {},
+                                "attributes": {
+                                  "aria-hidden": "true"
+                                },
                                 "children": [
                                   {
                                     "tag": "svg",
@@ -323,14 +343,18 @@
                             "text": "Tab 3",
                             "class": "tabsG__btn",
                             "style": "",
-                            "attributes": {},
+                            "attributes": {
+                              "type": "button"
+                            },
                             "children": [
                               {
                                 "tag": "i",
                                 "text": "",
                                 "class": "svg-wrapper",
                                 "style": "",
-                                "attributes": {},
+                                "attributes": {
+                                  "aria-hidden": "true"
+                                },
                                 "children": [
                                   {
                                     "tag": "svg",
@@ -413,8 +437,8 @@
                               {
                                 "tag": "section",
                                 "text": "",
-                                "class": "tabsG",
-                                "style": "background: var(--color-white); display: flex; gap: 4px; .tabsG__nav { display: flex; gap: 10px; border-right: 2px solid var(--grey-200); flex-direction: column; align-items: center; } .tabsG__btn { padding: 2px 4px; border: none; background: none; cursor: pointer; font-family: 'Montserrat', sans-serif; font-weight: 600; color: var(--slate-500); transition: all 0.3s ease; border-bottom: 2px solid transparent; margin-bottom: -2px; display: flex; align-items: center; gap: 8px; white-space: nowrap; &:hover { color: var(--accent); } &._is-active { color: var(--accent); border-bottom-color: var(--accent); } } .tabsG__btn .svg-wrapper { transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; } .tabsG__btn svg { display: block; width: 18px; height: 18px; transition: all 0.3s ease; } .tabsG__content { background: var(--color-white); padding: 4px; border-radius: 4px; flex: 0 1 100%; } .tabsG__pane { display: none; overflow: hidden; height: 0; opacity: 0; transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease; border: 1px solid var(--grey-300); padding: 4px 6px; box-sizing: border-box; &._is-active { display: block; height: auto; opacity: 1; overflow: visible; } } }",
+                                "class": "tabsG _has-active",
+                                "style": "background-color: var(--tab-bg); color: var(--tab-text); border: var(--site-border-width, 1px) solid var(--tab-border); border-radius: var(--site-radius, 12px); box-shadow: none; display: flex; width: 100%; max-width: 100%; overflow: hidden; box-sizing: border-box; &:not(._has-active) { width: fit-content; > .tabsG__nav { border-right: none; border-bottom: none; } > .tabsG__content { display: none; } } @media (max-width: 640px) { flex-direction: column; } .tabsG__nav { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 12px; background-color: var(--tab-nav-bg); border-right: var(--site-border-width, 1px) solid var(--tab-border); flex-shrink: 0; box-sizing: border-box; @media (max-width: 640px) { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: var(--site-border-width, 1px) solid var(--tab-border); } } .tabsG__btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 14px; border: var(--site-border-width, 1px) solid transparent; border-radius: var(--site-radius-btn, 8px); background: transparent; cursor: pointer; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: 1.25; color: var(--tab-muted); white-space: nowrap; text-align: left; user-select: none; box-sizing: border-box; transition: all 0.2s ease; @media (max-width: 640px) { width: auto; } &:hover { color: var(--tab-text); background-color: color-mix(in srgb, var(--tab-accent) 10%, transparent); } &._is-active { color: var(--tab-on-accent); background-color: var(--tab-accent); border-color: var(--tab-accent); box-shadow: var(--site-shadow, none); } } .tabsG__btn .svg-wrapper { transition: transform 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; } .tabsG__btn svg { display: block; width: 18px; height: 18px; transition: all 0.2s ease; } .tabsG__content { background: transparent; padding: 16px; flex: 1 1 auto; min-width: 0; box-sizing: border-box; } .tabsG__pane { display: none; overflow: hidden; height: 0; opacity: 0; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.9375rem); line-height: var(--site-line-height-body, 1.6); color: var(--tab-text); transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease; box-sizing: border-box; &._is-active { display: block; height: auto; opacity: 1; overflow: visible; } }",
                                 "attributes": {},
                                 "children": [
                                   {
@@ -429,14 +453,18 @@
                                         "text": "Tab 1",
                                         "class": "tabsG__btn _is-active",
                                         "style": "",
-                                        "attributes": {},
+                                        "attributes": {
+                                          "type": "button"
+                                        },
                                         "children": [
                                           {
                                             "tag": "i",
                                             "text": "",
                                             "class": "svg-wrapper",
                                             "style": "",
-                                            "attributes": {},
+                                            "attributes": {
+                                              "aria-hidden": "true"
+                                            },
                                             "children": [
                                               {
                                                 "tag": "svg",
@@ -477,14 +505,18 @@
                                         "text": "Tab 2",
                                         "class": "tabsG__btn",
                                         "style": "",
-                                        "attributes": {},
+                                        "attributes": {
+                                          "type": "button"
+                                        },
                                         "children": [
                                           {
                                             "tag": "i",
                                             "text": "",
                                             "class": "svg-wrapper",
                                             "style": "",
-                                            "attributes": {},
+                                            "attributes": {
+                                              "aria-hidden": "true"
+                                            },
                                             "children": [
                                               {
                                                 "tag": "svg",
@@ -525,14 +557,18 @@
                                         "text": "Tab 3",
                                         "class": "tabsG__btn",
                                         "style": "",
-                                        "attributes": {},
+                                        "attributes": {
+                                          "type": "button"
+                                        },
                                         "children": [
                                           {
                                             "tag": "i",
                                             "text": "",
                                             "class": "svg-wrapper",
                                             "style": "",
-                                            "attributes": {},
+                                            "attributes": {
+                                              "aria-hidden": "true"
+                                            },
                                             "children": [
                                               {
                                                 "tag": "svg",
@@ -618,14 +654,6 @@
                                 ]
                               }
                             ]
-                          },
-                          {
-                            "tag": "div",
-                            "text": "Third tab content. All three panels are controlled by a single lightweight script.",
-                            "class": "tabsG__pane",
-                            "style": "",
-                            "attributes": {},
-                            "children": []
                           }
                         ]
                       }
@@ -641,7 +669,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: tabs-horizontal */\n(function () {\n  if (window.__tabsHorizontalGInit) return;\n  window.__tabsHorizontalGInit = true;\n\n  function prepPane(pane) {\n    pane.style.overflow = 'hidden';\n    pane.style.boxSizing = 'border-box';\n    pane.style.transition = 'height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease';\n  }\n\n  function initPanes() {\n    document.querySelectorAll('.tabsG .tabsG__pane').forEach(function (pane) {\n      if (pane.dataset.tabsGInit === 'true') return;\n      pane.dataset.tabsGInit = 'true';\n      prepPane(pane);\n      if (pane.classList.contains('_is-active')) {\n        pane.style.display = 'block';\n        pane.style.height = 'auto';\n        pane.style.opacity = '1';\n        pane.style.overflow = 'visible';\n      } else {\n        pane.style.display = 'none';\n        pane.style.height = '0px';\n        pane.style.opacity = '0';\n        pane.style.overflow = 'hidden';\n      }\n    });\n  }\n\n  function openPane(pane) {\n    prepPane(pane);\n    pane.style.display = 'block';\n    pane.classList.add('_is-active');\n    pane.style.height = 'auto';\n    var target = pane.scrollHeight;\n    pane.style.height = '0px';\n    pane.style.opacity = '0';\n\n    pane.offsetHeight;\n\n    pane.style.opacity = '1';\n    pane.style.height = target + 'px';\n  }\n\n  function closePane(pane) {\n    pane.style.overflow = 'hidden';\n    var start = pane.scrollHeight || pane.offsetHeight;\n    pane.style.transition = 'none';\n    pane.style.height = start + 'px';\n    pane.style.opacity = '1';\n\n    pane.offsetHeight;\n\n    pane.style.transition = 'height 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease';\n    pane.classList.remove('_is-active');\n    pane.style.opacity = '0';\n    pane.style.height = '0px';\n  }\n\n  function activateTab(btn, directTab) {\n    if (!btn || !directTab || btn.classList.contains('_is-active')) return;\n\n    var btns = Array.from(directTab.querySelectorAll('.tabsG__btn'))\n      .filter(function (b) { return b.closest('.tabsG') === directTab; });\n    var panes = Array.from(directTab.querySelectorAll('.tabsG__pane'))\n      .filter(function (p) { return p.closest('.tabsG') === directTab; });\n\n    var idx = btns.indexOf(btn);\n    if (idx === -1) return;\n\n    btns.forEach(function (b, i) {\n      b.classList.remove('_is-active');\n      if (panes[i] && panes[i].classList.contains('_is-active')) {\n        closePane(panes[i]);\n      }\n    });\n\n    btn.classList.add('_is-active');\n    if (panes[idx]) {\n      openPane(panes[idx]);\n    }\n  }\n\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initPanes);\n  } else {\n    initPanes();\n  }\n  setTimeout(initPanes, 300);\n\n  document.addEventListener('transitionend', function (e) {\n    if (e.propertyName === 'height' && e.target.classList.contains('tabsG__pane')) {\n      var pane = e.target;\n      if (pane.classList.contains('_is-active')) {\n        pane.style.height = 'auto';\n        pane.style.overflow = 'visible';\n      } else {\n        pane.style.display = 'none';\n      }\n    }\n  });\n\n  document.addEventListener('click', function (e) {\n    var btn = e.target.closest('.tabsG__btn');\n    if (!btn) return;\n    var directTab = btn.closest('.tabsG');\n    if (!directTab) return;\n\n    e.preventDefault();\n    activateTab(btn, directTab);\n  });\n})();\n/* @end: tabs-horizontal */",
+    "text": "/* @component: tabs-horizontal */\n(function () {\n  if (window.__tabsHorizontalGInit) return;\n  window.__tabsHorizontalGInit = true;\n\n  function prepPane(pane) {\n    pane.style.overflow = 'hidden';\n    pane.style.boxSizing = 'border-box';\n    pane.style.transition = 'height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease';\n  }\n\n  function collapseNestedImmediate(pane) {\n    pane.querySelectorAll('.tabsG__btn._is-active').forEach(function (b) {\n      b.classList.remove('_is-active');\n    });\n    pane.querySelectorAll('.tabsG__pane').forEach(function (subPane) {\n      subPane.classList.remove('_is-active');\n      subPane.dataset.collapseNested = 'false';\n      subPane.style.transition = 'none';\n      subPane.style.display = 'none';\n      subPane.style.height = '0px';\n      subPane.style.opacity = '0';\n      subPane.style.overflow = 'hidden';\n    });\n    pane.querySelectorAll('.tabsG').forEach(function (subTabs) {\n      subTabs.classList.remove('_has-active');\n    });\n  }\n\n  function syncNavState(tabsEl) {\n    if (!tabsEl) return;\n    var hasActive = Array.from(tabsEl.querySelectorAll('.tabsG__pane._is-active'))\n      .some(function (p) { return p.closest('.tabsG') === tabsEl; });\n    tabsEl.classList.toggle('_has-active', hasActive);\n  }\n\n  function initPanes() {\n    document.querySelectorAll('.tabsG .tabsG__pane').forEach(function (pane) {\n      if (pane.dataset.tabsGInit === 'true') return;\n      pane.dataset.tabsGInit = 'true';\n      prepPane(pane);\n      if (pane.classList.contains('_is-active')) {\n        pane.style.display = 'block';\n        pane.style.height = 'auto';\n        pane.style.opacity = '1';\n        pane.style.overflow = 'visible';\n      } else {\n        pane.style.display = 'none';\n        pane.style.height = '0px';\n        pane.style.opacity = '0';\n        pane.style.overflow = 'hidden';\n      }\n    });\n    document.querySelectorAll('.tabsG').forEach(syncNavState);\n  }\n\n  function openPane(pane) {\n    if (!pane) return;\n    var owner = pane.closest('.tabsG');\n    if (pane.dataset.collapseNested === 'true') {\n      collapseNestedImmediate(pane);\n      pane.dataset.collapseNested = 'false';\n    }\n    if (owner) owner.classList.add('_has-active');\n\n    pane.style.transition = 'none';\n    pane.style.display = 'block';\n    pane.style.overflow = 'hidden';\n    pane.classList.add('_is-active');\n    pane.style.height = 'auto';\n    pane.style.opacity = '1';\n\n    var target = pane.scrollHeight;\n\n    if (target === 0) {\n      pane.style.height = 'auto';\n      pane.style.overflow = 'visible';\n      return;\n    }\n\n    pane.style.height = '0px';\n    pane.style.opacity = '0';\n    pane.offsetHeight;\n\n    prepPane(pane);\n    pane.style.opacity = '1';\n    pane.style.height = target + 'px';\n  }\n\n  function closePane(pane, collapseChildren) {\n    if (!pane) return;\n    var start = pane.scrollHeight || pane.offsetHeight;\n    if (collapseChildren) {\n      pane.querySelectorAll('.tabsG__btn._is-active').forEach(function (b) {\n        b.classList.remove('_is-active');\n      });\n      pane.dataset.collapseNested = 'true';\n    }\n    if (start === 0) {\n      pane.classList.remove('_is-active');\n      pane.style.display = 'none';\n      pane.style.opacity = '0';\n      pane.style.height = '0px';\n      if (collapseChildren) {\n        collapseNestedImmediate(pane);\n        pane.dataset.collapseNested = 'false';\n      }\n      syncNavState(pane.closest('.tabsG'));\n      return;\n    }\n    pane.style.overflow = 'hidden';\n    pane.style.transition = 'none';\n    pane.style.height = start + 'px';\n    pane.style.opacity = '1';\n\n    pane.offsetHeight;\n\n    pane.style.transition = 'height 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease';\n    pane.classList.remove('_is-active');\n    pane.style.opacity = '0';\n    pane.style.height = '0px';\n  }\n\n  function toggleTab(btn, directTab) {\n    if (!btn || !directTab) return;\n\n    var btns = Array.from(directTab.querySelectorAll('.tabsG__btn'))\n      .filter(function (b) { return b.closest('.tabsG') === directTab; });\n    var panes = Array.from(directTab.querySelectorAll('.tabsG__pane'))\n      .filter(function (p) { return p.closest('.tabsG') === directTab; });\n\n    var idx = btns.indexOf(btn);\n    if (idx === -1) return;\n\n    var isActive = btn.classList.contains('_is-active');\n\n    btns.forEach(function (b, i) {\n      b.classList.remove('_is-active');\n      if (panes[i] && panes[i].classList.contains('_is-active')) {\n        closePane(panes[i], true);\n      }\n    });\n\n    if (!isActive && panes[idx]) {\n      btn.classList.add('_is-active');\n      openPane(panes[idx]);\n    }\n  }\n\n  function collapseTab(btn, directTab) {\n    if (!btn || !directTab) return;\n    var btns = Array.from(directTab.querySelectorAll('.tabsG__btn'))\n      .filter(function (b) { return b.closest('.tabsG') === directTab; });\n    var panes = Array.from(directTab.querySelectorAll('.tabsG__pane'))\n      .filter(function (p) { return p.closest('.tabsG') === directTab; });\n\n    var idx = btns.indexOf(btn);\n    if (idx === -1) return;\n\n    btn.classList.remove('_is-active');\n    if (panes[idx]) {\n      if (panes[idx].classList.contains('_is-active')) {\n        closePane(panes[idx], true);\n      } else {\n        collapseNestedImmediate(panes[idx]);\n        syncNavState(directTab);\n      }\n    }\n  }\n\n  function collapseAllInRoot(root) {\n    root.querySelectorAll('.tabsG__btn._is-active').forEach(function (b) {\n      b.classList.remove('_is-active');\n    });\n    var directPanes = Array.from(root.querySelectorAll('.tabsG__pane'))\n      .filter(function (p) { return p.closest('.tabsG') === root; });\n    directPanes.forEach(function (p) {\n      if (p.classList.contains('_is-active')) {\n        closePane(p, true);\n      } else {\n        collapseNestedImmediate(p);\n      }\n    });\n  }\n\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initPanes);\n  } else {\n    initPanes();\n  }\n  setTimeout(initPanes, 300);\n\n  document.addEventListener('transitionend', function (e) {\n    if (e.propertyName === 'height' && e.target.classList.contains('tabsG__pane')) {\n      var pane = e.target;\n      if (pane.classList.contains('_is-active')) {\n        pane.style.height = 'auto';\n        pane.style.overflow = 'visible';\n      } else {\n        pane.style.display = 'none';\n        if (pane.dataset.collapseNested === 'true') {\n          collapseNestedImmediate(pane);\n          pane.dataset.collapseNested = 'false';\n        }\n        syncNavState(pane.closest('.tabsG'));\n      }\n    }\n  });\n\n  document.addEventListener('click', function (e) {\n    document.querySelectorAll('.tabsG').forEach(function (root) {\n      if (root.parentElement && root.parentElement.closest('.tabsG')) return;\n      if (!root.contains(e.target)) {\n        collapseAllInRoot(root);\n      }\n    });\n\n    var btn = e.target.closest('.tabsG__btn');\n    if (!btn) return;\n    var directTab = btn.closest('.tabsG');\n    if (!directTab) return;\n\n    e.preventDefault();\n    toggleTab(btn, directTab);\n  });\n\n  document.addEventListener('dblclick', function (e) {\n    var btn = e.target.closest('.tabsG__btn');\n    if (!btn) return;\n    var directTab = btn.closest('.tabsG');\n    if (!directTab) return;\n\n    e.preventDefault();\n    collapseTab(btn, directTab);\n  });\n})();\n/* @end: tabs-horizontal */",
     "class": "",
     "style": "",
     "attributes": {},

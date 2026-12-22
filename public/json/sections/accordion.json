@@ -3,29 +3,31 @@
     "tag": "div",
     "text": "",
     "class": "accordion-container",
-    "style": "--accordion-border: var(--border-color, var(--slate-200, #e2e8f0)); --accordion-header-color: var(--navy-900, #0f172a); --accordion-accent: var(--accent, #2563eb); --accordion-bg: var(--color-white, #ffffff); width: 100%; position: relative; box-sizing: border-box;",
+    "style": "--accordion-bg: var(--site-surface, #ffffff); --accordion-hover-bg: var(--site-surface-alt, #f8fafc); --accordion-border: var(--site-border, #cbd5e1); --accordion-header-color: var(--site-text, #0f172a); --accordion-text: var(--site-text-muted, #475569); --accordion-accent: var(--site-primary, #2563eb); --accordion-accent-hover: var(--site-primary-hover, #1d4ed8); width: 100%; display: flex; flex-direction: column; gap: 10px; position: relative; font-family: var(--site-font-body, sans-serif); box-sizing: border-box;",
     "attributes": {},
     "children": [
       {
         "tag": "div",
         "text": "",
         "class": "accordion",
-        "style": "position: relative;&._is-active { &>.accordion-header {.svg-wrapper{   transform: rotate(180deg);   } }  &>.accordion-content {   grid-template-rows: 1fr !important; }}",
+        "style": "position: relative; background-color: var(--accordion-bg); border: var(--site-border-width, 1px) solid var(--accordion-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); overflow: hidden; transition: border-color 0.2s ease, box-shadow 0.2s ease; box-sizing: border-box; &._is-active { border-color: var(--accordion-accent); & > .accordion-header { color: var(--accordion-accent); .svg-wrapper { transform: rotate(180deg); } } & > .accordion-content { grid-template-rows: 1fr !important; opacity: 1; } }",
         "attributes": {},
         "children": [
           {
             "tag": "div",
             "text": "Item 1",
             "class": "accordion-header",
-            "style": "cursor: pointer;display: flex;justify-content: space-between;align-items: center;transition: all 0.2s;&:hover { color: var(--accent-hover);}",
+            "style": "cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; color: var(--accordion-header-color); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-body, 1rem); font-weight: 600; line-height: var(--site-line-height-heading, 1.25); text-align: left; user-select: none; box-sizing: border-box; transition: color 0.2s ease, background-color 0.2s ease; &:hover { color: var(--accordion-accent-hover); background-color: var(--accordion-hover-bg); }",
             "attributes": {},
             "children": [
               {
                 "tag": "i",
                 "text": "",
                 "class": "svg-wrapper",
-                "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px; svg { width: 100%; height: 100%; display: inline-block; }",
-                "attributes": {},
+                "style": "transition: transform 0.25s ease-in-out; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; width: 20px; height: 20px; svg { width: 100%; height: 100%; display: block; }",
+                "attributes": {
+                  "aria-hidden": "true"
+                },
                 "children": [
                   {
                     "tag": "svg",
@@ -62,23 +64,32 @@
             "tag": "div",
             "text": "",
             "class": "accordion-content",
-            "style": " overflow: hidden; display: grid; grid-template-rows: 0fr; transition: all 0.2s ease;",
+            "style": "overflow: hidden; display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;",
             "attributes": {},
             "children": [
               {
                 "tag": "div",
                 "text": "",
                 "class": "accordion-wrap",
-                "style": "min-height: 0;",
+                "style": "min-height: 0; overflow: hidden;",
                 "attributes": {},
                 "children": [
                   {
-                    "tag": "p",
-                    "text": "Content for Item 1",
-                    "class": "",
-                    "style": "",
+                    "tag": "div",
+                    "text": "",
+                    "class": "accordion-body",
+                    "style": "padding: 0 18px 16px; box-sizing: border-box;",
                     "attributes": {},
-                    "children": []
+                    "children": [
+                      {
+                        "tag": "p",
+                        "text": "Content for Item 1",
+                        "class": "accordion-text",
+                        "style": "margin: 0; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); line-height: var(--site-line-height-body, 1.625); color: var(--accordion-text);",
+                        "attributes": {},
+                        "children": []
+                      }
+                    ]
                   }
                 ]
               }

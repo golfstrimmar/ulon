@@ -32,7 +32,7 @@ The content is organized as follows:
 <notes>
 - Some files may have been excluded based on .gitignore rules and Repomix's configuration
 - Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
-- Only files matching these patterns are included: public/themes/**
+- Only files matching these patterns are included: public/json/inputs/**
 - Files matching patterns in .gitignore are excluded
 - Files matching default ignore patterns are excluded
 - Files are sorted by Git change count (files with more changes are at the bottom)
@@ -42,608 +42,1193 @@ The content is organized as follows:
 
 <directory_structure>
 public/
-  themes/
-    dark.json
-    emerald.json
-    glass-aurora.json
-    light-blue.json
-    luxury-noir.json
-    material-design.json
-    neo-brutal.json
-    nordic-mono.json
-    pastel-clay.json
-    purple.json
-    sunset-coral.json
-    swiss-editorial.json
-    warm-orange.json
+  json/
+    inputs/
+      f-check.json
+      f-number.json
+      fieldset-radio.json
+      fieldset.json
+      fildset-input-data.json
+      fildset-rating.json
+      input-field.json
+      input-placeholder.json
+      input-underline.json
+      input.json
+      range-wrap-js.json
+      script-all-inputs.json
+      search-f.json
+      search-small.json
+      textarea-field.json
+      textarea.json
 </directory_structure>
 
 <files>
 This section contains the contents of the repository's files.
 
-<file path="public/themes/dark.json">
-{
-  "id": "dark",
-  "name": "🌙 Dark Premium",
-  "colors": {
-    "bg": "#090d16",
-    "surface": "#131b2e",
-    "surfaceAlt": "var(--navy-950, #0a192f)",
-    "overlay": "rgba(0, 0, 0, 0.82)",
-    "text": "var(--slate-50, #f8fafc)",
-    "textMuted": "var(--slate-400, #94a3b8)",
-    "border": "var(--slate-800, #1e293b)",
-    "primary": "var(--amber-500, #f59e0b)",
-    "primaryHover": "var(--amber-400, #fbbf24)",
-    "onPrimary": "#090d16",
-    "secondary": "var(--slate-800, #3a4259)",
-    "secondaryHover": "var(--slate-700, #4f5875)",
-    "accent": "var(--teal-400, #64ffda)",
-    "accentHover": "var(--teal-500, #3de6c1)",
-    "success": "var(--green-500, #22c55e)",
-    "warning": "var(--amber-400, #fbbf24)",
-    "error": "var(--red-500, #ef4444)"
-  },
-  "typography": {
-    "fontDisplay": "var(--font-montserrat, 'Montserrat', sans-serif)",
-    "fontBody": "var(--font-inter, 'Inter', sans-serif)",
-    "fontMono": "var(--font-mono, monospace)",
-    "sizeDisplay": "var(--font-size-4xl, 3rem)",
-    "sizeH1": "var(--font-size-3xl, 2.25rem)",
-    "sizeH2": "var(--font-size-2xl, 1.875rem)",
-    "sizeH3": "var(--font-size-xl, 1.5rem)",
-    "sizeBody": "var(--font-size-base, 1rem)",
-    "sizeSm": "var(--font-size-sm, 0.875rem)",
-    "lineHeightHeading": "var(--line-height-tight, 1.25)",
-    "lineHeightBody": "var(--line-height-relaxed, 1.625)"
-  },
-  "shape": {
-    "radius": "12px",
-    "radiusBtn": "8px",
-    "borderWidth": "1px",
-    "shadow": "0 8px 20px rgba(0, 0, 0, 0.45)"
+<file path="public/json/inputs/input-placeholder.json">
+[
+  {
+    "tag": "input",
+    "text": "",
+    "class": "input-placeholder",
+    "style": "--input-bg: var(--site-surface, #ffffff); --input-border: var(--site-border, #cbd5e1); --input-accent: var(--site-primary, #4f46e5); --input-text: var(--site-text, #171825); --input-muted: var(--site-text-muted, #6b7694); width: 100%; height: 44px; padding: 0 14px; background-color: var(--input-bg); border-radius: var(--site-radius, 8px); border: var(--site-border-width, 1px) solid var(--input-border); color: var(--input-text); font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); box-shadow: var(--site-shadow, none); box-sizing: border-box; transition: border-color 0.2s ease, box-shadow 0.2s ease; &::placeholder { color: var(--input-muted); opacity: 0.8; } &:hover { border-color: var(--input-accent); } &:focus { outline: none; border-color: var(--input-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--input-accent) 18%, transparent); }",
+    "attributes": {
+      "type": "text",
+      "placeholder": "Enter text..."
+    },
+    "children": []
   }
-}
+]
 </file>
 
-<file path="public/themes/emerald.json">
-{
-  "id": "emerald",
-  "name": "🌿 Emerald Eco",
-  "colors": {
-    "bg": "var(--green-50, #f0fdf4)",
-    "surface": "var(--color-white, #ffffff)",
-    "surfaceAlt": "var(--green-100, #dcfce7)",
-    "overlay": "rgba(6, 78, 59, 0.68)",
-    "text": "#064e3b",
-    "textMuted": "#374151",
-    "border": "var(--green-300, #86efac)",
-    "primary": "#10b981",
-    "primaryHover": "#059669",
-    "onPrimary": "var(--color-white, #ffffff)",
-    "secondary": "var(--green-100, #dcfce7)",
-    "secondaryHover": "var(--green-200, #bbf7d0)",
-    "accent": "var(--teal-600, #2bccaa)",
-    "accentHover": "var(--teal-700, #1fb393)",
-    "success": "var(--green-600, #16a34a)",
-    "warning": "var(--amber-500, #f59e0b)",
-    "error": "var(--red-500, #ef4444)"
-  },
-  "typography": {
-    "fontDisplay": "var(--font-lato, 'Lato', sans-serif)",
-    "fontBody": "var(--font-open-sans, 'Open Sans', sans-serif)",
-    "fontMono": "var(--font-mono, monospace)",
-    "sizeDisplay": "var(--font-size-4xl, 3rem)",
-    "sizeH1": "var(--font-size-3xl, 2.25rem)",
-    "sizeH2": "var(--font-size-2xl, 1.875rem)",
-    "sizeH3": "var(--font-size-xl, 1.5rem)",
-    "sizeBody": "var(--font-size-base, 1rem)",
-    "sizeSm": "var(--font-size-sm, 0.875rem)",
-    "lineHeightHeading": "var(--line-height-snug, 1.375)",
-    "lineHeightBody": "var(--line-height-relaxed, 1.625)"
-  },
-  "shape": {
-    "radius": "16px",
-    "radiusBtn": "9999px",
-    "borderWidth": "1px",
-    "shadow": "0 6px 18px rgba(16, 185, 129, 0.12)"
+<file path="public/json/inputs/input-underline.json">
+[
+  {
+    "tag": "input",
+    "text": "",
+    "class": "input-underline",
+    "style": "--input-border: var(--site-border, #cbd5e1); --input-accent: var(--site-primary, #4f46e5); --input-text: var(--site-text, #171825); --input-muted: var(--site-text-muted, #6b7694); width: 100%; height: 40px; padding: 6px 2px; background-color: transparent; border: none; border-bottom: var(--site-border-width, 1px) solid var(--input-border); border-radius: 0; color: var(--input-text); font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); box-sizing: border-box; transition: border-color 0.2s ease; &::placeholder { color: var(--input-muted); opacity: 0.8; } &:hover { border-bottom-color: var(--input-accent); } &:focus { outline: none; border-bottom-color: var(--input-accent); border-bottom-width: 2px; }",
+    "attributes": {
+      "type": "text",
+      "placeholder": "Enter text..."
+    },
+    "children": []
   }
-}
+]
 </file>
 
-<file path="public/themes/glass-aurora.json">
-{
-  "id": "glass-aurora",
-  "name": "🫧 Glass Aurora",
-  "colors": {
-    "bg": "#090d16",
-    "surface": "rgba(255, 255, 255, 0.08)",
-    "surfaceAlt": "rgba(30, 27, 75, 0.55)",
-    "overlay": "rgba(8, 51, 68, 0.78)",
-    "text": "#f8fafc",
-    "textMuted": "#cbd5e1",
-    "border": "rgba(255, 255, 255, 0.22)",
-    "primary": "var(--cyan-400, #22d3ee)",
-    "primaryHover": "var(--cyan-300, #67e8f9)",
-    "onPrimary": "#083344",
-    "secondary": "rgba(255, 255, 255, 0.14)",
-    "secondaryHover": "rgba(255, 255, 255, 0.24)",
-    "accent": "var(--indigo-400, #818cf8)",
-    "accentHover": "var(--indigo-300, #a5b4fc)",
-    "success": "var(--green-400, #4ade80)",
-    "warning": "var(--amber-400, #fbbf24)",
-    "error": "var(--rose-400, #fb7185)"
-  },
-  "typography": {
-    "fontDisplay": "var(--font-montserrat, 'Montserrat', sans-serif)",
-    "fontBody": "var(--font-inter, 'Inter', sans-serif)",
-    "fontMono": "var(--font-mono, monospace)",
-    "sizeDisplay": "var(--font-size-4xl, 3rem)",
-    "sizeH1": "var(--font-size-3xl, 2.25rem)",
-    "sizeH2": "var(--font-size-2xl, 1.875rem)",
-    "sizeH3": "var(--font-size-xl, 1.5rem)",
-    "sizeBody": "var(--font-size-base, 1rem)",
-    "sizeSm": "var(--font-size-sm, 0.875rem)",
-    "lineHeightHeading": "var(--line-height-tight, 1.25)",
-    "lineHeightBody": "var(--line-height-relaxed, 1.625)"
-  },
-  "shape": {
-    "radius": "18px",
-    "radiusBtn": "12px",
-    "borderWidth": "1px",
-    "shadow": "0 10px 24px rgba(0, 0, 0, 0.35)"
+<file path="public/json/inputs/input.json">
+[
+  {
+    "tag": "input",
+    "text": "",
+    "class": "input-base",
+    "style": "--input-bg: var(--site-surface, #ffffff); --input-border: var(--site-border, rgba(0, 0, 0, 0.1)); --input-accent: var(--site-primary, #38bdf8); --input-text: var(--site-text, #0f172a); --input-muted: var(--site-text-muted, #64748b); width: 100%; height: 40px; padding: 0 12px; background-color: var(--input-bg); border-radius: var(--site-radius, 4px); border: var(--site-border-width, 1px) solid var(--input-border); color: var(--input-text); font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); box-shadow: var(--site-shadow, none); box-sizing: border-box; transition: border-color 0.2s ease; &::placeholder { color: var(--input-muted); opacity: 0.75; } &:hover { border-color: var(--input-accent); } &:focus { outline: none; border-color: var(--input-accent); }",
+    "attributes": {
+      "type": "text",
+      "placeholder": "Text"
+    },
+    "children": []
   }
-}
+]
 </file>
 
-<file path="public/themes/light-blue.json">
-{
-  "id": "light-blue",
-  "name": "💎 Light Business",
-  "colors": {
-    "bg": "var(--slate-50, #f8fafc)",
-    "surface": "var(--color-white, #ffffff)",
-    "surfaceAlt": "var(--blue-50, #eff6ff)",
-    "overlay": "rgba(15, 23, 42, 0.62)",
-    "text": "#0f172a",
-    "textMuted": "#475569",
-    "border": "#cbd5e1",
-    "primary": "var(--blue-600, #2563eb)",
-    "primaryHover": "var(--blue-700, #1d4ed8)",
-    "onPrimary": "var(--color-white, #ffffff)",
-    "secondary": "var(--slate-500, #8892b0)",
-    "secondaryHover": "var(--slate-700, #4f5875)",
-    "accent": "var(--sky-500, #0ea5e9)",
-    "accentHover": "var(--sky-600, #0284c7)",
-    "success": "var(--green-500, #22c55e)",
-    "warning": "var(--amber-500, #f59e0b)",
-    "error": "var(--red-500, #ef4444)"
-  },
-  "typography": {
-    "fontDisplay": "var(--font-inter, 'Inter', sans-serif)",
-    "fontBody": "var(--font-inter, 'Inter', sans-serif)",
-    "fontMono": "var(--font-mono, monospace)",
-    "sizeDisplay": "var(--font-size-4xl, 3rem)",
-    "sizeH1": "var(--font-size-3xl, 2.25rem)",
-    "sizeH2": "var(--font-size-2xl, 1.875rem)",
-    "sizeH3": "var(--font-size-xl, 1.5rem)",
-    "sizeBody": "var(--font-size-base, 1rem)",
-    "sizeSm": "var(--font-size-sm, 0.875rem)",
-    "lineHeightHeading": "var(--line-height-tight, 1.25)",
-    "lineHeightBody": "var(--line-height-relaxed, 1.625)"
-  },
-  "shape": {
-    "radius": "12px",
-    "radiusBtn": "8px",
-    "borderWidth": "1px",
-    "shadow": "0 4px 14px rgba(15, 23, 42, 0.08)"
+<file path="public/json/inputs/textarea.json">
+[
+  {
+    "tag": "textarea",
+    "text": "",
+    "class": "textarea-base",
+    "style": "--textarea-bg: var(--site-surface, #ffffff); --textarea-border: var(--site-border, rgba(0, 0, 0, 0.1)); --textarea-accent: var(--site-primary, #38bdf8); --textarea-text: var(--site-text, #0f172a); --textarea-muted: var(--site-text-muted, #64748b); width: 100%; min-height: 80px; padding: 10px 12px; background-color: var(--textarea-bg); border-radius: var(--site-radius, 4px); border: var(--site-border-width, 1px) solid var(--textarea-border); color: var(--textarea-text); font-size: var(--site-size-sm, 14px); font-family: var(--site-font-body, sans-serif); box-shadow: var(--site-shadow, none); box-sizing: border-box; transition: border-color 0.2s ease; resize: vertical; &::placeholder { color: var(--textarea-muted); opacity: 0.75; } &:hover { border-color: var(--textarea-accent); } &:focus { outline: none; border-color: var(--textarea-accent); }",
+    "attributes": {
+      "placeholder": "Textarea text"
+    },
+    "children": []
   }
-}
+]
 </file>
 
-<file path="public/themes/luxury-noir.json">
-{
-  "id": "luxury-noir",
-  "name": "🥂 Luxury Noir",
-  "colors": {
-    "bg": "#0c0a09",
-    "surface": "#171412",
-    "surfaceAlt": "#221d19",
-    "overlay": "rgba(12, 10, 9, 0.86)",
-    "text": "#fafaf9",
-    "textMuted": "#a8a29e",
-    "border": "#3f3832",
-    "primary": "#d4af37",
-    "primaryHover": "#e5c158",
-    "onPrimary": "#0c0a09",
-    "secondary": "#29231f",
-    "secondaryHover": "#3f3832",
-    "accent": "var(--amber-400, #fbbf24)",
-    "accentHover": "var(--amber-300, #fcd34d)",
-    "success": "var(--green-500, #22c55e)",
-    "warning": "var(--amber-500, #f59e0b)",
-    "error": "var(--rose-500, #f43f5e)"
+<file path="public/json/inputs/f-check.json">
+[
+  {
+    "tag": "div",
+    "text": "",
+    "class": "input-check",
+    "style": "--check-border: var(--site-text-muted, #6b7694); --check-active: var(--site-primary, #2563eb); --check-on-active: var(--site-on-primary, #ffffff); --check-text: var(--site-text, #0f172a); position: relative; display: inline-flex; align-items: center; min-height: 24px;",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "input",
+        "text": "",
+        "class": "input-check-native",
+        "style": "position: absolute; opacity: 0; width: 1px; height: 1px; margin: -1px; pointer-events: none; &:checked + label::before, &:checked + .input-check-label::before { background-color: var(--check-active); border-color: var(--check-active); } &:checked + label::after, &:checked + .input-check-label::after { transform: translateY(-60%) rotate(45deg) scale(1); opacity: 1; } &:focus-visible + label::before, &:focus-visible + .input-check-label::before { outline: 2px solid var(--check-active); outline-offset: 2px; }",
+        "attributes": {
+          "id": "input-check",
+          "name": "input-check",
+          "type": "checkbox"
+        },
+        "children": []
+      },
+      {
+        "tag": "label",
+        "text": "Checkbox",
+        "class": "input-check-label",
+        "style": "position: relative; display: inline-flex; align-items: center; padding-left: 26px; cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); line-height: 20px; color: var(--check-text); user-select: none; transition: color 0.2s ease; &::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; border-radius: min(var(--site-radius, 4px), 6px); background-color: transparent; border: 2px solid var(--check-border); transition: all 0.2s ease; box-sizing: border-box; } &::after { content: ''; position: absolute; left: 6px; top: 50%; width: 5px; height: 9px; border: solid var(--check-on-active); border-width: 0 2px 2px 0; transform: translateY(-60%) rotate(45deg) scale(0); opacity: 0; transition: transform 0.15s ease-in-out, opacity 0.15s ease-in-out; box-sizing: border-box; } &:hover::before { border-color: var(--check-active); }",
+        "attributes": {
+          "for": "input-check"
+        },
+        "children": []
+      }
+    ]
   },
-  "typography": {
-    "fontDisplay": "var(--font-merriweather, 'Merriweather', serif)",
-    "fontBody": "var(--font-lato, 'Lato', sans-serif)",
-    "fontMono": "var(--font-mono, monospace)",
-    "sizeDisplay": "var(--font-size-4xl, 3rem)",
-    "sizeH1": "var(--font-size-3xl, 2.25rem)",
-    "sizeH2": "var(--font-size-2xl, 1.875rem)",
-    "sizeH3": "var(--font-size-xl, 1.5rem)",
-    "sizeBody": "var(--font-size-base, 1rem)",
-    "sizeSm": "var(--font-size-sm, 0.875rem)",
-    "lineHeightHeading": "var(--line-height-tight, 1.25)",
-    "lineHeightBody": "var(--line-height-relaxed, 1.625)"
-  },
-  "shape": {
-    "radius": "2px",
-    "radiusBtn": "2px",
-    "borderWidth": "1px",
-    "shadow": "0 8px 24px rgba(0, 0, 0, 0.55)"
+  {
+    "tag": "script",
+    "text": "/* @component: input-check */\n(function () {\n  function initCheckboxes() {\n    document.querySelectorAll('.input-check').forEach(function (container) {\n      if (container.dataset.initialized === 'true') return;\n      container.dataset.initialized = 'true';\n      const input = container.querySelector('input[type=\"checkbox\"]');\n      const label = container.querySelector('label');\n      if (input && label) {\n        const uniqueId = 'check-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);\n        input.id = uniqueId;\n        label.htmlFor = uniqueId;\n      }\n    });\n  }\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initCheckboxes);\n  } else {\n    initCheckboxes();\n  }\n  setTimeout(initCheckboxes, 100);\n})();\n/* @end: input-check */",
+    "class": "",
+    "style": "",
+    "attributes": {},
+    "children": []
   }
-}
+]
 </file>
 
-<file path="public/themes/material-design.json">
-{
-  "id": "material-design",
-  "name": "🔷 Material Design",
-  "colors": {
-    "bg": "var(--grey-50, #f9fafb)",
-    "surface": "var(--color-white, #ffffff)",
-    "surfaceAlt": "var(--indigo-50, #eef2ff)",
-    "overlay": "rgba(15, 23, 42, 0.56)",
-    "text": "var(--grey-900, #171825)",
-    "textMuted": "var(--grey-600, #5e6077)",
-    "border": "var(--indigo-100, #e0e7ff)",
-    "primary": "var(--indigo-600, #4f46e5)",
-    "primaryHover": "var(--indigo-700, #4338ca)",
-    "onPrimary": "var(--color-white, #ffffff)",
-    "secondary": "var(--slate-600, #6b7694)",
-    "secondaryHover": "var(--slate-700, #4f5875)",
-    "accent": "var(--cyan-600, #0891b2)",
-    "accentHover": "var(--cyan-700, #0e7490)",
-    "success": "var(--green-600, #16a34a)",
-    "warning": "var(--amber-500, #f59e0b)",
-    "error": "var(--red-600, #dc2626)"
+<file path="public/json/inputs/f-number.json">
+[
+  {
+    "tag": "div",
+    "text": "",
+    "class": "f-number",
+    "style": "--num-bg: var(--site-surface, transparent); --num-text: var(--site-text, #334155); --num-accent: var(--site-primary, #2563eb); --num-border: var(--site-border, #cbd5e1); position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; font-family: var(--site-font-body, sans-serif);",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "button",
+        "text": "−",
+        "class": "num-btn num-btn--dec",
+        "style": "width: 28px; height: 28px; border-radius: var(--site-radius-btn, 50%); border: none; outline: var(--site-border-width, 1px) solid var(--num-border); background: var(--num-bg); color: var(--num-text); font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s ease-in-out; &:hover { outline-color: var(--num-accent); color: var(--num-accent); }",
+        "attributes": {
+          "type": "button",
+          "aria-label": "Decrease value"
+        },
+        "children": []
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "class": "num-input",
+        "style": "width: min-content; height: 100%; max-width: 50px; cursor: pointer; position: relative; background: var(--num-bg); z-index: 5; outline: var(--site-border-width, 1px) solid var(--num-border); border: none; padding: 5px; transition: all 0.2s ease-in-out; border-radius: var(--site-radius, 8px); font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); text-align: center; color: var(--num-text); -moz-appearance: textfield; &::placeholder { opacity: 0; } &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; } &:hover, &:focus { outline-color: var(--num-accent); }",
+        "attributes": {
+          "id": "f-number-input",
+          "max": "10",
+          "min": "0",
+          "name": "f-number-input",
+          "step": "1",
+          "type": "number",
+          "value": "0",
+          "placeholder": ""
+        },
+        "children": []
+      },
+      {
+        "tag": "button",
+        "text": "+",
+        "class": "num-btn num-btn--inc",
+        "style": "width: 28px; height: 28px; border-radius: var(--site-radius-btn, 50%); border: none; outline: var(--site-border-width, 1px) solid var(--num-border); background: var(--num-bg); color: var(--num-text); font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s ease-in-out; &:hover { outline-color: var(--num-accent); color: var(--num-accent); }",
+        "attributes": {
+          "type": "button",
+          "aria-label": "Increase value"
+        },
+        "children": []
+      }
+    ]
   },
-  "typography": {
-    "fontDisplay": "var(--font-roboto, 'Roboto', sans-serif)",
-    "fontBody": "var(--font-roboto, 'Roboto', sans-serif)",
-    "fontMono": "var(--font-mono, monospace)",
-    "sizeDisplay": "var(--font-size-4xl, 3rem)",
-    "sizeH1": "var(--font-size-3xl, 2.25rem)",
-    "sizeH2": "var(--font-size-2xl, 1.875rem)",
-    "sizeH3": "var(--font-size-xl, 1.5rem)",
-    "sizeBody": "var(--font-size-base, 1rem)",
-    "sizeSm": "var(--font-size-sm, 0.875rem)",
-    "lineHeightHeading": "var(--line-height-tight, 1.25)",
-    "lineHeightBody": "var(--line-height-normal, 1.5)"
-  },
-  "shape": {
-    "radius": "16px",
-    "radiusBtn": "9999px",
-    "borderWidth": "1px",
-    "shadow": "0 4px 12px rgba(23, 24, 37, 0.08), 0 1px 3px rgba(23, 24, 37, 0.06)"
+  {
+    "tag": "script",
+    "text": "/* @component: f-number */\n(function () {\n  function initNumberInputs() {\n    document.querySelectorAll('.f-number').forEach(function (container) {\n      if (container.dataset.initialized === 'true') return;\n      container.dataset.initialized = 'true';\n      const input = container.querySelector('input[type=\"number\"]');\n      const decBtn = container.querySelector('.num-btn--dec');\n      const incBtn = container.querySelector('.num-btn--inc');\n      if (!input) return;\n      function updateValue(delta) {\n        const min = input.hasAttribute('min') ? parseFloat(input.min) : -Infinity;\n        const max = input.hasAttribute('max') ? parseFloat(input.max) : Infinity;\n        const step = input.hasAttribute('step') ? parseFloat(input.step) || 1 : 1;\n        let val = (parseFloat(input.value) || 0) + delta * step;\n        if (val < min) val = min;\n        if (val > max) val = max;\n        input.value = val;\n        input.dispatchEvent(new Event('input', { bubbles: true }));\n        input.dispatchEvent(new Event('change', { bubbles: true }));\n      }\n      if (decBtn) decBtn.addEventListener('click', function () { updateValue(-1); });\n      if (incBtn) incBtn.addEventListener('click', function () { updateValue(1); });\n    });\n  }\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initNumberInputs);\n  } else {\n    initNumberInputs();\n  }\n  setTimeout(initNumberInputs, 300);\n})();\n/* @end: f-number */",
+    "class": "",
+    "style": "",
+    "attributes": {},
+    "children": []
   }
-}
+]
 </file>
 
-<file path="public/themes/neo-brutal.json">
-{
-  "id": "neo-brutal",
-  "name": "🟨 Neo-Brutalism",
-  "colors": {
-    "bg": "var(--yellow-100, #fef9c3)",
-    "surface": "var(--color-white, #ffffff)",
-    "surfaceAlt": "var(--yellow-200, #fef08a)",
-    "overlay": "rgba(9, 9, 11, 0.78)",
-    "text": "#09090b",
-    "textMuted": "#27272a",
-    "border": "#09090b",
-    "primary": "#ff4d00",
-    "primaryHover": "var(--orange-600, #ea580c)",
-    "onPrimary": "#09090b",
-    "secondary": "var(--color-white, #ffffff)",
-    "secondaryHover": "var(--yellow-200, #fef08a)",
-    "accent": "var(--yellow-400, #facc15)",
-    "accentHover": "var(--amber-400, #fbbf24)",
-    "success": "var(--green-500, #22c55e)",
-    "warning": "var(--amber-500, #f59e0b)",
-    "error": "var(--red-600, #dc2626)"
-  },
-  "typography": {
-    "fontDisplay": "var(--font-archivo-black, 'Archivo Black', sans-serif)",
-    "fontBody": "var(--font-inter, 'Inter', sans-serif)",
-    "fontMono": "var(--font-mono, monospace)",
-    "sizeDisplay": "var(--font-size-4xl, 3rem)",
-    "sizeH1": "var(--font-size-3xl, 2.25rem)",
-    "sizeH2": "var(--font-size-2xl, 1.875rem)",
-    "sizeH3": "var(--font-size-xl, 1.5rem)",
-    "sizeBody": "var(--font-size-base, 1rem)",
-    "sizeSm": "var(--font-size-sm, 0.875rem)",
-    "lineHeightHeading": "1.1",
-    "lineHeightBody": "var(--line-height-normal, 1.5)"
-  },
-  "shape": {
-    "radius": "0px",
-    "radiusBtn": "0px",
-    "borderWidth": "2px",
-    "shadow": "4px 4px 0px #09090b"
+<file path="public/json/inputs/fieldset-radio.json">
+[
+  {
+    "tag": "fieldset",
+    "text": "",
+    "class": "field-radio",
+    "style": "--radio-accent: var(--site-primary, #00ae9a); --radio-border: var(--site-text-muted, #6b7694); --radio-text: var(--site-text, #0f172a); margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 8px; font-family: var(--site-font-body, sans-serif);",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "div",
+        "text": "",
+        "class": "f-radio",
+        "style": "position: relative; display: flex; align-items: center;",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "input",
+            "text": "",
+            "class": "f-radio-native sr-only",
+            "style": "position: absolute !important; opacity: 0 !important; width: 1px !important; height: 1px !important; pointer-events: none !important; &:checked + label { color: var(--radio-accent); } &:checked + label::before { border-color: var(--radio-accent); } &:checked + label::after { opacity: 1; }",
+            "attributes": {
+              "id": "radio-10",
+              "name": "a",
+              "type": "radio",
+              "value": "16-25",
+              "checked": "checked"
+            },
+            "children": []
+          },
+          {
+            "tag": "label",
+            "text": "16-25",
+            "class": "f-radio-label",
+            "style": "display: inline-flex; align-items: center; position: relative; cursor: pointer; opacity: 1; font-size: var(--site-size-sm, 14px); line-height: 1.2; padding: 0 0 0 26px; user-select: none; color: var(--radio-text); transition: color 0.2s ease-in-out; &:hover { color: var(--radio-accent); } &:hover::before { border-color: var(--radio-accent); } &::before, &::after { display: block; content: ''; position: absolute; border-radius: 50%; transition: all 0.2s ease-in-out; } &::before { left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border: 2px solid var(--radio-border); background: transparent; box-sizing: border-box; } &::after { left: 4px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: var(--radio-accent); opacity: 0; box-sizing: border-box; }",
+            "attributes": {
+              "for": "radio-10"
+            },
+            "children": []
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "text": "",
+        "class": "f-radio",
+        "style": "position: relative; display: flex; align-items: center;",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "input",
+            "text": "",
+            "class": "f-radio-native sr-only",
+            "style": "position: absolute !important; opacity: 0 !important; width: 1px !important; height: 1px !important; pointer-events: none !important; &:checked + label { color: var(--radio-accent); } &:checked + label::before { border-color: var(--radio-accent); } &:checked + label::after { opacity: 1; }",
+            "attributes": {
+              "id": "radio-11",
+              "name": "a",
+              "type": "radio",
+              "value": "26-35"
+            },
+            "children": []
+          },
+          {
+            "tag": "label",
+            "text": "26-35",
+            "class": "f-radio-label",
+            "style": "display: inline-flex; align-items: center; position: relative; cursor: pointer; opacity: 1; font-size: var(--site-size-sm, 14px); line-height: 1.2; padding: 0 0 0 26px; user-select: none; color: var(--radio-text); transition: color 0.2s ease-in-out; &:hover { color: var(--radio-accent); } &:hover::before { border-color: var(--radio-accent); } &::before, &::after { display: block; content: ''; position: absolute; border-radius: 50%; transition: all 0.2s ease-in-out; } &::before { left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border: 2px solid var(--radio-border); background: transparent; box-sizing: border-box; } &::after { left: 4px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: var(--radio-accent); opacity: 0; box-sizing: border-box; }",
+            "attributes": {
+              "for": "radio-11"
+            },
+            "children": []
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "text": "",
+        "class": "f-radio",
+        "style": "position: relative; display: flex; align-items: center;",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "input",
+            "text": "",
+            "class": "f-radio-native sr-only",
+            "style": "position: absolute !important; opacity: 0 !important; width: 1px !important; height: 1px !important; pointer-events: none !important; &:checked + label { color: var(--radio-accent); } &:checked + label::before { border-color: var(--radio-accent); } &:checked + label::after { opacity: 1; }",
+            "attributes": {
+              "id": "radio-12",
+              "name": "a",
+              "type": "radio",
+              "value": "36-45"
+            },
+            "children": []
+          },
+          {
+            "tag": "label",
+            "text": "36-45",
+            "class": "f-radio-label",
+            "style": "display: inline-flex; align-items: center; position: relative; cursor: pointer; opacity: 1; font-size: var(--site-size-sm, 14px); line-height: 1.2; padding: 0 0 0 26px; user-select: none; color: var(--radio-text); transition: color 0.2s ease-in-out; &:hover { color: var(--radio-accent); } &:hover::before { border-color: var(--radio-accent); } &::before, &::after { display: block; content: ''; position: absolute; border-radius: 50%; transition: all 0.2s ease-in-out; } &::before { left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border: 2px solid var(--radio-border); background: transparent; box-sizing: border-box; } &::after { left: 4px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: var(--radio-accent); opacity: 0; box-sizing: border-box; }",
+            "attributes": {
+              "for": "radio-12"
+            },
+            "children": []
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "text": "",
+        "class": "f-radio",
+        "style": "position: relative; display: flex; align-items: center;",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "input",
+            "text": "",
+            "class": "f-radio-native sr-only",
+            "style": "position: absolute !important; opacity: 0 !important; width: 1px !important; height: 1px !important; pointer-events: none !important; &:checked + label { color: var(--radio-accent); } &:checked + label::before { border-color: var(--radio-accent); } &:checked + label::after { opacity: 1; }",
+            "attributes": {
+              "id": "radio-13",
+              "name": "a",
+              "type": "radio",
+              "value": "55"
+            },
+            "children": []
+          },
+          {
+            "tag": "label",
+            "text": "more 45",
+            "class": "f-radio-label",
+            "style": "display: inline-flex; align-items: center; position: relative; cursor: pointer; opacity: 1; font-size: var(--site-size-sm, 14px); line-height: 1.2; padding: 0 0 0 26px; user-select: none; color: var(--radio-text); transition: color 0.2s ease-in-out; &:hover { color: var(--radio-accent); } &:hover::before { border-color: var(--radio-accent); } &::before, &::after { display: block; content: ''; position: absolute; border-radius: 50%; transition: all 0.2s ease-in-out; } &::before { left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border: 2px solid var(--radio-border); background: transparent; box-sizing: border-box; } &::after { left: 4px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; background: var(--radio-accent); opacity: 0; box-sizing: border-box; }",
+            "attributes": {
+              "for": "radio-13"
+            },
+            "children": []
+          }
+        ]
+      }
+    ]
   }
-}
+]
 </file>
 
-<file path="public/themes/nordic-mono.json">
-{
-  "id": "nordic-mono",
-  "name": "❄️ Nordic Minimal",
-  "colors": {
-    "bg": "#f1f5f9",
-    "surface": "var(--color-white, #ffffff)",
-    "surfaceAlt": "var(--slate-100, #f1f3f7)",
-    "overlay": "rgba(15, 23, 42, 0.65)",
-    "text": "#0f172a",
-    "textMuted": "#64748b",
-    "border": "#cbd5e1",
-    "primary": "#0d9488",
-    "primaryHover": "#0f766e",
-    "onPrimary": "var(--color-white, #ffffff)",
-    "secondary": "var(--slate-200, #e6e9f0)",
-    "secondaryHover": "var(--slate-300, #ccd6f6)",
-    "accent": "var(--slate-700, #4f5875)",
-    "accentHover": "var(--slate-900, #2a3142)",
-    "success": "var(--green-600, #16a34a)",
-    "warning": "var(--amber-500, #f59e0b)",
-    "error": "var(--red-600, #dc2626)"
-  },
-  "typography": {
-    "fontDisplay": "var(--font-inter, 'Inter', sans-serif)",
-    "fontBody": "var(--font-inter, 'Inter', sans-serif)",
-    "fontMono": "var(--font-mono, monospace)",
-    "sizeDisplay": "var(--font-size-4xl, 3rem)",
-    "sizeH1": "var(--font-size-3xl, 2.25rem)",
-    "sizeH2": "var(--font-size-2xl, 1.875rem)",
-    "sizeH3": "var(--font-size-xl, 1.5rem)",
-    "sizeBody": "var(--font-size-base, 1rem)",
-    "sizeSm": "var(--font-size-sm, 0.875rem)",
-    "lineHeightHeading": "var(--line-height-tight, 1.25)",
-    "lineHeightBody": "var(--line-height-relaxed, 1.625)"
-  },
-  "shape": {
-    "radius": "8px",
-    "radiusBtn": "6px",
-    "borderWidth": "1px",
-    "shadow": "0 2px 6px rgba(15, 23, 42, 0.05)"
+<file path="public/json/inputs/fieldset.json">
+[
+  {
+    "tag": "fieldset",
+    "text": "",
+    "class": "fieldset-base",
+    "style": "margin: 0; padding: 0; border: none; box-sizing: border-box;",
+    "attributes": {},
+    "children": []
   }
-}
+]
 </file>
 
-<file path="public/themes/pastel-clay.json">
-{
-  "id": "pastel-clay",
-  "name": "🍡 Pastel Soft UI",
-  "colors": {
-    "bg": "#f5f3ff",
-    "surface": "var(--color-white, #ffffff)",
-    "surfaceAlt": "var(--indigo-50, #eef2ff)",
-    "overlay": "rgba(30, 27, 75, 0.55)",
-    "text": "var(--indigo-950, #1e1b4b)",
-    "textMuted": "#5b557a",
-    "border": "var(--indigo-100, #e0e7ff)",
-    "primary": "var(--indigo-500, #6366f1)",
-    "primaryHover": "var(--indigo-600, #4f46e5)",
-    "onPrimary": "var(--color-white, #ffffff)",
-    "secondary": "var(--indigo-100, #e0e7ff)",
-    "secondaryHover": "var(--indigo-200, #c7d2fe)",
-    "accent": "var(--pink-400, #f472b6)",
-    "accentHover": "var(--pink-500, #ec4899)",
-    "success": "var(--green-500, #22c55e)",
-    "warning": "var(--amber-400, #fbbf24)",
-    "error": "var(--rose-500, #f43f5e)"
+<file path="public/json/inputs/fildset-input-data.json">
+[
+  {
+    "tag": "fieldset",
+    "text": "",
+    "class": "fieldset-data js-container-input-data",
+    "style": "--field-bg: var(--site-surface, transparent); --field-border: var(--site-border, rgba(0, 0, 0, 0.1)); --field-accent: var(--site-primary, #38bdf8); --field-text: var(--site-text, #0f172a); --field-muted: var(--site-text-muted, #6b7694); position: relative; display: block; flex: 0 0 auto; width: 100%; height: 40px; padding: 0 0 0 10px; background-color: var(--field-bg); border: var(--site-border-width, 1px) solid var(--field-border); border-radius: var(--site-radius, 4px); box-shadow: var(--site-shadow, none); outline: none; text-align: left; box-sizing: border-box; transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1); &:hover { border-color: var(--field-accent); } &:focus-within, &.has-value { border-color: var(--field-accent); } &:focus-within > .legend-data, &.has-value > .legend-data { visibility: visible; max-width: 100%; } &:focus-within > .label-data, &.has-value > .label-data { top: 0; left: 5px; padding: 0 10px; color: var(--field-accent); font-size: 11px; transform: translateY(-50%); } &:has(svg) { .label-data { padding-left: 25px; } .svg-wrapper { position: absolute; top: 50%; left: 0; display: block; width: 20px; height: 20px; transform: translateY(-50%); } &:focus-within > .label-data, &.has-value > .label-data { padding-right: 40px; padding-left: 30px; .svg-wrapper { left: 10px; width: 15px; height: 15px; } } } &.has-value { .input-data { color: var(--field-text); -webkit-text-fill-color: var(--field-text); } }",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "legend",
+        "text": "",
+        "class": "legend-data",
+        "style": "display: block; width: auto; max-width: 0; height: 0; margin: 0; padding: 0; visibility: hidden; overflow: hidden; white-space: nowrap; font-family: var(--site-font-body, sans-serif); font-size: 11px; box-sizing: border-box; transition: all 300ms cubic-bezier(0.25, 0.8, 0.25, 1);",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "span",
+            "text": "",
+            "class": "span-data",
+            "style": "display: inline-block; max-height: 11px; padding: 0 5px; opacity: 0; line-height: 1; font-family: var(--site-font-body, sans-serif); font-size: 11px; box-sizing: border-box;",
+            "attributes": {},
+            "children": []
+          }
+        ]
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "class": "input-data",
+        "style": "position: absolute; z-index: 10; top: 50%; left: 0; display: block; width: 100%; height: 100%; min-height: 40px; padding: 0 0 0 10px; border: 0; outline: none; appearance: auto; -webkit-appearance: auto; background-color: transparent; cursor: pointer; color: transparent; -webkit-text-fill-color: transparent; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); line-height: 1; transform: translateY(-50%); box-sizing: border-box; &:focus { outline: none; } &::placeholder { opacity: 0; } &[type='date']::-webkit-datetime-edit { color: transparent; -webkit-text-fill-color: transparent; } &[type='date']::-webkit-calendar-picker-indicator { display: none; }",
+        "attributes": {
+          "type": "date",
+          "id": "input4",
+          "name": "input4",
+          "placeholder": ""
+        },
+        "children": []
+      },
+      {
+        "tag": "label",
+        "text": "Data",
+        "class": "label-data",
+        "style": "position: absolute; z-index: 20; top: 50%; left: 10px; display: inline-block; padding: 0 5px; color: var(--field-muted); pointer-events: none; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); line-height: 1; transform: translateY(-50%); transition: all 300ms cubic-bezier(0.25, 0.8, 0.25, 1); box-sizing: border-box;",
+        "attributes": {
+          "for": "input4"
+        },
+        "children": []
+      }
+    ]
   },
-  "typography": {
-    "fontDisplay": "var(--font-montserrat, 'Montserrat', sans-serif)",
-    "fontBody": "var(--font-open-sans, 'Open Sans', sans-serif)",
-    "fontMono": "var(--font-mono, monospace)",
-    "sizeDisplay": "var(--font-size-4xl, 3rem)",
-    "sizeH1": "var(--font-size-3xl, 2.25rem)",
-    "sizeH2": "var(--font-size-2xl, 1.875rem)",
-    "sizeH3": "var(--font-size-xl, 1.5rem)",
-    "sizeBody": "var(--font-size-base, 1rem)",
-    "sizeSm": "var(--font-size-sm, 0.875rem)",
-    "lineHeightHeading": "var(--line-height-snug, 1.375)",
-    "lineHeightBody": "var(--line-height-relaxed, 1.625)"
-  },
-  "shape": {
-    "radius": "22px",
-    "radiusBtn": "9999px",
-    "borderWidth": "1px",
-    "shadow": "0 10px 24px rgba(99, 102, 241, 0.16)"
+  {
+    "tag": "script",
+    "text": "/* @component: fieldset-input-data */\n(function () {\n  function initDataInputs() {\n    document.querySelectorAll('.js-container-input-data').forEach(function (fs) {\n      if (fs.dataset.initialized === 'true') return;\n      fs.dataset.initialized = 'true';\n      const input = fs.querySelector('input');\n      const label = fs.querySelector('label');\n      const legendSpan = fs.querySelector('legend span');\n      if (label && legendSpan) {\n        legendSpan.textContent = label.textContent;\n      }\n      if (input) {\n        function checkVal() {\n          fs.classList.toggle('has-value', !!input.value);\n        }\n        input.addEventListener('input', checkVal);\n        input.addEventListener('change', checkVal);\n        checkVal();\n      }\n    });\n  }\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initDataInputs);\n  } else {\n    initDataInputs();\n  }\n  setTimeout(initDataInputs, 300);\n})();\n/* @end: fieldset-input-data */",
+    "class": "",
+    "style": "",
+    "attributes": {},
+    "children": []
   }
-}
+]
 </file>
 
-<file path="public/themes/purple.json">
-{
-  "id": "purple",
-  "name": "⚡ Neon Cyber",
-  "colors": {
-    "bg": "#09090b",
-    "surface": "#141419",
-    "surfaceAlt": "#1c1a24",
-    "overlay": "rgba(9, 9, 11, 0.86)",
-    "text": "#fafafa",
-    "textMuted": "#a1a1aa",
-    "border": "var(--purple-900, #581c87)",
-    "primary": "#8b5cf6",
-    "primaryHover": "var(--purple-500, #a855f7)",
-    "onPrimary": "var(--color-white, #ffffff)",
-    "secondary": "#27272a",
-    "secondaryHover": "#3f3f46",
-    "accent": "var(--cyan-400, #22d3ee)",
-    "accentHover": "var(--cyan-300, #67e8f9)",
-    "success": "var(--green-400, #4ade80)",
-    "warning": "var(--amber-400, #fbbf24)",
-    "error": "var(--rose-500, #f43f5e)"
-  },
-  "typography": {
-    "fontDisplay": "var(--font-oswald, 'Oswald', sans-serif)",
-    "fontBody": "var(--font-inter, 'Inter', sans-serif)",
-    "fontMono": "var(--font-mono, monospace)",
-    "sizeDisplay": "var(--font-size-4xl, 3rem)",
-    "sizeH1": "var(--font-size-3xl, 2.25rem)",
-    "sizeH2": "var(--font-size-2xl, 1.875rem)",
-    "sizeH3": "var(--font-size-xl, 1.5rem)",
-    "sizeBody": "var(--font-size-base, 1rem)",
-    "sizeSm": "var(--font-size-sm, 0.875rem)",
-    "lineHeightHeading": "1.15",
-    "lineHeightBody": "var(--line-height-normal, 1.5)"
-  },
-  "shape": {
-    "radius": "10px",
-    "radiusBtn": "6px",
-    "borderWidth": "1px",
-    "shadow": "0 0 18px rgba(139, 92, 246, 0.28)"
+<file path="public/json/inputs/fildset-rating.json">
+[
+  {
+    "tag": "fieldset",
+    "text": "",
+    "class": "field-rating",
+    "style": "--rating-active: var(--site-warning, #fbbf24); --rating-hover: color-mix(in srgb, var(--rating-active) 60%, var(--site-surface, #ffffff)); --rating-empty: var(--site-border, #e2e8f0); position: relative; font-size: 30px; margin: 0; padding: 0; border: none; display: inline-flex; flex-direction: row-reverse; overflow: hidden; column-gap: 5px; label { cursor: pointer; z-index: 4; padding: 0; width: 25px; height: 35px; &:hover svg, &:hover ~ label svg { fill: var(--rating-hover) !important; stroke: var(--rating-hover) !important; } svg { display: block; transition: fill 0.2s ease, stroke 0.2s ease; fill: var(--rating-empty); stroke: var(--rating-empty); height: 100%; width: 100%; pointer-events: none; } } input { position: absolute !important; top: 0; left: 0 !important; width: 1px !important; height: 1px !important; opacity: 0 !important; pointer-events: none !important; &:checked + label svg, &:checked + label ~ label svg { fill: var(--rating-active) !important; stroke: var(--rating-active) !important; } &:checked + label:hover svg, &:checked + label:hover ~ label svg, &:checked ~ label:hover svg, &:checked ~ label:hover ~ label svg { fill: var(--rating-hover) !important; stroke: var(--rating-hover) !important; } }",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "input",
+        "text": "",
+        "class": "",
+        "style": "",
+        "attributes": {
+          "id": "rating5",
+          "name": "rating",
+          "type": "radio",
+          "value": "5"
+        },
+        "children": []
+      },
+      {
+        "tag": "label",
+        "text": "",
+        "class": "",
+        "style": "",
+        "attributes": {
+          "for": "rating5"
+        },
+        "children": [
+          {
+            "tag": "svg",
+            "text": "",
+            "class": "svg-wrapper",
+            "style": "",
+            "attributes": {
+              "xmlns": "http://www.w3.org/2000/svg",
+              "fill": "none",
+              "viewBox": "0 0 24 24",
+              "stroke-width": "1.5",
+              "stroke": "currentColor",
+              "aria-hidden": "true"
+            },
+            "children": [
+              {
+                "tag": "path",
+                "text": "",
+                "class": "",
+                "style": "",
+                "attributes": {
+                  "stroke-linecap": "round",
+                  "stroke-linejoin": "round",
+                  "d": "M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "class": "",
+        "style": "",
+        "attributes": {
+          "id": "rating4",
+          "name": "rating",
+          "type": "radio",
+          "value": "4"
+        },
+        "children": []
+      },
+      {
+        "tag": "label",
+        "text": "",
+        "class": "",
+        "style": "",
+        "attributes": {
+          "for": "rating4"
+        },
+        "children": [
+          {
+            "tag": "svg",
+            "text": "",
+            "class": "svg-wrapper",
+            "style": "",
+            "attributes": {
+              "xmlns": "http://www.w3.org/2000/svg",
+              "fill": "none",
+              "viewBox": "0 0 24 24",
+              "stroke-width": "1.5",
+              "stroke": "currentColor",
+              "aria-hidden": "true"
+            },
+            "children": [
+              {
+                "tag": "path",
+                "text": "",
+                "class": "",
+                "style": "",
+                "attributes": {
+                  "stroke-linecap": "round",
+                  "stroke-linejoin": "round",
+                  "d": "M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "class": "",
+        "style": "",
+        "attributes": {
+          "id": "rating3",
+          "name": "rating",
+          "type": "radio",
+          "value": "3"
+        },
+        "children": []
+      },
+      {
+        "tag": "label",
+        "text": "",
+        "class": "",
+        "style": "",
+        "attributes": {
+          "for": "rating3"
+        },
+        "children": [
+          {
+            "tag": "svg",
+            "text": "",
+            "class": "svg-wrapper",
+            "style": "",
+            "attributes": {
+              "xmlns": "http://www.w3.org/2000/svg",
+              "fill": "none",
+              "viewBox": "0 0 24 24",
+              "stroke-width": "1.5",
+              "stroke": "currentColor",
+              "aria-hidden": "true"
+            },
+            "children": [
+              {
+                "tag": "path",
+                "text": "",
+                "class": "",
+                "style": "",
+                "attributes": {
+                  "stroke-linecap": "round",
+                  "stroke-linejoin": "round",
+                  "d": "M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "class": "",
+        "style": "",
+        "attributes": {
+          "id": "rating2",
+          "name": "rating",
+          "type": "radio",
+          "value": "2"
+        },
+        "children": []
+      },
+      {
+        "tag": "label",
+        "text": "",
+        "class": "",
+        "style": "",
+        "attributes": {
+          "for": "rating2"
+        },
+        "children": [
+          {
+            "tag": "svg",
+            "text": "",
+            "class": "svg-wrapper",
+            "style": "",
+            "attributes": {
+              "xmlns": "http://www.w3.org/2000/svg",
+              "fill": "none",
+              "viewBox": "0 0 24 24",
+              "stroke-width": "1.5",
+              "stroke": "currentColor",
+              "aria-hidden": "true"
+            },
+            "children": [
+              {
+                "tag": "path",
+                "text": "",
+                "class": "",
+                "style": "",
+                "attributes": {
+                  "stroke-linecap": "round",
+                  "stroke-linejoin": "round",
+                  "d": "M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "class": "",
+        "style": "",
+        "attributes": {
+          "id": "rating1",
+          "name": "rating",
+          "type": "radio",
+          "value": "1"
+        },
+        "children": []
+      },
+      {
+        "tag": "label",
+        "text": "",
+        "class": "",
+        "style": "",
+        "attributes": {
+          "for": "rating1"
+        },
+        "children": [
+          {
+            "tag": "svg",
+            "text": "",
+            "class": "svg-wrapper",
+            "style": "",
+            "attributes": {
+              "xmlns": "http://www.w3.org/2000/svg",
+              "fill": "none",
+              "viewBox": "0 0 24 24",
+              "stroke-width": "1.5",
+              "stroke": "currentColor",
+              "aria-hidden": "true"
+            },
+            "children": [
+              {
+                "tag": "path",
+                "text": "",
+                "class": "",
+                "style": "",
+                "attributes": {
+                  "stroke-linecap": "round",
+                  "stroke-linejoin": "round",
+                  "d": "M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
   }
-}
+]
 </file>
 
-<file path="public/themes/sunset-coral.json">
-{
-  "id": "sunset-coral",
-  "name": "🌅 Sunset Studio",
-  "colors": {
-    "bg": "var(--rose-50, #fff1f2)",
-    "surface": "var(--color-white, #ffffff)",
-    "surfaceAlt": "var(--rose-100, #ffe4e6)",
-    "overlay": "rgba(76, 5, 25, 0.68)",
-    "text": "var(--rose-950, #4c0519)",
-    "textMuted": "var(--rose-900, #881337)",
-    "border": "var(--rose-300, #fda4af)",
-    "primary": "var(--rose-500, #f43f5e)",
-    "primaryHover": "var(--rose-600, #e11d48)",
-    "onPrimary": "var(--color-white, #ffffff)",
-    "secondary": "var(--rose-100, #ffe4e6)",
-    "secondaryHover": "var(--rose-200, #fecdd3)",
-    "accent": "var(--orange-500, #f97316)",
-    "accentHover": "var(--orange-600, #ea580c)",
-    "success": "var(--green-600, #16a34a)",
-    "warning": "var(--amber-500, #f59e0b)",
-    "error": "var(--red-600, #dc2626)"
+<file path="public/json/inputs/input-field.json">
+[
+  {
+    "tag": "fieldset",
+    "text": "",
+    "class": "field-t js-container-input",
+    "style": "--field-bg: var(--site-surface, transparent); --field-border: var(--site-border, rgba(0, 0, 0, 0.1)); --field-accent: var(--site-primary, #38bdf8); --field-text: var(--site-text, #0f172a); --field-muted: var(--site-text-muted, #6b7694); position: relative; width: 100%; text-align: left; display: block; flex: 0 0 auto; padding: 0 0 0 10px; background-color: var(--field-bg); border-radius: var(--site-radius, 4px); border: var(--site-border-width, 1px) solid var(--field-border); box-shadow: var(--site-shadow, none); outline: none; transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1); height: 40px; box-sizing: border-box; &:hover { border-color: var(--field-accent); } &:has(input:focus), &:has(input:not(:placeholder-shown)) { border-color: var(--field-accent); } &:has(input:focus) > legend, &:has(input:not(:placeholder-shown)) > legend { visibility: visible; max-width: 100%; } &:has(input:focus) > label, &:has(input:not(:placeholder-shown)) > label { top: 0; padding: 0 10px; left: 5px; color: var(--field-accent); transform: translateY(-50%); font-size: 11px; }",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "legend",
+        "text": "",
+        "class": "field-t-legend",
+        "style": "display: block; width: auto; float: none; padding: 0; font-size: 11px; visibility: hidden; max-width: 0%; height: 0; transition: max-width 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: var(--site-font-body, sans-serif); white-space: nowrap;",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "span",
+            "text": "",
+            "class": "field-t-span",
+            "style": "padding: 0 5px 0 5px; display: inline-block; max-height: 11px; line-height: 1; opacity: 0; transition: all 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: var(--site-font-body, sans-serif);",
+            "attributes": {},
+            "children": []
+          }
+        ]
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "class": "field-t-input",
+        "style": "display: block; width: 100%; height: 100%; padding: 0px 0px 0px 10px; border: 0; appearance: none; outline: none; background-color: transparent; color: var(--field-text); font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); cursor: pointer; position: absolute; top: 50%; transform: translateY(-50%); left: 0; z-index: 10; min-height: 40px; &::placeholder { opacity: 0; }",
+        "attributes": {
+          "id": "input4",
+          "name": "input4",
+          "rows": "2",
+          "placeholder": "Enter text"
+        },
+        "children": []
+      },
+      {
+        "tag": "label",
+        "text": "lorem",
+        "class": "field-t-label",
+        "style": "display: inline-block; position: absolute; top: 50%; transform: translateY(-50%); left: 10px; z-index: 20; padding: 0; color: var(--field-muted); font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1); pointer-events: none;",
+        "attributes": {
+          "for": "input4"
+        },
+        "children": []
+      }
+    ]
   },
-  "typography": {
-    "fontDisplay": "var(--font-montserrat, 'Montserrat', sans-serif)",
-    "fontBody": "var(--font-open-sans, 'Open Sans', sans-serif)",
-    "fontMono": "var(--font-mono, monospace)",
-    "sizeDisplay": "var(--font-size-4xl, 3rem)",
-    "sizeH1": "var(--font-size-3xl, 2.25rem)",
-    "sizeH2": "var(--font-size-2xl, 1.875rem)",
-    "sizeH3": "var(--font-size-xl, 1.5rem)",
-    "sizeBody": "var(--font-size-base, 1rem)",
-    "sizeSm": "var(--font-size-sm, 0.875rem)",
-    "lineHeightHeading": "var(--line-height-snug, 1.375)",
-    "lineHeightBody": "var(--line-height-relaxed, 1.625)"
-  },
-  "shape": {
-    "radius": "18px",
-    "radiusBtn": "12px",
-    "borderWidth": "1px",
-    "shadow": "0 8px 22px rgba(244, 63, 94, 0.14)"
+  {
+    "tag": "script",
+    "text": "/* @component: input-field */\n(function () {\n  function initInputs() {\n    document.querySelectorAll('.js-container-input').forEach(function (fs) {\n      if (fs.dataset.initialized === 'true') return;\n      fs.dataset.initialized = 'true';\n      const label = fs.querySelector('label');\n      const legendSpan = fs.querySelector('legend span');\n      if (label && legendSpan) {\n        legendSpan.textContent = label.textContent;\n      }\n    });\n  }\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initInputs);\n  } else {\n    initInputs();\n  }\n  setTimeout(initInputs, 300);\n})();\n/* @end: input-field */",
+    "class": "",
+    "style": "",
+    "attributes": {},
+    "children": []
   }
-}
+]
 </file>
 
-<file path="public/themes/swiss-editorial.json">
-{
-  "id": "swiss-editorial",
-  "name": "🗞️ Swiss Editorial",
-  "colors": {
-    "bg": "#f5f5f0",
-    "surface": "#f5f5f0",
-    "surfaceAlt": "#eaeae2",
-    "overlay": "rgba(17, 17, 17, 0.72)",
-    "text": "#111111",
-    "textMuted": "#404040",
-    "border": "#111111",
-    "primary": "var(--red-600, #dc2626)",
-    "primaryHover": "var(--red-700, #b91c1c)",
-    "onPrimary": "var(--color-white, #ffffff)",
-    "secondary": "#111111",
-    "secondaryHover": "#27272a",
-    "accent": "var(--red-600, #dc2626)",
-    "accentHover": "var(--red-700, #b91c1c)",
-    "success": "var(--green-700, #15803d)",
-    "warning": "var(--amber-600, #d97706)",
-    "error": "var(--red-600, #dc2626)"
+<file path="public/json/inputs/range-wrap-js.json">
+[
+  {
+    "tag": "div",
+    "text": "",
+    "class": "range-wrap js-range-wrap",
+    "style": "--range-accent: var(--site-primary, #10b981); --range-track: var(--site-border, #e5e7eb); --range-text: var(--site-text, #0f172a); position: relative; width: 100%; box-sizing: border-box;",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "div",
+        "text": "0",
+        "class": "range-value",
+        "style": "text-align: center; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); font-weight: 600; color: var(--range-text); margin-bottom: 4px;",
+        "attributes": {},
+        "children": []
+      },
+      {
+        "tag": "input",
+        "text": "",
+        "class": "range-input",
+        "style": "accent-color: var(--range-accent); -webkit-appearance: none; appearance: none; height: 4px; padding: 0; display: block; width: 100%; border-radius: var(--site-radius, 12px); border: none !important; background: var(--range-track); outline: none !important; cursor: pointer; margin: 12px 0; &::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; height: 16px; width: 16px; border-radius: var(--site-radius-btn, 50%); background-color: var(--range-accent); cursor: ew-resize; border: none; transition: transform 0.1s ease; } &::-moz-range-thumb { height: 16px; width: 16px; border-radius: var(--site-radius-btn, 50%); background-color: var(--range-accent); cursor: ew-resize; border: none; } &:active::-webkit-slider-thumb { transform: scale(1.15); }",
+        "attributes": {
+          "max": "100",
+          "min": "0",
+          "name": "myRange",
+          "step": "1",
+          "type": "range",
+          "value": "0"
+        },
+        "children": []
+      }
+    ]
   },
-  "typography": {
-    "fontDisplay": "var(--font-merriweather, 'Merriweather', serif)",
-    "fontBody": "var(--font-inter, 'Inter', sans-serif)",
-    "fontMono": "var(--font-mono, monospace)",
-    "sizeDisplay": "var(--font-size-4xl, 3rem)",
-    "sizeH1": "var(--font-size-3xl, 2.25rem)",
-    "sizeH2": "var(--font-size-2xl, 1.875rem)",
-    "sizeH3": "var(--font-size-xl, 1.5rem)",
-    "sizeBody": "var(--font-size-base, 1rem)",
-    "sizeSm": "var(--font-size-sm, 0.875rem)",
-    "lineHeightHeading": "1.18",
-    "lineHeightBody": "var(--line-height-relaxed, 1.625)"
-  },
-  "shape": {
-    "radius": "0px",
-    "radiusBtn": "0px",
-    "borderWidth": "1px",
-    "shadow": "none"
+  {
+    "tag": "script",
+    "text": "/* @component: range-wrap-js */\n(function () {\n  function initRangeSliders() {\n    document.querySelectorAll('.js-range-wrap').forEach(function (container) {\n      if (container.dataset.initialized === 'true') return;\n      container.dataset.initialized = 'true';\n      const range = container.querySelector('input[type=\"range\"]');\n      const valDisplay = container.querySelector('.range-value');\n      if (!range || !valDisplay) return;\n      function updateRange() {\n        valDisplay.textContent = range.value;\n        const min = range.min ? parseFloat(range.min) : 0;\n        const max = range.max ? parseFloat(range.max) : 100;\n        const val = range.value ? parseFloat(range.value) : 0;\n        const pct = ((val - min) / (max - min)) * 100;\n        range.style.background = 'linear-gradient(to right, var(--range-accent, #10b981) ' + pct + '%, var(--range-track, #e5e7eb) ' + pct + '%)';\n      }\n      range.addEventListener('input', updateRange);\n      updateRange();\n    });\n  }\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initRangeSliders);\n  } else {\n    initRangeSliders();\n  }\n  setTimeout(initRangeSliders, 300);\n})();\n/* @end: range-wrap-js */",
+    "class": "",
+    "style": "",
+    "attributes": {},
+    "children": []
   }
-}
+]
 </file>
 
-<file path="public/themes/warm-orange.json">
-{
-  "id": "warm-orange",
-  "name": "🍂 Warm Craft",
-  "colors": {
-    "bg": "var(--amber-50, #fffbeb)",
-    "surface": "var(--color-white, #ffffff)",
-    "surfaceAlt": "var(--amber-100, #fef3c7)",
-    "overlay": "rgba(120, 53, 15, 0.68)",
-    "text": "var(--amber-900, #78350f)",
-    "textMuted": "var(--amber-800, #92400e)",
-    "border": "var(--orange-300, #fdba74)",
-    "primary": "var(--orange-600, #ea580c)",
-    "primaryHover": "var(--orange-700, #c2410c)",
-    "onPrimary": "var(--color-white, #ffffff)",
-    "secondary": "var(--amber-100, #fef3c7)",
-    "secondaryHover": "var(--amber-200, #fde68a)",
-    "accent": "var(--amber-500, #f59e0b)",
-    "accentHover": "var(--amber-600, #d97706)",
-    "success": "var(--green-600, #16a34a)",
-    "warning": "var(--amber-500, #f59e0b)",
-    "error": "var(--red-600, #dc2626)"
-  },
-  "typography": {
-    "fontDisplay": "var(--font-merriweather, 'Merriweather', serif)",
-    "fontBody": "var(--font-lato, 'Lato', sans-serif)",
-    "fontMono": "var(--font-mono, monospace)",
-    "sizeDisplay": "var(--font-size-4xl, 3rem)",
-    "sizeH1": "var(--font-size-3xl, 2.25rem)",
-    "sizeH2": "var(--font-size-2xl, 1.875rem)",
-    "sizeH3": "var(--font-size-xl, 1.5rem)",
-    "sizeBody": "var(--font-size-base, 1rem)",
-    "sizeSm": "var(--font-size-sm, 0.875rem)",
-    "lineHeightHeading": "var(--line-height-tight, 1.25)",
-    "lineHeightBody": "var(--line-height-relaxed, 1.625)"
-  },
-  "shape": {
-    "radius": "14px",
-    "radiusBtn": "10px",
-    "borderWidth": "1px",
-    "shadow": "0 6px 16px rgba(234, 88, 12, 0.1)"
+<file path="public/json/inputs/script-all-inputs.json">
+[
+  {
+    "tag": "script",
+    "text": "/* @component: script-all-inputs */\n(function () {\n  function initAllInputs() {\n    document.querySelectorAll('.js-container-input, fieldset').forEach(function (fs) {\n      if (fs.dataset.initialized === 'true') return;\n      fs.dataset.initialized = 'true';\n      const label = fs.querySelector('label');\n      const legendSpan = fs.querySelector('legend span');\n      if (label && legendSpan) {\n        legendSpan.textContent = label.textContent;\n      }\n    });\n  }\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initAllInputs);\n  } else {\n    initAllInputs();\n  }\n  setTimeout(initAllInputs, 300);\n})();\n/* @end: script-all-inputs */",
+    "class": "",
+    "style": "",
+    "attributes": {},
+    "children": []
   }
-}
+]
+</file>
+
+<file path="public/json/inputs/search-f.json">
+[
+  {
+    "tag": "div",
+    "text": "",
+    "class": "search-slot",
+    "style": "--search-bg: var(--site-surface, #ffffff); --search-border: var(--site-border, rgba(0, 0, 0, 0.1)); --search-accent: var(--site-primary, #38bdf8); --search-text: var(--site-text, #0f172a); --search-muted: var(--site-text-muted, #6b7694); position: relative; width: 100%; box-sizing: border-box;",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "fieldset",
+        "text": "",
+        "class": "field-t js-container-input",
+        "style": "position: relative; width: 100%; text-align: left; display: block; flex: 0 0 auto; padding: 0 0 0 10px; background-color: var(--search-bg); border-radius: var(--site-radius, 4px); border: var(--site-border-width, 1px) solid var(--search-border); box-shadow: var(--site-shadow, none); outline: none; transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1); height: 40px; font-family: var(--site-font-body, sans-serif); &:hover { border-color: var(--search-accent); } &:has(input:focus), &:has(input:not(:placeholder-shown)) { border-color: var(--search-accent); } &:has(input:focus)>legend, &:has(input:not(:placeholder-shown))>legend { visibility: visible; max-width: 100%; &:has(svg){ span{ padding: 0 30px 0 0; } } } &:has(input:focus)>label, &:has(input:not(:placeholder-shown))>label { top: 0; padding: 0px 10px 0 10px; left: 5px; font-size: 11px; color: var(--search-accent); transform: translateY(-50%); &:has(svg) { padding: 0px 40px 0 30px; .svg-wrapper { width: 15px; height: 15px; left: 10px; } } } &:has(svg) { label { padding: 0 0 0 25px; } .svg-wrapper { display: block; width: 20px; height: 20px; position: absolute; left: 0; top: 50%; transform: translateY(-50%); } }",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "legend",
+            "text": "",
+            "class": "field-t-legend",
+            "style": "display: block; width: auto; float: none; padding: 0; font-size: 11px; visibility: hidden; max-width: 0%; height: 0; transition: max-width 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: var(--site-font-body, sans-serif); white-space: nowrap;",
+            "attributes": {},
+            "children": [
+              {
+                "tag": "span",
+                "text": "",
+                "class": "field-t-span",
+                "style": "padding: 0 5px 0 5px; display: inline-block; max-height: 11px; line-height: 1; opacity: 0; transition: all 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: var(--site-font-body, sans-serif);",
+                "attributes": {},
+                "children": []
+              }
+            ]
+          },
+          {
+            "tag": "input",
+            "text": "",
+            "class": "field-t-input",
+            "style": "display: block; width: 100%; height: 100%; padding: 0px 0px 0px 10px; font-size: var(--site-size-sm, 14px); border: 0; appearance: none; outline: none; background-color: transparent; cursor: pointer; position: absolute; top: 50%; transform: translateY(-50%); left: 0; z-index: 1; min-height: 40px; color: var(--search-text); line-height: 1; font-family: var(--site-font-body, sans-serif); &::placeholder { opacity: 0; }",
+            "attributes": {
+              "id": "input4",
+              "name": "input4",
+              "rows": "2",
+              "placeholder": "Enter text"
+            },
+            "children": []
+          },
+          {
+            "tag": "label",
+            "text": "lorem",
+            "class": "field-t-label",
+            "style": "display: inline-block; position: absolute; line-height: 1; font-family: var(--site-font-body, sans-serif); top: 50%; transform: translateY(-50%); left: 10px; z-index: 20; color: var(--search-muted); font-size: var(--site-size-sm, 14px); padding: 0; transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1); pointer-events: none;",
+            "attributes": {
+              "for": "input4"
+            },
+            "children": []
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "text": "",
+        "class": "search-f__submit",
+        "style": "position: absolute; height: 30px; width: 30px; top: 50%; right: 0; transform: translate(0%, -50%); z-index: 5; color: var(--search-text); transition: color 0.2s ease; &:hover { color: var(--search-accent); }",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "input",
+            "text": "",
+            "class": "input-submit",
+            "style": "font-size: 0px; width: 30px; height: 100%; background: transparent; border: none; cursor: pointer;",
+            "attributes": {
+              "type": "submit"
+            },
+            "children": []
+          },
+          {
+            "tag": "i",
+            "text": "",
+            "class": "svg-search",
+            "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px; svg { width: 100%; height: 100%; display: inline-block; } position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: -5;",
+            "attributes": {},
+            "children": [
+              {
+                "tag": "svg",
+                "text": "",
+                "class": "",
+                "style": "width: 100%; height: 100%; display: block;",
+                "attributes": {
+                  "fill": "none",
+                  "color": "currentColor",
+                  "xmlns": "http://www.w3.org/2000/svg",
+                  "stroke": "currentColor",
+                  "viewBox": "0 0 24 24",
+                  "data-slot": "icon",
+                  "aria-hidden": "true",
+                  "stroke-width": "1.5"
+                },
+                "children": [
+                  {
+                    "tag": "path",
+                    "text": "",
+                    "class": "",
+                    "style": "",
+                    "attributes": {
+                      "d": "m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z",
+                      "stroke-linecap": "round",
+                      "stroke-linejoin": "round"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "tag": "script",
+    "text": "/* @component: search-f */\n(function () {\n  function initSearchInputs() {\n    document.querySelectorAll('.search-slot .js-container-input').forEach(function (fs) {\n      if (fs.dataset.initialized === 'true') return;\n      fs.dataset.initialized = 'true';\n      const label = fs.querySelector('label');\n      const legendSpan = fs.querySelector('legend span');\n      if (label && legendSpan) {\n        legendSpan.textContent = label.textContent;\n      }\n    });\n  }\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initSearchInputs);\n  } else {\n    initSearchInputs();\n  }\n  setTimeout(initSearchInputs, 300);\n})();\n/* @end: search-f */",
+    "class": "",
+    "style": "",
+    "attributes": {},
+    "children": []
+  }
+]
+</file>
+
+<file path="public/json/inputs/search-small.json">
+[
+  {
+    "tag": "div",
+    "text": "",
+    "class": "search-slot search-small",
+    "style": "--search-bg: var(--site-surface, #ffffff); --search-border: var(--site-border, rgba(0, 0, 0, 0.1)); --search-accent: var(--site-primary, #38bdf8); --search-text: var(--site-text, #0f172a); --search-muted: var(--site-text-muted, #6b7694); position: relative; display: inline-block; &:hover .search-dropdown { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "div",
+        "text": "",
+        "class": "search-trigger",
+        "style": "position: relative; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--search-text); transition: color 200ms ease; &:hover { color: var(--search-accent); }",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "i",
+            "text": "",
+            "class": "svg-search",
+            "style": "display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px; svg { width: 100%; height: 100%; display: block; }",
+            "attributes": {},
+            "children": [
+              {
+                "tag": "svg",
+                "text": "",
+                "class": "",
+                "style": "",
+                "attributes": {
+                  "fill": "none",
+                  "color": "currentColor",
+                  "xmlns": "http://www.w3.org/2000/svg",
+                  "stroke": "currentColor",
+                  "viewBox": "0 0 24 24",
+                  "data-slot": "icon",
+                  "aria-hidden": "true",
+                  "stroke-width": "1.5"
+                },
+                "children": [
+                  {
+                    "tag": "path",
+                    "text": "",
+                    "class": "",
+                    "style": "",
+                    "attributes": {
+                      "d": "m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z",
+                      "stroke-linecap": "round",
+                      "stroke-linejoin": "round"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "text": "",
+        "class": "search-dropdown",
+        "style": "position: absolute; top: 100%; right: 0; width: 280px; padding-top: 8px; z-index: 50; opacity: 0; visibility: hidden; transform: translateY(10px); pointer-events: none; transition: all 250ms cubic-bezier(0.4, 0, 0.2, 1);",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "div",
+            "text": "",
+            "class": "search-slot-inner",
+            "style": "position: relative; width: 100%;",
+            "attributes": {},
+            "children": [
+              {
+                "tag": "fieldset",
+                "text": "",
+                "class": "field-t js-container-input",
+                "style": "position: relative; width: 100%; text-align: left; display: block; flex: 0 0 auto; padding: 0 0 0 10px; border-radius: var(--site-radius, 4px); border: var(--site-border-width, 1px) solid var(--search-border); box-shadow: var(--site-shadow, none); outline: none; transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1); height: 40px; font-family: var(--site-font-body, sans-serif); background: var(--search-bg); &:hover { border-color: var(--search-accent); } &:has(input:focus), &:has(input:not(:placeholder-shown)) { border-color: var(--search-accent); } &:has(input:focus)>legend, &:has(input:not(:placeholder-shown))>legend { visibility: visible; max-width: 100%; &:has(svg){ span{ padding: 0 30px 0 0; } } } &:has(input:focus)>label, &:has(input:not(:placeholder-shown))>label { top: 0; padding: 0px 10px 0 10px; left: 5px; font-size: 11px; color: var(--search-accent); transform: translateY(-50%); &:has(svg) { padding: 0px 40px 0 30px; .svg-wrapper { width: 15px; height: 15px; left: 10px; } } } &:has(svg) { label { padding: 0 0 0 25px; } .svg-wrapper { display: block; width: 20px; height: 20px; position: absolute; left: 0; top: 50%; transform: translateY(-50%); } }",
+                "attributes": {},
+                "children": [
+                  {
+                    "tag": "legend",
+                    "text": "",
+                    "class": "field-t-legend",
+                    "style": "display: block; width: auto; float: none; padding: 0; font-size: 11px; visibility: hidden; max-width: 0%; height: 0; transition: max-width 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: var(--site-font-body, sans-serif); white-space: nowrap;",
+                    "attributes": {},
+                    "children": [
+                      {
+                        "tag": "span",
+                        "text": "",
+                        "class": "field-t-span",
+                        "style": "padding: 0 5px 0 5px; display: inline-block; max-height: 11px; line-height: 1; opacity: 0; transition: all 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: var(--site-font-body, sans-serif);",
+                        "attributes": {},
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "input",
+                    "text": "",
+                    "class": "field-t-input",
+                    "style": "display: block; width: 100%; height: 100%; padding: 0px 0px 0px 10px; font-size: var(--site-size-sm, 14px); border: 0; appearance: none; outline: none; background-color: transparent; cursor: pointer; position: absolute; top: 50%; transform: translateY(-50%); left: 0; z-index: 1; min-height: 40px; color: var(--search-text); line-height: 1; font-family: var(--site-font-body, sans-serif); &::placeholder { opacity: 0; }",
+                    "attributes": {
+                      "id": "input4",
+                      "name": "input4",
+                      "rows": "2",
+                      "placeholder": "Enter text"
+                    },
+                    "children": []
+                  },
+                  {
+                    "tag": "label",
+                    "text": "lorem",
+                    "class": "field-t-label",
+                    "style": "display: inline-block; position: absolute; line-height: 1; font-family: var(--site-font-body, sans-serif); top: 50%; transform: translateY(-50%); left: 10px; z-index: 20; color: var(--search-muted); font-size: var(--site-size-sm, 14px); padding: 0; transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1); pointer-events: none; background: var(--search-bg);",
+                    "attributes": {
+                      "for": "input4"
+                    },
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "text": "",
+                "class": "search-f__submit",
+                "style": "position: absolute; height: 30px; width: 30px; top: 50%; right: 5px; transform: translate(0%, -50%); z-index: 5; color: var(--search-text); transition: color 0.2s ease; &:hover { color: var(--search-accent); }",
+                "attributes": {},
+                "children": [
+                  {
+                    "tag": "input",
+                    "text": "",
+                    "class": "input-submit",
+                    "style": "font-size: 0px; width: 30px; height: 100%; background: transparent; cursor: pointer; border: none; position: absolute; top: 0; left: 0; z-index: 2;",
+                    "attributes": {
+                      "type": "submit"
+                    },
+                    "children": []
+                  },
+                  {
+                    "tag": "i",
+                    "text": "",
+                    "class": "svg-search",
+                    "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px; svg { width: 100%; height: 100%; display: inline-block; } position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1;",
+                    "attributes": {},
+                    "children": [
+                      {
+                        "tag": "svg",
+                        "text": "",
+                        "class": "",
+                        "style": "width: 100%; height: 100%; display: block;",
+                        "attributes": {
+                          "fill": "none",
+                          "color": "currentColor",
+                          "xmlns": "http://www.w3.org/2000/svg",
+                          "stroke": "currentColor",
+                          "viewBox": "0 0 24 24",
+                          "data-slot": "icon",
+                          "aria-hidden": "true",
+                          "stroke-width": "1.5"
+                        },
+                        "children": [
+                          {
+                            "tag": "path",
+                            "text": "",
+                            "class": "",
+                            "style": "",
+                            "attributes": {
+                              "d": "m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z",
+                              "stroke-linecap": "round",
+                              "stroke-linejoin": "round"
+                            },
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "tag": "script",
+    "text": "/* @component: search-small */\n(function () {\n  function initSearchSmall() {\n    document.querySelectorAll('.search-small .js-container-input').forEach(function (fs) {\n      if (fs.dataset.initialized === 'true') return;\n      fs.dataset.initialized = 'true';\n      const label = fs.querySelector('label');\n      const legendSpan = fs.querySelector('legend span');\n      if (label && legendSpan) {\n        legendSpan.textContent = label.textContent;\n      }\n    });\n  }\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initSearchSmall);\n  } else {\n    initSearchSmall();\n  }\n  setTimeout(initSearchSmall, 300);\n})();\n/* @end: search-small */",
+    "class": "",
+    "style": "",
+    "attributes": {},
+    "children": []
+  }
+]
+</file>
+
+<file path="public/json/inputs/textarea-field.json">
+[
+  {
+    "tag": "fieldset",
+    "text": "",
+    "class": "field-textarea js-container-input",
+    "style": "--field-bg: var(--site-surface, transparent); --field-border: var(--site-border, rgba(0, 0, 0, 0.1)); --field-accent: var(--site-primary, #38bdf8); --field-text: var(--site-text, #0f172a); --field-muted: var(--site-text-muted, #6b7694); position: relative; width: 100%; text-align: left; display: block; flex: 0 0 auto; padding: 0 0 0 10px; background-color: var(--field-bg); border-radius: var(--site-radius, 4px); border: var(--site-border-width, 1px) solid var(--field-border); box-shadow: var(--site-shadow, none); outline: none; transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1); height: 80px; box-sizing: border-box; &:hover { border-color: var(--field-accent); } &:has(textarea:focus), &:has(textarea:not(:placeholder-shown)) { border-color: var(--field-accent); } &:has(textarea:focus) > legend, &:has(textarea:not(:placeholder-shown)) > legend { visibility: visible; max-width: 100%; } &:has(textarea:focus) > label, &:has(textarea:not(:placeholder-shown)) > label { top: 0; padding: 0 10px; left: 5px; font-size: 11px; color: var(--field-accent); transform: translateY(-50%); }",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "legend",
+        "text": "",
+        "class": "field-textarea-legend",
+        "style": "display: block; width: auto; float: none; padding: 0; font-size: 11px; visibility: hidden; max-width: 0%; height: 0; transition: max-width 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: var(--site-font-body, sans-serif); white-space: nowrap;",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "span",
+            "text": "",
+            "class": "field-textarea-span",
+            "style": "padding: 0 5px 0 5px; display: inline-block; line-height: 1; opacity: 0; transition: all 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: var(--site-font-body, sans-serif);",
+            "attributes": {},
+            "children": []
+          }
+        ]
+      },
+      {
+        "tag": "textarea",
+        "text": "",
+        "class": "field-textarea-textarea",
+        "style": "display: block; width: 100%; height: 100%; padding: 10px 10px 0px 10px; font-size: var(--site-size-sm, 14px); border: 0; appearance: none; outline: none; background-color: transparent; cursor: pointer; position: absolute; top: 0px; left: 0; z-index: 10; min-height: 100px; color: var(--field-text); line-height: 1; font-family: var(--site-font-body, sans-serif); &::placeholder { opacity: 0; }",
+        "attributes": {
+          "id": "textarea4",
+          "name": "textarea4",
+          "rows": "2",
+          "placeholder": ""
+        },
+        "children": []
+      },
+      {
+        "tag": "label",
+        "text": "lorem",
+        "class": "field-textarea-label",
+        "style": "display: inline-block; position: absolute; line-height: 1; font-family: var(--site-font-body, sans-serif); top: 15%; transform: translateY(-50%); left: 10px; z-index: 20; color: var(--field-muted); font-size: var(--site-size-sm, 14px); padding: 0; transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1); pointer-events: none;",
+        "attributes": {
+          "for": "textarea4"
+        },
+        "children": []
+      }
+    ]
+  },
+  {
+    "tag": "script",
+    "text": "/* @component: textarea-field */\n(function () {\n  function initTextareaInputs() {\n    document.querySelectorAll('.field-textarea.js-container-input').forEach(function (fs) {\n      if (fs.dataset.initialized === 'true') return;\n      fs.dataset.initialized = 'true';\n      const label = fs.querySelector('label');\n      const legendSpan = fs.querySelector('legend span');\n      if (label && legendSpan) {\n        legendSpan.textContent = label.textContent;\n      }\n    });\n  }\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initTextareaInputs);\n  } else {\n    initTextareaInputs();\n  }\n  setTimeout(initTextareaInputs, 300);\n})();\n/* @end: textarea-field */",
+    "class": "",
+    "style": "",
+    "attributes": {},
+    "children": []
+  }
+]
 </file>
 
 </files>

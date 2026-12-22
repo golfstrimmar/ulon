@@ -3,79 +3,164 @@
     "tag": "div",
     "text": "",
     "class": "pagination",
-    "style": "--page-accent: var(--accent, #2563eb); --page-text: var(--navy-900, #0f172a); --page-border: var(--border-color, var(--slate-300, #cbd5e1)); display: flex; flex-direction: row; align-items: center; gap: 6px; font-size: 14px; color: var(--page-text);",
-    "attributes": {},
+    "style": "--page-hover-bg: var(--site-surface-alt, #f1f5f9); --page-accent: var(--site-primary, #2563eb); --page-text: var(--site-text, #0f172a); --page-muted: var(--site-text-muted, #64748b); --page-border: var(--site-border, #cbd5e1); display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); line-height: var(--site-line-height-body, 1.5); color: var(--page-text); box-sizing: border-box;",
+    "attributes": {
+      "role": "navigation",
+      "aria-label": "Breadcrumb"
+    },
     "children": [
       {
         "tag": "a",
         "text": "Home",
         "class": "pagination__link",
-        "style": "text-decoration: none;\npadding: 4px 6px;\nborder-radius: 4px;\ntransition: color 0.2s ease;\n\n&:hover {\n  color: var(--accent);\n}",
+        "style": "text-decoration: none; padding: 4px 8px; border-radius: var(--site-radius-btn, 6px); color: var(--page-muted); font-weight: 500; transition: color 0.2s ease, background-color 0.2s ease; &:hover { color: var(--page-accent); background-color: var(--page-hover-bg); }",
         "attributes": {
           "href": "#!"
         },
         "children": []
       },
       {
-        "tag": "img",
+        "tag": "i",
         "text": "",
-        "class": "pagination__separator",
-        "style": "width: 14px; height: 14px; display: inline-block; opacity: 0.8;",
+        "class": "svg-wrapper pagination__separator",
+        "style": "display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; flex-shrink: 0; line-height: 0; color: var(--page-muted); opacity: 0.75; svg { width: 100%; height: 100%; display: block; }",
         "attributes": {
-          "alt": "separator",
-          "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGZpbGw9Im5vbmUiIHZpZXdCb3g9IjAgMCAyNCAyNCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBhcmlhLWhpZGRlbj0idHJ1ZSIgZGF0YS1zbG90PSJpY29uIj4KICA8cGF0aCBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGQ9Im04LjI1IDQuNSA3LjUgNy41LTcuNSA3LjUiLz4KPC9zdmc+Cg=="
+          "aria-hidden": "true"
         },
-        "children": []
+        "children": [
+          {
+            "tag": "svg",
+            "text": "",
+            "class": "",
+            "style": "",
+            "attributes": {
+              "xmlns": "http://www.w3.org/2000/svg",
+              "fill": "none",
+              "viewBox": "0 0 24 24",
+              "stroke-width": "1.75",
+              "stroke": "currentColor"
+            },
+            "children": [
+              {
+                "tag": "path",
+                "text": "",
+                "class": "",
+                "style": "",
+                "attributes": {
+                  "stroke-linecap": "round",
+                  "stroke-linejoin": "round",
+                  "d": "m8.25 4.5 7.5 7.5-7.5 7.5"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
       },
       {
         "tag": "a",
-        "text": "Lorem",
+        "text": "Section",
         "class": "pagination__link",
-        "style": " text-decoration: none;\r\n padding: 4px 6px;\r\n border-radius: 4px;\r\n transition: color 0.2s ease;\r\n color: inherit;\r\n\r\n",
+        "style": "text-decoration: none; padding: 4px 8px; border-radius: var(--site-radius-btn, 6px); color: var(--page-muted); font-weight: 500; transition: color 0.2s ease, background-color 0.2s ease; &:hover { color: var(--page-accent); background-color: var(--page-hover-bg); }",
         "attributes": {
           "href": "#!"
         },
         "children": []
       },
       {
-        "tag": "img",
+        "tag": "i",
         "text": "",
-        "class": "pagination__separator",
-        "style": "width: 14px; height: 14px; display: inline-block; opacity: 0.8;",
+        "class": "svg-wrapper pagination__separator",
+        "style": "display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; flex-shrink: 0; line-height: 0; color: var(--page-muted); opacity: 0.75; svg { width: 100%; height: 100%; display: block; }",
         "attributes": {
-          "alt": "separator",
-          "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGZpbGw9Im5vbmUiIHZpZXdCb3g9IjAgMCAyNCAyNCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBhcmlhLWhpZGRlbj0idHJ1ZSIgZGF0YS1zbG90PSJpY29uIj4KICA8cGF0aCBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGQ9Im04LjI1IDQuNSA3LjUgNy41LTcuNSA3LjUiLz4KPC9zdmc+Cg=="
+          "aria-hidden": "true"
         },
-        "children": []
+        "children": [
+          {
+            "tag": "svg",
+            "text": "",
+            "class": "",
+            "style": "",
+            "attributes": {
+              "xmlns": "http://www.w3.org/2000/svg",
+              "fill": "none",
+              "viewBox": "0 0 24 24",
+              "stroke-width": "1.75",
+              "stroke": "currentColor"
+            },
+            "children": [
+              {
+                "tag": "path",
+                "text": "",
+                "class": "",
+                "style": "",
+                "attributes": {
+                  "stroke-linecap": "round",
+                  "stroke-linejoin": "round",
+                  "d": "m8.25 4.5 7.5 7.5-7.5 7.5"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
       },
       {
         "tag": "a",
-        "text": "Lorem",
+        "text": "Category",
         "class": "pagination__link",
-        "style": " text-decoration: none;\r\n padding: 4px 6px;\r\n border-radius: 4px;\r\n transition: color 0.2s ease;\r\n color: inherit;\r\n\r\n",
+        "style": "text-decoration: none; padding: 4px 8px; border-radius: var(--site-radius-btn, 6px); color: var(--page-muted); font-weight: 500; transition: color 0.2s ease, background-color 0.2s ease; &:hover { color: var(--page-accent); background-color: var(--page-hover-bg); }",
         "attributes": {
           "href": "#!"
         },
         "children": []
       },
       {
-        "tag": "img",
+        "tag": "i",
         "text": "",
-        "class": "pagination__separator",
-        "style": "width: 14px; height: 14px; display: inline-block; opacity: 0.8;",
+        "class": "svg-wrapper pagination__separator",
+        "style": "display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; flex-shrink: 0; line-height: 0; color: var(--page-muted); opacity: 0.75; svg { width: 100%; height: 100%; display: block; }",
         "attributes": {
-          "alt": "separator",
-          "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGZpbGw9Im5vbmUiIHZpZXdCb3g9IjAgMCAyNCAyNCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBhcmlhLWhpZGRlbj0idHJ1ZSIgZGF0YS1zbG90PSJpY29uIj4KICA8cGF0aCBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGQ9Im04LjI1IDQuNSA3LjUgNy41LTcuNSA3LjUiLz4KPC9zdmc+Cg=="
+          "aria-hidden": "true"
         },
-        "children": []
+        "children": [
+          {
+            "tag": "svg",
+            "text": "",
+            "class": "",
+            "style": "",
+            "attributes": {
+              "xmlns": "http://www.w3.org/2000/svg",
+              "fill": "none",
+              "viewBox": "0 0 24 24",
+              "stroke-width": "1.75",
+              "stroke": "currentColor"
+            },
+            "children": [
+              {
+                "tag": "path",
+                "text": "",
+                "class": "",
+                "style": "",
+                "attributes": {
+                  "stroke-linecap": "round",
+                  "stroke-linejoin": "round",
+                  "d": "m8.25 4.5 7.5 7.5-7.5 7.5"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
       },
       {
         "tag": "a",
-        "text": "Lorem",
+        "text": "Current Page",
         "class": "pagination__link pagination__link--current",
-        "style": "text-decoration: none;\r\npadding: 4px 6px;\r\nborder-radius: 4px;\r\nfont-weight: 600;\r\ntransition: color 0.2s ease;\r\ncolor: inherit;\r\n\r\n",
+        "style": "text-decoration: none; padding: 4px 8px; border-radius: var(--site-radius-btn, 6px); font-weight: 600; color: var(--page-text); cursor: default; pointer-events: none;",
         "attributes": {
-          "href": "#!"
+          "href": "#!",
+          "aria-current": "page"
         },
         "children": []
       }

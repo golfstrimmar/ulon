@@ -1,13 +1,34 @@
 [
   {
-    "tag": "video",
+    "tag": "div",
     "text": "",
-    "class": "video-base",
-    "style": "width: 100%; height: auto; border-radius: 8px; display: block; box-sizing: border-box;",
-    "attributes": {
-      "controls": "",
-      "playsinline": ""
-    },
+    "class": "video-youtube",
+    "style": "position: relative; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background-color: var(--site-surface-alt, #0f172a); border-radius: var(--site-radius, 12px); border: var(--site-border-width, 1px) solid var(--site-border, transparent); box-shadow: var(--site-shadow, none); overflow: hidden; box-sizing: border-box; &:focus-within { outline: 2px solid var(--site-primary, #2563eb); outline-offset: 2px; }",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "iframe",
+        "text": "",
+        "class": "video-youtube__frame",
+        "style": "position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block;",
+        "attributes": {
+          "src": "https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0",
+          "title": "YouTube video player",
+          "loading": "lazy",
+          "referrerpolicy": "strict-origin-when-cross-origin",
+          "allow": "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",
+          "allowfullscreen": ""
+        },
+        "children": []
+      }
+    ]
+  },
+  {
+    "tag": "script",
+    "text": "/* @component: video-youtube */\n(function () {\n  function toEmbedUrl(url) {\n    if (!url || typeof url !== 'string') return url;\n    if (url.indexOf('/embed/') !== -1) return url;\n    var match = url.match(/(?:youtube\\.com\\/(?:watch\\?v=|shorts\\/|live\\/)|youtu\\.be\\/)([A-Za-z0-9_-]{11})/);\n    if (match && match[1]) {\n      return 'https://www.youtube.com/embed/' + match[1] + '?rel=0';\n    }\n    return url;\n  }\n  function normalizeFrame(frame) {\n    if (!frame) return;\n    var raw = frame.getAttribute('src');\n    var fixed = toEmbedUrl(raw);\n    if (fixed && fixed !== raw) {\n      frame.setAttribute('src', fixed);\n    }\n  }\n  function initYouTube() {\n    document.querySelectorAll('.video-youtube iframe').forEach(function (frame) {\n      normalizeFrame(frame);\n      if (frame.dataset.ytObserved === 'true') return;\n      frame.dataset.ytObserved = 'true';\n      if (typeof MutationObserver !== 'undefined') {\n        new MutationObserver(function () {\n          normalizeFrame(frame);\n        }).observe(frame, { attributes: true, attributeFilter: ['src'] });\n      }\n    });\n  }\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initYouTube);\n  } else {\n    initYouTube();\n  }\n  setTimeout(initYouTube, 300);\n})();\n/* @end: video-youtube */",
+    "class": "",
+    "style": "",
+    "attributes": {},
     "children": []
   }
 ]

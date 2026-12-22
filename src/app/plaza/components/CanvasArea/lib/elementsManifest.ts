@@ -92,9 +92,11 @@ export const ELEMENT_FOLDERS: ElementFolder[] = [
     name: "forms",
     items: [
       { name: "form", path: "/json/forms/form.json" },
-
       { name: "form-avatar", path: "/json/forms/form-avatar.json" },
       { name: "fieldset", path: "/json/forms/fieldset.json" },
+      { name: "form-common", path: "/json/forms/form-common.json" },
+      { name: "form-request", path: "/json/forms/form-request.json" },
+      { name: "contact-form", path: "/json/forms/contact-form.json" },
     ],
   },
   {

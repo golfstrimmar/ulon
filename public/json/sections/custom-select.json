@@ -3,7 +3,7 @@
     "tag": "div",
     "text": "",
     "class": "custom-select",
-    "style": "--select-bg: var(--color-white, #ffffff); --select-border: var(--border-color, var(--slate-300, #cbd5e1)); --select-accent: var(--accent, #2563eb); --select-text: var(--navy-900, #0f172a); --select-hover: var(--slate-100, #f1f5f9); position: relative; width: 100%; box-sizing: border-box; &._is-active .dropdown-button { border-color: var(--select-accent); } &._is-active .svg-select { transform: rotate(180deg); }",
+    "style": "--select-bg: var(--site-surface, #ffffff); --select-border: var(--site-border, #cbd5e1); --select-accent: var(--site-primary, #2563eb); --select-text: var(--site-text, #0f172a); --select-hover: var(--site-surface-alt, #f1f5f9); position: relative; width: 100%; font-family: var(--site-font-body, sans-serif); box-sizing: border-box; &._is-active .dropdown-button { border-color: var(--select-accent); } &._is-active .svg-select { transform: rotate(180deg); }",
     "attributes": {
       "id": "custom-select"
     },
@@ -12,16 +12,16 @@
         "tag": "button",
         "text": "",
         "class": "dropdown-button",
-        "style": "width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; border: 1px solid var(--select-border); border-radius: 6px; background: var(--select-bg); color: var(--select-text); cursor: pointer; font-family: inherit; font-size: 14px; transition: border-color .2s ease, box-shadow .2s ease; &:hover { border-color: var(--select-accent); }",
+        "style": "width: 100%; height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; border: var(--site-border-width, 1px) solid var(--select-border); border-radius: var(--site-radius, 6px); background: var(--select-bg); color: var(--select-text); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); box-sizing: border-box; transition: border-color .2s ease, box-shadow .2s ease; &:hover { border-color: var(--select-accent); } &:focus-visible { outline: none; border-color: var(--select-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--select-accent) 18%, transparent); }",
         "attributes": {
           "type": "button"
         },
         "children": [
           {
             "tag": "span",
-            "text": "custom select",
+            "text": "Select option",
             "class": "",
-            "style": "flex: 1; text-align: left; font-size: 14px; color: inherit; user-select: none;",
+            "style": "flex: 1; text-align: left; font-size: var(--site-size-sm, 14px); color: inherit; user-select: none;",
             "attributes": {},
             "children": []
           },
@@ -40,8 +40,10 @@
             "tag": "i",
             "text": "",
             "class": "svg-wrapper svg-select",
-            "style": "flex-shrink: 0; transform-origin: center; transition: transform .25s ease; display: inline-block; line-height: 0; vertical-align: middle; width: 18px; height: 18px; svg { width: 100%; height: 100%; display: block; }",
-            "attributes": {},
+            "style": "flex-shrink: 0; transform-origin: center; transition: transform .25s ease; display: inline-flex; align-items: center; justify-content: center; line-height: 0; width: 18px; height: 18px; svg { width: 100%; height: 100%; display: block; }",
+            "attributes": {
+              "aria-hidden": "true"
+            },
             "children": [
               {
                 "tag": "svg",
@@ -78,14 +80,14 @@
         "tag": "ul",
         "text": "",
         "class": "dropdown-list",
-        "style": "position: absolute; left: 0; top: calc(100% + 4px); margin: 0; padding: 4px 0; list-style: none; border: 1px solid var(--select-border); border-radius: 6px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1); background: var(--select-bg); width: 100%; box-sizing: border-box; overflow: hidden; height: 0; opacity: 0; display: none; z-index: 1000;",
+        "style": "position: absolute; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px 0; list-style: none; border: var(--site-border-width, 1px) solid var(--select-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, 0 10px 25px rgba(15, 23, 42, 0.12)); background: var(--select-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); width: 100%; box-sizing: border-box; overflow: hidden; height: 0; opacity: 0; display: none; z-index: 1000;",
         "attributes": {},
         "children": [
           {
             "tag": "li",
             "text": "Notes",
             "class": "dropdown-list__item",
-            "style": "padding: 6px 12px; cursor: pointer; font-size: 14px; color: var(--select-text); transition: background .15s ease, color .15s ease; user-select: none; &:hover, &._is-selected { background: var(--select-hover); color: var(--select-accent); }",
+            "style": "padding: 8px 12px; cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); color: var(--select-text); transition: background .15s ease, color .15s ease; user-select: none; &:hover, &._is-selected { background: var(--select-hover); color: var(--select-accent); }",
             "attributes": {
               "data-value": "Notes"
             },
@@ -95,7 +97,7 @@
             "tag": "li",
             "text": "Photo",
             "class": "dropdown-list__item",
-            "style": "padding: 6px 12px; cursor: pointer; font-size: 14px; color: var(--select-text); transition: background .15s ease, color .15s ease; user-select: none; &:hover, &._is-selected { background: var(--select-hover); color: var(--select-accent); }",
+            "style": "padding: 8px 12px; cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); color: var(--select-text); transition: background .15s ease, color .15s ease; user-select: none; &:hover, &._is-selected { background: var(--select-hover); color: var(--select-accent); }",
             "attributes": {
               "data-value": "Photo"
             },
@@ -105,7 +107,7 @@
             "tag": "li",
             "text": "Dictionary",
             "class": "dropdown-list__item",
-            "style": "padding: 6px 12px; cursor: pointer; font-size: 14px; color: var(--select-text); transition: background .15s ease, color .15s ease; user-select: none; &:hover, &._is-selected { background: var(--select-hover); color: var(--select-accent); }",
+            "style": "padding: 8px 12px; cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 14px); color: var(--select-text); transition: background .15s ease, color .15s ease; user-select: none; &:hover, &._is-selected { background: var(--select-hover); color: var(--select-accent); }",
             "attributes": {
               "data-value": "Dictionary"
             },

@@ -3,15 +3,16 @@
     "tag": "div",
     "text": "",
     "class": "modal-container",
-    "style": "--modal-btn-bg: var(--navy-300, #94a3b8); --modal-btn-hover: var(--navy-900, #0f172a); --modal-bg: var(--color-white, #ffffff); --modal-radius: 8px; --modal-backdrop: rgba(0, 0, 0, 0.95); display: inline-block; position: relative;",
+    "style": "--modal-bg: var(--site-surface, #ffffff); --modal-surface-alt: var(--site-surface-alt, #f1f5f9); --modal-text: var(--site-text, #0f172a); --modal-muted: var(--site-text-muted, #64748b); --modal-border: var(--site-border, #e2e8f0); --modal-accent: var(--site-primary, #2563eb); --modal-accent-hover: var(--site-primary-hover, #1d4ed8); --modal-on-accent: var(--site-on-primary, #ffffff); --modal-backdrop: rgba(0, 0, 0, 0.92); --modal-radius: var(--site-radius, 12px); display: inline-block; position: relative; font-family: var(--site-font-body, sans-serif);",
     "attributes": {},
     "children": [
       {
         "tag": "button",
-        "text": "Open modal",
+        "text": "Open Modal",
         "class": "btn-open",
-        "style": "font-size: 14px; color: var(--slate-100); font-weight: 400; line-height: 1; font-family: 'Montserrat', sans-serif; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; gap: 0.5rem; padding: 0.25rem 0.5rem; border-radius: 0.25rem; transition: all 200ms ease-in-out; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); background-color: var(--navy-300); border: 1px solid var(--navy-300);",
+        "style": "--btn-bg: var(--modal-accent); --btn-hover-bg: var(--modal-accent-hover); --btn-color: var(--modal-on-accent); --btn-border: var(--modal-accent); --btn-radius: var(--site-radius-btn, 8px); height: 40px; padding: 0 18px; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--btn-color); font-weight: 600; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; gap: 0.5rem; border-radius: var(--btn-radius); border: var(--site-border-width, 1px) solid var(--btn-border); background-color: var(--btn-bg); box-shadow: var(--site-shadow, none); transition: all 200ms ease-in-out; &:hover { background-color: var(--btn-hover-bg); border-color: var(--btn-hover-bg); transform: translateY(-1px); } &:active { transform: translateY(0); }",
         "attributes": {
+          "type": "button",
           "data-target": "cssDialog"
         },
         "children": []
@@ -20,7 +21,7 @@
         "tag": "dialog",
         "text": "",
         "class": "mod-popup",
-        "style": "position: relative;max-height: 90vh; max-width: 400px; width: 40vw; padding: 0; background: var(--color-white); color: var(--color-black); border: none; border-radius: 8px; overflow: hidden;",
+        "style": "position: fixed; inset: 0; margin: auto; max-height: 90vh; width: min(92vw, 440px); max-width: 440px; padding: 0; background-color: var(--modal-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: var(--modal-text); border: var(--site-border-width, 1px) solid var(--modal-border); border-radius: var(--modal-radius); box-shadow: var(--site-shadow, 0 24px 60px rgba(0, 0, 0, 0.5)); overflow: hidden; box-sizing: border-box; transform-origin: center center; opacity: 0; transform: scale(0.2); transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease; &._is-visible { opacity: 1; transform: scale(1); } &::backdrop { background-color: rgba(0, 0, 0, 0); backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); transition: background-color 0.3s ease, backdrop-filter 0.3s ease, -webkit-backdrop-filter 0.3s ease; } &._is-visible::backdrop { background-color: rgba(0, 0, 0, 0.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }",
         "attributes": {
           "id": "cssDialog"
         },
@@ -29,22 +30,49 @@
             "tag": "button",
             "text": "",
             "class": "mod__close",
-            "style": "position: absolute; top: 10px; right: 10px; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin: 0; padding: 0; cursor: pointer; background: transparent; border: none; color: var(--color-white); transition: color 0.3s ease; z-index: 5",
+            "style": "position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 0; padding: 0; cursor: pointer; background: transparent; border: none; border-radius: var(--site-radius-btn, 6px); color: var(--modal-muted); transition: color 0.2s ease, background-color 0.2s ease; z-index: 5; &:hover { color: var(--modal-accent); background-color: var(--modal-surface-alt); }",
             "attributes": {
               "type": "button",
               "aria-label": "Close modal"
             },
             "children": [
               {
-                "tag": "img",
+                "tag": "i",
                 "text": "",
                 "class": "svg-wrapper",
-                "style": "width: 100%; height: 100%; display: block;",
+                "style": "display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; line-height: 0; svg { width: 100%; height: 100%; display: block; }",
                 "attributes": {
-                  "alt": "close",
-                  "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGZpbGw9Im5vbmUiIHZpZXdCb3g9IjAgMCAyNCAyNCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBhcmlhLWhpZGRlbj0idHJ1ZSIgZGF0YS1zbG90PSJpY29uIj4KICA8cGF0aCBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGQ9Ik02IDE4IDE4IDZNNiA2bDEyIDEyIi8+Cjwvc3ZnPgo="
+                  "aria-hidden": "true"
                 },
-                "children": []
+                "children": [
+                  {
+                    "tag": "svg",
+                    "text": "",
+                    "class": "",
+                    "style": "",
+                    "attributes": {
+                      "xmlns": "http://www.w3.org/2000/svg",
+                      "fill": "none",
+                      "viewBox": "0 0 24 24",
+                      "stroke-width": "1.75",
+                      "stroke": "currentColor"
+                    },
+                    "children": [
+                      {
+                        "tag": "path",
+                        "text": "",
+                        "class": "",
+                        "style": "",
+                        "attributes": {
+                          "stroke-linecap": "round",
+                          "stroke-linejoin": "round",
+                          "d": "M6 18 18 6M6 6l12 12"
+                        },
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           },
@@ -52,14 +80,22 @@
             "tag": "div",
             "text": "",
             "class": "mod__inner",
-            "style": " max-height: 90vh; padding: 20px; overflow-y: auto;",
+            "style": "max-height: 90vh; padding: 28px 48px 28px 24px; overflow-y: auto; box-sizing: border-box; text-align: left;",
             "attributes": {},
             "children": [
               {
+                "tag": "h3",
+                "text": "Modal Window",
+                "class": "mod__title",
+                "style": "margin: 0 0 10px 0; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.25rem); font-weight: 700; line-height: var(--site-line-height-heading, 1.25); color: var(--modal-text);",
+                "attributes": {},
+                "children": []
+              },
+              {
                 "tag": "p",
-                "text": "Lorem, ipsum dolor sit amet consectetur adipisicing elit. Nostrum doloribus dignissimos, consectetur pariatur non itaque ullam atque cupiditate in at illum, cum nobis ea, exercitationem odit dolores rem nam. Esse.",
-                "class": "",
-                "style": "margin: 0;",
+                "text": "This is a clean, theme-aware modal dialog. You can place any text, forms, or interactive blocks inside this container.",
+                "class": "mod__text",
+                "style": "margin: 0; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); line-height: var(--site-line-height-body, 1.6); color: var(--modal-muted);",
                 "attributes": {},
                 "children": []
               },
@@ -81,7 +117,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: modal-popup */\n(function () {\n  if (window.__modPopupInit) return;\n  window.__modPopupInit = true;\n  document.addEventListener('click', function (e) {\n    const closeBtn = e.target.closest('.mod__close');\n    if (closeBtn) {\n      const modal = closeBtn.closest('dialog') || document.querySelector('.mod-popup');\n      if (modal && typeof modal.close === 'function') modal.close();\n      return;\n    }\n    const openBtn = e.target.closest('.btn-open');\n    if (openBtn) {\n      const targetId = openBtn.getAttribute('data-target');\n      const modal = targetId ? document.getElementById(targetId) : document.querySelector('.mod-popup');\n      if (modal && typeof modal.showModal === 'function') modal.showModal();\n    }\n  });\n  document.querySelectorAll('.mod-popup').forEach(function (modal) {\n    if (modal.dataset.initialized === 'true') return;\n    modal.dataset.initialized = 'true';\n    modal.addEventListener('click', function (e) {\n      if (e.target === modal && typeof modal.close === 'function') modal.close();\n    });\n  });\n})();\n/* @end: modal-popup */",
+    "text": "/* @component: modal-popup */\n(function () {\n  if (window.__modPopupInit) return;\n  window.__modPopupInit = true;\n\n  function openModal(modal) {\n    if (!modal || typeof modal.showModal !== 'function') return;\n    if (modal.hasAttribute('open')) return;\n    modal.dataset.closing = 'false';\n    modal.classList.remove('_is-visible');\n    modal.showModal();\n    modal.offsetHeight;\n    requestAnimationFrame(function () {\n      modal.classList.add('_is-visible');\n    });\n  }\n\n  function closeModal(modal) {\n    if (!modal || !modal.hasAttribute('open') || modal.dataset.closing === 'true') return;\n    modal.dataset.closing = 'true';\n    modal.classList.remove('_is-visible');\n    setTimeout(function () {\n      if (typeof modal.close === 'function' && modal.hasAttribute('open')) {\n        modal.close();\n      }\n      modal.dataset.closing = 'false';\n    }, 300);\n  }\n\n  document.addEventListener('click', function (e) {\n    const closeBtn = e.target.closest('.mod__close');\n    if (closeBtn) {\n      const modal = closeBtn.closest('dialog') || document.querySelector('.mod-popup[open]');\n      closeModal(modal);\n      return;\n    }\n    const openBtn = e.target.closest('.btn-open');\n    if (openBtn) {\n      const container = openBtn.closest('.modal-container');\n      const targetId = openBtn.getAttribute('data-target');\n      const modal = (container && container.querySelector('.mod-popup')) || (targetId ? document.getElementById(targetId) : document.querySelector('.mod-popup'));\n      openModal(modal);\n      return;\n    }\n    const openedModal = e.target.closest('dialog.mod-popup[open]');\n    if (openedModal && e.target === openedModal) {\n      const rect = openedModal.getBoundingClientRect();\n      const inside = e.clientY >= rect.top && e.clientY <= rect.top + rect.height && e.clientX >= rect.left && e.clientX <= rect.left + rect.width;\n      if (!inside) closeModal(openedModal);\n    }\n  });\n\n  document.addEventListener('cancel', function (e) {\n    const modal = e.target;\n    if (modal && modal.classList && modal.classList.contains('mod-popup')) {\n      e.preventDefault();\n      closeModal(modal);\n    }\n  }, true);\n})();\n/* @end: modal-popup */",
     "class": "",
     "style": "",
     "attributes": {},

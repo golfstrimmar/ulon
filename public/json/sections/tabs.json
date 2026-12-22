@@ -3,34 +3,38 @@
     "tag": "section",
     "text": "",
     "class": "tabs",
-    "style": "--tab-accent: var(--accent, #2563eb); --tab-text: var(--navy-900, #0f172a); --tab-bg: var(--color-white, #ffffff); width: 100%; position: relative;",
+    "style": "--tab-bg: var(--site-surface, #ffffff); --tab-nav-bg: var(--site-surface-alt, #f1f5f9); --tab-border: var(--site-border, #e2e8f0); --tab-text: var(--site-text, #0f172a); --tab-muted: var(--site-text-muted, #64748b); --tab-accent: var(--site-primary, #2563eb); --tab-accent-hover: var(--site-primary-hover, #1d4ed8); --tab-on-accent: var(--site-on-primary, #ffffff); width: 100%; position: relative; background-color: var(--tab-bg); color: var(--tab-text); border: var(--site-border-width, 1px) solid var(--tab-border); border-radius: var(--site-radius, 12px); box-shadow: var(--site-shadow, none); font-family: var(--site-font-body, sans-serif); overflow: hidden; box-sizing: border-box;",
     "attributes": {},
     "children": [
       {
         "tag": "div",
         "text": "",
         "class": "tabs__nav",
-        "style": "display: flex; @media screen and (max-width: 767px) { flex-direction: column; }",
+        "style": "display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; background-color: var(--tab-nav-bg); border-bottom: var(--site-border-width, 1px) solid var(--tab-border); box-sizing: border-box; @media screen and (max-width: 767px) { flex-direction: column; align-items: stretch; }",
         "attributes": {},
         "children": [
           {
             "tag": "button",
             "text": "Tab 1",
             "class": "tabs__btn _is-active",
-            "style": "display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 2px; border: none; background: none; cursor: pointer; transition: all 0.3s ease; &:hover { color: var(--tab-accent); } &._is-active { color: var(--tab-accent); .svg-wrapper { transform: rotate(180deg); } }",
-            "attributes": {},
+            "style": "display: inline-flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 14px; border: var(--site-border-width, 1px) solid transparent; border-radius: var(--site-radius-btn, 8px); background-color: transparent; color: var(--tab-muted); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: 1.25; cursor: pointer; box-sizing: border-box; transition: all 0.2s ease; &:hover { color: var(--tab-text); background-color: color-mix(in srgb, var(--tab-accent) 10%, transparent); } &._is-active { color: var(--tab-on-accent); background-color: var(--tab-accent); border-color: var(--tab-accent); box-shadow: var(--site-shadow, none); .svg-wrapper { transform: rotate(180deg); } }",
+            "attributes": {
+              "type": "button"
+            },
             "children": [
               {
                 "tag": "i",
                 "text": "",
                 "class": "svg-wrapper",
-                "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px; svg { width: 100%; height: 100%; display: inline-block; }",
-                "attributes": {},
+                "style": "transition: transform 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; width: 16px; height: 16px; svg { width: 100%; height: 100%; display: block; }",
+                "attributes": {
+                  "aria-hidden": "true"
+                },
                 "children": [
                   {
                     "tag": "svg",
                     "text": "",
-                    "class": "w-6 h-6",
+                    "class": "",
                     "style": "",
                     "attributes": {
                       "fill": "currentColor",
@@ -62,20 +66,24 @@
             "tag": "button",
             "text": "Tab 2",
             "class": "tabs__btn",
-            "style": "",
-            "attributes": {},
+            "style": "display: inline-flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 14px; border: var(--site-border-width, 1px) solid transparent; border-radius: var(--site-radius-btn, 8px); background-color: transparent; color: var(--tab-muted); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: 1.25; cursor: pointer; box-sizing: border-box; transition: all 0.2s ease; &:hover { color: var(--tab-text); background-color: color-mix(in srgb, var(--tab-accent) 10%, transparent); } &._is-active { color: var(--tab-on-accent); background-color: var(--tab-accent); border-color: var(--tab-accent); box-shadow: var(--site-shadow, none); .svg-wrapper { transform: rotate(180deg); } }",
+            "attributes": {
+              "type": "button"
+            },
             "children": [
               {
                 "tag": "i",
                 "text": "",
                 "class": "svg-wrapper",
-                "style": "",
-                "attributes": {},
+                "style": "transition: transform 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; width: 16px; height: 16px; svg { width: 100%; height: 100%; display: block; }",
+                "attributes": {
+                  "aria-hidden": "true"
+                },
                 "children": [
                   {
                     "tag": "svg",
                     "text": "",
-                    "class": "w-6 h-6",
+                    "class": "",
                     "style": "",
                     "attributes": {
                       "fill": "currentColor",
@@ -107,20 +115,24 @@
             "tag": "button",
             "text": "Tab 3",
             "class": "tabs__btn",
-            "style": "",
-            "attributes": {},
+            "style": "display: inline-flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 14px; border: var(--site-border-width, 1px) solid transparent; border-radius: var(--site-radius-btn, 8px); background-color: transparent; color: var(--tab-muted); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: 1.25; cursor: pointer; box-sizing: border-box; transition: all 0.2s ease; &:hover { color: var(--tab-text); background-color: color-mix(in srgb, var(--tab-accent) 10%, transparent); } &._is-active { color: var(--tab-on-accent); background-color: var(--tab-accent); border-color: var(--tab-accent); box-shadow: var(--site-shadow, none); .svg-wrapper { transform: rotate(180deg); } }",
+            "attributes": {
+              "type": "button"
+            },
             "children": [
               {
                 "tag": "i",
                 "text": "",
                 "class": "svg-wrapper",
-                "style": "",
-                "attributes": {},
+                "style": "transition: transform 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; width: 16px; height: 16px; svg { width: 100%; height: 100%; display: block; }",
+                "attributes": {
+                  "aria-hidden": "true"
+                },
                 "children": [
                   {
                     "tag": "svg",
                     "text": "",
-                    "class": "w-6 h-6",
+                    "class": "",
                     "style": "",
                     "attributes": {
                       "fill": "currentColor",
@@ -152,20 +164,24 @@
             "tag": "button",
             "text": "Tab 4",
             "class": "tabs__btn",
-            "style": "",
-            "attributes": {},
+            "style": "display: inline-flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 14px; border: var(--site-border-width, 1px) solid transparent; border-radius: var(--site-radius-btn, 8px); background-color: transparent; color: var(--tab-muted); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: 1.25; cursor: pointer; box-sizing: border-box; transition: all 0.2s ease; &:hover { color: var(--tab-text); background-color: color-mix(in srgb, var(--tab-accent) 10%, transparent); } &._is-active { color: var(--tab-on-accent); background-color: var(--tab-accent); border-color: var(--tab-accent); box-shadow: var(--site-shadow, none); .svg-wrapper { transform: rotate(180deg); } }",
+            "attributes": {
+              "type": "button"
+            },
             "children": [
               {
                 "tag": "i",
                 "text": "",
                 "class": "svg-wrapper",
-                "style": "",
-                "attributes": {},
+                "style": "transition: transform 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; width: 16px; height: 16px; svg { width: 100%; height: 100%; display: block; }",
+                "attributes": {
+                  "aria-hidden": "true"
+                },
                 "children": [
                   {
                     "tag": "svg",
                     "text": "",
-                    "class": "w-6 h-6",
+                    "class": "",
                     "style": "",
                     "attributes": {
                       "fill": "currentColor",
@@ -197,20 +213,24 @@
             "tag": "button",
             "text": "Tab 5",
             "class": "tabs__btn",
-            "style": "",
-            "attributes": {},
+            "style": "display: inline-flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 14px; border: var(--site-border-width, 1px) solid transparent; border-radius: var(--site-radius-btn, 8px); background-color: transparent; color: var(--tab-muted); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: 1.25; cursor: pointer; box-sizing: border-box; transition: all 0.2s ease; &:hover { color: var(--tab-text); background-color: color-mix(in srgb, var(--tab-accent) 10%, transparent); } &._is-active { color: var(--tab-on-accent); background-color: var(--tab-accent); border-color: var(--tab-accent); box-shadow: var(--site-shadow, none); .svg-wrapper { transform: rotate(180deg); } }",
+            "attributes": {
+              "type": "button"
+            },
             "children": [
               {
                 "tag": "i",
                 "text": "",
                 "class": "svg-wrapper",
-                "style": "",
-                "attributes": {},
+                "style": "transition: transform 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; width: 16px; height: 16px; svg { width: 100%; height: 100%; display: block; }",
+                "attributes": {
+                  "aria-hidden": "true"
+                },
                 "children": [
                   {
                     "tag": "svg",
                     "text": "",
-                    "class": "w-6 h-6",
+                    "class": "",
                     "style": "",
                     "attributes": {
                       "fill": "currentColor",
@@ -244,48 +264,93 @@
         "tag": "div",
         "text": "",
         "class": "tabs__content",
-        "style": "",
+        "style": "width: 100%; box-sizing: border-box;",
         "attributes": {},
         "children": [
           {
             "tag": "div",
-            "text": "1. You can place any text or other blocks here.",
+            "text": "",
             "class": "tabs__pane _is-active",
-            "style": "overflow: hidden; height: 0; transition: height 0.3s ease; &._is-active { height: auto; }",
+            "style": "overflow: hidden; height: 0; transition: height 0.3s ease; box-sizing: border-box; &._is-active { height: auto; }",
             "attributes": {},
-            "children": []
+            "children": [
+              {
+                "tag": "div",
+                "text": "1. You can place any text, cards, or interactive blocks inside this tab panel.",
+                "class": "tabs__pane-inner",
+                "style": "padding: 20px 22px; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.9375rem); line-height: var(--site-line-height-body, 1.625); color: var(--tab-text); box-sizing: border-box;",
+                "attributes": {},
+                "children": []
+              }
+            ]
           },
           {
             "tag": "div",
-            "text": "Lorem ipsum dolor sit, amet consectetur adipisicing elit. Autem eos laudantium laborum adipisci qui tempore soluta incidunt libero praesentium quasi cumque corporis, at iure obcaecati.Lorem ipsum dolor sit, amet consectetur adipisicing elit. Autem eos laudantium laborum adipisci qui tempore soluta incidunt libero praesentium quasi cumque corporis, at iure obcaecati.Lorem ipsum dolor sit, amet consectetur adipisicing elit. Autem eos laudantium laborum adipisci qui tempore soluta incidunt libero praesentium quasi cumque corporis, at iure obcaecati.Lorem ipsum dolor sit, amet consectetur adipisicing elit. Autem eos laudantium laborum adipisci qui tempore soluta incidunt libero praesentium quasi cumque corporis, at iure obcaecati.Lorem ipsum dolor sit, amet consectetur adipisicing elit. Autem eos laudantium laborum adipisci qui tempore soluta incidunt libero praesentium quasi cumque corporis, at iure obcaecati.Lorem ipsum dolor sit, amet consectetur adipisicing elit. Autem eos laudantium laborum adipisci qui tempore soluta incidunt libero praesentium quasi cumque corporis, at iure obcaecati.Lorem ipsum dolor sit, amet consectetur adipisicing elit. Autem eos laudantium laborum adipisci qui tempore soluta incidunt libero praesentium quasi cumque corporis, at iure obcaecati.",
+            "text": "",
             "class": "tabs__pane",
-            "style": "",
+            "style": "overflow: hidden; height: 0; transition: height 0.3s ease; box-sizing: border-box; &._is-active { height: auto; }",
             "attributes": {},
-            "children": []
+            "children": [
+              {
+                "tag": "div",
+                "text": "2. Smooth height transitions adapt automatically to content length. Lorem ipsum dolor sit amet, consectetur adipisicing elit. Autem eos laudantium laborum adipisci qui tempore soluta incidunt libero praesentium quasi cumque corporis, at iure obcaecati.",
+                "class": "tabs__pane-inner",
+                "style": "padding: 20px 22px; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.9375rem); line-height: var(--site-line-height-body, 1.625); color: var(--tab-text); box-sizing: border-box;",
+                "attributes": {},
+                "children": []
+              }
+            ]
           },
           {
             "tag": "div",
-            "text": "3. All three panels are controlled by a single lightweight script.",
+            "text": "",
             "class": "tabs__pane",
-            "style": "",
+            "style": "overflow: hidden; height: 0; transition: height 0.3s ease; box-sizing: border-box; &._is-active { height: auto; }",
             "attributes": {},
-            "children": []
+            "children": [
+              {
+                "tag": "div",
+                "text": "3. Colors, borders, shadows, and typography inherit directly from the active site theme.",
+                "class": "tabs__pane-inner",
+                "style": "padding: 20px 22px; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.9375rem); line-height: var(--site-line-height-body, 1.625); color: var(--tab-text); box-sizing: border-box;",
+                "attributes": {},
+                "children": []
+              }
+            ]
           },
           {
             "tag": "div",
-            "text": "4. All three panels are controlled by a single lightweight script.",
+            "text": "",
             "class": "tabs__pane",
-            "style": "",
+            "style": "overflow: hidden; height: 0; transition: height 0.3s ease; box-sizing: border-box; &._is-active { height: auto; }",
             "attributes": {},
-            "children": []
+            "children": [
+              {
+                "tag": "div",
+                "text": "4. Fully responsive: on smaller screens the tab navigation switches neatly into a vertical stack.",
+                "class": "tabs__pane-inner",
+                "style": "padding: 20px 22px; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.9375rem); line-height: var(--site-line-height-body, 1.625); color: var(--tab-text); box-sizing: border-box;",
+                "attributes": {},
+                "children": []
+              }
+            ]
           },
           {
             "tag": "div",
-            "text": "5. All three panels are controlled by a single lightweight script.",
+            "text": "",
             "class": "tabs__pane",
-            "style": "",
+            "style": "overflow: hidden; height: 0; transition: height 0.3s ease; box-sizing: border-box; &._is-active { height: auto; }",
             "attributes": {},
-            "children": []
+            "children": [
+              {
+                "tag": "div",
+                "text": "5. All five panels are controlled by a single lightweight script.",
+                "class": "tabs__pane-inner",
+                "style": "padding: 20px 22px; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.9375rem); line-height: var(--site-line-height-body, 1.625); color: var(--tab-text); box-sizing: border-box;",
+                "attributes": {},
+                "children": []
+              }
+            ]
           }
         ]
       }
@@ -293,7 +358,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: tabs */\n(function () {\n  if (window.__tabsMultiInit) return;\n  window.__tabsMultiInit = true;\n\n  function isOwnPane(pane) {\n    const owner = pane.closest('.tabs');\n    return owner && !owner.classList.contains('tab-uno');\n  }\n\n  function prepPane(pane) {\n    pane.style.display = 'block';\n    pane.style.overflow = 'hidden';\n    pane.style.transition = 'height 0.3s ease';\n  }\n\n  function initPanes() {\n    document.querySelectorAll('.tabs:not(.tab-uno) .tabs__pane').forEach(function (pane) {\n      if (!isOwnPane(pane) || pane.dataset.tabsInit === 'true') return;\n      pane.dataset.tabsInit = 'true';\n      prepPane(pane);\n      pane.style.height = pane.classList.contains('_is-active') ? 'auto' : '0px';\n    });\n  }\n\n  function openPane(pane) {\n    prepPane(pane);\n    const start = pane.offsetHeight;\n    pane.style.height = start + 'px';\n    pane.classList.add('_is-active');\n    pane.offsetHeight;\n    const target = pane.scrollHeight;\n    pane.style.height = start === target ? 'auto' : target + 'px';\n  }\n\n  function closePane(pane) {\n    prepPane(pane);\n    const start = pane.offsetHeight;\n    pane.style.height = start + 'px';\n    pane.classList.remove('_is-active');\n    pane.offsetHeight;\n    pane.style.height = '0px';\n  }\n\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initPanes);\n  } else {\n    initPanes();\n  }\n  setTimeout(initPanes, 300);\n\n  document.addEventListener('transitionend', function (e) {\n    if (e.propertyName === 'height' && e.target.classList.contains('tabs__pane') && isOwnPane(e.target)) {\n      if (e.target.classList.contains('_is-active')) {\n        e.target.style.height = 'auto';\n      }\n    }\n  });\n\n  document.addEventListener('click', function (e) {\n    document.querySelectorAll('.tabs:not(.tab-uno)').forEach(function (root) {\n      if (!root.contains(e.target)) {\n        root.querySelectorAll('.tabs__btn._is-active').forEach(function (b) {\n          if (b.closest('.tabs') === root) b.classList.remove('_is-active');\n        });\n        root.querySelectorAll('.tabs__pane._is-active').forEach(function (p) {\n          if (p.closest('.tabs') === root) closePane(p);});\n      }\n    });\n\n    const btn = e.target.closest('.tabs__btn');\n    if (!btn) return;\n    const directTabs = btn.closest('.tabs');\n    if (!directTabs || directTabs.classList.contains('tab-uno')) return;\n\n    e.preventDefault();\n\n    const btns = Array.from(directTabs.querySelectorAll('.tabs__btn'))\n      .filter(function (b) { return b.closest('.tabs') === directTabs; });\n    const panes = Array.from(directTabs.querySelectorAll('.tabs__pane'))\n      .filter(function (p) { return p.closest('.tabs') === directTabs; });\n\n    const idx = btns.indexOf(btn);\n    const isActive = btn.classList.contains('_is-active');\n\n    btns.forEach(function (b, i) {\n      b.classList.remove('_is-active');\n      if (panes[i] && panes[i].classList.contains('_is-active')) {\n        closePane(panes[i]);\n      }\n    });\n\n    if (!isActive) {\n      btn.classList.add('_is-active');\n      if (panes[idx]) openPane(panes[idx]);\n    }\n  });\n})();\n/* @end: tabs */",
+    "text": "/* @component: tabs */\n(function () {\n  if (window.__tabsMultiInit) return;\n  window.__tabsMultiInit = true;\n\n  function isOwnPane(pane) {\n    const owner = pane.closest('.tabs');\n    return owner && !owner.classList.contains('tab-uno');\n  }\n\n  function prepPane(pane) {\n    pane.style.display = 'block';\n    pane.style.overflow = 'hidden';\n    pane.style.transition = 'height 0.3s ease';\n  }\n\n  function initPanes() {\n    document.querySelectorAll('.tabs:not(.tab-uno) .tabs__pane').forEach(function (pane) {\n      if (!isOwnPane(pane) || pane.dataset.tabsInit === 'true') return;\n      pane.dataset.tabsInit = 'true';\n      prepPane(pane);\n      pane.style.height = pane.classList.contains('_is-active') ? 'auto' : '0px';\n    });\n  }\n\n  function openPane(pane) {\n    prepPane(pane);\n    const start = pane.offsetHeight;\n    pane.style.height = start + 'px';\n    pane.classList.add('_is-active');\n    pane.offsetHeight;\n    const target = pane.scrollHeight;\n    pane.style.height = start === target ? 'auto' : target + 'px';\n  }\n\n  function closePane(pane) {\n    prepPane(pane);\n    const start = pane.offsetHeight;\n    pane.style.height = start + 'px';\n    pane.classList.remove('_is-active');\n    pane.offsetHeight;\n    pane.style.height = '0px';\n  }\n\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initPanes);\n  } else {\n    initPanes();\n  }\n  setTimeout(initPanes, 300);\n\n  document.addEventListener('transitionend', function (e) {\n    if (e.propertyName === 'height' && e.target.classList.contains('tabs__pane') && isOwnPane(e.target)) {\n      if (e.target.classList.contains('_is-active')) {\n        e.target.style.height = 'auto';\n      }\n    }\n  });\n\n  document.addEventListener('click', function (e) {\n    document.querySelectorAll('.tabs:not(.tab-uno)').forEach(function (root) {\n      if (!root.contains(e.target)) {\n        root.querySelectorAll('.tabs__btn._is-active').forEach(function (b) {\n          if (b.closest('.tabs') === root) b.classList.remove('_is-active');\n        });\n        root.querySelectorAll('.tabs__pane._is-active').forEach(function (p) {\n          if (p.closest('.tabs') === root) closePane(p);\n        });\n      }\n    });\n\n    const btn = e.target.closest('.tabs__btn');\n    if (!btn) return;\n    const directTabs = btn.closest('.tabs');\n    if (!directTabs || directTabs.classList.contains('tab-uno')) return;\n\n    e.preventDefault();\n\n    const btns = Array.from(directTabs.querySelectorAll('.tabs__btn'))\n      .filter(function (b) { return b.closest('.tabs') === directTabs; });\n    const panes = Array.from(directTabs.querySelectorAll('.tabs__pane'))\n      .filter(function (p) { return p.closest('.tabs') === directTabs; });\n\n    const idx = btns.indexOf(btn);\n    const isActive = btn.classList.contains('_is-active');\n\n    btns.forEach(function (b, i) {\n      b.classList.remove('_is-active');\n      if (panes[i] && panes[i].classList.contains('_is-active')) {\n        closePane(panes[i]);\n      }\n    });\n\n    if (!isActive) {\n      btn.classList.add('_is-active');\n      if (panes[idx]) openPane(panes[idx]);\n    }\n  });\n})();\n/* @end: tabs */",
     "class": "",
     "style": "",
     "attributes": {},

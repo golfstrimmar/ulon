@@ -3,7 +3,7 @@
     "tag": "div",
     "text": "",
     "class": "form-avatar",
-    "style": "--avatar-text: var(--form-avatar-text, var(--navy-900, #0f172a)); --avatar-label: var(--form-avatar-label, var(--navy-900, #0f172a)); --avatar-icon: var(--navy-200, #cbd5e1); --avatar-accent: var(--sky-500, #0ea5e9); --avatar-accent-hover: var(--sky-300, #7dd3fc); --avatar-dropzone-bg: var(--form-avatar-dropzone-bg, rgba(248, 250, 252, 0.6)); --avatar-dropzone-border: var(--form-avatar-dropzone-border, rgba(30, 41, 59, 0.2)); --avatar-dropzone-padding: var(--form-avatar-dropzone-padding, 3rem 1.5rem); --avatar-file-margin: var(--form-avatar-file-margin, 1.25rem); --avatar-file-padding: var(--form-avatar-file-padding, 0.875rem 1rem); width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 2rem; font-size: 0.875rem; line-height: 1.5rem; font-weight: 600; color: var(--avatar-text);",
+    "style": "--avatar-text: var(--site-text, #0f172a); --avatar-muted: var(--site-text-muted, #64748b); --avatar-label: var(--site-text, #0f172a); --avatar-icon: var(--site-text-muted, #94a3b8); --avatar-accent: var(--site-primary, #2563eb); --avatar-accent-hover: var(--site-primary-hover, #1d4ed8); --avatar-on-accent: var(--site-on-primary, #ffffff); --avatar-border: var(--site-border, #cbd5e1); --avatar-dropzone-bg: var(--site-surface-alt, #f8fafc); --avatar-dropzone-border: var(--site-border, rgba(30, 41, 59, 0.2)); --avatar-dropzone-padding: var(--form-avatar-dropzone-padding, 3rem 1.5rem); --avatar-file-bg: var(--site-surface, #ffffff); --avatar-file-margin: var(--form-avatar-file-margin, 1.25rem); --avatar-file-padding: var(--form-avatar-file-padding, 0.875rem 1rem); --avatar-error: var(--site-error, #ef4444); width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 2rem; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); line-height: var(--site-line-height-body, 1.5rem); font-weight: 600; color: var(--avatar-text);",
     "attributes": {},
     "children": [
       {
@@ -17,7 +17,7 @@
             "tag": "label",
             "text": "Photo",
             "class": "section-label",
-            "style": "display: inline-block; margin-bottom: 0.75rem; color: var(--avatar-label);",
+            "style": "display: inline-block; margin-bottom: 0.75rem; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); line-height: var(--site-line-height-heading, 1.25); color: var(--avatar-label);",
             "attributes": {},
             "children": []
           },
@@ -75,8 +75,8 @@
               {
                 "tag": "button",
                 "text": "Change",
-                "class": "change-btn form-avatar__change-btn",
-                "style": "color: var(--blue-200, #bfdbfe); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0 12px; border-radius: 4px; transition: all 200ms ease-in-out; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); background-color: var(--navy-600, #334155); border: 1px solid var(--navy-600, #334155); position: relative; height: 30px; &:hover { border-color: var(--purple-200, #e9d5ff); background-color: var(--slate-500, #64748b); } &:active { transform: translateY(1px); background-color: var(--accent, #3b82f6); }",
+                "class": "form-avatar__change-btn change-btn",
+                "style": "--btn-bg: var(--site-primary, #294985); --btn-hover-bg: var(--site-primary-hover, #1a3874); --btn-color: var(--site-on-primary, #ffffff); --btn-border: var(--site-border, transparent); --btn-radius: var(--site-radius-btn, 6px); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0 14px; height: 34px; border-radius: var(--btn-radius); border: var(--site-border-width, 1px) solid var(--btn-border); background-color: var(--btn-bg); color: var(--btn-color); font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; box-shadow: var(--site-shadow, none); transition: all 200ms ease-in-out; position: relative; &:hover { background-color: var(--btn-hover-bg); border-color: var(--avatar-accent); } &:active { transform: translateY(1px); }",
                 "children": [],
                 "attributes": {
                   "type": "button"
@@ -97,7 +97,7 @@
             "tag": "label",
             "text": "Cover photo",
             "class": "section-label",
-            "style": "display: inline-block; margin-bottom: 0.75rem; color: var(--avatar-label);",
+            "style": "display: inline-block; margin-bottom: 0.75rem; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); line-height: var(--site-line-height-heading, 1.25); color: var(--avatar-label);",
             "attributes": {},
             "children": []
           },
@@ -105,7 +105,7 @@
             "tag": "div",
             "text": "",
             "class": "upload-dropzone",
-            "style": "position: relative; display: flex; justify-content: center; border-radius: 0.75rem; border: 2px dashed var(--avatar-dropzone-border); padding: var(--avatar-dropzone-padding); transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; background-color: var(--avatar-dropzone-bg); &:hover, &.drag-over { border-color: var(--avatar-accent); }",
+            "style": "position: relative; display: flex; justify-content: center; border-radius: var(--site-radius, 0.75rem); border: max(2px, var(--site-border-width, 2px)) dashed var(--avatar-dropzone-border); padding: var(--avatar-dropzone-padding); box-shadow: var(--site-shadow, none); transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; background-color: var(--avatar-dropzone-bg); &:hover, &.drag-over { border-color: var(--avatar-accent); }",
             "attributes": {},
             "children": [
               {
@@ -151,14 +151,14 @@
                         "tag": "div",
                         "text": "",
                         "class": "upload-text",
-                        "style": "display: flex; align-items: center; font-size: 0.9rem; line-height: 1.5rem; color: var(--slate-400, #94a3b8);",
+                        "style": "display: flex; align-items: center; font-size: var(--site-size-sm, 0.9rem); line-height: var(--site-line-height-body, 1.5rem); color: var(--avatar-muted);",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "span",
                             "text": "Upload a file",
                             "class": "upload-trigger",
-                            "style": "position: relative; font-weight: 600; color: var(--avatar-accent); border-radius: 0.375rem; cursor: pointer; background: transparent; transition: all 0.2s ease; padding: 0 2px; &:hover { color: var(--avatar-accent-hover); }",
+                            "style": "position: relative; font-weight: 600; color: var(--avatar-accent); border-radius: var(--site-radius-btn, 0.375rem); cursor: pointer; background: transparent; transition: all 0.2s ease; padding: 0 2px; &:hover { color: var(--avatar-accent-hover); }",
                             "attributes": {},
                             "children": []
                           },
@@ -188,7 +188,7 @@
                         "tag": "p",
                         "text": "PNG, JPG, GIF up to 10MB",
                         "class": "upload-hint",
-                        "style": "font-size: 0.75rem; margin: 2px 0 0; color: var(--slate-300, #cbd5e1); letter-spacing: 0.01em;",
+                        "style": "font-size: calc(var(--site-size-sm, 0.875rem) * 0.85); margin: 2px 0 0; color: var(--avatar-muted); letter-spacing: 0.01em;",
                         "attributes": {},
                         "children": []
                       }
@@ -202,7 +202,7 @@
             "tag": "div",
             "text": "",
             "class": "file-info",
-            "style": "display: none; margin-top: var(--avatar-file-margin); padding: var(--avatar-file-padding); background: var(--color-white, #ffffff); border: 1px solid rgba(226, 232, 240, 1); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); border-radius: 0.5rem; align-items: center; justify-content: space-between; width: 100%; box-sizing: border-box; transition: all 0.3s ease-out;",
+            "style": "display: none; margin-top: var(--avatar-file-margin); padding: var(--avatar-file-padding); background: var(--avatar-file-bg); border: var(--site-border-width, 1px) solid var(--avatar-border); box-shadow: var(--site-shadow, 0 1px 3px rgba(0, 0, 0, 0.05)); border-radius: var(--site-radius, 0.5rem); align-items: center; justify-content: space-between; width: 100%; box-sizing: border-box; transition: all 0.3s ease-out;",
             "attributes": {},
             "children": [
               {
@@ -216,7 +216,7 @@
                     "tag": "img",
                     "text": "",
                     "class": "file-info-thumb",
-                    "style": "width: 32px; height: 32px; border-radius: 0.25rem; object-fit: cover; flex-shrink: 0; border: 1px solid rgba(226, 232, 240, 1);",
+                    "style": "width: 32px; height: 32px; border-radius: calc(var(--site-radius, 8px) * 0.5); object-fit: cover; flex-shrink: 0; border: var(--site-border-width, 1px) solid var(--avatar-border);",
                     "attributes": {
                       "alt": "Thumbnail"
                     },
@@ -226,7 +226,7 @@
                     "tag": "span",
                     "text": "",
                     "class": "file-name",
-                    "style": "font-size: 0.875rem; font-weight: 500; color: var(--slate-600, #475569); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px;",
+                    "style": "font-size: var(--site-size-sm, 0.875rem); font-weight: 500; color: var(--avatar-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px;",
                     "attributes": {},
                     "children": []
                   }
@@ -236,7 +236,7 @@
                 "tag": "button",
                 "text": "×",
                 "class": "remove-file",
-                "style": "background: none; border: none; color: var(--color-red, #ef4444); width: 32px; height: 32px; cursor: pointer; line-height: 1; padding: 0.25rem; border-radius: 50%; transition: all 0.2s; &:hover { background: rgba(244, 63, 94, 0.1); }",
+                "style": "background: none; border: none; color: var(--avatar-error); width: 32px; height: 32px; cursor: pointer; line-height: 1; padding: 0.25rem; border-radius: var(--site-radius-btn, 50%); transition: all 0.2s; &:hover { background: color-mix(in srgb, var(--avatar-error) 12%, transparent); }",
                 "attributes": {
                   "type": "button",
                   "title": "Remove image"

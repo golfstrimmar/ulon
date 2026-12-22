@@ -3,31 +3,33 @@
     "tag": "section",
     "text": "",
     "class": "nature-video",
-    "style": "--video-bg: var(--navy-900, #0f172a); --video-card-bg: var(--slate-900, #020617); --plyr-color-main: var(--accent, #14b8a6); --plyr-video-control-background-hover: rgba(20, 184, 166, 0.2); --plyr-control-radius: 12px; --plyr-range-track-height: 5px; --plyr-video-control-color: var(--color-white, #ffffff); width: 100%; position: relative; background-color: var(--video-bg); &:hover .plyr__poster { transform: scale(1.05); }",
+    "style": "--video-bg: var(--site-bg, #f8fafc); --video-card-bg: var(--site-surface-alt, #0f172a); --video-border: var(--site-border, rgba(15, 23, 42, 0.14)); --video-accent: var(--site-primary, #2563eb); --video-accent-hover: var(--site-primary-hover, #1d4ed8); --video-on-accent: var(--site-on-primary, #ffffff); --plyr-color-main: var(--site-primary, #2563eb); --plyr-video-control-background-hover: color-mix(in srgb, var(--site-primary, #2563eb) 28%, transparent); --plyr-control-radius: var(--site-radius-btn, 10px); --plyr-range-track-height: 5px; --plyr-video-control-color: #ffffff; --plyr-video-control-color-hover: var(--site-on-primary, #ffffff); width: 100%; padding: 48px 0; position: relative; background-color: var(--video-bg); box-sizing: border-box; &:hover .plyr__poster { transform: scale(1.04); }",
     "attributes": {},
     "children": [
       {
         "tag": "div",
         "text": "",
         "class": "container",
-        "style": "",
+        "style": "width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;",
         "attributes": {},
         "children": [
           {
             "tag": "div",
             "text": "",
             "class": "video-card",
-            "style": "position: relative; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.1); background: var(--slate-900);",
+            "style": "position: relative; border-radius: var(--site-radius, 16px); overflow: hidden; box-shadow: var(--site-shadow, 0 20px 50px rgba(0, 0, 0, 0.25)); border: var(--site-border-width, 1px) solid var(--video-border); background-color: var(--video-card-bg); box-sizing: border-box; .plyr__controls { display: flex !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; transform: translateY(0) !important; z-index: 5 !important; } .plyr__control--overlaid { background: color-mix(in srgb, var(--video-accent) 82%, transparent); color: var(--video-on-accent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 22px; transition: all 0.25s ease; &:hover { background: var(--video-accent-hover); color: var(--video-on-accent); transform: translate(-50%, -50%) scale(1.08); } svg { width: 32px; height: 32px; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.25)); } } .plyr__poster { background-size: cover; transition: transform 0.6s cubic-bezier(0.165, 0.84, 0.44, 1); }",
             "attributes": {},
             "children": [
               {
                 "tag": "video",
                 "text": "",
                 "class": "video-player",
-                "style": "width: 100%; display: block; .plyr__control--overlaid { background: rgba(20, 184, 166, 0.7); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 30px; transition: all 0.3s ease; &:hover { background: var(--accent); transform: translate(-50%, -50%) scale(1.1); } svg { width: 40px; height: 40px; filter: drop-shadow(0 0 10px rgba(0,0,0,0.3)); } } .plyr__poster { background-size: cover; transition: transform 0.6s cubic-bezier(0.165, 0.84, 0.44, 1); }",
+                "style": "width: 100%; display: block;",
                 "attributes": {
                   "id": "nature-player",
                   "controls": "",
+                  "preload": "metadata",
+                  "poster": "/demo/poster-1.jpg",
                   "data-poster": "/demo/poster-1.jpg",
                   "playsinline": ""
                 },
@@ -53,7 +55,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: nature-video */\n(function () {\n  const plyrCss = '/vendor/plyr/plyr.css';\n  const plyrJs = '/vendor/plyr/plyr.js';\n  function loadScript(id, src, cb) {\n    if (typeof Plyr !== 'undefined') { cb(); return; }\n    let s = document.getElementById(id);\n    if (!s) {\n      s = document.createElement('script');\n      s.id = id;\n      s.src = src;\n      s.onload = cb;\n      document.head.appendChild(s);\n    } else {\n      s.addEventListener('load', cb);\n    }\n  }\n  function initPlayer() {\n    document.querySelectorAll('.nature-video .video-player').forEach(function (v) {\n      if (v.dataset.initialized === 'true' || v.plyr) return;\n      v.dataset.initialized = 'true';\n      new Plyr(v, {\n        controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'captions', 'settings', 'pip', 'airplay', 'fullscreen'],\n        ratio: '16:9',\n        autoplay: false\n      });\n    });\n  }\n  if (!document.getElementById('plyr-css')) {\n    const l = document.createElement('link');\n    l.id = 'plyr-css';\n    l.rel = 'stylesheet';\n    l.href = plyrCss;\n    document.head.appendChild(l);\n  }\n  loadScript('plyr-js', plyrJs, function () {\n    if (document.readyState === 'loading') {\n      document.addEventListener('DOMContentLoaded', initPlayer);\n    } else {\n      initPlayer();\n    }\n    setTimeout(initPlayer, 300);\n  });\n})();\n/* @end: nature-video */",
+    "text": "/* @component: nature-video */\n(function () {\n  const plyrCss = '/vendor/plyr/plyr.css';\n  const plyrJs = '/vendor/plyr/plyr.js';\n  function ensureOverrideStyle() {\n    if (document.getElementById('nature-video-plyr-override')) return;\n    const st = document.createElement('style');\n    st.id = 'nature-video-plyr-override';\n    st.textContent =\n      '.nature-video .plyr__controls,' +\n      '.nature-video .plyr--hide-controls .plyr__controls,' +\n      '.nature-video .plyr--stopped .plyr__controls,' +\n      '.nature-video .plyr--video.plyr--hide-controls .plyr__controls {' +\n      '  display: flex !important;' +\n      '  opacity: 1 !important;' +\n      '  visibility: visible !important;' +\n      '  pointer-events: auto !important;' +\n      '  transform: translateY(0) !important;' +\n      '  z-index: 5 !important;' +\n      '  background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.78)) !important;' +\n      '}';\n    document.head.appendChild(st);\n  }\n  function forceControlsVisible(player) {\n    if (!player || !player.elements) return;\n    const c = player.elements.container;\n    const ctrls = player.elements.controls;\n    if (c) c.classList.remove('plyr--hide-controls');\n    if (ctrls) {\n      ctrls.style.setProperty('display', 'flex', 'important');\n      ctrls.style.setProperty('opacity', '1', 'important');\n      ctrls.style.setProperty('visibility', 'visible', 'important');\n      ctrls.style.setProperty('pointer-events', 'auto', 'important');\n      ctrls.style.setProperty('transform', 'translateY(0)', 'important');\n      ctrls.style.setProperty('z-index', '5', 'important');\n    }\n  }\n  function loadScript(id, src, cb) {\n    if (typeof Plyr !== 'undefined') { cb(); return; }\n    let s = document.getElementById(id);\n    if (!s) {\n      s = document.createElement('script');\n      s.id = id;\n      s.src = src;\n      s.onload = cb;\n      document.head.appendChild(s);\n    } else {\n      s.addEventListener('load', cb);\n    }\n  }\n  function initPlayer() {\n    ensureOverrideStyle();\n    document.querySelectorAll('.nature-video .video-player').forEach(function (v) {\n      if (v.dataset.initialized === 'true' || v.plyr || v.closest('.plyr')) return;\n      v.dataset.initialized = 'true';\n      const player = new Plyr(v, {\n        controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'captions', 'settings', 'pip', 'airplay', 'fullscreen'],\n        ratio: '16:9',\n        autoplay: false,\n        hideControls: false,\n        displayDuration: true\n      });\n      forceControlsVisible(player);\n      player.on('ready controlshidden pause ended', function () {\n        forceControlsVisible(player);\n      });\n    });\n  }\n  if (!document.getElementById('plyr-css')) {\n    const l = document.createElement('link');\n    l.id = 'plyr-css';\n    l.rel = 'stylesheet';\n    l.href = plyrCss;\n    document.head.appendChild(l);\n  }\n  ensureOverrideStyle();\n  loadScript('plyr-js', plyrJs, function () {\n    if (document.readyState === 'loading') {\n      document.addEventListener('DOMContentLoaded', initPlayer);\n    } else {\n      initPlayer();\n    }\n    setTimeout(initPlayer, 300);\n  });\n})();\n/* @end: nature-video */",
     "class": "",
     "style": "",
     "attributes": {},

@@ -3,7 +3,7 @@
     "tag": "section",
     "text": "",
     "class": "slider-full",
-    "style": "--slider-full-bg: var(--primary-hover, #0f172a); --slider-full-accent: var(--accent, #2563eb); --slider-full-slide-bg: var(--bg-base, #1e293b); --slider-full-arrow-bg: rgba(156, 163, 175, 0.15); --slider-full-arrow-hover: rgba(156, 163, 175, 0.35); --slider-full-arrow-color: var(--slate-400, #94a3b8); --plyr-color-main: var(--slider-full-accent); width: 100%; position: relative; padding: 50px 0; background-color: var(--slider-full-bg);",
+    "style": "--slider-full-bg: var(--site-bg, #0f172a); --slider-full-accent: var(--site-primary, #2563eb); --slider-full-on-accent: var(--site-on-primary, #ffffff); --slider-full-slide-bg: var(--site-surface, #1e293b); --slider-full-border: var(--site-border, rgba(255, 255, 255, 0.1)); --slider-full-arrow-bg: var(--site-surface-alt, #f1f5f9); --slider-full-arrow-hover: var(--site-primary, #2563eb); --slider-full-arrow-color: var(--site-text, #94a3b8); --slider-full-bullet-bg: var(--site-border, #cbd5e1); --plyr-color-main: var(--slider-full-accent); width: 100%; position: relative; padding: 50px 0; background-color: var(--slider-full-bg); color: var(--site-text, #0f172a); font-family: var(--site-font-body, sans-serif);",
     "attributes": {},
     "children": [
       {
@@ -24,14 +24,14 @@
                 "tag": "div",
                 "text": "",
                 "class": "swiper-slide",
-                "style": "border-radius: 20px; overflow: hidden; background-color: var(--slider-full-slide-bg); aspect-ratio: 16/9; border: 1px solid rgba(255, 255, 255, 0.1); display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; .plyr { height: 100%; width: 100%; } &:hover { .plyr__controls, .plyr__control--overlaid { opacity: 1 !important; visibility: visible !important; } }",
+                "style": "border-radius: var(--site-radius, 20px); overflow: hidden; background-color: var(--slider-full-slide-bg); width: 100%; height: auto !important; aspect-ratio: 16/9; border: var(--site-border-width, 1px) solid var(--slider-full-border); box-shadow: var(--site-shadow, none); display: block; position: relative; z-index: 1; .plyr { position: absolute !important; inset: 0; width: 100%; height: 100%; } .plyr__video-wrapper { height: 100%; width: 100%; } .plyr video { width: 100%; height: 100%; object-fit: cover; } .plyr__poster { background-size: cover; } .plyr__controls { opacity: 1 !important; visibility: visible !important; transform: none !important; pointer-events: auto !important; z-index: 10 !important; } .plyr__control--overlaid { display: flex !important; align-items: center; justify-content: center; opacity: 0.92 !important; visibility: visible !important; pointer-events: auto !important; z-index: 10 !important; } .plyr--playing .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "video",
                     "text": "",
                     "class": "slide-player",
-                    "style": ".plyr { height: 100%; width: 100%; } .plyr__poster { background-size: cover; } .plyr__controls, .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; transition: opacity 0.4s ease, visibility 0.4s ease !important; }",
+                    "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                     "attributes": {
                       "poster": "/demo/poster-1.jpg",
                       "controls": "",
@@ -57,14 +57,14 @@
                 "tag": "div",
                 "text": "",
                 "class": "swiper-slide",
-                "style": "border-radius: 20px; overflow: hidden; background-color: var(--slider-full-slide-bg); aspect-ratio: 16/9; border: 1px solid rgba(255, 255, 255, 0.1); display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; .plyr { height: 100%; width: 100%; } &:hover { .plyr__controls, .plyr__control--overlaid { opacity: 1 !important; visibility: visible !important; } }",
+                "style": "border-radius: var(--site-radius, 20px); overflow: hidden; background-color: var(--slider-full-slide-bg); width: 100%; height: auto !important; aspect-ratio: 16/9; border: var(--site-border-width, 1px) solid var(--slider-full-border); box-shadow: var(--site-shadow, none); display: block; position: relative; z-index: 1; .plyr { position: absolute !important; inset: 0; width: 100%; height: 100%; } .plyr__video-wrapper { height: 100%; width: 100%; } .plyr video { width: 100%; height: 100%; object-fit: cover; } .plyr__poster { background-size: cover; } .plyr__controls { opacity: 1 !important; visibility: visible !important; transform: none !important; pointer-events: auto !important; z-index: 10 !important; } .plyr__control--overlaid { display: flex !important; align-items: center; justify-content: center; opacity: 0.92 !important; visibility: visible !important; pointer-events: auto !important; z-index: 10 !important; } .plyr--playing .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "video",
                     "text": "",
                     "class": "slide-player",
-                    "style": ".plyr { height: 100%; width: 100%; } .plyr__poster { background-size: cover; } .plyr__controls, .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; transition: opacity 0.4s ease, visibility 0.4s ease !important; }",
+                    "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                     "attributes": {
                       "poster": "/demo/poster-2.jpg",
                       "controls": "",
@@ -90,14 +90,14 @@
                 "tag": "div",
                 "text": "",
                 "class": "swiper-slide",
-                "style": "border-radius: 20px; overflow: hidden; background-color: var(--slider-full-slide-bg); aspect-ratio: 16/9; border: 1px solid rgba(255, 255, 255, 0.1); display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; .plyr { height: 100%; width: 100%; } &:hover { .plyr__controls, .plyr__control--overlaid { opacity: 1 !important; visibility: visible !important; } }",
+                "style": "border-radius: var(--site-radius, 20px); overflow: hidden; background-color: var(--slider-full-slide-bg); width: 100%; height: auto !important; aspect-ratio: 16/9; border: var(--site-border-width, 1px) solid var(--slider-full-border); box-shadow: var(--site-shadow, none); display: block; position: relative; z-index: 1; .plyr { position: absolute !important; inset: 0; width: 100%; height: 100%; } .plyr__video-wrapper { height: 100%; width: 100%; } .plyr video { width: 100%; height: 100%; object-fit: cover; } .plyr__poster { background-size: cover; } .plyr__controls { opacity: 1 !important; visibility: visible !important; transform: none !important; pointer-events: auto !important; z-index: 10 !important; } .plyr__control--overlaid { display: flex !important; align-items: center; justify-content: center; opacity: 0.92 !important; visibility: visible !important; pointer-events: auto !important; z-index: 10 !important; } .plyr--playing .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "video",
                     "text": "",
                     "class": "slide-player",
-                    "style": ".plyr { height: 100%; width: 100%; } .plyr__poster { background-size: cover; } .plyr__controls, .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; transition: opacity 0.4s ease, visibility 0.4s ease !important; }",
+                    "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                     "attributes": {
                       "poster": "/demo/poster-3.jpg",
                       "controls": "",
@@ -123,14 +123,14 @@
                 "tag": "div",
                 "text": "",
                 "class": "swiper-slide",
-                "style": "border-radius: 20px; overflow: hidden; background-color: var(--slider-full-slide-bg); aspect-ratio: 16/9; border: 1px solid rgba(255, 255, 255, 0.1); display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; .plyr { height: 100%; width: 100%; } &:hover { .plyr__controls, .plyr__control--overlaid { opacity: 1 !important; visibility: visible !important; } }",
+                "style": "border-radius: var(--site-radius, 20px); overflow: hidden; background-color: var(--slider-full-slide-bg); width: 100%; height: auto !important; aspect-ratio: 16/9; border: var(--site-border-width, 1px) solid var(--slider-full-border); box-shadow: var(--site-shadow, none); display: block; position: relative; z-index: 1; .plyr { position: absolute !important; inset: 0; width: 100%; height: 100%; } .plyr__video-wrapper { height: 100%; width: 100%; } .plyr video { width: 100%; height: 100%; object-fit: cover; } .plyr__poster { background-size: cover; } .plyr__controls { opacity: 1 !important; visibility: visible !important; transform: none !important; pointer-events: auto !important; z-index: 10 !important; } .plyr__control--overlaid { display: flex !important; align-items: center; justify-content: center; opacity: 0.92 !important; visibility: visible !important; pointer-events: auto !important; z-index: 10 !important; } .plyr--playing .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "video",
                     "text": "",
                     "class": "slide-player",
-                    "style": ".plyr { height: 100%; width: 100%; } .plyr__poster { background-size: cover; } .plyr__controls, .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; transition: opacity 0.4s ease, visibility 0.4s ease !important; }",
+                    "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                     "attributes": {
                       "poster": "/demo/poster-1.jpg",
                       "controls": "",
@@ -156,14 +156,14 @@
                 "tag": "div",
                 "text": "",
                 "class": "swiper-slide",
-                "style": "border-radius: 20px; overflow: hidden; background-color: var(--slider-full-slide-bg); aspect-ratio: 16/9; border: 1px solid rgba(255, 255, 255, 0.1); display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; .plyr { height: 100%; width: 100%; } &:hover { .plyr__controls, .plyr__control--overlaid { opacity: 1 !important; visibility: visible !important; } }",
+                "style": "border-radius: var(--site-radius, 20px); overflow: hidden; background-color: var(--slider-full-slide-bg); width: 100%; height: auto !important; aspect-ratio: 16/9; border: var(--site-border-width, 1px) solid var(--slider-full-border); box-shadow: var(--site-shadow, none); display: block; position: relative; z-index: 1; .plyr { position: absolute !important; inset: 0; width: 100%; height: 100%; } .plyr__video-wrapper { height: 100%; width: 100%; } .plyr video { width: 100%; height: 100%; object-fit: cover; } .plyr__poster { background-size: cover; } .plyr__controls { opacity: 1 !important; visibility: visible !important; transform: none !important; pointer-events: auto !important; z-index: 10 !important; } .plyr__control--overlaid { display: flex !important; align-items: center; justify-content: center; opacity: 0.92 !important; visibility: visible !important; pointer-events: auto !important; z-index: 10 !important; } .plyr--playing .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "video",
                     "text": "",
                     "class": "slide-player",
-                    "style": ".plyr { height: 100%; width: 100%; } .plyr__poster { background-size: cover; } .plyr__controls, .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; transition: opacity 0.4s ease, visibility 0.4s ease !important; }",
+                    "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                     "attributes": {
                       "poster": "/demo/poster-4.jpg",
                       "controls": "",
@@ -189,14 +189,14 @@
                 "tag": "div",
                 "text": "",
                 "class": "swiper-slide",
-                "style": "border-radius: 20px; overflow: hidden; background-color: var(--slider-full-slide-bg); aspect-ratio: 16/9; border: 1px solid rgba(255, 255, 255, 0.1); display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; .plyr { height: 100%; width: 100%; } &:hover { .plyr__controls, .plyr__control--overlaid { opacity: 1 !important; visibility: visible !important; } }",
+                "style": "border-radius: var(--site-radius, 20px); overflow: hidden; background-color: var(--slider-full-slide-bg); width: 100%; height: auto !important; aspect-ratio: 16/9; border: var(--site-border-width, 1px) solid var(--slider-full-border); box-shadow: var(--site-shadow, none); display: block; position: relative; z-index: 1; .plyr { position: absolute !important; inset: 0; width: 100%; height: 100%; } .plyr__video-wrapper { height: 100%; width: 100%; } .plyr video { width: 100%; height: 100%; object-fit: cover; } .plyr__poster { background-size: cover; } .plyr__controls { opacity: 1 !important; visibility: visible !important; transform: none !important; pointer-events: auto !important; z-index: 10 !important; } .plyr__control--overlaid { display: flex !important; align-items: center; justify-content: center; opacity: 0.92 !important; visibility: visible !important; pointer-events: auto !important; z-index: 10 !important; } .plyr--playing .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "video",
                     "text": "",
                     "class": "slide-player",
-                    "style": ".plyr { height: 100%; width: 100%; } .plyr__poster { background-size: cover; } .plyr__controls, .plyr__control--overlaid { opacity: 0 !important; visibility: hidden !important; transition: opacity 0.4s ease, visibility 0.4s ease !important; }",
+                    "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                     "attributes": {
                       "poster": "/demo/poster-3.jpg",
                       "controls": "",
@@ -224,7 +224,7 @@
             "tag": "div",
             "text": "",
             "class": "swiper-button-next",
-            "style": "width: 34px !important; height: 34px !important; background: var(--slider-full-arrow-bg) !important; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 50%; border: none; color: var(--slider-full-arrow-color) !important; outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; position: absolute; z-index: 9999 !important; pointer-events: auto !important; cursor: pointer !important; bottom: 27px !important; top: auto; right: 10px !important; &:after { font-size: 14px !important; font-weight: bold; } &:hover { background: var(--slider-full-arrow-hover) !important; color: var(--slider-full-accent) !important; outline-color: var(--slider-full-accent); }",
+            "style": "width: 34px !important; height: 34px !important; background: var(--slider-full-arrow-bg) !important; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: var(--site-radius-btn, 50%); border: var(--site-border-width, 1px) solid var(--slider-full-border); box-shadow: var(--site-shadow, none); color: var(--slider-full-arrow-color) !important; outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; position: absolute; z-index: 9999 !important; pointer-events: auto !important; cursor: pointer !important; bottom: 27px !important; top: auto; right: 10px !important; &:after { font-size: 14px !important; font-weight: bold; } &:hover { background: var(--slider-full-arrow-hover) !important; border-color: var(--slider-full-arrow-hover); color: var(--slider-full-on-accent) !important; outline-color: var(--slider-full-accent); }",
             "attributes": {
               "role": "button",
               "aria-label": "Next slide"
@@ -235,7 +235,7 @@
             "tag": "div",
             "text": "",
             "class": "swiper-button-prev",
-            "style": "width: 34px !important; height: 34px !important; background: var(--slider-full-arrow-bg) !important; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 50%; border: none; color: var(--slider-full-arrow-color) !important; outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; position: absolute; z-index: 9999 !important; pointer-events: auto !important; cursor: pointer !important; bottom: 27px !important; top: auto; left: 10px !important; &:after { font-size: 14px !important; font-weight: bold; } &:hover { background: var(--slider-full-arrow-hover) !important; color: var(--slider-full-accent) !important; outline-color: var(--slider-full-accent); }",
+            "style": "width: 34px !important; height: 34px !important; background: var(--slider-full-arrow-bg) !important; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: var(--site-radius-btn, 50%); border: var(--site-border-width, 1px) solid var(--slider-full-border); box-shadow: var(--site-shadow, none); color: var(--slider-full-arrow-color) !important; outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; position: absolute; z-index: 9999 !important; pointer-events: auto !important; cursor: pointer !important; bottom: 27px !important; top: auto; left: 10px !important; &:after { font-size: 14px !important; font-weight: bold; } &:hover { background: var(--slider-full-arrow-hover) !important; border-color: var(--slider-full-arrow-hover); color: var(--slider-full-on-accent) !important; outline-color: var(--slider-full-accent); }",
             "attributes": {
               "role": "button",
               "aria-label": "Previous slide"
@@ -246,7 +246,7 @@
             "tag": "div",
             "text": "",
             "class": "swiper-pagination",
-            "style": "bottom: 35px !important; .swiper-pagination-bullet-active { background: var(--slider-full-accent) !important; }",
+            "style": "bottom: 35px !important; .swiper-pagination-bullet { background: var(--slider-full-bullet-bg); opacity: 0.7; } .swiper-pagination-bullet-active { background: var(--slider-full-accent) !important; opacity: 1; }",
             "attributes": {},
             "children": []
           }
@@ -256,7 +256,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: video-gallery-slider */\n(function () {\n  const libs = {\n    swiper: {\n      js: '/vendor/swiper/swiper-bundle.min.js',\n      css: '/vendor/swiper/swiper-bundle.min.css'\n    },\n    plyr: {\n      js: '/vendor/plyr/plyr.js',\n      css: '/vendor/plyr/plyr.css'\n    }\n  };\n  function loadLib(id, js, css, cb) {\n    let s = document.getElementById(id);\n    if (!s) {\n      const l = document.createElement('link');\n      l.rel = 'stylesheet';\n      l.href = css;\n      document.head.appendChild(l);\n      s = document.createElement('script');\n      s.id = id;\n      s.src = js;\n      s.onload = cb;\n      document.head.appendChild(s);\n    } else if (s.dataset.loaded === 'true' || (id.indexOf('swiper') !== -1 && typeof Swiper !== 'undefined') || (id.indexOf('plyr') !== -1 && typeof Plyr !== 'undefined')) {\n      cb();\n    } else {\n      s.addEventListener('load', cb);\n    }\n  }\n  function initSliderFull() {\n    document.querySelectorAll('.slider-full').forEach(function (container) {\n      if (container.dataset.initialized === 'true') return;\n      container.dataset.initialized = 'true';\n      const swiperNode = container.querySelector('.sliderFull');\n      if (!swiperNode) return;\n      new Swiper(swiperNode, {\n        slidesPerView: 1,\n        spaceBetween: 20,\n        loop: true,\n        observer: true,\n        observeParents: true,\n        pagination: {\n          el: container.querySelector('.swiper-pagination'),\n          clickable: true\n        },\n        navigation: {\n          nextEl: container.querySelector('.swiper-button-next'),\n          prevEl: container.querySelector('.swiper-button-prev')\n        },\n        breakpoints: {\n          768: { slidesPerView: 2 },\n          1200: { slidesPerView: 3 }\n        }\n      });\n      setTimeout(function () {\n        const videos = container.querySelectorAll('.slide-player');\n        videos.forEach(function (v) {\n          if (v && !v.plyr && !v.closest('.plyr')) {\n            new Plyr(v, {\n              autoplay: false,\n              controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'fullscreen']\n            });\n          }\n        });\n      }, 500);\n    });\n  }\n  loadLib('swiper-full-v11', libs.swiper.js, libs.swiper.css, function () {\n    loadLib('plyr-full-v3', libs.plyr.js, libs.plyr.css, function () {\n      if (document.readyState === 'loading') {\n        document.addEventListener('DOMContentLoaded', initSliderFull);\n      } else {\n        initSliderFull();\n      }\n      setTimeout(initSliderFull, 300);\n    });\n  });\n})();\n/* @end: video-gallery-slider */",
+    "text": "/* @component: video-gallery-slider */\n(function () {\n  const libs = {\n    swiper: {\n      js: '/vendor/swiper/swiper-bundle.min.js',\n      css: '/vendor/swiper/swiper-bundle.min.css'\n    },\n    plyr: {\n      js: '/vendor/plyr/plyr.js',\n      css: '/vendor/plyr/plyr.css'\n    }\n  };\n  function loadLib(id, js, css, cb) {\n    let s = document.getElementById(id);\n    if (!s) {\n      const l = document.createElement('link');\n      l.rel = 'stylesheet';\n      l.href = css;\n      document.head.appendChild(l);\n      s = document.createElement('script');\n      s.id = id;\n      s.src = js;\n      s.dataset.loaded = 'false';\n      s.addEventListener('load', function () {\n        s.dataset.loaded = 'true';\n        cb();\n      });\n      document.head.appendChild(s);\n    } else if (s.dataset.loaded === 'true' || (id.indexOf('swiper') !== -1 && typeof Swiper !== 'undefined') || (id.indexOf('plyr') !== -1 && typeof Plyr !== 'undefined')) {\n      cb();\n    } else {\n      s.addEventListener('load', cb);\n    }\n  }\n  function initSliderFull() {\n    if (typeof Swiper === 'undefined') {\n      setTimeout(initSliderFull, 150);\n      return;\n    }\n    document.querySelectorAll('.slider-full').forEach(function (container) {\n      if (container.dataset.initialized === 'true') return;\n      container.dataset.initialized = 'true';\n      const swiperNode = container.querySelector('.sliderFull');\n      if (!swiperNode) return;\n      const players = [];\n      new Swiper(swiperNode, {\n        slidesPerView: 1,\n        spaceBetween: 20,\n        loop: false,\n        rewind: true,\n        simulateTouch: false,\n        noSwiping: true,\n        noSwipingSelector: '.plyr, .plyr__controls, .plyr__control, .plyr__poster, video',\n        preventClicks: false,\n        preventClicksPropagation: false,\n        touchStartPreventDefault: false,\n        observer: true,\n        observeParents: true,\n        pagination: {\n          el: container.querySelector('.swiper-pagination'),\n          clickable: true\n        },\n        navigation: {\n          nextEl: container.querySelector('.swiper-button-next'),\n          prevEl: container.querySelector('.swiper-button-prev')\n        },\n        breakpoints: {\n          768: { slidesPerView: 2 },\n          1200: { slidesPerView: 3 }\n        },\n        on: {\n          slideChange: function () {\n            players.forEach(function (p) {\n              if (p && p.playing) p.pause();\n            });\n          }\n        }\n      });\n      function initPlayers() {\n        if (typeof Plyr === 'undefined') {\n          setTimeout(initPlayers, 150);\n          return;\n        }\n        const baseOrigin = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : (window.top && window.top.location && window.top.location.origin ? window.top.location.origin : '');\n        const plyrIconUrl = baseOrigin ? (baseOrigin + '/vendor/plyr/plyr.svg') : 'https://cdn.plyr.io/3.7.8/plyr.svg';\n        const videos = container.querySelectorAll('.slide-player');\n        videos.forEach(function (v) {\n          if (v && !v.plyr && !v.closest('.plyr')) {\n            try {\n              const p = new Plyr(v, {\n                autoplay: false,\n                clickToPlay: true,\n                hideControls: false,\n                iconUrl: plyrIconUrl,\n                controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'fullscreen']\n              });\n              p.on('play', function () {\n                players.forEach(function (other) {\n                  if (other !== p && other.playing) other.pause();\n                });\n              });\n              players.push(p);\n            } catch (e) {\n              console.error('[video-gallery-slider] Plyr init error:', e);\n            }\n          }\n        });\n      }\n      setTimeout(initPlayers, 200);\n    });\n  }\n  loadLib('swiper-full-v11', libs.swiper.js, libs.swiper.css, function () {\n    loadLib('plyr-full-v3', libs.plyr.js, libs.plyr.css, function () {\n      if (document.readyState === 'loading') {\n        document.addEventListener('DOMContentLoaded', initSliderFull);\n      } else {\n        initSliderFull();\n      }\n      setTimeout(initSliderFull, 300);\n    });\n  });\n})();\n/* @end: video-gallery-slider */",
     "class": "",
     "style": "",
     "attributes": {},
