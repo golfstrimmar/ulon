@@ -25,7 +25,10 @@ import {
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import type { HtmlNode } from "@/types/HtmlNode";
 import { ProjectManagerModal } from "@/app/plaza/components/ProjectManager/ProjectManagerModal";
-import { SavePresetModal } from "@/features/preset-saver/SavePresetModal";
+import {
+  SavePresetModal,
+  ModalCanvasThemeSanitize,
+} from "@/features/preset-saver";
 
 const ModalNodeProperties = dynamic(
   () => import("./components/ModalNodeProperties"),
@@ -56,6 +59,7 @@ export function CanvasArea() {
 
   const [isProjectsOpen, setIsProjectsOpen] = useState(false);
   const [isSavePresetOpen, setIsSavePresetOpen] = useState(false);
+  const [isThemeSanitizeOpen, setIsThemeSanitizeOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   const { nodesForPreset, presetSelectionLabel } = React.useMemo(() => {
@@ -204,6 +208,7 @@ export function CanvasArea() {
         onResetZoom={resetZoom}
         onOpenProjects={() => setIsProjectsOpen(true)}
         onOpenSavePreset={() => setIsSavePresetOpen(true)}
+        onOpenThemeSanitize={() => setIsThemeSanitizeOpen(true)}
         onDragStart={handleWindowDragStart}
         onDragMove={handleWindowDragMove}
         onDragEnd={handleWindowDragEnd}
@@ -390,6 +395,13 @@ export function CanvasArea() {
             .getState()
             .showHud(`Пресет сохранён: ${relativePath}`, "success");
         }}
+      />
+      <ModalCanvasThemeSanitize
+        isOpen={isThemeSanitizeOpen}
+        onClose={() => setIsThemeSanitizeOpen(false)}
+        selectedNodes={nodesForPreset}
+        allCanvasNodes={currentJson}
+        selectionLabel={presetSelectionLabel}
       />
       <CanvasDragGhost />
       <CanvasMarqueeOverlay />

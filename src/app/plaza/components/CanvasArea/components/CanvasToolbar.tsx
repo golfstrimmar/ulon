@@ -11,6 +11,7 @@ import {
   Square3Stack3DIcon,
   CloudArrowUpIcon,
   BookmarkSquareIcon,
+  SwatchIcon,
 } from "@heroicons/react/24/outline";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import ButtonTokens from "@/app/plaza/components/CanvasArea/components/ButtonTokens";
@@ -23,6 +24,7 @@ interface CanvasToolbarProps {
   onResetZoom: () => void;
   onOpenProjects: () => void;
   onOpenSavePreset: () => void;
+  onOpenThemeSanitize: () => void;
   onDragStart: (e: React.PointerEvent<HTMLDivElement>) => void;
   onDragMove: (e: React.PointerEvent<HTMLDivElement>) => void;
   onDragEnd: (e: React.PointerEvent<HTMLDivElement>) => void;
@@ -35,6 +37,7 @@ export function CanvasToolbar({
   onResetZoom,
   onOpenProjects,
   onOpenSavePreset,
+  onOpenThemeSanitize,
   onDragStart,
   onDragMove,
   onDragEnd,
@@ -140,6 +143,18 @@ export function CanvasToolbar({
 
         <ButtonTokens />
         <ButtonThemeMapping />
+
+        {hasNodes && (
+          <button
+            type="button"
+            onClick={onOpenThemeSanitize}
+            title="Подделать стили на канвасе под переменные темы (--site-*)"
+            className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono transition-all cursor-pointer border bg-teal-950/40 text-teal-300 hover:text-white hover:bg-teal-600/30 border-teal-700/50"
+          >
+            <SwatchIcon className="size-3.5 text-teal-400" />
+            <span>Themeify</span>
+          </button>
+        )}
 
         <button
           type="button"
