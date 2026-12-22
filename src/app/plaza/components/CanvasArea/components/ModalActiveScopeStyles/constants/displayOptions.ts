@@ -65,6 +65,10 @@ export const GRID_COLS = [
   { id: "repeat(3, 1fr)", label: "3 col" },
   { id: "repeat(4, 1fr)", label: "4 col" },
   { id: "auto 1fr", label: "auto 1fr" },
+  {
+    id: "repeat(auto-fill, minmax(250px, 1fr))",
+    label: "repeat(auto-fill, minmax(250px, 1fr))",
+  },
 ] as const;
 
 export const GRID_ROWS = [

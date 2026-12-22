@@ -130,9 +130,9 @@ export const ELEMENT_FOLDERS: ElementFolder[] = [
     items: [
       { name: "header", path: "/json/sections/header.json" },
       { name: "hero", path: "/json/sections/hero.json" },
-      { name: "card", path: "/json/sections/card.json" },
-      { name: "cards", path: "/json/sections/cards.json" },
-      { name: "cards-more", path: "/json/sections/cards-more.json" },
+      // { name: "card", path: "/json/sections/card.json" },
+      // { name: "cards", path: "/json/sections/cards.json" },
+      // { name: "cards-more", path: "/json/sections/cards-more.json" },
       { name: "more-text", path: "/json/sections/more-text.json" },
       { name: "accordion", path: "/json/sections/accordion.json" },
       { name: "modal", path: "/json/sections/modal.json" },

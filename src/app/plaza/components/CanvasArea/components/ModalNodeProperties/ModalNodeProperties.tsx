@@ -181,7 +181,7 @@ export default function ModalNodeProperties({
         </div>
 
         {/* Классы и Текст */}
-        <div className="shrink-0 grid grid-cols-[1fr_2fr] gap-2 items-start">
+        <div className="shrink-0 grid grid-cols-[2fr_1fr] gap-2 items-start">
           <div>
             <label className="text-[10px] tracking-widest text-zinc-400 block">
               Classes
@@ -215,6 +215,15 @@ export default function ModalNodeProperties({
                   {item.key}
                 </button>
               ))}
+              <button
+                className="btn red-btn max-w-[40px] px-1"
+                onClick={async () => {
+                  setEditText("");
+                  await handleSaveNodeField("text", "");
+                }}
+              >
+                clear
+              </button>
             </div>
             <textarea
               value={editText}

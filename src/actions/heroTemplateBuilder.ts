@@ -11,7 +11,7 @@ import h1Json from "../../public/json/h1.json";
 import pJson from "../../public/json/p.json";
 import buttonJson from "../../public/json/button.json";
 import imgJson from "../../public/json/img.json";
-import cardJson from "../../public/json/sections/card.json";
+import cardJson from "../../public/json/cards/card.json";
 import bunnerSliderJson from "../../public/json/sliders/bunner-slider.json";
 
 export interface HeroAiPlan {

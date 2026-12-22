@@ -181,3 +181,13 @@ npx repomix --include "public/json/forms/**"
 npx repomix --include "public/themes/**"
 
 npx repomix --include "src/app/plaza/components/CanvasArea/components/AsideCanvas/ModalAiSiteBuilder"
+
+
+из за лимитов не закончил=======>
+6. src/actions/headerTemplateBuilder.ts
+Ts
+7. src/actions/heroTemplateBuilder.ts
+Ts
+Напишите «далее» для части 3 (src/actions/aiSectionTokenUtils.ts).
+из за лимитов не закончил=======>(src/actions/aiSectionTokenUtils.ts). надо убрать следы лишних классов. именно после гененрации должны оставаться только классы из темы. тему мапим -классы меняются , вид меняется. образец 6. src/actions/headerTemplateBuilder.ts
+7. src/actions/heroTemplateBuilder.ts

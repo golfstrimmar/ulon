@@ -9,7 +9,7 @@ import containerJson from "../../public/json/container.json";
 import buttonJson from "../../public/json/button.json";
 import pJson from "../../public/json/p.json";
 import iJson from "../../public/json/i.json";
-import cardJson from "../../public/json/sections/card.json";
+import cardJson from "../../public/json/cards/card.json";
 import tabUnoJson from "../../public/json/sections/tab-uno.json";
 import formJson from "../../public/json/forms/form.json";
 import inputFieldJson from "../../public/json/inputs/input-field.json";

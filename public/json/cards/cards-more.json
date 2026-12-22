@@ -3,7 +3,7 @@
     "tag": "section",
     "text": "",
     "class": "cards-more",
-    "style": "--cards-more-bg: var(--site-bg, #f8fafc); --cards-more-surface: var(--site-surface, #ffffff); --cards-more-surface-alt: var(--site-surface-alt, #f1f5f9); --cards-more-title: var(--site-text, #0f172a); --cards-more-muted: var(--site-text-muted, #64748b); --cards-more-border: var(--site-border, #e2e8f0); --cards-more-accent: var(--site-primary, #2563eb); --cards-more-btn-hover: var(--site-primary-hover, #1d4ed8); --cards-more-on-accent: var(--site-on-primary, #ffffff); background-color: var(--cards-more-bg); color: var(--cards-more-title); padding: 80px 0; width: 100%; position: relative; font-family: var(--site-font-body, sans-serif); box-sizing: border-box;",
+    "style": "--cards-more-bg: var(--site-bg, #f8fafc); --cards-more-surface: var(--site-surface, #ffffff); --cards-more-surface-alt: var(--site-surface-alt, #f1f5f9); --cards-more-title: var(--site-text, #0f172a); --cards-more-muted: var(--site-text-muted, #64748b); --cards-more-border: var(--site-border, #e2e8f0); --cards-more-accent: var(--site-primary, #2563eb); --cards-more-btn-hover: var(--site-primary-hover, #1d4ed8); --cards-more-on-accent: var(--site-on-primary, #ffffff); background-color: var(--site-bg, #f8fafc); color: var(--site-text, #0f172a); padding: 80px 0; width: 100%; position: relative; font-family: var(--site-font-body, sans-serif); box-sizing: border-box;",
     "attributes": {},
     "children": [
       {
@@ -24,7 +24,7 @@
                 "tag": "h2",
                 "text": "Our Core Specializations",
                 "class": "cards-more__title",
-                "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h2, 1.875rem); font-weight: 700; color: var(--cards-more-title); text-align: center; margin: 0 0 36px 0; line-height: var(--site-line-height-heading, 1.25);",
+                "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h2, 1.875rem); font-weight: 700; color: var(--site-text, #0f172a); text-align: center; margin: 0 0 36px 0; line-height: var(--site-line-height-heading, 1.25);",
                 "attributes": {},
                 "children": []
               },
@@ -38,15 +38,15 @@
                   {
                     "tag": "li",
                     "text": "",
-                    "class": "card",
-                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--cards-more-surface); border: var(--site-border-width, 1px) solid var(--cards-more-border); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--cards-more-accent); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
+                    "class": "card-more",
+                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e2e8f0); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--site-primary, #2563eb); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
                         "class": "card__img",
-                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
+                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--site-surface-alt, #f1f5f9); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
@@ -73,7 +73,7 @@
                             "tag": "h3",
                             "text": "Cloud Solutions",
                             "class": "",
-                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
+                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--site-text, #0f172a); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
                           },
@@ -81,7 +81,7 @@
                             "tag": "p",
                             "text": "Enterprise-grade cloud infrastructure for scale.",
                             "class": "",
-                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
+                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--site-text-muted, #64748b); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
                           }
@@ -92,15 +92,15 @@
                   {
                     "tag": "li",
                     "text": "",
-                    "class": "card",
-                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--cards-more-surface); border: var(--site-border-width, 1px) solid var(--cards-more-border); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--cards-more-accent); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
+                    "class": "card-more",
+                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e2e8f0); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--site-primary, #2563eb); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
                         "class": "card__img",
-                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
+                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--site-surface-alt, #f1f5f9); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
@@ -127,7 +127,7 @@
                             "tag": "h3",
                             "text": "AI & Robotics",
                             "class": "",
-                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
+                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--site-text, #0f172a); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
                           },
@@ -135,7 +135,7 @@
                             "tag": "p",
                             "text": "Smart automation and neural network training.",
                             "class": "",
-                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
+                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--site-text-muted, #64748b); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
                           }
@@ -146,15 +146,15 @@
                   {
                     "tag": "li",
                     "text": "",
-                    "class": "card",
-                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--cards-more-surface); border: var(--site-border-width, 1px) solid var(--cards-more-border); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--cards-more-accent); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
+                    "class": "card-more",
+                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e2e8f0); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--site-primary, #2563eb); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
                         "class": "card__img",
-                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
+                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--site-surface-alt, #f1f5f9); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
@@ -181,7 +181,7 @@
                             "tag": "h3",
                             "text": "Cyber Defense",
                             "class": "",
-                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
+                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--site-text, #0f172a); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
                           },
@@ -189,7 +189,7 @@
                             "tag": "p",
                             "text": "Proactive security audits and threat mitigation.",
                             "class": "",
-                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
+                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--site-text-muted, #64748b); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
                           }
@@ -200,15 +200,15 @@
                   {
                     "tag": "li",
                     "text": "",
-                    "class": "card",
-                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--cards-more-surface); border: var(--site-border-width, 1px) solid var(--cards-more-border); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--cards-more-accent); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
+                    "class": "card-more",
+                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e2e8f0); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--site-primary, #2563eb); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
                         "class": "card__img",
-                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
+                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--site-surface-alt, #f1f5f9); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
@@ -235,7 +235,7 @@
                             "tag": "h3",
                             "text": "Big Data Hub",
                             "class": "",
-                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
+                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--site-text, #0f172a); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
                           },
@@ -243,7 +243,7 @@
                             "tag": "p",
                             "text": "Advanced analytics and data lake visualization.",
                             "class": "",
-                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
+                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--site-text-muted, #64748b); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
                           }
@@ -254,15 +254,15 @@
                   {
                     "tag": "li",
                     "text": "",
-                    "class": "card",
-                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--cards-more-surface); border: var(--site-border-width, 1px) solid var(--cards-more-border); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--cards-more-accent); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
+                    "class": "card-more",
+                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e2e8f0); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--site-primary, #2563eb); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
                         "class": "card__img",
-                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
+                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--site-surface-alt, #f1f5f9); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
@@ -289,7 +289,7 @@
                             "tag": "h3",
                             "text": "Mobile Engine",
                             "class": "",
-                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
+                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--site-text, #0f172a); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
                           },
@@ -297,7 +297,7 @@
                             "tag": "p",
                             "text": "Cross-platform apps with native performance.",
                             "class": "",
-                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
+                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--site-text-muted, #64748b); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
                           }
@@ -308,15 +308,15 @@
                   {
                     "tag": "li",
                     "text": "",
-                    "class": "card",
-                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--cards-more-surface); border: var(--site-border-width, 1px) solid var(--cards-more-border); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--cards-more-accent); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
+                    "class": "card-more",
+                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e2e8f0); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--site-primary, #2563eb); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
                         "class": "card__img",
-                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
+                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--site-surface-alt, #f1f5f9); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
@@ -343,7 +343,7 @@
                             "tag": "h3",
                             "text": "UX Research",
                             "class": "",
-                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
+                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--site-text, #0f172a); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
                           },
@@ -351,7 +351,7 @@
                             "tag": "p",
                             "text": "User-centered design based on behavioral data.",
                             "class": "",
-                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
+                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--site-text-muted, #64748b); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
                           }
@@ -362,15 +362,15 @@
                   {
                     "tag": "li",
                     "text": "",
-                    "class": "card _is-hidden",
-                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--cards-more-surface); border: var(--site-border-width, 1px) solid var(--cards-more-border); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--cards-more-accent); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
+                    "class": "card-more _is-hidden",
+                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e2e8f0); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--site-primary, #2563eb); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
                         "class": "card__img",
-                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
+                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--site-surface-alt, #f1f5f9); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
@@ -397,7 +397,7 @@
                             "tag": "h3",
                             "text": "DevOps Flow",
                             "class": "",
-                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
+                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--site-text, #0f172a); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
                           },
@@ -405,7 +405,7 @@
                             "tag": "p",
                             "text": "Automated deployment and cluster management.",
                             "class": "",
-                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
+                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--site-text-muted, #64748b); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
                           }
@@ -416,15 +416,15 @@
                   {
                     "tag": "li",
                     "text": "",
-                    "class": "card _is-hidden",
-                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--cards-more-surface); border: var(--site-border-width, 1px) solid var(--cards-more-border); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--cards-more-accent); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
+                    "class": "card-more _is-hidden",
+                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e2e8f0); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--site-primary, #2563eb); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
                         "class": "card__img",
-                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
+                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--site-surface-alt, #f1f5f9); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
@@ -451,7 +451,7 @@
                             "tag": "h3",
                             "text": "Web3 Systems",
                             "class": "",
-                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
+                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--site-text, #0f172a); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
                           },
@@ -459,7 +459,7 @@
                             "tag": "p",
                             "text": "Decentralized ledgers and smart contract logic.",
                             "class": "",
-                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
+                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--site-text-muted, #64748b); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
                           }
@@ -470,15 +470,15 @@
                   {
                     "tag": "li",
                     "text": "",
-                    "class": "card _is-hidden",
-                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--cards-more-surface); border: var(--site-border-width, 1px) solid var(--cards-more-border); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--cards-more-accent); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
+                    "class": "card-more _is-hidden",
+                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e2e8f0); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--site-primary, #2563eb); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
                         "class": "card__img",
-                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
+                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--site-surface-alt, #f1f5f9); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
@@ -505,7 +505,7 @@
                             "tag": "h3",
                             "text": "Smart IoT",
                             "class": "",
-                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
+                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--site-text, #0f172a); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
                           },
@@ -513,7 +513,7 @@
                             "tag": "p",
                             "text": "Embedded systems and industrial connectivity.",
                             "class": "",
-                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
+                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--site-text-muted, #64748b); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
                           }
@@ -524,15 +524,15 @@
                   {
                     "tag": "li",
                     "text": "",
-                    "class": "card _is-hidden",
-                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--cards-more-surface); border: var(--site-border-width, 1px) solid var(--cards-more-border); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--cards-more-accent); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
+                    "class": "card-more _is-hidden",
+                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e2e8f0); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--site-primary, #2563eb); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
                         "class": "card__img",
-                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
+                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--site-surface-alt, #f1f5f9); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
@@ -559,7 +559,7 @@
                             "tag": "h3",
                             "text": "SaaS Mastery",
                             "class": "",
-                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
+                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--site-text, #0f172a); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
                           },
@@ -567,7 +567,7 @@
                             "tag": "p",
                             "text": "Multi-tenant architectures and subscription api.",
                             "class": "",
-                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
+                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--site-text-muted, #64748b); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
                           }
@@ -578,15 +578,15 @@
                   {
                     "tag": "li",
                     "text": "",
-                    "class": "card _is-hidden",
-                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--cards-more-surface); border: var(--site-border-width, 1px) solid var(--cards-more-border); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--cards-more-accent); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
+                    "class": "card-more _is-hidden",
+                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e2e8f0); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--site-primary, #2563eb); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
                         "class": "card__img",
-                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
+                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--site-surface-alt, #f1f5f9); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
@@ -613,7 +613,7 @@
                             "tag": "h3",
                             "text": "E-Commerce Hub",
                             "class": "",
-                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
+                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--site-text, #0f172a); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
                           },
@@ -621,7 +621,7 @@
                             "tag": "p",
                             "text": "High-speed storefronts with seamless checkout.",
                             "class": "",
-                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
+                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--site-text-muted, #64748b); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
                           }
@@ -632,15 +632,15 @@
                   {
                     "tag": "li",
                     "text": "",
-                    "class": "card _is-hidden",
-                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--cards-more-surface); border: var(--site-border-width, 1px) solid var(--cards-more-border); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--cards-more-accent); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
+                    "class": "card-more _is-hidden",
+                    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e2e8f0); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; &:hover { transform: translateY(-4px); border-color: var(--site-primary, #2563eb); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } &._is-hidden { display: none; }",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
                         "class": "card__img",
-                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
+                        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--site-surface-alt, #f1f5f9); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
@@ -667,7 +667,7 @@
                             "tag": "h3",
                             "text": "QA Testing",
                             "class": "",
-                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
+                            "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--site-text, #0f172a); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
                           },
@@ -675,7 +675,7 @@
                             "tag": "p",
                             "text": "Rigorous testing cycles for zero-bug delivery.",
                             "class": "",
-                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
+                            "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--site-text-muted, #64748b); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
                           }
@@ -689,7 +689,7 @@
                 "tag": "button",
                 "text": "LOAD MORE",
                 "class": "cards-more__btn",
-                "style": "display: block; margin: 40px auto 0; padding: 12px 32px; background-color: var(--cards-more-accent); color: var(--cards-more-on-accent); border: var(--site-border-width, 1px) solid var(--cards-more-accent); border-radius: var(--site-radius-btn, 8px); box-shadow: var(--site-shadow, none); font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; letter-spacing: 0.04em; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, opacity 0.25s ease; &:hover { background-color: var(--cards-more-btn-hover); border-color: var(--cards-more-btn-hover); transform: translateY(-1px); } &:active { transform: translateY(0); }",
+                "style": "display: block; margin: 40px auto 0; padding: 12px 32px; background-color: var(--site-primary, #2563eb); color: var(--site-on-primary, #ffffff); border: var(--site-border-width, 1px) solid var(--site-primary, #2563eb); border-radius: var(--site-radius-btn, 8px); box-shadow: var(--site-shadow, none); font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; letter-spacing: 0.04em; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, opacity 0.25s ease; &:hover { background-color: var(--site-primary-hover, #1d4ed8); border-color: var(--site-primary-hover, #1d4ed8); transform: translateY(-1px); } &:active { transform: translateY(0); }",
                 "attributes": {
                   "type": "button"
                 },
@@ -703,7 +703,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: cards-more */\n(function () {\n  if (window.__cardsMoreInit) return;\n  window.__cardsMoreInit = true;\n\n  var INITIAL_COUNT = 6;\n  var BATCH_SIZE = 3;\n\n  document.addEventListener('click', function (e) {\n    var btn = e.target.closest('.cards-more__btn');\n    if (!btn) return;\n    var section = btn.closest('.cards-more');\n    if (!section) return;\n\n    e.preventDefault();\n    if (section.dataset.animating === 'true') return;\n\n    if (!btn.dataset.moreText) {\n      btn.dataset.moreText = btn.textContent.trim() || 'LOAD MORE';\n    }\n\n    var hiddenCards = section.querySelectorAll('.card._is-hidden');\n\n    if (hiddenCards.length > 0) {\n      var toReveal = Array.prototype.slice.call(hiddenCards, 0, BATCH_SIZE);\n      section.dataset.animating = 'true';\n\n      toReveal.forEach(function (card, i) {\n        card.classList.remove('_is-hidden');\n        card.style.opacity = '0';\n        card.style.transform = 'translateY(16px)';\n        card.offsetHeight;\n        card.style.transition = 'opacity 0.35s ease ' + (i * 0.06) + 's, transform 0.35s ease ' + (i * 0.06) + 's';\n        card.style.opacity = '1';\n        card.style.transform = 'translateY(0)';\n\n        setTimeout(function () {\n          card.style.opacity = '';\n          card.style.transform = '';\n          card.style.transition = '';\n        }, 400 + i * 60);\n      });\n\n      setTimeout(function () {\n        section.dataset.animating = 'false';\n      }, 400 + toReveal.length * 60);\n\n      if (section.querySelectorAll('.card._is-hidden').length === 0) {\n        btn.textContent = 'SHOW LESS';\n        btn.classList.add('_is-expanded');\n      }\n    } else {\n      var allCards = section.querySelectorAll('.card');\n      var toHide = Array.prototype.slice.call(allCards, INITIAL_COUNT);\n      if (!toHide.length) return;\n\n      section.dataset.animating = 'true';\n      toHide.forEach(function (card) {\n        card.style.transition = 'opacity 0.25s ease, transform 0.25s ease';\n        card.style.opacity = '0';\n        card.style.transform = 'translateY(12px)';\n      });\n\n      setTimeout(function () {\n        toHide.forEach(function (card) {\n          card.classList.add('_is-hidden');\n          card.style.opacity = '';\n          card.style.transform = '';\n          card.style.transition = '';\n        });\n        btn.textContent = btn.dataset.moreText;\n        btn.classList.remove('_is-expanded');\n        section.dataset.animating = 'false';\n      }, 260);\n    }\n  });\n})();\n/* @end: cards-more */",
+    "text": "/* @component: cards-more */\r\n(function () {\r\n  if (window.__cardsMoreInit) return;\r\n  window.__cardsMoreInit = true;\r\n\r\n  var INITIAL_COUNT = 6;\r\n  var BATCH_SIZE = 3;\r\n\r\n  document.addEventListener('click', function (e) {\r\n    var btn = e.target.closest('.cards-more__btn');\r\n    if (!btn) return;\r\n    var section = btn.closest('.cards-more');\r\n    if (!section) return;\r\n\r\n    e.preventDefault();\r\n    if (section.dataset.animating === 'true') return;\r\n\r\n    if (!btn.dataset.moreText) {\r\n      btn.dataset.moreText = btn.textContent.trim() || 'LOAD MORE';\r\n    }\r\n\r\n    var hiddenCards = section.querySelectorAll('.card-more._is-hidden');\r\n\r\n    if (hiddenCards.length > 0) {\r\n      var toReveal = Array.prototype.slice.call(hiddenCards, 0, BATCH_SIZE);\r\n      section.dataset.animating = 'true';\r\n\r\n      toReveal.forEach(function (card, i) {\r\n        card.classList.remove('_is-hidden');\r\n        card.style.opacity = '0';\r\n        card.style.transform = 'translateY(16px)';\r\n        card.offsetHeight;\r\n        card.style.transition = 'opacity 0.35s ease ' + (i * 0.06) + 's, transform 0.35s ease ' + (i * 0.06) + 's';\r\n        card.style.opacity = '1';\r\n        card.style.transform = 'translateY(0)';\r\n\r\n        setTimeout(function () {\r\n          card.style.opacity = '';\r\n          card.style.transform = '';\r\n          card.style.transition = '';\r\n        }, 400 + i * 60);\r\n      });\r\n\r\n      setTimeout(function () {\r\n        section.dataset.animating = 'false';\r\n      }, 400 + toReveal.length * 60);\r\n\r\n      if (section.querySelectorAll('.card-more._is-hidden').length === 0) {\r\n        btn.textContent = 'SHOW LESS';\r\n        btn.classList.add('_is-expanded');\r\n      }\r\n    } else {\r\n      var allCards = section.querySelectorAll('.card-more');\r\n      var toHide = Array.prototype.slice.call(allCards, INITIAL_COUNT);\r\n      if (!toHide.length) return;\r\n\r\n      section.dataset.animating = 'true';\r\n      toHide.forEach(function (card) {\r\n        card.style.transition = 'opacity 0.25s ease, transform 0.25s ease';\r\n        card.style.opacity = '0';\r\n        card.style.transform = 'translateY(12px)';\r\n      });\r\n\r\n      setTimeout(function () {\r\n        toHide.forEach(function (card) {\r\n          card.classList.add('_is-hidden');\r\n          card.style.opacity = '';\r\n          card.style.transform = '';\r\n          card.style.transition = '';\r\n        });\r\n        btn.textContent = btn.dataset.moreText;\r\n        btn.classList.remove('_is-expanded');\r\n        section.dataset.animating = 'false';\r\n      }, 260);\r\n    }\r\n  });\r\n})();\r\n/* @end: cards-more */",
     "class": "",
     "style": "",
     "attributes": {},
