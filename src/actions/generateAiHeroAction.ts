@@ -1,27 +1,22 @@
 "use server";
 
 import type { HtmlNode } from "@/types/HtmlNode";
-import type { GenerateSiteResult } from "./generateAiSiteAction";
-import type { SectionLayoutVariant } from "./generateAiSiteAction";
+import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
+import type {
+  GenerateSiteResult,
+  SectionLayoutVariant,
+} from "./generateAiSiteAction";
 import {
   CANDIDATE_MODELS,
-  applyCanvasTokensToNodes,
-  applyIsolatedPaletteVars,
-  buildCssVarThemeProxy,
-  buildDefaultPaletteVars,
-  buildRootStyleNode,
-  buildThemeFromCanvasTokens,
-  resolveTheme,
+  getDefaultSiteThemeProxy,
   type CanvasTokens,
 } from "./aiSectionTokenUtils";
-import {
-  buildHeroFromTemplates,
-  type HeroAiPlan,
-} from "./heroTemplateBuilder";
+import { buildHeroFromTemplates, type HeroAiPlan } from "./heroTemplateBuilder";
 
 export interface GenerateAiHeroParams {
   prompt: string;
   themeStyle?: string;
+  themeMapping?: ThemeMapping;
   layoutVariant?: SectionLayoutVariant;
   canvasTokens?: CanvasTokens;
   isolatePalette?: boolean;
@@ -49,14 +44,20 @@ Rules:
 3. Provide 2 or 3 realistic metrics.
 4. For slider prompts, provide exactly 3 distinct slides.
 5. Do not write HTML or CSS.
-5. Do not invent external image URLs.`;
+6. Do not invent external image URLs.`;
 
 function buildFallbackHeroPlan(prompt: string): HeroAiPlan {
   const isRu = /[а-яё]/i.test(prompt);
-  const topic = prompt.trim().slice(0, 80) || (isRu ? "Современное решение для бизнеса" : "Modern solution for your business");
+  const topic =
+    prompt.trim().slice(0, 80) ||
+    (isRu
+      ? "Современное решение для бизнеса"
+      : "Modern solution for your business");
 
   return {
-    summary: isRu ? "Hero-секция собрана из шаблонов ULON" : "Hero section built from ULON templates",
+    summary: isRu
+      ? "Hero-секция собрана из шаблонов ULON"
+      : "Hero section built from ULON templates",
     badge: isRu ? "Новое поколение" : "Next Generation",
     title: topic,
     subtitle: isRu
@@ -69,14 +70,38 @@ function buildFallbackHeroPlan(prompt: string): HeroAiPlan {
     backgroundImageAlt: isRu ? "Визуализация решения" : "Product visualization",
     slides: isRu
       ? [
-          { title: "Запускайте быстрее", subtitle: "Готовая структура для вашего цифрового продукта.", buttonLabel: "Начать" },
-          { title: "Увеличивайте рост", subtitle: "Понятные метрики и акцентные действия.", buttonLabel: "Посмотреть" },
-          { title: "Масштабируйте смело", subtitle: "Продуманный опыт для команды и клиентов.", buttonLabel: "Подробнее" },
+          {
+            title: "Запускайте быстрее",
+            subtitle: "Готовая структура для вашего цифрового продукта.",
+            buttonLabel: "Начать",
+          },
+          {
+            title: "Увеличивайте рост",
+            subtitle: "Понятные метрики и акцентные действия.",
+            buttonLabel: "Посмотреть",
+          },
+          {
+            title: "Масштабируйте смело",
+            subtitle: "Продуманный опыт для команды и клиентов.",
+            buttonLabel: "Подробнее",
+          },
         ]
       : [
-          { title: "Launch faster", subtitle: "A production-ready structure for your digital product.", buttonLabel: "Get Started" },
-          { title: "Grow with clarity", subtitle: "Clear metrics and focused calls to action.", buttonLabel: "View Results" },
-          { title: "Scale confidently", subtitle: "A thoughtful experience for teams and customers.", buttonLabel: "Learn More" },
+          {
+            title: "Launch faster",
+            subtitle: "A production-ready structure for your digital product.",
+            buttonLabel: "Get Started",
+          },
+          {
+            title: "Grow with clarity",
+            subtitle: "Clear metrics and focused calls to action.",
+            buttonLabel: "View Results",
+          },
+          {
+            title: "Scale confidently",
+            subtitle: "A thoughtful experience for teams and customers.",
+            buttonLabel: "Learn More",
+          },
         ],
     metrics: isRu
       ? [
@@ -94,32 +119,10 @@ function buildFallbackHeroPlan(prompt: string): HeroAiPlan {
 
 export async function generateAiHeroAction({
   prompt,
-  themeStyle,
   layoutVariant = "auto",
-  canvasTokens,
-  isolatePalette = false,
 }: GenerateAiHeroParams): Promise<GenerateSiteResult> {
   const apiKey = process.env.GEMINI_API_KEY?.replace(/^["']|["']$/g, "").trim();
-  const existingColors = canvasTokens?.colors ?? [];
-  const hasCanvasColors = existingColors.length > 0;
-  const resolvedTheme = resolveTheme(themeStyle, prompt);
-  const defaultVars = hasCanvasColors ? [] : buildDefaultPaletteVars(resolvedTheme);
-
-  const activeTokens: CanvasTokens = {
-    colors: hasCanvasColors ? existingColors : defaultVars,
-    fontVars: canvasTokens?.fontVars ?? [],
-    defaultFont: canvasTokens?.defaultFont,
-    fontFamilies: canvasTokens?.fontFamilies,
-    textClasses: canvasTokens?.textClasses ?? [],
-  };
-
-  const renderTheme = hasCanvasColors
-    ? buildThemeFromCanvasTokens(existingColors, resolvedTheme)
-    : buildCssVarThemeProxy(resolvedTheme);
-
-  const rootCssVars = hasCanvasColors || isolatePalette
-    ? ""
-    : `:root {\n${defaultVars.map((variable) => `  ${variable.name}: ${variable.value};`).join("\n")}\n}`;
+  const renderTheme = getDefaultSiteThemeProxy();
 
   let plan: HeroAiPlan | null = null;
 
@@ -127,7 +130,6 @@ export async function generateAiHeroAction({
     const userInstruction = [
       `USER PROMPT: ${prompt}`,
       `LAYOUT VARIANT: ${layoutVariant}`,
-      `THEME: ${resolvedTheme.name}`,
     ].join("\n");
 
     const body = {
@@ -207,7 +209,8 @@ export async function generateAiHeroAction({
         if (!response.ok) continue;
 
         const responseJson = await response.json();
-        const rawText = responseJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+        const rawText =
+          responseJson?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!rawText) continue;
 
         const parsed = JSON.parse(rawText) as HeroAiPlan;
@@ -224,33 +227,17 @@ export async function generateAiHeroAction({
   if (!plan) plan = buildFallbackHeroPlan(prompt);
 
   const showSlider = /slider|слайдер|bunner|banner|баннер/i.test(prompt);
-  const rawNodes: HtmlNode[] = buildHeroFromTemplates({
+  const nodes: HtmlNode[] = buildHeroFromTemplates({
     plan,
     theme: renderTheme,
     layoutVariant,
-    rootCssVars,
+    rootCssVars: "",
     showSlider,
   });
 
-  let alignedNodes = applyCanvasTokensToNodes(rawNodes, activeTokens, {
-    rewriteColors: false,
-  });
-
-  if (rootCssVars) {
-    alignedNodes = [buildRootStyleNode(defaultVars), ...alignedNodes];
-  }
-
-  if (!hasCanvasColors && isolatePalette) {
-    alignedNodes = applyIsolatedPaletteVars(
-      alignedNodes,
-      defaultVars,
-      resolvedTheme.id,
-    );
-  }
-
   return {
     success: true,
-    nodes: alignedNodes,
+    nodes,
     summary: plan.summary || "Hero generated",
   };
 }

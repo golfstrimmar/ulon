@@ -177,4 +177,7 @@ npx repomix --include "src/store/**"
 npx repomix --include "public/json/buttons/**"
 npx repomix --include "public/json/inputs/**"
 npx repomix --include "public/json/sliders/**"
+npx repomix --include "public/json/forms/**"
 npx repomix --include "public/themes/**"
+
+npx repomix --include "src/app/plaza/components/CanvasArea/components/AsideCanvas/ModalAiSiteBuilder"

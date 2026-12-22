@@ -1,16 +1,11 @@
 "use server";
 
 import type { HtmlNode } from "@/types/HtmlNode";
+import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import {
   type CanvasTokens,
-  type ThemeConfig,
-  applyCanvasTokensToNodes,
-  applyIsolatedPaletteVars,
-  buildCssVarThemeProxy,
-  buildDefaultPaletteVars,
-  buildThemeFromCanvasTokens,
   CANDIDATE_MODELS,
-  resolveTheme,
+  getDefaultSiteThemeProxy,
 } from "./aiSectionTokenUtils";
 import {
   buildFooterFromTemplates,
@@ -22,6 +17,7 @@ import type { GenerateSiteResult } from "./generateAiSiteAction";
 export interface GenerateAiFooterParams {
   prompt: string;
   themeStyle?: string;
+  themeMapping?: ThemeMapping;
   canvasTokens?: CanvasTokens;
   footerOptions: FooterBuilderOptions;
   isolatePalette?: boolean;
@@ -36,7 +32,7 @@ RULES:
 3. Columns: Provide EXACTLY the requested number of navigation columns ("menuColumnsCount", 3 to 5 links per column) with realistic anchor links like "#features", "#pricing", "#about", "#blog", "#contact". If menuColumnsCount is 0, return an empty array [].
 4. Newsletter / CTA: Provide concise, domain-appropriate title, subtitle, short email input label ("Email" or "Ваш email"), button label ("Subscribe" / "Подписаться"), consent text, and CTA button label.
 5. Contacts & Legal: Provide realistic phone, email, address, workingHours, 2-3 short language codes (e.g. ["EN", "DE", "RU"]), copyright notice with current year 2026, and 2-3 legal links (Privacy Policy, Terms of Use, Cookies).
-6. Do NOT write HTML or JS. Output ONLY JSON matching the schema.`;
+6. Do NOT write HTML, CSS, or JS. Output ONLY JSON matching the schema.`;
 
 function buildFallbackFooterPlan(
   prompt: string,
@@ -176,60 +172,12 @@ function buildFallbackFooterPlan(
   };
 }
 
-function applyDarkSurfaceOverride(theme: ThemeConfig): ThemeConfig {
-  if (theme.isDark) return theme;
-  return {
-    ...theme,
-    id: `${theme.id}-dark-footer`,
-    bg: "#090d16",
-    cardBg: "#131b2e",
-    titleColor: "#f8fafc",
-    textColor: "#94a3b8",
-    borderColor: "#1e293b",
-    isDark: true,
-  };
-}
-
 export async function generateAiFooterAction({
   prompt,
-  themeStyle,
-  canvasTokens,
   footerOptions,
-  isolatePalette = false,
 }: GenerateAiFooterParams): Promise<GenerateSiteResult> {
   const apiKey = process.env.GEMINI_API_KEY?.replace(/^["']|["']$/g, "").trim();
-
-  const existingColors = canvasTokens?.colors ?? [];
-  const hasCanvasColors = existingColors.length > 0;
-  const resolvedTheme = resolveTheme(themeStyle, prompt);
-  const defaultVars = hasCanvasColors
-    ? []
-    : buildDefaultPaletteVars(resolvedTheme);
-
-  let renderTheme: ThemeConfig = hasCanvasColors
-    ? buildThemeFromCanvasTokens(existingColors, resolvedTheme)
-    : buildCssVarThemeProxy(resolvedTheme);
-
-  const isContrastDarkOverride =
-    footerOptions.darkSurface && !renderTheme.isDark;
-  if (isContrastDarkOverride) {
-    renderTheme = applyDarkSurfaceOverride(renderTheme);
-  }
-
-  const activeTokens: CanvasTokens = {
-    colors: hasCanvasColors ? existingColors : defaultVars,
-    fontVars: canvasTokens?.fontVars ?? [],
-    defaultFont: canvasTokens?.defaultFont,
-    fontFamilies: canvasTokens?.fontFamilies,
-    textClasses: isContrastDarkOverride
-      ? []
-      : (canvasTokens?.textClasses ?? []),
-  };
-
-  const rootCssVars =
-    hasCanvasColors || isolatePalette
-      ? ""
-      : `:root {\n${defaultVars.map((v) => `  ${v.name}: ${v.value};`).join("\n")}\n}`;
+  const renderTheme = getDefaultSiteThemeProxy();
 
   let plan: FooterAiPlan | null = null;
 
@@ -366,25 +314,16 @@ export async function generateAiFooterAction({
     plan = buildFallbackFooterPlan(prompt, footerOptions);
   }
 
-  const rawNodes: HtmlNode[] = buildFooterFromTemplates({
+  const nodes: HtmlNode[] = buildFooterFromTemplates({
     plan,
     options: footerOptions,
     theme: renderTheme,
-    rootCssVars,
+    rootCssVars: "",
   });
-
-  const alignedNodes = applyCanvasTokensToNodes(rawNodes, activeTokens, {
-    rewriteColors: false,
-  });
-
-  const finalNodes =
-    !hasCanvasColors && isolatePalette
-      ? applyIsolatedPaletteVars(alignedNodes, defaultVars, resolvedTheme.id)
-      : alignedNodes;
 
   return {
     success: true,
-    nodes: finalNodes,
+    nodes,
     summary: plan.summary || "Footer generated",
   };
 }

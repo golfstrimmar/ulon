@@ -1,15 +1,11 @@
 "use server";
 
 import type { HtmlNode } from "@/types/HtmlNode";
+import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import {
   type CanvasTokens,
-  applyCanvasTokensToNodes,
-  applyIsolatedPaletteVars,
-  buildCssVarThemeProxy,
-  buildDefaultPaletteVars,
-  buildThemeFromCanvasTokens,
   CANDIDATE_MODELS,
-  resolveTheme,
+  getDefaultSiteThemeProxy,
 } from "./aiSectionTokenUtils";
 import {
   buildHeaderFromTemplates,
@@ -21,6 +17,7 @@ import type { GenerateSiteResult } from "./generateAiSiteAction";
 export interface GenerateAiHeaderParams {
   prompt: string;
   themeStyle?: string;
+  themeMapping?: ThemeMapping;
   canvasTokens?: CanvasTokens;
   headerOptions: HeaderBuilderOptions;
   isolatePalette?: boolean;
@@ -38,7 +35,7 @@ RULES:
    - Mark the first plain item with isActive: true.
 4. Buttons: Provide realistic CTA button labels matching requested "buttonsCount" (e.g. primary "Get Started" / "Записаться", secondary outline "Log in" / "Войти").
 5. Search, Contacts & Languages: Set "searchPlaceholder" to a single short word with no ellipsis (e.g. "Search" or "Поиск"). Provide realistic domain-appropriate phone, email, address, and 2-3 short language codes (e.g. ["EN", "DE", "RU"]).
-6. Do NOT write HTML or JS. Output ONLY JSON matching the schema.`;
+6. Do NOT write HTML, CSS, or JS. Output ONLY JSON matching the schema.`;
 
 function buildFallbackHeaderPlan(
   prompt: string,
@@ -145,36 +142,10 @@ function buildFallbackHeaderPlan(
 
 export async function generateAiHeaderAction({
   prompt,
-  themeStyle,
-  canvasTokens,
   headerOptions,
-  isolatePalette = false,
 }: GenerateAiHeaderParams): Promise<GenerateSiteResult> {
   const apiKey = process.env.GEMINI_API_KEY?.replace(/^["']|["']$/g, "").trim();
-
-  const existingColors = canvasTokens?.colors ?? [];
-  const hasCanvasColors = existingColors.length > 0;
-  const resolvedTheme = resolveTheme(themeStyle, prompt);
-  const defaultVars = hasCanvasColors
-    ? []
-    : buildDefaultPaletteVars(resolvedTheme);
-
-  const activeTokens: CanvasTokens = {
-    colors: hasCanvasColors ? existingColors : defaultVars,
-    fontVars: canvasTokens?.fontVars ?? [],
-    defaultFont: canvasTokens?.defaultFont,
-    fontFamilies: canvasTokens?.fontFamilies,
-    textClasses: canvasTokens?.textClasses ?? [],
-  };
-
-  const renderTheme = hasCanvasColors
-    ? buildThemeFromCanvasTokens(existingColors, resolvedTheme)
-    : buildCssVarThemeProxy(resolvedTheme);
-
-  const rootCssVars =
-    hasCanvasColors || isolatePalette
-      ? ""
-      : `:root {\n${defaultVars.map((v) => `  ${v.name}: ${v.value};`).join("\n")}\n}`;
+  const renderTheme = getDefaultSiteThemeProxy();
 
   let plan: HeaderAiPlan | null = null;
 
@@ -333,25 +304,16 @@ export async function generateAiHeaderAction({
   plan.searchPlaceholder =
     singleSearchWord || (/[а-яё]/i.test(prompt) ? "Поиск" : "Search");
 
-  const rawNodes: HtmlNode[] = buildHeaderFromTemplates({
+  const nodes: HtmlNode[] = buildHeaderFromTemplates({
     plan,
     options: headerOptions,
     theme: renderTheme,
-    rootCssVars,
+    rootCssVars: "",
   });
-
-  const alignedNodes = applyCanvasTokensToNodes(rawNodes, activeTokens, {
-    rewriteColors: false,
-  });
-
-  const finalNodes =
-    !hasCanvasColors && isolatePalette
-      ? applyIsolatedPaletteVars(alignedNodes, defaultVars, resolvedTheme.id)
-      : alignedNodes;
 
   return {
     success: true,
-    nodes: finalNodes,
+    nodes,
     summary: plan.summary || "Header generated",
   };
 }

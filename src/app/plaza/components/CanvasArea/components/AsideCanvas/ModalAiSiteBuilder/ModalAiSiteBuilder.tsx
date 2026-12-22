@@ -7,8 +7,6 @@ import {
   PRESET_CHIPS,
   SECTION_LAYOUT_OPTIONS,
   SECTION_TYPE_OPTIONS,
-  THEME_OPTIONS,
-  type ThemeOption,
 } from "./aiSiteBuilderPresets";
 import { HeaderBuilderControls } from "./HeaderBuilderControls";
 import { FooterBuilderControls } from "./FooterBuilderControls";
@@ -18,13 +16,6 @@ interface ModalAiSiteBuilderProps {
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
 }
-
-const DARK_THEME_IDS = new Set([
-  "dark",
-  "glass-aurora",
-  "luxury-noir",
-  "purple",
-]);
 
 export default function ModalAiSiteBuilder({
   isOpen,
@@ -44,117 +35,13 @@ export default function ModalAiSiteBuilder({
     setHeaderOptions,
     footerOptions,
     setFooterOptions,
-    selectedTheme,
-    setSelectedTheme,
-    useCanvasPalette,
-    setUseCanvasPalette,
     clearCanvasFirst,
     setClearCanvasFirst,
     loading,
     stepText,
     error,
-    canvasTokens,
     handleGenerate,
   } = useModalAiSiteBuilder(isOpen, setIsOpen);
-
-  const canvasHasColors =
-    !clearCanvasFirst && (canvasTokens?.colors.length ?? 0) > 0;
-  const isPaletteSynced = canvasHasColors && useCanvasPalette;
-  const textClassesCount = isPaletteSynced
-    ? (canvasTokens?.textClasses?.length ?? 0)
-    : 0;
-  const activeFontLabel =
-    canvasTokens?.fontVars[0]?.name ||
-    canvasTokens?.defaultFont ||
-    canvasTokens?.fontFamilies?.[0];
-
-  const lightThemes = THEME_OPTIONS.filter(
-    (t) => t.id !== "auto" && !DARK_THEME_IDS.has(t.id),
-  );
-  const darkThemes = THEME_OPTIONS.filter(
-    (t) => t.id !== "auto" && DARK_THEME_IDS.has(t.id),
-  );
-  const autoTheme = THEME_OPTIONS.find((t) => t.id === "auto");
-
-  const renderThemeCard = (theme: ThemeOption) => {
-    const isSelected = selectedTheme === theme.id;
-    const { preview } = theme;
-    return (
-      <div
-        key={theme.id}
-        onClick={() => !loading && setSelectedTheme(theme.id)}
-        style={{
-          background: preview.bg,
-          borderColor: isSelected ? preview.accent : preview.borderColor,
-          borderWidth: `${preview.borderWidthPx}px`,
-          borderStyle: "solid",
-          borderRadius: `${Math.min(16, preview.radiusPx)}px`,
-          backdropFilter: preview.backdropBlur,
-          WebkitBackdropFilter: preview.backdropBlur,
-          boxShadow: isSelected
-            ? `0 0 0 2px ${preview.accent}, ${preview.shadow !== "none" ? preview.shadow : `0 8px 20px -6px ${preview.accent}55`}`
-            : preview.shadow,
-        }}
-        className={`p-3 transition-all ${
-          loading
-            ? "opacity-50 cursor-not-allowed"
-            : "cursor-pointer hover:-translate-y-0.5"
-        }`}
-      >
-        <div className="text-xs font-bold flex items-center justify-between gap-2">
-          <span className="truncate" style={{ color: preview.titleColor }}>
-            {theme.name}
-          </span>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span
-              className="px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-tight border"
-              style={{
-                background: preview.cardBg,
-                borderColor: preview.borderColor,
-                color: preview.titleColor,
-                borderRadius: `${Math.min(8, preview.radiusPx)}px`,
-              }}
-            >
-              {theme.tag}
-            </span>
-            {!isPaletteSynced && (
-              <span
-                aria-hidden="true"
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border"
-                style={{
-                  background: preview.cardBg,
-                  borderColor: preview.borderColor,
-                }}
-              >
-                <span
-                  className="size-2 rounded-full"
-                  style={{ background: preview.titleColor }}
-                />
-                <span
-                  className="size-2 rounded-full"
-                  style={{ background: preview.accent }}
-                />
-              </span>
-            )}
-            {isSelected && (
-              <span
-                className="size-4 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
-                style={{ background: preview.accent }}
-              >
-                ✓
-              </span>
-            )}
-          </div>
-        </div>
-        <div
-          className="text-[11px] mt-1.5 leading-snug"
-          style={{ color: preview.textColor }}
-        >
-          {theme.desc}
-        </div>
-      </div>
-    );
-  };
 
   return (
     <AnimatePresence>
@@ -179,8 +66,8 @@ export default function ModalAiSiteBuilder({
                     </span>
                   </h2>
                   <p className="text-xs text-zinc-400">
-                    Describe any section or block — choose a type, layout, and
-                    visual style to insert it onto your canvas
+                    Describe any section or block — choose a type and layout to
+                    insert it onto your canvas
                   </p>
                 </div>
               </div>
@@ -342,148 +229,9 @@ export default function ModalAiSiteBuilder({
                   className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-700/80 rounded-lg text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 resize-none transition-all disabled:opacity-50"
                 />
                 <p className="text-[11px] text-zinc-500">
-                  Generated via Google Gemini API as clean ULON HtmlNode JSON.
-                  Do not include personal data in the prompt.
+                  Assembled from public/json templates using --site-* tokens
+                  (theme can be switched on the canvas via ThemeMapping).
                 </p>
-              </div>
-
-              {/* Theme Selector: Light (left) vs Dark (right) */}
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="text-xs font-semibold text-zinc-300">
-                    Select visual style & color palette:
-                  </label>
-                  {canvasHasColors && (
-                    <div className="flex items-center gap-1 p-0.5 rounded-lg bg-zinc-950 border border-zinc-800 text-[11px]">
-                      <button
-                        type="button"
-                        disabled={loading}
-                        onClick={() => setUseCanvasPalette(true)}
-                        className={`px-2 py-0.5 rounded-md transition cursor-pointer ${
-                          useCanvasPalette
-                            ? "bg-emerald-600/25 text-emerald-200 border border-emerald-500/40 font-semibold"
-                            : "text-zinc-400 hover:text-zinc-200"
-                        }`}
-                      >
-                        Sync canvas colors
-                      </button>
-                      <button
-                        type="button"
-                        disabled={loading}
-                        onClick={() => setUseCanvasPalette(false)}
-                        className={`px-2 py-0.5 rounded-md transition cursor-pointer ${
-                          !useCanvasPalette
-                            ? "bg-indigo-600/25 text-indigo-200 border border-indigo-500/40 font-semibold"
-                            : "text-zinc-400 hover:text-zinc-200"
-                        }`}
-                      >
-                        Own theme palette
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {canvasHasColors && canvasTokens && (
-                  <div
-                    className={`p-3 rounded-lg bg-zinc-950/80 border space-y-2 ${
-                      isPaletteSynced
-                        ? "border-emerald-500/30"
-                        : "border-indigo-500/30"
-                    }`}
-                  >
-                    <div className="text-[11px] text-zinc-300 leading-snug">
-                      {isPaletteSynced ? (
-                        <>
-                          Using{" "}
-                          <span className="font-semibold text-emerald-300">
-                            {canvasTokens.colors.length} canvas color variable
-                            {canvasTokens.colors.length === 1 ? "" : "s"}
-                          </span>
-                          {activeFontLabel && (
-                            <>
-                              {" "}
-                              and font{" "}
-                              <code className="text-indigo-300 font-mono">
-                                {activeFontLabel}
-                              </code>
-                            </>
-                          )}
-                          {textClassesCount > 0 && (
-                            <>
-                              {" "}
-                              +{" "}
-                              <span className="font-semibold text-indigo-300">
-                                {textClassesCount} text class
-                                {textClassesCount === 1 ? "" : "es"}
-                              </span>
-                            </>
-                          )}
-                          . Selecting a theme below still updates corners,
-                          borders, shadows &amp; glass effects.
-                        </>
-                      ) : (
-                        <>
-                          Using{" "}
-                          <span className="font-semibold text-indigo-300">
-                            isolated theme colors &amp; styling
-                          </span>{" "}
-                          from the card selected below (existing canvas{" "}
-                          <code className="font-mono text-zinc-200">:root</code>{" "}
-                          variables will remain untouched).
-                        </>
-                      )}
-                    </div>
-
-                    {isPaletteSynced && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {canvasTokens.colors.slice(0, 12).map((c) => (
-                          <span
-                            key={c.name}
-                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-300"
-                            title={`${c.name}: ${c.value}`}
-                          >
-                            <span
-                              className="size-2.5 rounded-full border border-white/15 shrink-0"
-                              style={{ background: c.value }}
-                            />
-                            <span>{c.name}</span>
-                          </span>
-                        ))}
-                        {canvasTokens.colors.length > 12 && (
-                          <span className="text-[10px] text-zinc-500 self-center">
-                            +{canvasTokens.colors.length - 12} more
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-                  {/* Left column: Light themes */}
-                  <div className="p-3 rounded-xl bg-zinc-950/60 border border-zinc-800/80 space-y-2.5">
-                    <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                      <span>☀️ Light Themes</span>
-                      <span>{lightThemes.length}</span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {lightThemes.map(renderThemeCard)}
-                    </div>
-                  </div>
-
-                  {/* Right column: Dark themes */}
-                  <div className="p-3 rounded-xl bg-zinc-950/60 border border-zinc-800/80 space-y-2.5">
-                    <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                      <span>🌙 Dark Themes</span>
-                      <span>{darkThemes.length}</span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {darkThemes.map(renderThemeCard)}
-                    </div>
-                  </div>
-                </div>
-
-                {autoTheme && <div>{renderThemeCard(autoTheme)}</div>}
               </div>
 
               {/* Options */}
@@ -526,7 +274,7 @@ export default function ModalAiSiteBuilder({
                       ? "Assembles a Header from public/json templates"
                       : sectionType === "footer"
                         ? "Assembles a Footer from public/json templates"
-                        : "Appends a clean section to your canvas"}
+                        : "Assembles a section from public/json templates"}
                   </span>
                 )}
               </div>

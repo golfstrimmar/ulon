@@ -219,9 +219,9 @@ export function FooterBuilderControls({
         </div>
       </div>
 
-      {/* Дополнительные опции: согласие и контрастный тёмный фон */}
-      <div className="flex flex-wrap items-center justify-end gap-3 pt-1.5 border-t border-zinc-800/80">
-        {options.newsletterMode === "email-inline" && (
+      {/* Дополнительная опция согласия */}
+      {options.newsletterMode === "email-inline" && (
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-1.5 border-t border-zinc-800/80">
           <label className="flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer select-none">
             <input
               type="checkbox"
@@ -237,21 +237,8 @@ export function FooterBuilderControls({
             />
             <span>Согласие (f-check)</span>
           </label>
-        )}
-
-        <label className="flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={options.darkSurface}
-            disabled={disabled}
-            onChange={(e) =>
-              onChange({ ...options, darkSurface: e.target.checked })
-            }
-            className="rounded bg-zinc-900 border-zinc-700 text-indigo-600 focus:ring-indigo-500 size-3.5"
-          />
-          <span>Тёмный фон футера</span>
-        </label>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

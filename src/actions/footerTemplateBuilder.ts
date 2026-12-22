@@ -1,5 +1,8 @@
 import type { HtmlNode } from "@/types/HtmlNode";
-import type { ThemeConfig } from "./aiSectionTokenUtils";
+import {
+  buildDualLayerThemeProxy,
+  type ThemeConfig,
+} from "./aiSectionTokenUtils";
 
 import footerJson from "../../public/json/footer.json";
 import buttonJson from "../../public/json/button.json";
@@ -92,6 +95,10 @@ export interface FooterAiPlan {
   backToTopLabel: string;
 }
 
+function makeUid(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
 function cloneNodes(raw: unknown): HtmlNode[] {
   return JSON.parse(JSON.stringify(raw)) as HtmlNode[];
 }
@@ -113,40 +120,59 @@ function findNodeByClass(
 
 function makeIconNode(pathsD: string[], sizePx = 16): HtmlNode {
   const baseIcon = cloneNodes(iJson)[0];
+  const svgNode = baseIcon.children?.[0];
+
   baseIcon.class = "footer__icon svg-wrapper";
   baseIcon.style = `display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: ${sizePx}px; height: ${sizePx}px; svg { width: 100%; height: 100%; display: block; }`;
   baseIcon.attributes = {};
-  baseIcon.children = [
-    {
-      tag: "svg",
-      text: "",
-      class: "",
-      style: "width: 100%; height: 100%; display: block;",
-      attributes: {
-        xmlns: "http://www.w3.org/2000/svg",
-        fill: "none",
-        viewBox: "0 0 24 24",
-        "stroke-width": "1.75",
-        stroke: "currentColor",
-      },
-      children: pathsD.map((d) => ({
-        tag: "path",
+
+  const pathNodes: HtmlNode[] = pathsD.map((d) => ({
+    tag: "path",
+    text: "",
+    class: "",
+    style: "",
+    attributes: {
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      d,
+    },
+    children: [],
+  }));
+
+  if (svgNode) {
+    svgNode.style = "width: 100%; height: 100%; display: block;";
+    svgNode.attributes = {
+      xmlns: "http://www.w3.org/2000/svg",
+      fill: "none",
+      viewBox: "0 0 24 24",
+      "stroke-width": "1.75",
+      stroke: "currentColor",
+    };
+    svgNode.children = pathNodes;
+  } else {
+    baseIcon.children = [
+      {
+        tag: "svg",
         text: "",
         class: "",
-        style: "",
+        style: "width: 100%; height: 100%; display: block;",
         attributes: {
-          "stroke-linecap": "round",
-          "stroke-linejoin": "round",
-          d,
+          xmlns: "http://www.w3.org/2000/svg",
+          fill: "none",
+          viewBox: "0 0 24 24",
+          "stroke-width": "1.75",
+          stroke: "currentColor",
         },
-        children: [],
-      })),
-    },
-  ];
+        children: pathNodes,
+      },
+    ];
+  }
+
   return baseIcon;
 }
 
 function buildLogoNode(plan: FooterAiPlan, theme: ThemeConfig): HtmlNode {
+  const t = theme.css!;
   const defaultPaths = [
     "M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z",
     "M12 12l8-4.5M12 12v9M12 12 4 7.5",
@@ -156,16 +182,15 @@ function buildLogoNode(plan: FooterAiPlan, theme: ThemeConfig): HtmlNode {
       ? plan.logoSvgPaths
       : defaultPaths;
 
-  const iconRadius = Math.min(10, theme.buttonRadiusPx);
   const iconWrapper = makeIconNode(svgPaths, 22);
   iconWrapper.class = "footer__logo-icon svg-wrapper";
-  iconWrapper.style = `display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 6px; border-radius: ${iconRadius}px; background: ${theme.accentSubtle}; color: ${theme.accent}; flex-shrink: 0; box-sizing: border-box; svg { width: 100%; height: 100%; display: block; }`;
+  iconWrapper.style = `display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 6px; border-radius: ${t.radiusBtn}; background: ${t.accentSubtle}; color: ${t.primary}; flex-shrink: 0; box-sizing: border-box; svg { width: 100%; height: 100%; display: block; }`;
 
   return {
     tag: "a",
     text: "",
     class: "footer__logo",
-    style: `display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: ${theme.titleColor}; flex-shrink: 0; transition: opacity 0.2s ease; &:hover { opacity: 0.85; }`,
+    style: `display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: ${t.title}; font-family: ${t.fontDisplay}; flex-shrink: 0; transition: opacity 0.2s ease; &:hover { opacity: 0.85; }`,
     attributes: { href: "#top" },
     children: [
       iconWrapper,
@@ -173,7 +198,7 @@ function buildLogoNode(plan: FooterAiPlan, theme: ThemeConfig): HtmlNode {
         tag: "span",
         text: plan.brandName || "Brand",
         class: "footer__logo-text",
-        style: `font-size: 18px; font-weight: 700; line-height: 1.2; color: ${theme.titleColor}; white-space: nowrap;`,
+        style: `font-family: ${t.fontDisplay}; font-size: 18px; font-weight: 700; line-height: ${t.lhHeading}; color: ${t.title}; white-space: nowrap;`,
         attributes: {},
         children: [],
       },
@@ -187,6 +212,7 @@ function buildMenuListFromTemplate(
   theme: ThemeConfig,
   orientation: "vertical" | "horizontal",
 ): HtmlNode {
+  const t = theme.css!;
   const ulNode = cloneNodes(rawTemplate)[0];
   const tplItem = cloneNodes(ulNode.children || [])[0];
   const tplLink = tplItem?.children?.[0];
@@ -212,7 +238,7 @@ function buildMenuListFromTemplate(
         tag: "a",
         text: link.label,
         class: tplLink?.class || "menu-link",
-        style: `display: inline-block; color: ${theme.textColor}; text-decoration: none; font-size: 14px; font-weight: 500; line-height: 1.4; transition: color 0.2s ease; &:hover { color: ${theme.accent}; }`,
+        style: `display: inline-block; color: ${t.text}; font-family: ${t.fontBody}; text-decoration: none; font-size: ${t.sizeSm}; font-weight: 500; line-height: 1.4; transition: color 0.2s ease; &:hover { color: ${t.primary}; }`,
         attributes: {
           ...(tplLink?.attributes || {}),
           href: link.href || "#!",
@@ -230,8 +256,9 @@ function buildContactsBlock(
   options: FooterBuilderOptions,
   theme: ThemeConfig,
 ): HtmlNode | null {
+  const t = theme.css!;
   const items: HtmlNode[] = [];
-  const itemStyle = `display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.45; color: ${theme.textColor}; text-decoration: none; transition: color 0.2s ease; &:hover { color: ${theme.accent}; }`;
+  const itemStyle = `display: inline-flex; align-items: center; gap: 8px; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; line-height: 1.45; color: ${t.text}; text-decoration: none; transition: color 0.2s ease; &:hover { color: ${t.primary}; }`;
 
   if (options.includePhone && plan.phone) {
     const telHref = `tel:${plan.phone.replace(/[^\d+]/g, "")}`;
@@ -347,8 +374,8 @@ function buildContactsBlock(
 }
 
 function buildSocialsBlock(theme: ThemeConfig): HtmlNode {
+  const t = theme.css!;
   const socNode = cloneNodes(socJson)[0];
-  const radius = Math.min(10, theme.buttonRadiusPx);
   socNode.class = "footer__soc soc";
   socNode.style =
     "display: flex; align-items: center; gap: 8px; list-style: none; margin: 0; padding: 0; flex-shrink: 0; flex-wrap: wrap;";
@@ -357,7 +384,7 @@ function buildSocialsBlock(theme: ThemeConfig): HtmlNode {
     li.class = "footer__soc-item soc-item";
     for (const a of li.children || []) {
       a.class = "footer__soc-link soc-link";
-      a.style = `display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: ${radius}px; background: ${theme.accentSubtle}; color: ${theme.textColor}; text-decoration: none; transition: background 0.2s ease, color 0.2s ease; &:hover { background: ${theme.accent}; color: #ffffff; }`;
+      a.style = `display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: ${t.radiusBtn}; background: ${t.accentSubtle}; color: ${t.text}; text-decoration: none; transition: background 0.2s ease, color 0.2s ease; &:hover { background: ${t.primary}; color: ${t.onPrimary}; }`;
       const iconWrap = findNodeByClass(a.children || [], "svg-node-wrapper");
       if (iconWrap) {
         iconWrap.style =
@@ -373,17 +400,10 @@ function buildNewsletterBlock(
   plan: FooterAiPlan,
   options: FooterBuilderOptions,
   theme: ThemeConfig,
-  surfaceBg: string,
 ): { node: HtmlNode; scripts: HtmlNode[] } {
+  const t = theme.css!;
   const scripts: HtmlNode[] = [];
   const tplBtn = cloneNodes(buttonJson)[0];
-  const btnRadius = theme.buttonRadiusPx;
-  const borderW = theme.borderWidthPx;
-  const fieldRadius = Math.min(12, btnRadius);
-  const brutalShadow =
-    theme.cardShadow && theme.cardShadow.includes("0px")
-      ? `box-shadow: 3px 3px 0px ${theme.borderColor};`
-      : "";
 
   if (options.newsletterMode === "cta-button") {
     const ctaBtn: HtmlNode = {
@@ -391,7 +411,7 @@ function buildNewsletterBlock(
       tag: "a",
       text: plan.ctaButtonLabel || "Get Started",
       class: `footer__cta-btn ${tplBtn.class || "btn"}`.trim(),
-      style: `display: inline-flex; align-items: center; justify-content: center; padding: 11px 22px; border-radius: ${btnRadius}px; border: ${borderW}px solid ${borderW > 1 ? theme.borderColor : theme.accent}; background: ${theme.accent}; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; ${brutalShadow} transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: ${theme.accentHover}; border-color: ${theme.accentHover}; }`,
+      style: `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; padding: 11px 22px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; box-shadow: ${t.shadow}; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: var(--btn-hover); border-color: var(--btn-hover); }`,
       attributes: { href: plan.ctaButtonHref || "#contact" },
       children: [],
     };
@@ -403,7 +423,7 @@ function buildNewsletterBlock(
           tag: "h3",
           text: plan.newsletterTitle,
           class: "footer__col-title",
-          style: `margin: 0; font-size: 15px; font-weight: 700; color: ${theme.titleColor};`,
+          style: `margin: 0; font-family: ${t.fontDisplay}; font-size: 15px; font-weight: 700; line-height: ${t.lhHeading}; color: ${t.title};`,
           attributes: {},
           children: [],
         },
@@ -411,7 +431,7 @@ function buildNewsletterBlock(
           tag: "p",
           text: plan.newsletterSubtitle,
           class: "footer__newsletter-desc",
-          style: `margin: 0; font-size: 13.5px; line-height: 1.5; color: ${theme.textColor};`,
+          style: `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; line-height: ${t.lhBody}; color: ${t.text};`,
           attributes: {},
           children: [],
         },
@@ -446,11 +466,11 @@ function buildNewsletterBlock(
   const fieldScripts = fieldNodes.filter((n) => n.tag === "script");
   scripts.push(...fieldScripts);
 
-  const uniqueInputId = `footer-email-${Date.now().toString(36)}`;
-  const fieldBg = theme.cardBg;
+  const uniqueInputId = makeUid("footer-email");
+  const placeholderText = plan.newsletterPlaceholder || "Email";
 
   fieldset.class = "footer__field field-t js-container-input";
-  fieldset.style = `--field-border: ${theme.borderColor}; --field-accent: ${theme.accent}; --field-text: ${theme.titleColor}; position: relative; flex: 1 1 180px; min-width: 0; text-align: left; display: block; padding: 0 10px; border-radius: ${fieldRadius}px; border: ${borderW}px solid ${theme.borderColor}; outline: none; transition: border-color 200ms ease; height: 42px; background: ${fieldBg}; box-sizing: border-box; &:hover { border-color: ${theme.accent}; } &:has(input:focus), &:has(input:not(:placeholder-shown)) { border-color: ${theme.accent}; } &:has(input:focus) > legend, &:has(input:not(:placeholder-shown)) > legend { visibility: visible; max-width: 100%; } &:has(input:focus) > label, &:has(input:not(:placeholder-shown)) > label { top: 0; padding: 0 6px; left: 8px; color: ${theme.accent}; transform: translateY(-50%); font-size: 11px; background: ${fieldBg}; }`;
+  fieldset.style = `--field-border: ${t.border}; --field-accent: ${t.primary}; --field-text: ${t.title}; position: relative; flex: 1 1 180px; min-width: 0; text-align: left; display: block; padding: 0 10px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; outline: none; transition: border-color 200ms ease; height: 42px; background: ${t.surface}; ${t.backdropCss} box-sizing: border-box; &:hover { border-color: ${t.primary}; } &:has(input:focus), &:has(input:not(:placeholder-shown)) { border-color: ${t.primary}; } &:has(input:focus) > legend, &:has(input:not(:placeholder-shown)) > legend { visibility: visible; max-width: 100%; } &:has(input:focus) > label, &:has(input:not(:placeholder-shown)) > label { top: 0; padding: 0 6px; left: 8px; color: ${t.primary}; transform: translateY(-50%); font-size: 11px; background: ${t.surface}; }`;
 
   const legendEl = findNodeByClass(fieldset.children || [], "field-t-legend");
   if (legendEl) {
@@ -458,6 +478,7 @@ function buildNewsletterBlock(
       "display: block; width: auto; float: none; padding: 0; font-size: 11px; visibility: hidden; max-width: 0%; height: 0; transition: max-width 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: inherit; white-space: nowrap;";
     const legendSpan = findNodeByClass(legendEl.children || [], "field-t-span");
     if (legendSpan) {
+      legendSpan.text = placeholderText;
       legendSpan.style =
         "padding: 0 5px; display: inline-block; max-height: 11px; line-height: 1; opacity: 0; transition: all 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: inherit;";
     }
@@ -471,17 +492,17 @@ function buildNewsletterBlock(
       name: "email",
       type: "email",
       required: "true",
-      placeholder: plan.newsletterPlaceholder || "Email",
+      placeholder: placeholderText,
     };
-    inputEl.style = `display: block; width: 100%; height: 100%; padding: 0 12px; border: 0; appearance: none; outline: none; background-color: transparent; position: absolute; top: 50%; transform: translateY(-50%); left: 0; z-index: 10; min-height: 40px; color: ${theme.titleColor}; font-size: 13.5px; box-sizing: border-box; &::placeholder { opacity: 0; }`;
+    inputEl.style = `display: block; width: 100%; height: 100%; padding: 0 12px; border: 0; appearance: none; outline: none; background-color: transparent; position: absolute; top: 50%; transform: translateY(-50%); left: 0; z-index: 10; min-height: 40px; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; box-sizing: border-box; &::placeholder { opacity: 0; }`;
   }
 
   const labelEl = findNodeByClass(fieldset.children || [], "field-t-label");
   if (labelEl) {
     labelEl.class = "footer__input-label field-t-label";
-    labelEl.text = plan.newsletterPlaceholder || "Email";
+    labelEl.text = placeholderText;
     labelEl.attributes = { for: uniqueInputId };
-    labelEl.style = `display: inline-block; position: absolute; top: 50%; transform: translateY(-50%); left: 12px; z-index: 20; color: ${theme.textColor}; font-size: 13px; padding: 0; transition: all 200ms ease; pointer-events: none; background: ${fieldBg};`;
+    labelEl.style = `display: inline-block; position: absolute; top: 50%; transform: translateY(-50%); left: 12px; z-index: 20; color: ${t.text}; font-family: ${t.fontBody}; font-size: 13px; padding: 0; transition: all 200ms ease; pointer-events: none; background: ${t.surface};`;
   }
 
   const submitBtn: HtmlNode = {
@@ -489,7 +510,7 @@ function buildNewsletterBlock(
     tag: "button",
     text: plan.newsletterButtonLabel || "Subscribe",
     class: `footer__submit ${tplBtn.class || "btn"}`.trim(),
-    style: `display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 18px; border-radius: ${btnRadius}px; border: ${borderW}px solid ${borderW > 1 ? theme.borderColor : theme.accent}; background: ${theme.accent}; color: #ffffff; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0; ${brutalShadow} transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: ${theme.accentHover}; border-color: ${theme.accentHover}; }`,
+    style: `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 18px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0; box-shadow: ${t.shadow}; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: var(--btn-hover); border-color: var(--btn-hover); }`,
     attributes: { type: "submit" },
     children: [],
   };
@@ -512,9 +533,9 @@ function buildNewsletterBlock(
     const checkScripts = checkNodes.filter((n) => n.tag === "script");
     scripts.push(...checkScripts);
 
-    const checkId = `footer-consent-${Date.now().toString(36)}`;
+    const checkId = makeUid("footer-consent");
     checkRoot.class = "footer__consent input-check";
-    checkRoot.style = `--check-border: ${theme.borderColor}; --check-active: ${theme.accent}; --check-text: ${theme.textColor}; position: relative; display: inline-flex; align-items: center; min-height: 22px;`;
+    checkRoot.style = `--check-border: ${t.border}; --check-active: ${t.primary}; --check-text: ${t.text}; position: relative; display: inline-flex; align-items: center; min-height: 22px;`;
 
     const checkInput = findNodeByClass(
       checkRoot.children || [],
@@ -537,7 +558,7 @@ function buildNewsletterBlock(
       checkLabel.text =
         plan.newsletterConsentText || "I agree to the Privacy Policy";
       checkLabel.attributes = { for: checkId };
-      checkLabel.style = `position: relative; display: inline-flex; align-items: center; padding-left: 24px; cursor: pointer; font-size: 12px; line-height: 1.4; color: ${theme.textColor}; user-select: none; &::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border-radius: 4px; background-color: ${surfaceBg}; border: 1.5px solid ${theme.borderColor}; transition: all 0.2s ease; box-sizing: border-box; } &::after { content: ''; position: absolute; left: 5px; top: 50%; width: 4px; height: 8px; border: solid #ffffff; border-width: 0 2px 2px 0; transform: translateY(-60%) rotate(45deg) scale(0); opacity: 0; transition: transform 0.15s ease-in-out, opacity 0.15s ease-in-out; box-sizing: border-box; } &:hover::before { border-color: ${theme.accent}; }`;
+      checkLabel.style = `position: relative; display: inline-flex; align-items: center; padding-left: 24px; cursor: pointer; font-family: ${t.fontBody}; font-size: 12px; line-height: 1.4; color: ${t.text}; user-select: none; &::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border-radius: ${t.radiusBtn}; background-color: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; transition: all 0.2s ease; box-sizing: border-box; } &::after { content: ''; position: absolute; left: 5px; top: 50%; width: 4px; height: 8px; border: solid ${t.onPrimary}; border-width: 0 2px 2px 0; transform: translateY(-60%) rotate(45deg) scale(0); opacity: 0; transition: transform 0.15s ease-in-out, opacity 0.15s ease-in-out; box-sizing: border-box; } &:hover::before { border-color: ${t.primary}; }`;
     }
 
     formNode.children.push(checkRoot);
@@ -550,7 +571,7 @@ function buildNewsletterBlock(
         tag: "h3",
         text: plan.newsletterTitle,
         class: "footer__col-title",
-        style: `margin: 0; font-size: 15px; font-weight: 700; color: ${theme.titleColor};`,
+        style: `margin: 0; font-family: ${t.fontDisplay}; font-size: 15px; font-weight: 700; line-height: ${t.lhHeading}; color: ${t.title};`,
         attributes: {},
         children: [],
       },
@@ -558,7 +579,7 @@ function buildNewsletterBlock(
         tag: "p",
         text: plan.newsletterSubtitle,
         class: "footer__newsletter-desc",
-        style: `margin: 0; font-size: 13.5px; line-height: 1.5; color: ${theme.textColor};`,
+        style: `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; line-height: ${t.lhBody}; color: ${t.text};`,
         attributes: {},
         children: [],
       },
@@ -586,21 +607,21 @@ function buildLangSelectBlock(
   languages: string[],
   theme: ThemeConfig,
 ): { node: HtmlNode; scripts: HtmlNode[] } {
+  const t = theme.css!;
   const nodes = cloneNodes(customSelectJson);
   const root = nodes.find((n) => n.tag !== "script")!;
   const scripts = nodes.filter((n) => n.tag === "script");
 
   const langs = languages.length > 0 ? languages : ["EN", "DE", "RU"];
-  const radius = Math.min(10, theme.buttonRadiusPx);
 
   root.class = "footer-lang custom-select";
   root.attributes = {};
-  root.style = `--select-bg: ${theme.cardBg}; --select-border: ${theme.borderColor}; --select-accent: ${theme.accent}; --select-text: ${theme.titleColor}; --select-hover: ${theme.accentSubtle}; position: relative; width: auto; min-width: 78px; flex-shrink: 0; box-sizing: border-box; &._is-active .dropdown-button { border-color: ${theme.accent}; } &._is-active .svg-select { transform: rotate(180deg); }`;
+  root.style = `--select-bg: ${t.surface}; --select-border: ${t.border}; --select-accent: ${t.primary}; --select-text: ${t.title}; --select-hover: ${t.accentSubtle}; position: relative; width: auto; min-width: 78px; flex-shrink: 0; box-sizing: border-box; &._is-active .dropdown-button { border-color: ${t.primary}; } &._is-active .svg-select { transform: rotate(180deg); }`;
 
   const btn = findNodeByClass(root.children || [], "dropdown-button");
   if (btn) {
     btn.class = "footer-lang__btn dropdown-button";
-    btn.style = `width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border: ${theme.borderWidthPx}px solid ${theme.borderColor}; border-radius: ${radius}px; background: ${theme.cardBg}; color: ${theme.titleColor}; cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 600; transition: border-color 0.2s ease; &:hover { border-color: ${theme.accent}; }`;
+    btn.style = `width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radiusBtn}; background: ${t.surface}; color: ${t.title}; cursor: pointer; font-family: ${t.fontBody}; font-size: 13px; font-weight: 600; transition: border-color 0.2s ease; &:hover { border-color: ${t.primary}; }`;
 
     const span = (btn.children || []).find((c) => c.tag === "span");
     if (span) span.text = langs[0];
@@ -618,7 +639,7 @@ function buildLangSelectBlock(
   const list = findNodeByClass(root.children || [], "dropdown-list");
   if (list) {
     list.class = "footer-lang__list dropdown-list";
-    list.style = `position: absolute; left: 0; bottom: calc(100% + 6px); top: auto; margin: 0; padding: 4px 0; list-style: none; border: ${theme.borderWidthPx}px solid ${theme.borderColor}; border-radius: ${radius}px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); background: ${theme.cardBg}; width: 100%; min-width: 78px; box-sizing: border-box; overflow: hidden; height: 0; opacity: 0; display: none; z-index: 120;`;
+    list.style = `position: absolute; left: 0; bottom: calc(100% + 6px); top: auto; margin: 0; padding: 4px 0; list-style: none; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radiusBtn}; box-shadow: ${t.shadow}; background: ${t.surface}; ${t.backdropCss} width: 100%; min-width: 78px; box-sizing: border-box; overflow: hidden; height: 0; opacity: 0; display: none; z-index: 120;`;
     list.children = langs.map((lang, idx) => ({
       tag: "li",
       text: lang,
@@ -626,7 +647,7 @@ function buildLangSelectBlock(
         idx === 0
           ? "footer-lang__item dropdown-list__item _is-selected"
           : "footer-lang__item dropdown-list__item",
-      style: `padding: 6px 10px; cursor: pointer; font-size: 12.5px; font-weight: 500; color: ${theme.titleColor}; transition: background 0.15s ease, color 0.15s ease; user-select: none; &:hover, &._is-selected { background: ${theme.accentSubtle}; color: ${theme.accent}; }`,
+      style: `padding: 6px 10px; cursor: pointer; font-family: ${t.fontBody}; font-size: 13px; font-weight: 500; color: ${t.title}; transition: background 0.15s ease, color 0.15s ease; user-select: none; &:hover, &._is-selected { background: ${t.accentSubtle}; color: ${t.primary}; }`,
       attributes: { "data-value": lang },
       children: [],
     }));
@@ -639,14 +660,14 @@ function buildBackToTopButton(
   label: string,
   theme: ThemeConfig,
 ): { node: HtmlNode; script: HtmlNode } {
+  const t = theme.css!;
   const tplBtn = cloneNodes(buttonJson)[0];
-  const radius = Math.min(10, theme.buttonRadiusPx);
   const node: HtmlNode = {
     ...tplBtn,
     tag: "button",
     text: label || "",
     class: `footer__top-btn ${tplBtn.class || "btn"}`.trim(),
-    style: `display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; border-radius: ${radius}px; border: ${theme.borderWidthPx}px solid ${theme.borderColor}; background: ${theme.cardBg}; color: ${theme.titleColor}; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: border-color 0.2s ease, color 0.2s ease; &:hover { border-color: ${theme.accent}; color: ${theme.accent}; }`,
+    style: `--btn-bg: ${t.surface}; --btn-hover: ${t.surfaceAlt}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease; &:hover { border-color: ${t.primary}; background: var(--btn-hover); color: ${t.primary}; }`,
     attributes: {
       type: "button",
       "aria-label": label || "Back to top",
@@ -683,6 +704,13 @@ export function buildFooterFromTemplates(params: {
   rootCssVars?: string;
 }): HtmlNode[] {
   const { plan, options, theme, rootCssVars } = params;
+  const dualTheme = theme.css
+    ? theme
+    : buildDualLayerThemeProxy(theme, "footer");
+  const t = dualTheme.css!;
+  const isRuPlan = /[а-яё]/i.test(
+    `${plan.brandName} ${plan.summary} ${plan.backToTopLabel}`,
+  );
 
   const footerNode = cloneNodes(footerJson)[0];
   const wrapNode = findNodeByClass(footerNode.children || [], "footer__wrap")!;
@@ -700,42 +728,35 @@ export function buildFooterFromTemplates(params: {
   };
 
   const rootPrefix = rootCssVars ? `${rootCssVars}\n` : "";
-  const borderW = theme.borderWidthPx ?? 1;
-  const radiusPx = theme.radiusPx ?? 12;
-  const cardShadowCss =
-    theme.cardShadow && theme.cardShadow !== "none"
-      ? `box-shadow: ${theme.cardShadow};`
-      : "";
-  const glassCss = theme.backdropBlurPx
-    ? `backdrop-filter: blur(${theme.backdropBlurPx}px); -webkit-backdrop-filter: blur(${theme.backdropBlurPx}px);`
-    : "";
 
   footerNode.class = "site-footer";
-  footerNode.style = `${rootPrefix}width: 100%; background: ${theme.bg}; border-top: ${borderW}px solid ${theme.borderColor}; color: ${theme.textColor}; box-sizing: border-box;`;
+  footerNode.style = `${rootPrefix}${t.rootVarsDecl} width: 100%; background: ${t.bg}; border-top: ${t.borderWidth} solid ${t.border}; color: ${t.text}; font-family: ${t.fontBody}; box-sizing: border-box;`;
 
   wrapNode.style =
     "display: flex; flex-direction: column; gap: 36px; padding: 56px 0 28px; box-sizing: border-box;";
 
-  const contactsBlock = buildContactsBlock(plan, options, theme);
-  const socialsBlock = options.includeSocials ? buildSocialsBlock(theme) : null;
-  const logoNode = options.includeLogo ? buildLogoNode(plan, theme) : null;
+  const contactsBlock = buildContactsBlock(plan, options, dualTheme);
+  const socialsBlock = options.includeSocials
+    ? buildSocialsBlock(dualTheme)
+    : null;
+  const logoNode = options.includeLogo ? buildLogoNode(plan, dualTheme) : null;
 
   let newsletterRes: { node: HtmlNode; scripts: HtmlNode[] } | null = null;
   if (options.newsletterMode !== "none") {
-    newsletterRes = buildNewsletterBlock(plan, options, theme, theme.bg);
+    newsletterRes = buildNewsletterBlock(plan, options, dualTheme);
     pushUniqueScripts(newsletterRes.scripts);
   }
 
   let langNode: HtmlNode | null = null;
   if (options.includeLanguageSwitcher) {
-    const langRes = buildLangSelectBlock(plan.languages, theme);
+    const langRes = buildLangSelectBlock(plan.languages, dualTheme);
     langNode = langRes.node;
     pushUniqueScripts(langRes.scripts);
   }
 
   let backToTopNode: HtmlNode | null = null;
   if (options.includeBackToTop) {
-    const topRes = buildBackToTopButton(plan.backToTopLabel, theme);
+    const topRes = buildBackToTopButton(plan.backToTopLabel, dualTheme);
     backToTopNode = topRes.node;
     pushUniqueScripts([topRes.script]);
   }
@@ -747,7 +768,7 @@ export function buildFooterFromTemplates(params: {
       tag: "div",
       text: "",
       class: "footer__cta-bar",
-      style: `display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 28px 32px; border-radius: ${radiusPx}px; background: ${theme.cardBg}; border: ${borderW}px solid ${theme.borderColor}; ${cardShadowCss} ${glassCss} flex-wrap: wrap; box-sizing: border-box;`,
+      style: `display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 28px 32px; border-radius: ${t.radius}; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; box-shadow: ${t.shadow}; ${t.backdropCss} flex-wrap: wrap; box-sizing: border-box;`,
       attributes: {},
       children: [
         {
@@ -762,7 +783,7 @@ export function buildFooterFromTemplates(params: {
               tag: "h2",
               text: plan.newsletterTitle,
               class: "footer__cta-title",
-              style: `margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; color: ${theme.titleColor};`,
+              style: `margin: 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeH2}; font-weight: 700; line-height: ${t.lhHeading}; color: ${t.title};`,
               attributes: {},
               children: [],
             },
@@ -770,7 +791,7 @@ export function buildFooterFromTemplates(params: {
               tag: "p",
               text: plan.newsletterSubtitle,
               class: "footer__cta-desc",
-              style: `margin: 0; font-size: 14px; line-height: 1.5; color: ${theme.textColor};`,
+              style: `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; line-height: ${t.lhBody}; color: ${t.text};`,
               attributes: {},
               children: [],
             },
@@ -794,7 +815,7 @@ export function buildFooterFromTemplates(params: {
         buildMenuListFromTemplate(
           menuHorisontalJson,
           firstColLinks,
-          theme,
+          dualTheme,
           "horizontal",
         ),
       );
@@ -833,7 +854,7 @@ export function buildFooterFromTemplates(params: {
           tag: "p",
           text: plan.description,
           class: "footer__desc",
-          style: `margin: 0; max-width: 520px; font-size: 13.5px; line-height: 1.55; color: ${theme.textColor};`,
+          style: `margin: 0; max-width: 520px; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; line-height: ${t.lhBody}; color: ${t.text};`,
           attributes: {},
           children: [],
         });
@@ -864,7 +885,7 @@ export function buildFooterFromTemplates(params: {
         tag: "p",
         text: plan.description,
         class: "footer__desc",
-        style: `margin: 0; max-width: 560px; text-align: center; font-size: 15px; line-height: 1.6; color: ${theme.textColor};`,
+        style: `margin: 0; max-width: 560px; text-align: center; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; line-height: ${t.lhBody}; color: ${t.text};`,
         attributes: {},
         children: [],
       });
@@ -876,7 +897,7 @@ export function buildFooterFromTemplates(params: {
       const horizMenu = buildMenuListFromTemplate(
         menuHorisontalJson,
         allLinks,
-        theme,
+        dualTheme,
         "horizontal",
       );
       horizMenu.style = `${horizMenu.style || ""} justify-content: center;`;
@@ -914,7 +935,7 @@ export function buildFooterFromTemplates(params: {
         tag: "p",
         text: plan.description,
         class: "footer__desc",
-        style: `margin: 0; font-size: 14px; line-height: 1.6; color: ${theme.textColor};`,
+        style: `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; line-height: ${t.lhBody}; color: ${t.text};`,
         attributes: {},
         children: [],
       });
@@ -937,14 +958,14 @@ export function buildFooterFromTemplates(params: {
           tag: "h3",
           text: col.title,
           class: "footer__col-title",
-          style: `margin: 0; font-size: 14.5px; font-weight: 700; color: ${theme.titleColor};`,
+          style: `margin: 0; font-family: ${t.fontDisplay}; font-size: 15px; font-weight: 700; line-height: ${t.lhHeading}; color: ${t.title};`,
           attributes: {},
           children: [],
         },
         buildMenuListFromTemplate(
           menuVerticalJson,
           col.links || [],
-          theme,
+          dualTheme,
           "vertical",
         ),
       ],
@@ -960,9 +981,9 @@ export function buildFooterFromTemplates(params: {
         children: [
           {
             tag: "h3",
-            text: "Contacts",
+            text: isRuPlan ? "Контакты" : "Contacts",
             class: "footer__col-title",
-            style: `margin: 0; font-size: 14.5px; font-weight: 700; color: ${theme.titleColor};`,
+            style: `margin: 0; font-family: ${t.fontDisplay}; font-size: 15px; font-weight: 700; line-height: ${t.lhHeading}; color: ${t.title};`,
             attributes: {},
             children: [],
           },
@@ -983,7 +1004,7 @@ export function buildFooterFromTemplates(params: {
           tag: "div",
           text: "",
           class: "footer__split-card",
-          style: `display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 28px; background: ${theme.cardBg}; border: ${borderW}px solid ${theme.borderColor}; border-radius: ${radiusPx}px; ${cardShadowCss} ${glassCss} box-sizing: border-box;`,
+          style: `display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 28px; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; ${t.backdropCss} box-sizing: border-box;`,
           attributes: {},
           children: leftHighlight,
         },
@@ -999,7 +1020,7 @@ export function buildFooterFromTemplates(params: {
       ],
     });
   } else if (options.layoutMode === "bento-cards") {
-    const bentoCardStyle = `display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 22px; background: ${theme.cardBg}; border: ${borderW}px solid ${theme.borderColor}; border-radius: ${radiusPx}px; ${cardShadowCss} ${glassCss} box-sizing: border-box;`;
+    const bentoCardStyle = `display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 22px; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; ${t.backdropCss} box-sizing: border-box;`;
     const bentoTiles: HtmlNode[] = [];
 
     const brandChildren: HtmlNode[] = [];
@@ -1009,7 +1030,7 @@ export function buildFooterFromTemplates(params: {
         tag: "p",
         text: plan.description,
         class: "footer__desc",
-        style: `margin: 0; font-size: 13.5px; line-height: 1.55; color: ${theme.textColor};`,
+        style: `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; line-height: ${t.lhBody}; color: ${t.text};`,
         attributes: {},
         children: [],
       });
@@ -1042,14 +1063,14 @@ export function buildFooterFromTemplates(params: {
             tag: "h3",
             text: col.title,
             class: "footer__col-title",
-            style: `margin: 0; font-size: 14.5px; font-weight: 700; color: ${theme.titleColor};`,
+            style: `margin: 0; font-family: ${t.fontDisplay}; font-size: 15px; font-weight: 700; line-height: ${t.lhHeading}; color: ${t.title};`,
             attributes: {},
             children: [],
           },
           buildMenuListFromTemplate(
             menuVerticalJson,
             col.links || [],
-            theme,
+            dualTheme,
             "vertical",
           ),
         ],
@@ -1090,7 +1111,7 @@ export function buildFooterFromTemplates(params: {
         tag: "p",
         text: plan.description,
         class: "footer__desc",
-        style: `margin: 0; font-size: 14px; line-height: 1.6; color: ${theme.textColor}; max-width: 300px;`,
+        style: `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; line-height: ${t.lhBody}; color: ${t.text}; max-width: 300px;`,
         attributes: {},
         children: [],
       });
@@ -1129,14 +1150,14 @@ export function buildFooterFromTemplates(params: {
             tag: "h3",
             text: col.title,
             class: "footer__col-title",
-            style: `margin: 0; font-size: 14.5px; font-weight: 700; color: ${theme.titleColor};`,
+            style: `margin: 0; font-family: ${t.fontDisplay}; font-size: 15px; font-weight: 700; line-height: ${t.lhHeading}; color: ${t.title};`,
             attributes: {},
             children: [],
           },
           buildMenuListFromTemplate(
             menuVerticalJson,
             col.links || [],
-            theme,
+            dualTheme,
             "vertical",
           ),
         ],
@@ -1167,7 +1188,7 @@ export function buildFooterFromTemplates(params: {
       tag: "p",
       text: plan.copyright,
       class: "footer__copy",
-      style: `margin: 0; font-size: 13px; color: ${theme.textColor};`,
+      style: `margin: 0; font-family: ${t.fontBody}; font-size: 13px; color: ${t.text};`,
       attributes: {},
       children: [],
     });
@@ -1176,7 +1197,7 @@ export function buildFooterFromTemplates(params: {
     const legalUl = buildMenuListFromTemplate(
       menuHorisontalJson,
       plan.legalLinks,
-      theme,
+      dualTheme,
       "horizontal",
     );
     legalUl.class = "footer__legal menu-horisontal";
@@ -1184,7 +1205,7 @@ export function buildFooterFromTemplates(params: {
       "list-style: none; margin: 0; padding: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 16px;";
     for (const li of legalUl.children || []) {
       for (const a of li.children || []) {
-        a.style = `display: inline-block; color: ${theme.textColor}; text-decoration: none; font-size: 13px; transition: color 0.2s ease; &:hover { color: ${theme.accent}; }`;
+        a.style = `display: inline-block; color: ${t.text}; font-family: ${t.fontBody}; text-decoration: none; font-size: 13px; transition: color 0.2s ease; &:hover { color: ${t.primary}; }`;
       }
     }
     bottomLeft.push(legalUl);
@@ -1222,7 +1243,7 @@ export function buildFooterFromTemplates(params: {
       tag: "div",
       text: "",
       class: "footer__bottom",
-      style: `display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 24px; border-top: ${borderW}px solid ${theme.borderColor};`,
+      style: `display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 24px; border-top: ${t.borderWidth} solid ${t.border};`,
       attributes: {},
       children: bottomChildren,
     });
