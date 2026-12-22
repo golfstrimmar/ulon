@@ -1,11 +1,13 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ROOT_TAGS,
   ELEMENT_FOLDERS,
+  type ElementFolder,
 } from "@/app/plaza/components/CanvasArea/lib/elementsManifest";
+import { listPresetFoldersAction } from "@/actions/presets.actions";
 import ButtonAddImg from "@/app/plaza/components/CanvasArea/components/ButtonAddImg";
 import ButtonAddContainer from "@/app/plaza/components/CanvasArea/components/ButtonAddContainer";
 import { useAsideCanvas } from "@/app/plaza/components/CanvasArea/components/AsideCanvas/hooks/useAsideCanvas";
@@ -45,6 +47,67 @@ export default function AsideCanvas() {
   const [activeTab, setActiveTab] = useState<"sections" | "elements">(
     "sections",
   );
+  const [diskFolders, setDiskFolders] = useState<ElementFolder[]>([]);
+
+  const loadDiskPresets = useCallback(async () => {
+    try {
+      const res = await listPresetFoldersAction();
+      if (res.success && Array.isArray(res.folders)) {
+        setDiskFolders(
+          res.folders.map((folder) => ({
+            name: folder.name,
+            items: folder.files.map((file) => ({
+              name: file.replace(/\.json$/i, ""),
+              path: `/json/${folder.name}/${file}`,
+            })),
+          })),
+        );
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDiskPresets();
+    const handlePresetsUpdated = () => {
+      void loadDiskPresets();
+    };
+    window.addEventListener("plaza-presets-updated", handlePresetsUpdated);
+    return () => {
+      window.removeEventListener("plaza-presets-updated", handlePresetsUpdated);
+    };
+  }, [loadDiskPresets]);
+
+  const mergedFolders = useMemo<ElementFolder[]>(() => {
+    const map = new Map<string, Map<string, string>>();
+
+    for (const folder of ELEMENT_FOLDERS) {
+      const itemsMap = new Map<string, string>();
+      for (const item of folder.items) {
+        itemsMap.set(item.path, item.name);
+      }
+      map.set(folder.name, itemsMap);
+    }
+
+    for (const folder of diskFolders) {
+      const itemsMap = map.get(folder.name) ?? new Map<string, string>();
+      for (const item of folder.items) {
+        if (!itemsMap.has(item.path)) {
+          itemsMap.set(item.path, item.name);
+        }
+      }
+      map.set(folder.name, itemsMap);
+    }
+
+    return Array.from(map.entries()).map(([name, itemsMap]) => ({
+      name,
+      items: Array.from(itemsMap.entries()).map(([path, itemName]) => ({
+        name: itemName,
+        path,
+      })),
+    }));
+  }, [diskFolders]);
 
   const {
     asideRef,
@@ -238,7 +301,7 @@ export default function AsideCanvas() {
               </button>
             </div>
             <div className="space-y-1">
-              {ELEMENT_FOLDERS.map((folder) => {
+              {mergedFolders.map((folder) => {
                 const isOpen = openFolders.has(folder.name);
                 return (
                   <div key={folder.name} className="space-y-1">

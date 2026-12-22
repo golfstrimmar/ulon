@@ -10,6 +10,7 @@ import {
   TagIcon,
   Square3Stack3DIcon,
   CloudArrowUpIcon,
+  BookmarkSquareIcon,
 } from "@heroicons/react/24/outline";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import ButtonTokens from "@/app/plaza/components/CanvasArea/components/ButtonTokens";
@@ -21,6 +22,7 @@ interface CanvasToolbarProps {
   onZoomOut: () => void;
   onResetZoom: () => void;
   onOpenProjects: () => void;
+  onOpenSavePreset: () => void;
   onDragStart: (e: React.PointerEvent<HTMLDivElement>) => void;
   onDragMove: (e: React.PointerEvent<HTMLDivElement>) => void;
   onDragEnd: (e: React.PointerEvent<HTMLDivElement>) => void;
@@ -32,10 +34,12 @@ export function CanvasToolbar({
   onZoomOut,
   onResetZoom,
   onOpenProjects,
+  onOpenSavePreset,
   onDragStart,
   onDragMove,
   onDragEnd,
 }: CanvasToolbarProps) {
+  const hasNodes = useCanvasStore((s) => s.currentJson.length > 0);
   const isCanvasFloating = useCanvasStore((s) => s.isCanvasFloating);
   const toggleCanvasFloating = useCanvasStore((s) => s.toggleCanvasFloating);
   const applyBemClasses = useCanvasStore((s) => s.applyBemClasses);
@@ -121,6 +125,18 @@ export function CanvasToolbar({
           <CloudArrowUpIcon className="size-3.5 text-blue-400" />
           <span>Projects</span>
         </button>
+
+        {hasNodes && (
+          <button
+            type="button"
+            onClick={onOpenSavePreset}
+            title="Сохранить выбранные узлы или канвас как пресет в public/json"
+            className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono transition-all cursor-pointer border bg-emerald-950/40 text-emerald-300 hover:text-white hover:bg-emerald-600/30 border-emerald-700/50"
+          >
+            <BookmarkSquareIcon className="size-3.5 text-emerald-400" />
+            <span>Save Preset</span>
+          </button>
+        )}
 
         <ButtonTokens />
         <ButtonThemeMapping />

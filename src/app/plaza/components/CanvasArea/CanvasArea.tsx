@@ -20,9 +20,12 @@ import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanva
 import {
   getNodeKey,
   findNodeInTree,
+  extractNodesByKeys,
+  normalizeSelectedKeys,
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import type { HtmlNode } from "@/types/HtmlNode";
 import { ProjectManagerModal } from "@/app/plaza/components/ProjectManager/ProjectManagerModal";
+import { SavePresetModal } from "@/features/preset-saver/SavePresetModal";
 
 const ModalNodeProperties = dynamic(
   () => import("./components/ModalNodeProperties"),
@@ -39,6 +42,7 @@ export function CanvasArea() {
   const hudMessage = useCanvasStore((s) => s.hudMessage);
   const clickedKey = useCanvasStore((s) => s.clickedKey);
   const setClickedKey = useCanvasStore((s) => s.setClickedKey);
+  const selectedKeys = useCanvasStore((s) => s.selectedKeys);
   const persist = useCanvasStore((s) => s.persist);
   const isCanvasFloating = useCanvasStore((s) => s.isCanvasFloating);
   const isArmingMarker = useCanvasStore((s) => s.isArmingMarker);
@@ -51,7 +55,40 @@ export function CanvasArea() {
   }, [currentJson, activeSectionKey]);
 
   const [isProjectsOpen, setIsProjectsOpen] = useState(false);
+  const [isSavePresetOpen, setIsSavePresetOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+
+  const { nodesForPreset, presetSelectionLabel } = React.useMemo(() => {
+    if (selectedKeys.size > 0) {
+      const ordered = normalizeSelectedKeys(currentJson, selectedKeys);
+      const extracted = extractNodesByKeys(currentJson, new Set(ordered));
+      if (extracted.length > 0) {
+        return {
+          nodesForPreset: extracted,
+          presetSelectionLabel: `Выделено: ${extracted.length}`,
+        };
+      }
+    }
+    if (clickedKey) {
+      const clicked = findNodeInTree(currentJson, clickedKey);
+      if (clicked) {
+        return {
+          nodesForPreset: [clicked],
+          presetSelectionLabel: `<${clicked.tag || "div"}>`,
+        };
+      }
+    }
+    if (activeSectionKey && isolatedNode) {
+      return {
+        nodesForPreset: [isolatedNode],
+        presetSelectionLabel: `Секция <${isolatedNode.tag || "section"}>`,
+      };
+    }
+    return {
+      nodesForPreset: currentJson,
+      presetSelectionLabel: `Весь канвас (${currentJson.length})`,
+    };
+  }, [currentJson, selectedKeys, clickedKey, activeSectionKey, isolatedNode]);
 
   useEffect(() => {
     setMounted(true);
@@ -166,6 +203,7 @@ export function CanvasArea() {
         onZoomOut={zoomOut}
         onResetZoom={resetZoom}
         onOpenProjects={() => setIsProjectsOpen(true)}
+        onOpenSavePreset={() => setIsSavePresetOpen(true)}
         onDragStart={handleWindowDragStart}
         onDragMove={handleWindowDragMove}
         onDragEnd={handleWindowDragEnd}
@@ -198,9 +236,7 @@ export function CanvasArea() {
         >
           {isSplit && (
             <div className="px-3 py-1 bg-zinc-900/40 text-[11px] font-mono text-zinc-500 border-b border-zinc-800/40 flex justify-between">
-              <span>
-                Pane 1 {isTemplateMode ? "(Donors Source)" : ""}
-              </span>
+              <span>Pane 1 {isTemplateMode ? "(Donors Source)" : ""}</span>
               <span>{leftNodes.length} items</span>
             </div>
           )}
@@ -253,9 +289,7 @@ export function CanvasArea() {
             className="flex-1 min-w-0 h-full overflow-hidden flex flex-col bg-zinc-950"
           >
             <div className="px-3 py-1 bg-zinc-900/40 text-[11px] font-mono text-zinc-500 border-b border-zinc-800/40 flex justify-between items-center">
-              <span>
-                Pane 2 {isTemplateMode ? "(Template Blueprint)" : ""}
-              </span>
+              <span>Pane 2 {isTemplateMode ? "(Template Blueprint)" : ""}</span>
               <div className="flex items-center gap-2">
                 {isTemplateMode && (
                   <div className="flex items-center gap-1.5">
@@ -346,6 +380,17 @@ export function CanvasArea() {
           onClose={() => setIsProjectsOpen(false)}
         />
       )}
+      <SavePresetModal
+        isOpen={isSavePresetOpen}
+        onClose={() => setIsSavePresetOpen(false)}
+        canvasNodes={nodesForPreset}
+        selectionLabel={presetSelectionLabel}
+        onSaved={(relativePath) => {
+          useCanvasStore
+            .getState()
+            .showHud(`Пресет сохранён: ${relativePath}`, "success");
+        }}
+      />
       <CanvasDragGhost />
       <CanvasMarqueeOverlay />
     </div>
