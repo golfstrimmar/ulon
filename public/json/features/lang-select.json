@@ -1,0 +1,127 @@
+[
+  {
+    "tag": "div",
+    "text": "",
+    "class": "lang-select custom-select",
+    "style": "--lang-select-radius: var(--site-radius, 6px); --select-bg: var(--site-surface, #ffffff); --select-border: var(--site-border, #e6e9f0); --select-accent: var(--site-primary, #294985); --select-text: var(--site-text, #171825); --select-hover: color-mix(in srgb, var(--site-primary, #294985) 14%, transparent); position: relative; width: auto; min-width: 74px; flex-shrink: 0; box-sizing: border-box; &._is-active .dropdown-button { border-color: var(--site-primary, #294985); } &._is-active .svg-select { transform: rotate(180deg); }",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "button",
+        "text": "",
+        "class": "lang-select__btn dropdown-button",
+        "style": "--btn-radius: var(--site-radius-btn, 6px); width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border: var(--site-border-width, 1px) solid var(--site-border, #e6e9f0); border-radius: 6px; background: var(--site-surface, #ffffff); color: var(--site-text, #171825); cursor: pointer; font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 13px); font-weight: 600; transition: border-color 0.2s ease; &:hover { border-color: var(--site-primary, #294985); }",
+        "attributes": {
+          "type": "button"
+        },
+        "children": [
+          {
+            "tag": "span",
+            "text": "EN",
+            "class": "",
+            "style": "flex: 1; text-align: left; font-size: var(--site-size-sm, 14px); color: inherit; user-select: none;",
+            "attributes": {},
+            "children": []
+          },
+          {
+            "tag": "input",
+            "text": "",
+            "class": "",
+            "style": "",
+            "attributes": {
+              "name": "lang",
+              "type": "hidden",
+              "value": "EN"
+            },
+            "children": []
+          },
+          {
+            "tag": "i",
+            "text": "",
+            "class": "svg-wrapper svg-select",
+            "style": "flex-shrink: 0; transform-origin: center; transition: transform .25s ease; display: inline-flex; align-items: center; justify-content: center; line-height: var(--site-line-height-body, 0); width: 18px; height: 18px; svg { width: 100%; height: 100%; display: block; }",
+            "attributes": {
+              "aria-hidden": "true"
+            },
+            "children": [
+              {
+                "tag": "svg",
+                "text": "",
+                "class": "",
+                "style": "",
+                "attributes": {
+                  "xmlns": "http://www.w3.org/2000/svg",
+                  "fill": "none",
+                  "viewBox": "0 0 24 24",
+                  "stroke-width": "1.5",
+                  "stroke": "currentColor"
+                },
+                "children": [
+                  {
+                    "tag": "path",
+                    "text": "",
+                    "class": "",
+                    "style": "",
+                    "attributes": {
+                      "stroke-linecap": "round",
+                      "stroke-linejoin": "round",
+                      "d": "m19.5 8.25-7.5 7.5-7.5-7.5"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "ul",
+        "text": "",
+        "class": "lang-select__list dropdown-list",
+        "style": "position: absolute; left: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; border: var(--site-border-width, 1px) solid var(--site-border, #e6e9f0); border-radius: 6px; box-shadow: var(--site-shadow, 0 4px 20px rgba(10, 25, 47, 0.08)); background: var(--site-surface, #ffffff); width: 100%; min-width: 74px; box-sizing: border-box; height: 0; opacity: 0; display: none; z-index: 120; overflow: hidden;",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "li",
+            "text": "EN",
+            "class": "lang-select__item dropdown-list__item _is-selected",
+            "style": "padding: 6px; cursor: pointer; font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 13px); font-weight: 500; color: var(--site-text, #171825); transition: background 0.15s ease, color 0.15s ease; user-select: none; &:hover, &._is-selected { background: color-mix(in srgb, var(--site-primary, #294985) 14%, transparent); color: var(--site-primary, #294985); }",
+            "attributes": {
+              "data-value": "EN"
+            },
+            "children": []
+          },
+          {
+            "tag": "li",
+            "text": "ES",
+            "class": "lang-select__item dropdown-list__item",
+            "style": "padding: 6px; cursor: pointer; font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 13px); font-weight: 500; color: var(--site-text, #171825); transition: background 0.15s ease, color 0.15s ease; user-select: none; &:hover, &._is-selected { background: color-mix(in srgb, var(--site-primary, #294985) 14%, transparent); color: var(--site-primary, #294985); }",
+            "attributes": {
+              "data-value": "ES"
+            },
+            "children": []
+          },
+          {
+            "tag": "li",
+            "text": "FR",
+            "class": "lang-select__item dropdown-list__item",
+            "style": "padding: 6px; cursor: pointer; font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 13px); font-weight: 500; color: var(--site-text, #171825); transition: background 0.15s ease, color 0.15s ease; user-select: none; &:hover, &._is-selected { background: color-mix(in srgb, var(--site-primary, #294985) 14%, transparent); color: var(--site-primary, #294985); }",
+            "attributes": {
+              "data-value": "FR"
+            },
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "tag": "script",
+    "text": "/* @component: custom-select */\n(function () {\n  if (window.__customSelectInit) return;\n  window.__customSelectInit = true;\n\n  function openSelect(select, list) {\n    select.classList.add('_is-active');\n    list.style.display = 'block';\n    list.style.pointerEvents = 'auto';\n    list.style.overflow = 'hidden';\n\n    list.style.paddingTop = '';\n    list.style.paddingBottom = '';\n    list.style.borderTopWidth = '';\n    list.style.borderBottomWidth = '';\n\n    list.style.transition = 'none';\n    list.style.height = 'auto';\n    var target = list.scrollHeight;\n    list.style.height = '0px';\n    list.style.opacity = '0';\n\n    list.offsetHeight;\n\n    list.style.transition = 'height 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease, padding 0.28s ease, border-width 0.28s ease';\n    list.style.opacity = '1';\n    list.style.height = target + 'px';\n  }\n\n  function closeSelect(select, list) {\n    list.style.overflow = 'hidden';\n    list.style.pointerEvents = 'none';\n\n    var start = list.scrollHeight || list.offsetHeight;\n    list.style.transition = 'none';\n    list.style.height = start + 'px';\n    list.style.opacity = '1';\n\n    list.offsetHeight;\n\n    list.style.transition = 'height 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease, padding 0.28s ease, border-width 0.28s ease';\n    list.style.opacity = '0';\n    list.style.height = '0px';\n    list.style.paddingTop = '0px';\n    list.style.paddingBottom = '0px';\n    list.style.borderTopWidth = '0px';\n    list.style.borderBottomWidth = '0px';\n\n    select.classList.remove('_is-active');\n  }\n\n  document.addEventListener('transitionend', function (e) {\n    if (e.propertyName === 'height' && e.target.classList.contains('dropdown-list')) {\n      var list = e.target;\n      var select = list.closest('.custom-select');\n      if (select && select.classList.contains('_is-active')) {\n        list.style.height = 'auto';\n        list.style.overflow = 'visible';\n      } else {\n        list.style.display = 'none';\n        list.style.paddingTop = '';\n        list.style.paddingBottom = '';\n        list.style.borderTopWidth = '';\n        list.style.borderBottomWidth = '';\n      }\n    }\n  });\n\n  document.addEventListener('click', function (e) {\n    var clickedItem = e.target.closest('.dropdown-list__item');\n    if (clickedItem) {\n      var select = clickedItem.closest('.custom-select');\n      if (!select) return;\n      var list = select.querySelector('.dropdown-list');\n      var span = select.querySelector('.dropdown-button span');\n      var hidden = select.querySelector('input[type=\"hidden\"]');\n      var val = clickedItem.getAttribute('data-value') || clickedItem.textContent.trim();\n\n      if (span) span.textContent = val;\n      if (hidden) {\n        hidden.value = val;\n        hidden.dispatchEvent(new Event('input', { bubbles: true }));\n        hidden.dispatchEvent(new Event('change', { bubbles: true }));\n      }\n\n      select.querySelectorAll('.dropdown-list__item').forEach(function (it) {\n        it.classList.remove('_is-selected');\n      });\n      clickedItem.classList.add('_is-selected');\n\n      if (list) closeSelect(select, list);\n      return;\n    }\n\n    var btn = e.target.closest('.dropdown-button');\n    if (btn) {\n      e.preventDefault();\n      var select = btn.closest('.custom-select');\n      if (!select) return;\n      var list = select.querySelector('.dropdown-list');\n      if (!list) return;\n\n      var isActive = select.classList.contains('_is-active');\n\n      document.querySelectorAll('.custom-select._is-active').forEach(function (s) {\n        if (s !== select) {\n          var otherList = s.querySelector('.dropdown-list');\n          if (otherList) closeSelect(s, otherList);\n        }\n      });\n\n      if (isActive) {\n        closeSelect(select, list);\n      } else {\n        openSelect(select, list);\n      }\n      return;\n    }\n\n    document.querySelectorAll('.custom-select._is-active').forEach(function (s) {\n      if (!s.contains(e.target)) {\n        var list = s.querySelector('.dropdown-list');\n        if (list) closeSelect(s, list);\n      }\n    });\n  });\n})();\n/* @end: custom-select */",
+    "class": "",
+    "style": "",
+    "attributes": {},
+    "children": []
+  }
+]

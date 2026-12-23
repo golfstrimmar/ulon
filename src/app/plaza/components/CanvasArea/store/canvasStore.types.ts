@@ -19,10 +19,16 @@ export interface PotentialDrag {
   startY: number;
 }
 
+export interface FontsSettingsSnapshot {
+  fonts: string[];
+  defaultFont: string;
+}
+
 export interface TreeHistorySnapshot {
   nodes: HtmlNode[];
   scss?: string;
   js?: string;
+  fontsSettings?: FontsSettingsSnapshot;
 }
 
 export interface TreeHistorySlice {
@@ -41,10 +47,14 @@ export interface TreeHistorySlice {
   applyBemClasses: () => Promise<void>;
   deleteNode: (key: string) => Promise<void>;
   deleteSelectedNodes: () => Promise<void>;
-  recordSnapshot: (bundles?: { scss?: string; js?: string }) => void;
+  recordSnapshot: (bundles?: {
+    scss?: string;
+    js?: string;
+    fontsSettings?: FontsSettingsSnapshot;
+  }) => void;
   undo: () => Promise<void>;
   redo: () => Promise<void>;
-  clearCanvasTree: () => Promise<void>;
+  clearCanvasTree: (options?: { preserveFonts?: boolean }) => Promise<void>;
   appendNodesFromPath: (path: string) => Promise<boolean>;
   appendRawNodes: (raw: HtmlNode | HtmlNode[]) => Promise<boolean>;
 }

@@ -1,0 +1,134 @@
+[
+  {
+    "tag": "div",
+    "text": "",
+    "class": "footer__cta-bar",
+    "style": "display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 28px 32px; border-radius: var(--site-radius, 8px); background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e6e9f0); box-shadow: var(--site-shadow, 0 4px 20px rgba(10, 25, 47, 0.08)); flex-wrap: wrap; box-sizing: border-box;",
+    "attributes": {},
+    "children": [
+      {
+        "tag": "div",
+        "text": "",
+        "class": "footer__cta-copy",
+        "style": "display: flex; flex-direction: column; gap: 6px; max-width: 520px;",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "h2",
+            "text": "Stay ahead with AI insights",
+            "class": "footer__cta-title",
+            "style": "margin: 0; font-family: var(--site-font-display, \"Merriweather\", serif); font-size: var(--site-size-h2, 1.875rem); font-weight: 700; line-height: var(--site-line-height-heading, 1.25); color: var(--site-text, #171825);",
+            "attributes": {},
+            "children": []
+          },
+          {
+            "tag": "p",
+            "text": "Get the latest updates, articles, and resource guides delivered straight to your inbox.",
+            "class": "footer__cta-desc",
+            "style": "margin: 0; font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 0.875rem); line-height: var(--site-line-height-body, 1.625); color: var(--site-text-muted, #6b7694);",
+            "attributes": {},
+            "children": []
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "text": "",
+        "class": "footer__newsletter",
+        "style": "width: 100%; max-width: 440px; flex-shrink: 0;",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "form",
+            "text": "",
+            "class": "footer__form form",
+            "style": "display: flex; flex-direction: column; gap: 10px; width: 100%;",
+            "attributes": {
+              "action": "#",
+              "method": "post"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "text": "",
+                "class": "footer__form-row",
+                "style": "display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; width: 100%;",
+                "attributes": {},
+                "children": [
+                  {
+                    "tag": "fieldset",
+                    "text": "",
+                    "class": "footer__field field-t js-container-input",
+                    "style": "--field-border: var(--site-border, #e6e9f0); --field-accent: var(--site-primary, #294985); --field-text: var(--site-text, #171825); position: relative; flex: 1 1 180px; min-width: 0; text-align: left; display: block; padding: 0 10px; border-radius: var(--site-radius-btn, 6px); border: var(--site-border-width, 1px) solid var(--site-border, #e6e9f0); outline: none; transition: border-color 200ms ease; height: 42px; background: var(--site-surface, #ffffff); box-sizing: border-box; &:hover { border-color: var(--site-primary, #294985); } &:has(input:focus), &:has(input:not(:placeholder-shown)) { border-color: var(--site-primary, #294985); } &:has(input:focus) > legend, &:has(input:not(:placeholder-shown)) > legend { visibility: visible; max-width: 100%; } &:has(input:focus) > label, &:has(input:not(:placeholder-shown)) > label { top: 0; padding: 0 6px; left: 8px; color: var(--site-primary, #294985); transform: translateY(-50%); font-size: var(--site-size-sm, 11px); background: var(--site-surface, #ffffff); }",
+                    "attributes": {},
+                    "children": [
+                      {
+                        "tag": "legend",
+                        "text": "",
+                        "class": "field-t-legend",
+                        "style": "display: block; width: auto; float: none; padding: 0; font-size: var(--site-size-sm, 11px); visibility: hidden; max-width: 0%; height: 0; transition: max-width 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: var(--site-font-body, inherit); white-space: nowrap;",
+                        "attributes": {},
+                        "children": [
+                          {
+                            "tag": "span",
+                            "text": "Enter your email",
+                            "class": "field-t-span",
+                            "style": "padding: 0 5px; display: inline-block; max-height: 11px; line-height: var(--site-line-height-body, 1); opacity: 0; transition: all 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: var(--site-font-body, inherit);",
+                            "attributes": {},
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "input",
+                        "text": "",
+                        "class": "footer__input field-t-input",
+                        "style": "display: block; width: 100%; height: 100%; padding: 0 12px; border: 0; appearance: none; outline: none; background-color: transparent; position: absolute; top: 50%; transform: translateY(-50%); left: 0; z-index: 10; min-height: 40px; color: var(--site-text, #171825); font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 0.875rem); box-sizing: border-box; &::placeholder { opacity: 0; }",
+                        "attributes": {
+                          "id": "footer-email-mxzfonme-ea6y",
+                          "name": "email",
+                          "type": "email",
+                          "required": "true",
+                          "placeholder": "Enter your email"
+                        },
+                        "children": []
+                      },
+                      {
+                        "tag": "label",
+                        "text": "Enter your email",
+                        "class": "footer__input-label field-t-label",
+                        "style": "display: inline-block; position: absolute; top: 50%; transform: translateY(-50%); left: 12px; z-index: 20; color: var(--site-text-muted, #6b7694); font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 13px); padding: 0; transition: all 200ms ease; pointer-events: none; background: var(--site-surface, #ffffff);",
+                        "attributes": {
+                          "for": "footer-email-mxzfonme-ea6y"
+                        },
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "button",
+                    "text": "Subscribe",
+                    "class": "footer__submit btn",
+                    "style": "--btn-bg: var(--site-primary, #294985); --btn-hover: var(--site-primary-hover, #1a3874); --btn-color: var(--site-on-primary, #ffffff); --btn-radius: var(--site-radius-btn, 6px); display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 18px; border-radius: var(--btn-radius); border: var(--site-border-width, 1px) solid var(--site-border, #e6e9f0); background: var(--site-primary, #294985); color: var(--site-on-primary, #ffffff); font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0; box-shadow: var(--site-shadow, 0 4px 20px rgba(10, 25, 47, 0.08)); transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: var(--site-primary-hover, #1a3874); border-color: var(--site-primary-hover, #1a3874); }",
+                    "attributes": {
+                      "type": "submit"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "tag": "script",
+    "text": "/* @component: input-field */\n(function () {\n  function initInputs() {\n    document.querySelectorAll('.js-container-input').forEach(function (fs) {\n      if (fs.dataset.initialized === 'true') return;\n      fs.dataset.initialized = 'true';\n      const label = fs.querySelector('label');\n      const legendSpan = fs.querySelector('legend span');\n      if (label && legendSpan) {\n        legendSpan.textContent = label.textContent;\n      }\n    });\n  }\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initInputs);\n  } else {\n    initInputs();\n  }\n  setTimeout(initInputs, 300);\n})();\n/* @end: input-field */",
+    "class": "",
+    "style": "",
+    "attributes": {},
+    "children": []
+  }
+]

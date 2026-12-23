@@ -8,6 +8,8 @@ import {
   saveGlobalScss,
   getGlobalJs,
   saveGlobalJs,
+  getFontsSettings,
+  saveFontsSettings,
 } from "@/store/htmlStorage";
 import { syncColorsFromScssToDb } from "@/store/figmaColorStorage";
 import {
@@ -15,7 +17,11 @@ import {
   hasClassInScss,
   updateClassInGlobalScss,
 } from "@/lib/scssCompiler";
-import { extractFontFaceBlocks } from "@/app/plaza/components/PreviewArea/models/fontFaceUtils";
+import {
+  extractFontFaceBlocks,
+  extractFontFamiliesFromCss,
+} from "@/app/plaza/components/PreviewArea/models/fontFaceUtils";
+import { extractFontFamilies } from "@/app/plaza/components/PreviewArea/models/previewModel";
 import {
   findNodeInTree,
   collectAllDescendantKeys,
@@ -32,6 +38,7 @@ import { collectAllTreeKeys } from "@/app/plaza/components/CanvasArea/models/can
 import { DB_KEY } from "@/app/plaza/components/CanvasArea/constants/theme";
 import {
   type CanvasState,
+  type FontsSettingsSnapshot,
   type TreeHistorySlice,
   type TreeHistorySnapshot,
 } from "../canvasStore.types";
@@ -72,23 +79,51 @@ async function persistGlobalJs(js: string) {
   }
 }
 
+async function persistFontsSettings(fontsSettings: FontsSettingsSnapshot) {
+  await saveFontsSettings(fontsSettings);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("plaza-fonts-updated", { detail: fontsSettings }),
+    );
+  }
+}
+
 function createSnapshot(
   nodes: HtmlNode[],
-  bundles?: { scss?: string; js?: string },
+  bundles?: {
+    scss?: string;
+    js?: string;
+    fontsSettings?: FontsSettingsSnapshot;
+  },
 ): TreeHistorySnapshot {
   return {
     nodes: JSON.parse(JSON.stringify(nodes)),
     ...(bundles?.scss !== undefined ? { scss: bundles.scss } : {}),
     ...(bundles?.js !== undefined ? { js: bundles.js } : {}),
+    ...(bundles?.fontsSettings !== undefined
+      ? {
+          fontsSettings: {
+            fonts: [...bundles.fontsSettings.fonts],
+            defaultFont: bundles.fontsSettings.defaultFont,
+          },
+        }
+      : {}),
   };
 }
 
-async function readCurrentBundles(needScss: boolean, needJs: boolean) {
-  const [scss, js] = await Promise.all([
+async function readCurrentBundles(
+  needScss: boolean,
+  needJs: boolean,
+  needFonts = false,
+) {
+  const [scss, js, fontsSettings] = await Promise.all([
     needScss ? getGlobalScss().catch(() => "") : Promise.resolve(undefined),
     needJs ? getGlobalJs().catch(() => "") : Promise.resolve(undefined),
+    needFonts
+      ? getFontsSettings().catch(() => ({ fonts: [], defaultFont: "" }))
+      : Promise.resolve(undefined),
   ]);
-  return { scss, js };
+  return { scss, js, fontsSettings };
 }
 
 function buildRestoredTreeState(state: CanvasState, targetNodes: HtmlNode[]) {
@@ -131,6 +166,9 @@ async function restoreBundlesFromSnapshot(snapshot: TreeHistorySnapshot) {
   }
   if (snapshot.js !== undefined) {
     tasks.push(persistGlobalJs(snapshot.js));
+  }
+  if (snapshot.fontsSettings !== undefined) {
+    tasks.push(persistFontsSettings(snapshot.fontsSettings));
   }
   if (tasks.length > 0) {
     await Promise.all(tasks);
@@ -252,6 +290,7 @@ export const createTreeHistorySlice: StateCreator<
     const currentBundles = await readCurrentBundles(
       previousSnapshot.scss !== undefined,
       previousSnapshot.js !== undefined,
+      previousSnapshot.fontsSettings !== undefined,
     );
     const newHistory = state.historyStack.slice(0, -1);
     const newFuture = [
@@ -282,6 +321,7 @@ export const createTreeHistorySlice: StateCreator<
     const currentBundles = await readCurrentBundles(
       nextSnapshot.scss !== undefined,
       nextSnapshot.js !== undefined,
+      nextSnapshot.fontsSettings !== undefined,
     );
     const newFuture = state.futureStack.slice(1);
     const newHistory = [
@@ -396,20 +436,72 @@ export const createTreeHistorySlice: StateCreator<
     await get().persist(updated);
   },
 
-  clearCanvasTree: async () => {
-    const [prevScss, prevJs] = await Promise.all([
+  clearCanvasTree: async (options) => {
+    const preserveFonts = Boolean(options?.preserveFonts);
+
+    const [prevScss, prevJs, prevFontsSettings] = await Promise.all([
       getGlobalScss().catch(() => ""),
       getGlobalJs().catch(() => ""),
+      preserveFonts
+        ? Promise.resolve(undefined)
+        : getFontsSettings().catch(() => ({ fonts: [], defaultFont: "" })),
     ]);
-    get().recordSnapshot({ scss: prevScss, js: prevJs });
 
-    const preservedFontFaces = extractFontFaceBlocks(prevScss);
+    get().recordSnapshot({
+      scss: prevScss,
+      js: prevJs,
+      ...(prevFontsSettings ? { fontsSettings: prevFontsSettings } : {}),
+    });
 
-    await Promise.all([
+    const nextScss = preserveFonts ? extractFontFaceBlocks(prevScss) : "";
+
+    const tasks: Promise<unknown>[] = [
       deleteHtmlJson(DB_KEY),
-      persistGlobalScss(preservedFontFaces),
+      persistGlobalScss(nextScss),
       persistGlobalJs(""),
-    ]);
+    ];
+
+    if (!preserveFonts && prevFontsSettings) {
+      const fontsList = prevFontsSettings.fonts || [];
+      const removedLocalEntries = fontsList.filter((entry) =>
+        /@font-face\s*\{/i.test(entry),
+      );
+      const nextFonts = fontsList.filter(
+        (entry) => !/@font-face\s*\{/i.test(entry),
+      );
+
+      const remainingExternalFamilies = extractFontFamilies(nextFonts);
+      const removedLocalFamilies = extractFontFamiliesFromCss(
+        `${prevScss}\n${removedLocalEntries.join("\n")}`,
+      );
+
+      const shouldResetDefault =
+        Boolean(prevFontsSettings.defaultFont) &&
+        (nextFonts.length === 0 ||
+          (removedLocalFamilies.includes(prevFontsSettings.defaultFont) &&
+            !remainingExternalFamilies.includes(
+              prevFontsSettings.defaultFont,
+            )));
+
+      const nextDefaultFont = shouldResetDefault
+        ? ""
+        : prevFontsSettings.defaultFont || "";
+
+      if (
+        nextFonts.length !== fontsList.length ||
+        nextDefaultFont !== (prevFontsSettings.defaultFont || "")
+      ) {
+        tasks.push(
+          persistFontsSettings({
+            fonts: nextFonts,
+            defaultFont: nextDefaultFont,
+          }),
+        );
+      }
+    }
+
+    await Promise.all(tasks);
+
     const nextCollapsed = new Set<string>();
     set({
       currentJson: [],
