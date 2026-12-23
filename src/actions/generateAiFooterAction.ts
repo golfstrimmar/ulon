@@ -1,11 +1,20 @@
 "use server";
 
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import type { HtmlNode } from "@/types/HtmlNode";
-import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
+import type {
+  ThemeMapping,
+  ThemeMappingPresetInput,
+} from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import {
+  applySectionScopeModifiers,
   type CanvasTokens,
   CANDIDATE_MODELS,
-  getDefaultSiteThemeProxy,
+  containsCyrillic,
+  extractEnglishBrandName,
+  makeShortUid,
+  resolveThemeProxy,
 } from "./aiSectionTokenUtils";
 import {
   buildFooterFromTemplates,
@@ -24,165 +33,165 @@ export interface GenerateAiFooterParams {
 }
 
 const FOOTER_PLAN_SYSTEM_PROMPT = `You are a Senior UI Designer & Content Strategist.
-Your job is to output ONLY a clean JSON object describing the content for a website <footer>, tailored to the user's business/topic and language.
+Your job is to output ONLY a clean JSON object describing the content for a website <footer>, tailored to the user's business/topic.
 
 RULES:
-1. Language: Write ALL visible fields (brandName, description, columns, newsletter copy, ctaButtonLabel, workingHours, copyright, legalLinks, backToTopLabel) in the SAME language as the user's prompt.
+1. Language: ALWAYS write ALL visible fields (summary, brandName, description, columns, newsletter copy, ctaButtonLabel, address, workingHours, copyright, legalLinks, backToTopLabel) strictly in English ONLY, regardless of the language of the user's prompt. If the prompt is in another language (e.g. Russian), translate and transliterate/adapt everything into natural English. Never output Cyrillic or non-English words.
 2. Logo SVG: Provide 1-3 simple, clean SVG path "d" strings for a 24x24 viewBox stroke icon matching the topic.
-3. Columns: Provide EXACTLY the requested number of navigation columns ("menuColumnsCount", 3 to 5 links per column) with realistic anchor links like "#features", "#pricing", "#about", "#blog", "#contact". If menuColumnsCount is 0, return an empty array [].
-4. Newsletter / CTA: Provide concise, domain-appropriate title, subtitle, short email input label ("Email" or "Ваш email"), button label ("Subscribe" / "Подписаться"), consent text, and CTA button label.
-5. Contacts & Legal: Provide realistic phone, email, address, workingHours, 2-3 short language codes (e.g. ["EN", "DE", "RU"]), copyright notice with current year 2026, and 2-3 legal links (Privacy Policy, Terms of Use, Cookies).
+3. Columns: Provide EXACTLY the requested number of navigation columns ("menuColumnsCount", 3 to 5 links per column) with realistic English labels and anchor links like "#features", "#pricing", "#about", "#blog", "#contact". If menuColumnsCount is 0, return an empty array [].
+4. Newsletter / CTA: Provide concise, domain-appropriate English title, subtitle, short email input label ("Email" or "Your email"), button label ("Subscribe"), consent text, and CTA button label.
+5. Contacts & Legal: Provide realistic phone, email, English address, workingHours, 2-3 short language codes (e.g. ["EN", "DE", "FR"]), English copyright notice with current year 2026, and 2-3 English legal links (Privacy Policy, Terms of Service, Cookies).
 6. Do NOT write HTML, CSS, or JS. Output ONLY JSON matching the schema.`;
+
+async function loadServerThemeMapping(
+  themeStyle?: string,
+  themeMapping?: ThemeMapping,
+): Promise<ThemeMapping | ThemeMappingPresetInput | undefined> {
+  if (themeMapping) return themeMapping;
+  if (!themeStyle || !themeStyle.trim()) return undefined;
+
+  const safeId = themeStyle
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, "");
+  if (!safeId) return undefined;
+
+  try {
+    const filePath = path.join(
+      process.cwd(),
+      "public",
+      "themes",
+      `${safeId}.json`,
+    );
+    const raw = await readFile(filePath, "utf8");
+    return JSON.parse(raw) as ThemeMappingPresetInput;
+  } catch {
+    return undefined;
+  }
+}
+
+function extractGeminiJsonText(responseJson: unknown): string | null {
+  const candidates = (
+    responseJson as {
+      candidates?: Array<{
+        content?: { parts?: Array<{ thought?: boolean; text?: string }> };
+      }>;
+    }
+  )?.candidates;
+  const parts = candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return null;
+
+  const textPart =
+    parts.find((p) => !p?.thought && typeof p?.text === "string")?.text ??
+    parts[0]?.text;
+  if (typeof textPart !== "string") return null;
+
+  return textPart
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+}
 
 function buildFallbackFooterPlan(
   prompt: string,
   options: FooterBuilderOptions,
 ): FooterAiPlan {
-  const isRu = /[а-яё]/i.test(prompt);
-  const words = prompt
-    .replace(/[^\p{L}\p{N}\s-]/gu, " ")
-    .trim()
-    .split(/\s+/)
-    .filter((w) => w.length > 2);
+  const brandName = extractEnglishBrandName(prompt, "Studio");
 
-  const brandName = words[0]
-    ? words[0].charAt(0).toUpperCase() + words[0].slice(1, 14)
-    : isRu
-      ? "Студия"
-      : "Studio";
-
-  const allColumns = isRu
-    ? [
-        {
-          title: "Продукт",
-          links: [
-            { label: "Возможности", href: "#features" },
-            { label: "Тарифы", href: "#pricing" },
-            { label: "Кейсы", href: "#cases" },
-            { label: "Обновления", href: "#updates" },
-          ],
-        },
-        {
-          title: "Компания",
-          links: [
-            { label: "О нас", href: "#about" },
-            { label: "Команда", href: "#team" },
-            { label: "Карьера", href: "#careers" },
-            { label: "Блог", href: "#blog" },
-          ],
-        },
-        {
-          title: "Поддержка",
-          links: [
-            { label: "Частые вопросы", href: "#faq" },
-            { label: "Документация", href: "#docs" },
-            { label: "Контакты", href: "#contact" },
-          ],
-        },
-        {
-          title: "Ресурсы",
-          links: [
-            { label: "Гайды", href: "#guides" },
-            { label: "Партнёрам", href: "#partners" },
-            { label: "Статус сервиса", href: "#status" },
-          ],
-        },
-      ]
-    : [
-        {
-          title: "Product",
-          links: [
-            { label: "Features", href: "#features" },
-            { label: "Pricing", href: "#pricing" },
-            { label: "Integrations", href: "#integrations" },
-            { label: "Changelog", href: "#changelog" },
-          ],
-        },
-        {
-          title: "Company",
-          links: [
-            { label: "About Us", href: "#about" },
-            { label: "Careers", href: "#careers" },
-            { label: "Blog", href: "#blog" },
-            { label: "Press", href: "#press" },
-          ],
-        },
-        {
-          title: "Support",
-          links: [
-            { label: "Help Center", href: "#faq" },
-            { label: "Documentation", href: "#docs" },
-            { label: "Contact", href: "#contact" },
-          ],
-        },
-        {
-          title: "Resources",
-          links: [
-            { label: "Case Studies", href: "#cases" },
-            { label: "Partners", href: "#partners" },
-            { label: "System Status", href: "#status" },
-          ],
-        },
-      ];
+  const allColumns = [
+    {
+      title: "Product",
+      links: [
+        { label: "Features", href: "#features" },
+        { label: "Pricing", href: "#pricing" },
+        { label: "Integrations", href: "#integrations" },
+        { label: "Changelog", href: "#changelog" },
+      ],
+    },
+    {
+      title: "Company",
+      links: [
+        { label: "About Us", href: "#about" },
+        { label: "Careers", href: "#careers" },
+        { label: "Blog", href: "#blog" },
+        { label: "Press", href: "#press" },
+      ],
+    },
+    {
+      title: "Support",
+      links: [
+        { label: "Help Center", href: "#faq" },
+        { label: "Documentation", href: "#docs" },
+        { label: "Contact", href: "#contact" },
+      ],
+    },
+    {
+      title: "Resources",
+      links: [
+        { label: "Case Studies", href: "#cases" },
+        { label: "Partners", href: "#partners" },
+        { label: "System Status", href: "#status" },
+      ],
+    },
+  ];
 
   return {
-    summary: isRu
-      ? "Footer собран из готовых шаблонов ULON"
-      : "Footer built from ULON component templates",
+    summary: "Footer built from ULON component templates",
     brandName,
     logoSvgPaths: [
       "M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z",
       "M12 12l8-4.5M12 12v9M12 12 4 7.5",
     ],
-    description: isRu
-      ? "Создаём продуманные цифровые решения и сервисы, которые помогают вашему бизнесу расти."
-      : "Building reliable digital products and thoughtful experiences that help modern teams grow.",
+    description:
+      "Building reliable digital products and thoughtful experiences that help modern teams grow.",
     columns: allColumns.slice(0, options.menuColumnsCount),
-    newsletterTitle: isRu ? "Подпишитесь на новости" : "Stay in the loop",
-    newsletterSubtitle: isRu
-      ? "Полезные материалы и обновления без спама раз в неделю."
-      : "Get product updates and curated insights once a week.",
-    newsletterPlaceholder: isRu ? "Ваш email" : "Your email",
-    newsletterButtonLabel: isRu ? "Подписаться" : "Subscribe",
-    newsletterConsentText: isRu
-      ? "Согласен с политикой конфиденциальности"
-      : "I agree to the Privacy Policy",
-    ctaButtonLabel: isRu ? "Обсудить проект" : "Get in touch",
+    newsletterTitle: "Stay in the loop",
+    newsletterSubtitle: "Get product updates and curated insights once a week.",
+    newsletterPlaceholder: "Your email",
+    newsletterButtonLabel: "Subscribe",
+    newsletterConsentText: "I agree to the Privacy Policy",
+    ctaButtonLabel: "Get in touch",
     ctaButtonHref: "#contact",
     phone: "+1 (800) 555-0199",
     email: "hello@example.com",
-    address: isRu ? "ул. Центральная, 12" : "120 Market St, Suite 400",
-    workingHours: isRu ? "Пн–Пт: 09:00 – 19:00" : "Mon–Fri: 09:00 – 18:00",
-    languages: isRu ? ["RU", "EN", "DE"] : ["EN", "DE", "FR"],
-    copyright: isRu
-      ? `© 2026 ${brandName}. Все права защищены.`
-      : `© 2026 ${brandName}. All rights reserved.`,
-    legalLinks: isRu
-      ? [
-          { label: "Политика конфиденциальности", href: "#privacy" },
-          { label: "Условия использования", href: "#terms" },
-          { label: "Cookies", href: "#cookies" },
-        ]
-      : [
-          { label: "Privacy Policy", href: "#privacy" },
-          { label: "Terms of Service", href: "#terms" },
-          { label: "Cookies", href: "#cookies" },
-        ],
-    backToTopLabel: isRu ? "Наверх" : "Top",
+    address: "120 Market St, Suite 400",
+    workingHours: "Mon–Fri: 09:00 – 18:00",
+    languages: ["EN", "DE", "FR"],
+    copyright: `© 2026 ${brandName}. All rights reserved.`,
+    legalLinks: [
+      { label: "Privacy Policy", href: "#privacy" },
+      { label: "Terms of Service", href: "#terms" },
+      { label: "Cookies", href: "#cookies" },
+    ],
+    backToTopLabel: "Top",
   };
 }
 
 export async function generateAiFooterAction({
   prompt,
+  themeStyle,
+  themeMapping,
+  canvasTokens,
   footerOptions,
+  isolatePalette = false,
 }: GenerateAiFooterParams): Promise<GenerateSiteResult> {
   const apiKey = process.env.GEMINI_API_KEY?.replace(/^["']|["']$/g, "").trim();
-  const renderTheme = getDefaultSiteThemeProxy();
+  const resolvedMapping = await loadServerThemeMapping(
+    themeStyle,
+    themeMapping,
+  );
+  const renderTheme = resolveThemeProxy({
+    themeMapping: resolvedMapping,
+    canvasTokens,
+    isolatePalette,
+  });
 
   let plan: FooterAiPlan | null = null;
 
   if (apiKey) {
     const userInstruction = [
+      `OUTPUT LANGUAGE: English ONLY (translate/transliterate non-English prompt concepts into natural English; never output Cyrillic or non-English text).`,
       `USER PROMPT: ${prompt}`,
       `FOOTER OPTIONS: ${JSON.stringify(footerOptions)}`,
     ].join("\n");
@@ -296,11 +305,15 @@ export async function generateAiFooterAction({
         if (!response.ok) continue;
 
         const resJson = await response.json();
-        const rawText = resJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+        const rawText = extractGeminiJsonText(resJson);
         if (!rawText) continue;
 
         const parsed = JSON.parse(rawText) as FooterAiPlan;
-        if (parsed && Array.isArray(parsed.columns)) {
+        if (
+          parsed &&
+          Array.isArray(parsed.columns) &&
+          !containsCyrillic(parsed)
+        ) {
           plan = parsed;
           break;
         }
@@ -314,12 +327,14 @@ export async function generateAiFooterAction({
     plan = buildFallbackFooterPlan(prompt, footerOptions);
   }
 
-  const nodes: HtmlNode[] = buildFooterFromTemplates({
+  const rawNodes: HtmlNode[] = buildFooterFromTemplates({
     plan,
     options: footerOptions,
     theme: renderTheme,
     rootCssVars: "",
   });
+
+  const nodes = applySectionScopeModifiers(rawNodes, makeShortUid());
 
   return {
     success: true,

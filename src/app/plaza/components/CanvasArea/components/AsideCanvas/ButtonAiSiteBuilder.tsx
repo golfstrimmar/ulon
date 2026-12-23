@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import ModalAiSiteBuilder from "@/app/plaza/components/CanvasArea/components/AsideCanvas/ModalAiSiteBuilder";
+import { ModalAiSiteBuilder } from "@/app/plaza/components/CanvasArea/components/AsideCanvas/ModalAiSiteBuilder/ModalAiSiteBuilder";
 
 export default function ButtonAiSiteBuilder() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
     <>
-      <ModalAiSiteBuilder isOpen={isOpen} setIsOpen={setIsOpen} />
+      <ModalAiSiteBuilder open={isOpen} onClose={() => setIsOpen(false)} />
       <button
         type="button"
         onClick={() => setIsOpen(true)}

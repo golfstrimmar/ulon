@@ -164,7 +164,7 @@ D:\WEB\ulon\src\app\plaza\components\PreviewArea\components\ModalJsonHtml.tsx
 npx repomix --include "src/pages/**,package.json,src/App.tsx"
 npx repomix --include "src/actions/**"
 npx repomix --include "src/app/plaza/components/CanvasArea/components/AsideCanvas/**"
-npx repomix --include "public/json/galleryes/**"
+
 npx repomix --include "public/json/sections/**"
 npx repomix --include "public/json/**"
 npx repomix --include "src/app/plaza/**"
@@ -174,20 +174,21 @@ npx repomix --include "src/actions/**"
 npx repomix --include "public/json/footer.json,public/json/container.json,public/json/menu-vertical.json,public/json/menu-horisontal.json,public/json/forms/form.json,public/json/inputs/input-field.json,public/json/inputs/f-check.json,public/json/button.json,public/json/soc.json,public/json/i.json,public/json/sections/custom-select.json"
 npx repomix --include "public/json/sliders/**"
 npx repomix --include "src/store/**"
+
+
 npx repomix --include "public/json/buttons/**"
-npx repomix --include "public/json/inputs/**"
-npx repomix --include "public/json/sliders/**"
+npx repomix --include "public/json/cards/**"
+npx repomix --include "public/json/features/**"
 npx repomix --include "public/json/forms/**"
+npx repomix --include "public/json/galleryes/**"
+npx repomix --include "public/json/inputs/**"
+npx repomix --include "public/json/sections/**"
+npx repomix --include "public/json/sliders/**"
+
+
+npx repomix --include "public/json/buttons/**,public/json/cards/**,public/json/features/**,public/json/forms/**,public/json/galleryes/**,public/json/inputs/**,public/json/sections/**,public/json/sliders/**,src/app/plaza/components/ThemeMapping/**"
+npx repomix --include "src/app/plaza/components/ThemeMapping/**"
 npx repomix --include "public/themes/**"
 
+
 npx repomix --include "src/app/plaza/components/CanvasArea/components/AsideCanvas/ModalAiSiteBuilder"
-
-
-из за лимитов не закончил=======>
-6. src/actions/headerTemplateBuilder.ts
-Ts
-7. src/actions/heroTemplateBuilder.ts
-Ts
-Напишите «далее» для части 3 (src/actions/aiSectionTokenUtils.ts).
-из за лимитов не закончил=======>(src/actions/aiSectionTokenUtils.ts). надо убрать следы лишних классов. именно после гененрации должны оставаться только классы из темы. тему мапим -классы меняются , вид меняется. образец 6. src/actions/headerTemplateBuilder.ts
-7. src/actions/heroTemplateBuilder.ts

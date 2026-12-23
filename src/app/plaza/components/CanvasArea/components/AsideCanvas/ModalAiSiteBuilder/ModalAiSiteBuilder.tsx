@@ -1,340 +1,603 @@
 "use client";
 
-import React from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import ButtonClose from "@/components/ButtonClose";
+import React, { useCallback, useMemo } from "react";
+import { createPortal } from "react-dom";
+import { DEFAULT_HEADER_OPTIONS } from "@/actions/headerTemplateBuilder";
+import { DEFAULT_FOOTER_OPTIONS } from "@/actions/footerTemplateBuilder";
 import {
-  PRESET_CHIPS,
+  AlertCircle,
+  Globe,
+  Loader2,
+  SlidersHorizontal,
+  Sparkles,
+  X,
+} from "./builderIcons";
+import {
+  ARCHETYPE_OPTIONS,
+  BLOCK_DISPLAY_MODES,
+  HERO_LAYOUT_OPTIONS,
+  LANDING_BLOCK_CATALOG,
   SECTION_LAYOUT_OPTIONS,
-  SECTION_TYPE_OPTIONS,
+  TOPIC_PRESET_CHIPS,
+  type BlueprintBlockItem,
 } from "./aiSiteBuilderPresets";
 import { HeaderBuilderControls } from "./HeaderBuilderControls";
 import { FooterBuilderControls } from "./FooterBuilderControls";
+import { LandingBlockPalette } from "./LandingBlockPalette";
+import { LandingBlueprintMap } from "./LandingBlueprintMap";
 import { useModalAiSiteBuilder } from "./useModalAiSiteBuilder";
 
-interface ModalAiSiteBuilderProps {
-  isOpen: boolean;
-  setIsOpen: (open: boolean) => void;
+export interface ModalAiSiteBuilderProps {
+  open?: boolean;
+  isOpen?: boolean;
+  onClose?: () => void;
+  setIsOpen?: (open: boolean) => void;
 }
 
-export default function ModalAiSiteBuilder({
+export function ModalAiSiteBuilder({
+  open,
   isOpen,
+  onClose,
   setIsOpen,
 }: ModalAiSiteBuilderProps) {
-  const [selectedPreset, setSelectedPreset] = React.useState<string | null>(
-    null,
-  );
+  const resolvedOpen = open ?? isOpen ?? false;
+
+  const handleClose = useCallback(() => {
+    if (onClose) {
+      onClose();
+    } else if (setIsOpen) {
+      setIsOpen(false);
+    }
+  }, [onClose, setIsOpen]);
+
   const {
+    archetype,
+    setArchetype,
     prompt,
     setPrompt,
-    sectionType,
-    setSectionType,
-    layoutVariant,
-    setLayoutVariant,
-    headerOptions,
-    setHeaderOptions,
-    footerOptions,
-    setFooterOptions,
+    blueprint,
+    selectedBlockUid,
+    setSelectedBlockUid,
+    selectedBlock,
     clearCanvasFirst,
     setClearCanvasFirst,
     loading,
     stepText,
     error,
+    handleToggleType,
+    handleAddBlock,
+    handleSelectTypeOnMap,
+    handleInsertPaletteBlock,
+    handleReorderBlock,
+    handleMoveBlock,
+    handleRemoveBlock,
+    handleUpdateBlock,
+    handleApplyPreset,
+    handleClearBlueprint,
     handleGenerate,
-  } = useModalAiSiteBuilder(isOpen, setIsOpen);
+  } = useModalAiSiteBuilder({ open: resolvedOpen, onClose: handleClose });
 
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ duration: 0.2 }}
-            className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[94vh]"
-          >
-            {/* Header */}
-            <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between bg-zinc-950/60">
-              <div className="flex items-center gap-2.5">
-                <span className="text-xl">🪄</span>
-                <div>
-                  <h2 className="text-base font-bold text-zinc-100 flex items-center gap-2">
-                    AI Section Builder
-                    <span className="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
-                      Section / Block
-                    </span>
-                  </h2>
-                  <p className="text-xs text-zinc-400">
-                    Describe any section or block — choose a type and layout to
-                    insert it onto your canvas
-                  </p>
+  const selectedCatalogItem = useMemo(() => {
+    if (!selectedBlock) return null;
+    return (
+      LANDING_BLOCK_CATALOG.find((item) => item.type === selectedBlock.type) ??
+      null
+    );
+  }, [selectedBlock]);
+
+  if (!resolvedOpen || typeof document === "undefined") return null;
+
+  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.target === event.currentTarget && !loading) {
+      handleClose();
+    }
+  };
+
+  const handlePromptKeyDown = (
+    event: React.KeyboardEvent<HTMLTextAreaElement>,
+  ) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !loading) {
+      event.preventDefault();
+      void handleGenerate();
+    }
+  };
+
+  const renderInspector = (block: BlueprintBlockItem) => {
+    if (block.type === "header") {
+      return (
+        <HeaderBuilderControls
+          options={block.headerOptions ?? DEFAULT_HEADER_OPTIONS}
+          disabled={loading}
+          onChange={(nextOptions) =>
+            handleUpdateBlock(block.uid, { headerOptions: nextOptions })
+          }
+        />
+      );
+    }
+
+    if (block.type === "footer") {
+      return (
+        <FooterBuilderControls
+          options={block.footerOptions ?? DEFAULT_FOOTER_OPTIONS}
+          disabled={loading}
+          onChange={(nextOptions) =>
+            handleUpdateBlock(block.uid, { footerOptions: nextOptions })
+          }
+        />
+      );
+    }
+
+    if (block.type === "hero") {
+      return (
+        <div className="space-y-3">
+          {/* Hero mode toggle */}
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-medium text-slate-300">
+              Режим Hero
+            </span>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() =>
+                  handleUpdateBlock(block.uid, { heroAsSlider: false })
+                }
+                className={[
+                  "rounded-lg border px-2.5 py-2 text-left transition-colors disabled:pointer-events-none disabled:opacity-50",
+                  !block.heroAsSlider
+                    ? "border-indigo-400/80 bg-indigo-500/20 text-white"
+                    : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white",
+                ].join(" ")}
+              >
+                <div className="text-[11px] font-medium">
+                  Standard + Metrics
                 </div>
-              </div>
-              {!loading && <ButtonClose setClose={setIsOpen} />}
+                <div className="text-[10px] text-slate-400">
+                  Классический первый экран с метриками
+                </div>
+              </button>
+
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() =>
+                  handleUpdateBlock(block.uid, { heroAsSlider: true })
+                }
+                className={[
+                  "rounded-lg border px-2.5 py-2 text-left transition-colors disabled:pointer-events-none disabled:opacity-50",
+                  block.heroAsSlider
+                    ? "border-indigo-400/80 bg-indigo-500/20 text-white"
+                    : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white",
+                ].join(" ")}
+              >
+                <div className="text-[11px] font-medium">3-Slide Slider</div>
+                <div className="text-[10px] text-slate-400">
+                  Интерактивный слайдер из 3 экранов
+                </div>
+              </button>
             </div>
+          </div>
 
-            {/* Body */}
-            <div className="p-6 space-y-5 overflow-y-auto custom-scrollbar">
-              {/* Quick Section Presets */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-300">
-                  Quick section presets:
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {PRESET_CHIPS.map((chip) => (
-                    <button
-                      key={chip.label}
-                      type="button"
-                      aria-pressed={selectedPreset === chip.label}
-                      disabled={loading}
-                      onClick={() => {
-                        setSelectedPreset(chip.label);
-                        setPrompt(chip.prompt);
-                        setSectionType(chip.sectionType);
-                        if (chip.layoutVariant) {
-                          setLayoutVariant(chip.layoutVariant);
-                        } else {
-                          setLayoutVariant("auto");
-                        }
-                      }}
-                      className={`px-2.5 py-1 text-xs rounded-full border transition-colors cursor-pointer disabled:opacity-50 ${
-                        selectedPreset === chip.label
-                          ? "bg-indigo-600/25 border-indigo-400 text-indigo-200 font-semibold"
-                          : "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-zinc-300"
-                      }`}
-                    >
-                      {selectedPreset === chip.label
-                        ? `✓ ${chip.label}`
-                        : chip.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Section Type Selector */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-300">
-                  Section type:
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {SECTION_TYPE_OPTIONS.map((opt) => {
-                    const isSelected = sectionType === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        disabled={loading}
-                        onClick={() => setSectionType(opt.id)}
-                        className={`px-2.5 py-1 text-xs rounded-lg border transition-all cursor-pointer disabled:opacity-50 ${
-                          isSelected
-                            ? "bg-indigo-600/25 border-indigo-400 text-indigo-200 font-semibold"
-                            : "bg-zinc-950/50 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Header Elements Configurator */}
-              {sectionType === "header" && (
-                <HeaderBuilderControls
-                  options={headerOptions}
-                  onChange={setHeaderOptions}
-                  disabled={loading}
-                />
-              )}
-
-              {/* Footer Elements Configurator */}
-              {sectionType === "footer" && (
-                <FooterBuilderControls
-                  options={footerOptions}
-                  onChange={setFooterOptions}
-                  disabled={loading}
-                />
-              )}
-
-              {/* Section Layout Variant Selector (for regular sections) */}
-              {sectionType !== "header" && sectionType !== "footer" && (
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="text-xs font-semibold text-zinc-300">
-                      Section layout structure:
-                    </label>
-                    <span className="text-[11px] text-zinc-500">
-                      Varies composition & grid arrangement
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
-                    {SECTION_LAYOUT_OPTIONS.map((layout) => {
-                      const isSelected = layoutVariant === layout.id;
-                      return (
-                        <button
-                          key={layout.id}
-                          type="button"
-                          disabled={loading}
-                          onClick={() => setLayoutVariant(layout.id)}
-                          className={`p-2 rounded-lg border text-left transition-all cursor-pointer disabled:opacity-50 ${
-                            isSelected
-                              ? "bg-indigo-600/20 border-indigo-400 text-indigo-100 shadow-[0_0_0_1px_rgba(129,140,248,0.4)]"
-                              : "bg-zinc-950/60 border-zinc-800 text-zinc-300 hover:border-zinc-700 hover:bg-zinc-900"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-1 text-xs font-semibold">
-                            <span className="flex items-center gap-1.5 truncate">
-                              <span>{layout.icon}</span>
-                              <span className="truncate">{layout.name}</span>
-                            </span>
-                            {isSelected && (
-                              <span className="size-1.5 rounded-full bg-indigo-400 shrink-0" />
-                            )}
-                          </div>
-                          <div className="text-[10px] text-zinc-400 mt-0.5 leading-snug truncate">
-                            {layout.desc}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Prompt Textarea */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-300 flex justify-between">
-                  <span>
-                    {sectionType === "header" || sectionType === "footer"
-                      ? "Website / brand topic (prompt):"
-                      : "Section description (prompt):"}
-                  </span>
-                  <span className="text-zinc-500 text-[11px]">
-                    Be specific about content & layout
-                  </span>
-                </label>
-                <textarea
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  disabled={loading}
-                  rows={3}
-                  placeholder={
-                    sectionType === "header"
-                      ? "For example: Dental clinic in Berlin 'VitaSmile', clean navigation with Services dropdown, phone number, and Book Appointment button..."
-                      : sectionType === "footer"
-                        ? "For example: Dental clinic in Berlin 'VitaSmile' — 3 link columns (Services, Clinic, Patients), newsletter signup, phone, working hours, and privacy links..."
-                        : "For example: Pricing section with 3 plans (Basic, Pro, Team), monthly prices, 4 bullet points each, and an accent CTA button..."
-                  }
-                  className="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-700/80 rounded-lg text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 resize-none transition-all disabled:opacity-50"
-                />
-                <p className="text-[11px] text-zinc-500">
-                  Assembled from public/json templates using --site-* tokens
-                  (theme can be switched on the canvas via ThemeMapping).
-                </p>
-              </div>
-
-              {/* Options */}
-              <div className="pt-2 border-t border-zinc-800 flex items-center justify-between">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={clearCanvasFirst}
-                    onChange={(e) => setClearCanvasFirst(e.target.checked)}
+          {/* Hero layout picker */}
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-medium text-slate-300">
+              Композиция Hero
+            </span>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+              {HERO_LAYOUT_OPTIONS.map((option) => {
+                const isActive = block.layoutVariant === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
                     disabled={loading}
-                    className="rounded bg-zinc-950 border-zinc-700 text-indigo-600 focus:ring-indigo-500 size-4"
-                  />
-                  <span className="text-xs text-zinc-300">
-                    Clear canvas before inserting (otherwise append / insert at
-                    marker)
-                  </span>
-                </label>
-              </div>
+                    title={option.desc}
+                    onClick={() =>
+                      handleUpdateBlock(block.uid, {
+                        layoutVariant: option.id,
+                      })
+                    }
+                    className={[
+                      "rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
+                      isActive
+                        ? "border-indigo-400/80 bg-indigo-500/20 text-white"
+                        : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white",
+                    ].join(" ")}
+                  >
+                    {option.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    }
 
-              {/* Error Message */}
-              {error && (
-                <div className="p-3 bg-red-950/50 border border-red-500/50 rounded-lg text-xs text-red-300 flex items-center gap-2">
-                  <span>⚠️</span>
-                  <span>{error}</span>
-                </div>
-              )}
+    const displayModes = BLOCK_DISPLAY_MODES[block.type];
+    const resolvedMode = block.displayMode ?? "default";
+    const activeModeMeta = displayModes?.find((opt) => opt.id === resolvedMode);
+    const hideLayoutPicker = Boolean(activeModeMeta?.hideLayoutPicker);
+
+    return (
+      <div className="space-y-3">
+        {/* Display mode picker */}
+        {displayModes && displayModes.length > 0 ? (
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-medium text-slate-300">
+              Режим отображения (шаблон ULON)
+            </span>
+            <div className="space-y-1.5">
+              {displayModes.map((mode) => {
+                const isActive = resolvedMode === mode.id;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    disabled={loading}
+                    onClick={() =>
+                      handleUpdateBlock(block.uid, { displayMode: mode.id })
+                    }
+                    className={[
+                      "flex w-full items-start justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors disabled:pointer-events-none disabled:opacity-50",
+                      isActive
+                        ? "border-indigo-400/80 bg-indigo-500/20 text-white"
+                        : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white",
+                    ].join(" ")}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium leading-tight">
+                        {mode.label}
+                      </div>
+                      {mode.desc ? (
+                        <div className="mt-0.5 text-[10px] leading-snug text-slate-400">
+                          {mode.desc}
+                        </div>
+                      ) : null}
+                    </div>
+                    {mode.templateHint ? (
+                      <span className="shrink-0 rounded border border-white/10 bg-black/30 px-1.5 py-0.5 font-mono text-[9px] text-slate-300">
+                        {mode.templateHint}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Layout picker or notice */}
+        {hideLayoutPicker ? (
+          <div className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2 text-[11px] text-slate-400">
+            Раскладка этого блока управляется выбранным нативным шаблоном
+            {activeModeMeta?.templateHint
+              ? ` (${activeModeMeta.templateHint})`
+              : ""}
+            .
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-medium text-slate-300">
+              Сетка / раскладка секции
+            </span>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+              {SECTION_LAYOUT_OPTIONS.map((option) => {
+                const isActive = block.layoutVariant === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    disabled={loading}
+                    title={option.desc}
+                    onClick={() =>
+                      handleUpdateBlock(block.uid, {
+                        layoutVariant: option.id,
+                      })
+                    }
+                    className={[
+                      "rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
+                      isActive
+                        ? "border-indigo-400/80 bg-indigo-500/20 text-white"
+                        : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white",
+                    ].join(" ")}
+                  >
+                    {option.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-5"
+      onClick={handleBackdropClick}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ai-site-builder-title"
+    >
+      <div className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0d111a] shadow-2xl">
+        {/* Modal Header */}
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-5 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-400/30 bg-indigo-500/15 text-indigo-300">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div>
+              <h2
+                id="ai-site-builder-title"
+                className="text-base font-semibold leading-tight text-white"
+              >
+                AI Site Builder
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                Сборка страницы из нативных секций и шаблонов ULON
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={loading}
+            onClick={handleClose}
+            aria-label="Закрыть"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-40"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </header>
+
+        {/* Scrollable body */}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          {/* 9 Archetype cards */}
+          <section className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Тип интерфейса
+              </span>
+              <span className="text-[11px] text-slate-500">
+                Доступен Landing Page · остальные скоро
+              </span>
             </div>
 
-            {/* Footer */}
-            <div className="px-6 py-4 border-t border-zinc-800 bg-zinc-950/80 flex items-center justify-between">
-              <div className="text-xs text-zinc-400">
-                {loading ? (
-                  <span className="flex items-center gap-2 text-indigo-400 animate-pulse font-mono">
-                    <span className="size-2 rounded-full bg-indigo-400 animate-ping" />
-                    {stepText}
-                  </span>
+            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5 lg:grid-cols-9">
+              {ARCHETYPE_OPTIONS.map((item) => {
+                const isAvailable = item.available;
+                const isActive = archetype === item.id && isAvailable;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={!isAvailable || loading}
+                    onClick={() => {
+                      if (isAvailable) setArchetype(item.id);
+                    }}
+                    title={item.desc ?? item.label}
+                    className={[
+                      "relative flex flex-col items-start justify-between rounded-xl border px-2.5 py-2 text-left transition-all",
+                      isActive
+                        ? "border-indigo-400/80 bg-indigo-500/15 text-white ring-1 ring-indigo-400/35"
+                        : isAvailable
+                          ? "border-white/10 bg-white/[0.03] text-slate-200 hover:border-white/25"
+                          : "cursor-not-allowed border-white/5 bg-white/[0.015] text-slate-500 opacity-65",
+                    ].join(" ")}
+                  >
+                    <span className="line-clamp-1 text-[11px] font-medium leading-tight">
+                      {item.label}
+                    </span>
+                    {!isAvailable ? (
+                      <span className="mt-1 inline-block rounded border border-white/10 bg-white/5 px-1 py-0.5 text-[9px] font-medium leading-none text-slate-400">
+                        Soon
+                      </span>
+                    ) : (
+                      <span className="mt-1 inline-block text-[9px] font-medium text-indigo-300">
+                        Active
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Main 2-column workspace */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            {/* Left column: Palette */}
+            <div className="flex min-h-[420px] flex-col rounded-xl border border-white/10 bg-white/[0.02] p-3 lg:col-span-7 lg:max-h-[560px]">
+              <LandingBlockPalette
+                blueprint={blueprint}
+                selectedBlockUid={selectedBlockUid}
+                disabled={loading}
+                onToggleType={handleToggleType}
+                onAddBlock={handleAddBlock}
+                onSelectTypeOnMap={handleSelectTypeOnMap}
+              />
+            </div>
+
+            {/* Right column: Map + Inspector */}
+            <div className="flex flex-col gap-3 lg:col-span-5">
+              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                <LandingBlueprintMap
+                  blueprint={blueprint}
+                  selectedBlockUid={selectedBlockUid}
+                  disabled={loading}
+                  onSelectBlock={setSelectedBlockUid}
+                  onMoveBlock={handleMoveBlock}
+                  onRemoveBlock={handleRemoveBlock}
+                  onInsertPaletteBlock={handleInsertPaletteBlock}
+                  onReorderBlock={handleReorderBlock}
+                  onApplyPreset={handleApplyPreset}
+                  onClearBlueprint={handleClearBlueprint}
+                />
+              </div>
+
+              {/* Block Inspector */}
+              <div className="flex-1 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+                  <div className="flex items-center gap-1.5">
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-indigo-300" />
+                    <h3 className="text-xs font-semibold text-white">
+                      Инспектор блока
+                    </h3>
+                  </div>
+                  {selectedCatalogItem ? (
+                    <span className="rounded bg-white/5 px-2 py-0.5 text-[10px] font-medium text-slate-300">
+                      {selectedCatalogItem.label}
+                    </span>
+                  ) : null}
+                </div>
+
+                {selectedBlock ? (
+                  <div className="space-y-3">
+                    {renderInspector(selectedBlock)}
+
+                    {/* Universal custom note */}
+                    <div className="space-y-1 border-t border-white/10 pt-2.5">
+                      <label
+                        htmlFor="block-custom-note"
+                        className="block text-[11px] font-medium text-slate-300"
+                      >
+                        Заметка для блока (опционально)
+                      </label>
+                      <input
+                        id="block-custom-note"
+                        type="text"
+                        disabled={loading}
+                        value={selectedBlock.customNote ?? ""}
+                        onChange={(e) =>
+                          handleUpdateBlock(selectedBlock.uid, {
+                            customNote: e.target.value,
+                          })
+                        }
+                        placeholder="Например: focus on enterprise security or 4 pricing tiers"
+                        className="w-full rounded-lg border border-white/10 bg-[#090d16] px-2.5 py-1.5 text-[12px] text-white placeholder:text-slate-500 focus:border-indigo-400/70 focus:outline-none disabled:opacity-50"
+                      />
+                    </div>
+                  </div>
                 ) : (
-                  <span>
-                    {sectionType === "header"
-                      ? "Assembles a Header from public/json templates"
-                      : sectionType === "footer"
-                        ? "Assembles a Footer from public/json templates"
-                        : "Assembles a section from public/json templates"}
-                  </span>
+                  <p className="py-4 text-center text-[11px] text-slate-500">
+                    Выберите блок на карте выше, чтобы настроить шаблон, сетку
+                    или заметку.
+                  </p>
                 )}
               </div>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => setIsOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => void handleGenerate()}
-                  className="px-5 py-2 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {loading ? (
-                    <>
-                      <svg
-                        className="animate-spin -ml-1 mr-1 h-4 w-4 text-white"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        />
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        />
-                      </svg>
-                      Building...
-                    </>
-                  ) : (
-                    <>
-                      <span>⚡</span>
-                      <span>
-                        {sectionType === "header"
-                          ? "Generate Header"
-                          : sectionType === "footer"
-                            ? "Generate Footer"
-                            : "Generate Section"}
-                      </span>
-                    </>
-                  )}
-                </button>
-              </div>
             </div>
-          </motion.div>
+          </div>
+
+          {/* Prompt section */}
+          <section className="space-y-2 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="ai-site-global-prompt"
+                className="text-xs font-semibold text-white"
+              >
+                Описание проекта и бренда
+              </label>
+              <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/25 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-medium text-indigo-200">
+                <Globe className="h-3 w-3" />
+                Generated text is English-only
+              </span>
+            </div>
+
+            {/* Topic preset chips */}
+            <div className="flex flex-wrap gap-1.5">
+              {TOPIC_PRESET_CHIPS.map((chip) => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => setPrompt(chip.prompt)}
+                  className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-slate-300 transition-colors hover:border-indigo-400/50 hover:bg-indigo-500/15 hover:text-white disabled:pointer-events-none disabled:opacity-40"
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              id="ai-site-global-prompt"
+              rows={3}
+              disabled={loading}
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={handlePromptKeyDown}
+              placeholder="Можно писать на русском или английском — например: «B2B SaaS-платформа аналитики для финтех-команд, бренд MetricPulse». Весь текст на сгенерированных блоках будет строго на английском."
+              className="w-full resize-y rounded-lg border border-white/10 bg-[#090d16] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400/70 focus:outline-none disabled:opacity-50"
+            />
+          </section>
+
+          {/* Error banner */}
+          {error ? (
+            <div className="flex items-start gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-200">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+              <span>{error}</span>
+            </div>
+          ) : null}
         </div>
-      )}
-    </AnimatePresence>
+
+        {/* Modal Footer */}
+        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#090d16]/80 px-5 py-3">
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300 select-none">
+            <input
+              type="checkbox"
+              checked={clearCanvasFirst}
+              disabled={loading}
+              onChange={(e) => setClearCanvasFirst(e.target.checked)}
+              className="h-4 w-4 rounded border-white/25 bg-black/40 accent-indigo-500"
+            />
+            <span>Очистить канвас перед генерацией</span>
+          </label>
+
+          <div className="flex items-center gap-3">
+            {loading && stepText ? (
+              <span className="inline-flex items-center gap-1.5 text-xs text-indigo-200">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                {stepText}
+              </span>
+            ) : (
+              <span className="hidden text-[11px] text-slate-500 sm:inline">
+                Ctrl + Enter для запуска
+              </span>
+            )}
+
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handleClose}
+              className="rounded-lg border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-white/10 disabled:pointer-events-none disabled:opacity-40"
+            >
+              Отмена
+            </button>
+
+            <button
+              type="button"
+              disabled={loading || blueprint.length === 0}
+              onClick={() => void handleGenerate()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-500 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-indigo-500/20 transition-colors hover:bg-indigo-400 disabled:pointer-events-none disabled:opacity-50"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Генерация...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Сгенерировать ({blueprint.length})
+                </>
+              )}
+            </button>
+          </div>
+        </footer>
+      </div>
+    </div>,
+    document.body,
   );
 }
+
+export default ModalAiSiteBuilder;

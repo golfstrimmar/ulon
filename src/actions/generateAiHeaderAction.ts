@@ -1,11 +1,20 @@
 "use server";
 
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import type { HtmlNode } from "@/types/HtmlNode";
-import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
+import type {
+  ThemeMapping,
+  ThemeMappingPresetInput,
+} from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import {
+  applySectionScopeModifiers,
   type CanvasTokens,
   CANDIDATE_MODELS,
-  getDefaultSiteThemeProxy,
+  containsCyrillic,
+  extractEnglishBrandName,
+  makeShortUid,
+  resolveThemeProxy,
 } from "./aiSectionTokenUtils";
 import {
   buildHeaderFromTemplates,
@@ -24,104 +33,107 @@ export interface GenerateAiHeaderParams {
 }
 
 const HEADER_PLAN_SYSTEM_PROMPT = `You are a Senior UI Designer & Content Strategist.
-Your job is to output ONLY a clean JSON object describing the content and visual style tweaks for a website <header>, tailored to the user's business/topic and language.
+Your job is to output ONLY a clean JSON object describing the content and visual style tweaks for a website <header>, tailored to the user's business/topic.
 
 RULES:
-1. Language: Write brandName, menu items, submenu items, button labels, searchPlaceholder, and contact info in the SAME language as the user's prompt.
+1. Language: ALWAYS write summary, brandName, menu items, submenu items, button labels, searchPlaceholder, and contact info strictly in English ONLY, regardless of the language of the user's prompt. If the prompt is in another language (e.g. Russian), translate and transliterate/adapt everything into natural English. Never output Cyrillic or non-English words.
 2. Logo SVG: Provide 1-3 simple, clean SVG path "d" strings for a 24x24 viewBox stroke icon matching the topic (e.g. shield, leaf, bolt, cube, sparkles).
 3. Menu items:
-   - Provide 4 to 6 realistic navigation items with anchor links like "#features", "#services", "#pricing", "#about", "#contact".
+   - Provide 4 to 6 realistic English navigation items with anchor links like "#features", "#services", "#pricing", "#about", "#contact".
    - If "cascadingMenu" is true, make 1 or 2 menu items dropdowns by populating their "children" array (2-4 subitems, and optionally 1 subitem with nested 2nd-level "children" for cascading submenu!).
    - Mark the first plain item with isActive: true.
-4. Buttons: Provide realistic CTA button labels matching requested "buttonsCount" (e.g. primary "Get Started" / "Записаться", secondary outline "Log in" / "Войти").
-5. Search, Contacts & Languages: Set "searchPlaceholder" to a single short word with no ellipsis (e.g. "Search" or "Поиск"). Provide realistic domain-appropriate phone, email, address, and 2-3 short language codes (e.g. ["EN", "DE", "RU"]).
+4. Buttons: Provide realistic English CTA button labels matching requested "buttonsCount" (e.g. primary "Get Started", secondary outline "Log in").
+5. Search, Contacts & Languages: Set "searchPlaceholder" to a single short English word with no ellipsis (e.g. "Search"). Provide realistic domain-appropriate phone, email, English address, and 2-3 short language codes (e.g. ["EN", "DE", "FR"]).
 6. Do NOT write HTML, CSS, or JS. Output ONLY JSON matching the schema.`;
+
+async function loadServerThemeMapping(
+  themeStyle?: string,
+  themeMapping?: ThemeMapping,
+): Promise<ThemeMapping | ThemeMappingPresetInput | undefined> {
+  if (themeMapping) return themeMapping;
+  if (!themeStyle || !themeStyle.trim()) return undefined;
+
+  const safeId = themeStyle
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, "");
+  if (!safeId) return undefined;
+
+  try {
+    const filePath = path.join(
+      process.cwd(),
+      "public",
+      "themes",
+      `${safeId}.json`,
+    );
+    const raw = await readFile(filePath, "utf8");
+    return JSON.parse(raw) as ThemeMappingPresetInput;
+  } catch {
+    return undefined;
+  }
+}
+
+function extractGeminiJsonText(responseJson: unknown): string | null {
+  const candidates = (
+    responseJson as {
+      candidates?: Array<{
+        content?: { parts?: Array<{ thought?: boolean; text?: string }> };
+      }>;
+    }
+  )?.candidates;
+  const parts = candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return null;
+
+  const textPart =
+    parts.find((p) => !p?.thought && typeof p?.text === "string")?.text ??
+    parts[0]?.text;
+  if (typeof textPart !== "string") return null;
+
+  return textPart
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+}
 
 function buildFallbackHeaderPlan(
   prompt: string,
   options: HeaderBuilderOptions,
 ): HeaderAiPlan {
-  const isRu = /[а-яё]/i.test(prompt);
-  const words = prompt
-    .replace(/[^\p{L}\p{N}\s-]/gu, " ")
-    .trim()
-    .split(/\s+/)
-    .filter((w) => w.length > 2);
+  const brandName = extractEnglishBrandName(prompt, "Studio");
 
-  const brandName = words[0]
-    ? words[0].charAt(0).toUpperCase() + words[0].slice(1, 14)
-    : isRu
-      ? "Студия"
-      : "Studio";
+  const menuItems = [
+    { label: "Home", href: "#top", isActive: true },
+    {
+      label: "Solutions",
+      href: "#solutions",
+      children: options.cascadingMenu
+        ? [
+            {
+              label: "Platform",
+              href: "#platform",
+              children: [
+                { label: "Analytics", href: "#analytics" },
+                { label: "Automation", href: "#automation" },
+              ],
+            },
+            { label: "Integrations", href: "#integrations" },
+            { label: "Enterprise", href: "#enterprise" },
+          ]
+        : undefined,
+    },
+    { label: "Pricing", href: "#pricing" },
+    { label: "Reviews", href: "#testimonials" },
+    { label: "Contact", href: "#contact" },
+  ];
 
-  const menuItems = isRu
-    ? [
-        { label: "Главная", href: "#top", isActive: true },
-        {
-          label: "Услуги",
-          href: "#services",
-          children: options.cascadingMenu
-            ? [
-                {
-                  label: "Разработка",
-                  href: "#dev",
-                  children: [
-                    { label: "Веб-сайты", href: "#websites" },
-                    { label: "Интернет-магазины", href: "#shops" },
-                  ],
-                },
-                { label: "Дизайн и UX", href: "#design" },
-                { label: "Поддержка", href: "#support" },
-              ]
-            : undefined,
-        },
-        { label: "Тарифы", href: "#pricing" },
-        { label: "Отзывы", href: "#testimonials" },
-        { label: "Контакты", href: "#contact" },
-      ]
-    : [
-        { label: "Home", href: "#top", isActive: true },
-        {
-          label: "Solutions",
-          href: "#solutions",
-          children: options.cascadingMenu
-            ? [
-                {
-                  label: "Platform",
-                  href: "#platform",
-                  children: [
-                    { label: "Analytics", href: "#analytics" },
-                    { label: "Automation", href: "#automation" },
-                  ],
-                },
-                { label: "Integrations", href: "#integrations" },
-                { label: "Enterprise", href: "#enterprise" },
-              ]
-            : undefined,
-        },
-        { label: "Pricing", href: "#pricing" },
-        { label: "Reviews", href: "#testimonials" },
-        { label: "Contact", href: "#contact" },
-      ];
-
-  const buttons = isRu
-    ? [
-        {
-          label: "Оставить заявку",
-          variant: "primary" as const,
-          href: "#contact",
-        },
-        { label: "Войти", variant: "outline" as const, href: "#login" },
-      ]
-    : [
-        { label: "Get Started", variant: "primary" as const, href: "#contact" },
-        { label: "Sign In", variant: "outline" as const, href: "#login" },
-      ];
+  const buttons = [
+    { label: "Get Started", variant: "primary" as const, href: "#contact" },
+    { label: "Sign In", variant: "outline" as const, href: "#login" },
+  ];
 
   return {
-    summary: isRu
-      ? "Header собран из готовых шаблонов ULON"
-      : "Header built from ULON component templates",
+    summary: "Header built from ULON component templates",
     brandName,
     logoSvgPaths: [
       "M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z",
@@ -129,11 +141,11 @@ function buildFallbackHeaderPlan(
     ],
     menuItems,
     buttons: buttons.slice(0, options.buttonsCount),
-    searchPlaceholder: isRu ? "Поиск" : "Search",
+    searchPlaceholder: "Search",
     phone: "+1 (800) 555-0199",
     email: "hello@example.com",
-    address: isRu ? "ул. Центральная, 12" : "120 Market St, Suite 400",
-    languages: isRu ? ["RU", "EN", "DE"] : ["EN", "DE", "FR"],
+    address: "120 Market St, Suite 400",
+    languages: ["EN", "DE", "FR"],
     styleTweaks: {
       menuGapPx: 22,
     },
@@ -142,15 +154,28 @@ function buildFallbackHeaderPlan(
 
 export async function generateAiHeaderAction({
   prompt,
+  themeStyle,
+  themeMapping,
+  canvasTokens,
   headerOptions,
+  isolatePalette = false,
 }: GenerateAiHeaderParams): Promise<GenerateSiteResult> {
   const apiKey = process.env.GEMINI_API_KEY?.replace(/^["']|["']$/g, "").trim();
-  const renderTheme = getDefaultSiteThemeProxy();
+  const resolvedMapping = await loadServerThemeMapping(
+    themeStyle,
+    themeMapping,
+  );
+  const renderTheme = resolveThemeProxy({
+    themeMapping: resolvedMapping,
+    canvasTokens,
+    isolatePalette,
+  });
 
   let plan: HeaderAiPlan | null = null;
 
   if (apiKey) {
     const userInstruction = [
+      `OUTPUT LANGUAGE: English ONLY (translate/transliterate non-English prompt concepts into natural English; never output Cyrillic or non-English text).`,
       `USER PROMPT: ${prompt}`,
       `HEADER OPTIONS: ${JSON.stringify({
         includeLogo: headerOptions.includeLogo,
@@ -279,11 +304,15 @@ export async function generateAiHeaderAction({
         if (!response.ok) continue;
 
         const resJson = await response.json();
-        const rawText = resJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+        const rawText = extractGeminiJsonText(resJson);
         if (!rawText) continue;
 
         const parsed = JSON.parse(rawText) as HeaderAiPlan;
-        if (parsed && Array.isArray(parsed.menuItems)) {
+        if (
+          parsed &&
+          Array.isArray(parsed.menuItems) &&
+          !containsCyrillic(parsed)
+        ) {
           plan = parsed;
           break;
         }
@@ -302,14 +331,18 @@ export async function generateAiHeaderAction({
     .trim()
     .split(/\s+/)[0];
   plan.searchPlaceholder =
-    singleSearchWord || (/[а-яё]/i.test(prompt) ? "Поиск" : "Search");
+    singleSearchWord && /^[A-Za-z0-9-]+$/.test(singleSearchWord)
+      ? singleSearchWord
+      : "Search";
 
-  const nodes: HtmlNode[] = buildHeaderFromTemplates({
+  const rawNodes: HtmlNode[] = buildHeaderFromTemplates({
     plan,
     options: headerOptions,
     theme: renderTheme,
     rootCssVars: "",
   });
+
+  const nodes = applySectionScopeModifiers(rawNodes, makeShortUid());
 
   return {
     success: true,

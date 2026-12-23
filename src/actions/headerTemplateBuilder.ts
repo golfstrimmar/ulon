@@ -120,11 +120,30 @@ function findNodeByClass(
 function makeIconNode(pathsD: string[], sizePx = 16): HtmlNode {
   const baseIcon = cloneNodes(iJson)[0];
   const svgNode = baseIcon.children?.[0];
+  const safePaths =
+    pathsD && pathsD.length > 0
+      ? pathsD
+      : ["M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"];
 
   baseIcon.class = "header__icon svg-wrapper";
   baseIcon.style = `display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: ${sizePx}px; height: ${sizePx}px; svg { width: 100%; height: 100%; display: block; }`;
+  baseIcon.attributes = {};
+
+  const pathNodes: HtmlNode[] = safePaths.map((d) => ({
+    tag: "path",
+    text: "",
+    class: "",
+    style: "",
+    attributes: {
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      d,
+    },
+    children: [],
+  }));
 
   if (svgNode) {
+    svgNode.style = "width: 100%; height: 100%; display: block;";
     svgNode.attributes = {
       xmlns: "http://www.w3.org/2000/svg",
       fill: "none",
@@ -132,18 +151,24 @@ function makeIconNode(pathsD: string[], sizePx = 16): HtmlNode {
       "stroke-width": "1.75",
       stroke: "currentColor",
     };
-    svgNode.children = pathsD.map((d) => ({
-      tag: "path",
-      text: "",
-      class: "",
-      style: "",
-      attributes: {
-        "stroke-linecap": "round",
-        "stroke-linejoin": "round",
-        d,
+    svgNode.children = pathNodes;
+  } else {
+    baseIcon.children = [
+      {
+        tag: "svg",
+        text: "",
+        class: "",
+        style: "width: 100%; height: 100%; display: block;",
+        attributes: {
+          xmlns: "http://www.w3.org/2000/svg",
+          fill: "none",
+          viewBox: "0 0 24 24",
+          "stroke-width": "1.75",
+          stroke: "currentColor",
+        },
+        children: pathNodes,
       },
-      children: [],
-    }));
+    ];
   }
 
   return baseIcon;
@@ -805,7 +830,7 @@ export function buildHeaderFromTemplates(params: {
     : "position: relative; z-index: 100;";
   const rootPrefix = rootCssVars ? `${rootCssVars}\n` : "";
 
-  headerNode.class = "site-header";
+  headerNode.class = `site-header ${t.themeClass}`.trim();
   headerNode.style = isFloatingPill
     ? `${rootPrefix}${t.rootVarsDecl} width: 100%; padding: 14px 20px; background: transparent; font-family: ${t.fontBody}; ${stickyCss} box-sizing: border-box;`
     : `${rootPrefix}${t.rootVarsDecl} width: 100%; background: ${headerBg}; border-bottom: ${t.borderWidth} solid ${t.border}; box-shadow: ${t.shadow}; ${t.backdropCss} font-family: ${t.fontBody}; ${stickyCss} box-sizing: border-box;`;

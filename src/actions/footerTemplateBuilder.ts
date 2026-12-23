@@ -535,7 +535,7 @@ function buildNewsletterBlock(
 
     const checkId = makeUid("footer-consent");
     checkRoot.class = "footer__consent input-check";
-    checkRoot.style = `--check-border: ${t.border}; --check-active: ${t.primary}; --check-text: ${t.text}; position: relative; display: inline-flex; align-items: center; min-height: 22px;`;
+    checkRoot.style = `--check-border: ${t.border}; --check-active: ${t.primary}; --check-on-active: ${t.onPrimary}; --check-text: ${t.text}; position: relative; display: inline-flex; align-items: center; min-height: 22px;`;
 
     const checkInput = findNodeByClass(
       checkRoot.children || [],
@@ -612,7 +612,7 @@ function buildLangSelectBlock(
   const root = nodes.find((n) => n.tag !== "script")!;
   const scripts = nodes.filter((n) => n.tag === "script");
 
-  const langs = languages.length > 0 ? languages : ["EN", "DE", "RU"];
+  const langs = languages.length > 0 ? languages : ["EN", "DE", "FR"];
 
   root.class = "footer-lang custom-select";
   root.attributes = {};
@@ -708,9 +708,6 @@ export function buildFooterFromTemplates(params: {
     ? theme
     : buildDualLayerThemeProxy(theme, "footer");
   const t = dualTheme.css!;
-  const isRuPlan = /[а-яё]/i.test(
-    `${plan.brandName} ${plan.summary} ${plan.backToTopLabel}`,
-  );
 
   const footerNode = cloneNodes(footerJson)[0];
   const wrapNode = findNodeByClass(footerNode.children || [], "footer__wrap")!;
@@ -729,7 +726,7 @@ export function buildFooterFromTemplates(params: {
 
   const rootPrefix = rootCssVars ? `${rootCssVars}\n` : "";
 
-  footerNode.class = "site-footer";
+  footerNode.class = `site-footer ${t.themeClass}`.trim();
   footerNode.style = `${rootPrefix}${t.rootVarsDecl} width: 100%; background: ${t.bg}; border-top: ${t.borderWidth} solid ${t.border}; color: ${t.text}; font-family: ${t.fontBody}; box-sizing: border-box;`;
 
   wrapNode.style =
@@ -981,7 +978,7 @@ export function buildFooterFromTemplates(params: {
         children: [
           {
             tag: "h3",
-            text: isRuPlan ? "Контакты" : "Contacts",
+            text: "Contacts",
             class: "footer__col-title",
             style: `margin: 0; font-family: ${t.fontDisplay}; font-size: 15px; font-weight: 700; line-height: ${t.lhHeading}; color: ${t.title};`,
             attributes: {},

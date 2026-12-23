@@ -28,6 +28,9 @@ export function HeaderBuilderControls({
     options.includeSocials ||
     options.includeLanguageSwitcher;
 
+  const isSingleRowActive =
+    options.layoutMode === "single-row" || !hasContactsOrExtras;
+
   return (
     <div className="p-3.5 rounded-lg bg-zinc-950/80 border border-indigo-500/35 space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -235,7 +238,7 @@ export function HeaderBuilderControls({
             disabled={disabled}
             onClick={() => onChange({ ...options, layoutMode: "single-row" })}
             className={`px-2 py-0.5 text-[11px] rounded border transition cursor-pointer ${
-              options.layoutMode === "single-row"
+              isSingleRowActive
                 ? "bg-indigo-600/25 border-indigo-400 text-indigo-100 font-semibold"
                 : "bg-zinc-900 border-zinc-800 text-zinc-400"
             }`}
