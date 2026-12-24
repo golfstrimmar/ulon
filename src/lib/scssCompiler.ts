@@ -36,6 +36,26 @@ function findMatchingBraceEnd(source: string, openBraceIdx: number): number {
 }
 
 /**
+ * Проверяет, является ли CSS/SCSS-блок `.cls { ... }` пустым (нет ни свойств, ни вложенных правил).
+ */
+export function isEmptyScssRuleBlock(snippet: string): boolean {
+  const trimmed = (snippet || "").trim();
+  if (!trimmed) return true;
+
+  const openIdx = trimmed.indexOf("{");
+  const closeIdx = trimmed.lastIndexOf("}");
+  if (openIdx === -1 || closeIdx <= openIdx) return false;
+
+  const body = trimmed
+    .slice(openIdx + 1, closeIdx)
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|\s)\/\/.*$/gm, "")
+    .trim();
+
+  return body.length === 0;
+}
+
+/**
  * Находит и возвращает блок класса из глобального SCSS
  */
 export function extractClassSnippet(
@@ -84,6 +104,7 @@ export function extractClassSnippet(
 
 /**
  * Заменяет найденный блок .cls { ... } на новый и удаляет дубли того же точного класса ниже.
+ * Пустые блоки `{ }` удаляются и не сохраняются.
  * Если класса нет — дописывает в конец.
  */
 export function updateClassInGlobalScss(
@@ -94,12 +115,13 @@ export function updateClassInGlobalScss(
   const cls = className.trim().replace(/^\./, "");
   if (!cls) return globalScss;
 
-  const trimmedSnippet = newSnippet.trim();
+  const rawTrimmed = newSnippet.trim();
+  const trimmedSnippet = isEmptyScssRuleBlock(rawTrimmed) ? "" : rawTrimmed;
   const escaped = escapeRegex(cls);
 
   // Сначала ищем топ-левел селекторы без отступов
   const topLevelRegex = new RegExp(`(^|\\n)(\\.${escaped}\\s*\\{)`, "g");
-  let exactRanges: { start: number; end: number }[] = [];
+  const exactRanges: { start: number; end: number }[] = [];
   let match: RegExpExecArray | null;
 
   while ((match = topLevelRegex.exec(globalScss)) !== null) {

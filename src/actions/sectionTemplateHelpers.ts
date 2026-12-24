@@ -360,7 +360,7 @@ export function wrapInSectionLayout(params: {
 
   const buildContainer = (style: string, children: HtmlNode[]): HtmlNode => {
     const container = cloneNodes(containerJson)[0];
-    container.class = `container ${sectionClass}__container`;
+    container.class = `${sectionClass}__container container`;
     container.style = style;
     container.children = children;
     return container;

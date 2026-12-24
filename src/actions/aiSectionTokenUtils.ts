@@ -458,96 +458,104 @@ const SKIP_SCOPE_TAGS = new Set([
   "hr",
 ]);
 
-const PRESERVED_CLASS_PREFIXES = [
-  "_",
-  "is-",
-  "js-",
-  "theme-",
-  "active",
-  "hidden",
-  "open",
-  "selected",
-];
+const GENERIC_WRAPPER_CLASSES = new Set([
+  "container",
+  "card",
+  "btn",
+  "is",
+  "svg-wrapper",
+]);
 
-function pickScopeBaseClass(
-  classes: string[],
-  tag: string,
-  uid: string,
-): string {
-  const ownSuffix = `--${uid}`;
-  for (const cls of classes) {
-    if (!cls) continue;
-    const isModifierOrHook = PRESERVED_CLASS_PREFIXES.some(
-      (prefix) => cls === prefix || cls.startsWith(prefix),
-    );
-    if (!isModifierOrHook) {
-      return cls.endsWith(ownSuffix) ? cls.slice(0, -ownSuffix.length) : cls;
-    }
-  }
-  return tag || "el";
+function normalizeStyleForCompare(style: string): string {
+  return style.replace(/\s+/g, " ").trim();
 }
 
-function resolveUniqueScopedClass(
-  base: string,
-  uid: string,
-  nodeStyle: string,
-  styleRegistry: Map<string, string>,
-): string {
-  const primaryCandidate = `${base}--${uid}`;
-  if (!nodeStyle) return primaryCandidate;
-
-  const existing = styleRegistry.get(primaryCandidate);
-  if (existing === undefined || existing === nodeStyle) {
-    styleRegistry.set(primaryCandidate, nodeStyle);
-    return primaryCandidate;
-  }
-
-  let counter = 2;
-  while (counter < 100) {
-    const nextCandidate = `${base}-${counter}--${uid}`;
-    const nextExisting = styleRegistry.get(nextCandidate);
-    if (nextExisting === undefined || nextExisting === nodeStyle) {
-      styleRegistry.set(nextCandidate, nodeStyle);
-      return nextCandidate;
-    }
-    counter += 1;
-  }
-
-  return `${base}-${counter}--${uid}`;
-}
-
-function addScopeClassToString(
+function normalizeClassListWithoutHashes(
   classStr: string,
-  tag: string,
-  uid: string,
   nodeStyle: string,
   styleRegistry: Map<string, string>,
-  chosenScopedClass?: string,
-): { value: string; scopedClass: string } {
+  resolvedPrimaryClass?: string,
+): { value: string; primaryClass?: string } {
   const classes = classStr
     .split(/\s+/)
     .map((c) => c.trim())
     .filter(Boolean);
 
-  const suffix = `--${uid}`;
-  const existingScoped = classes.find((c) => c.endsWith(suffix));
-  if (existingScoped) {
-    return { value: classes.join(" "), scopedClass: existingScoped };
+  if (classes.length === 0) {
+    return { value: "", primaryClass: resolvedPrimaryClass };
   }
 
-  const base = pickScopeBaseClass(classes, tag, uid);
-  const scopedClass =
-    chosenScopedClass ||
-    resolveUniqueScopedClass(base, uid, nodeStyle, styleRegistry);
-  return {
-    value: [scopedClass, ...classes].join(" "),
-    scopedClass,
-  };
+  // Если на ноде стоит общий `container` перед секционным `ai-*__container`, поднимаем секционный вперёд,
+  // чтобы layout-стили секции экстрактились в него, а не затирали глобальный `.container`.
+  let ordered = [...classes];
+  if (ordered[0] === "container" && ordered.length > 1) {
+    const sectionContainerIdx = ordered.findIndex(
+      (c, idx) => idx > 0 && c.endsWith("__container"),
+    );
+    if (sectionContainerIdx !== -1) {
+      const [secContainer] = ordered.splice(sectionContainerIdx, 1);
+      ordered = [secContainer, ...ordered];
+    }
+  }
+
+  const primaryIdx = ordered.findIndex(
+    (c) =>
+      !c.includes(":") &&
+      !c.startsWith("flex") &&
+      !c.startsWith("grid") &&
+      !c.startsWith("_") &&
+      !c.startsWith("theme-"),
+  );
+
+  if (primaryIdx === -1) {
+    return { value: ordered.join(" "), primaryClass: resolvedPrimaryClass };
+  }
+
+  const primary = ordered[primaryIdx];
+  const normStyle = normalizeStyleForCompare(nodeStyle);
+
+  if (!normStyle || GENERIC_WRAPPER_CLASSES.has(primary)) {
+    return { value: ordered.join(" "), primaryClass: primary };
+  }
+
+  if (resolvedPrimaryClass) {
+    if (resolvedPrimaryClass !== primary) {
+      ordered[primaryIdx] = resolvedPrimaryClass;
+    }
+    return { value: ordered.join(" "), primaryClass: resolvedPrimaryClass };
+  }
+
+  const registeredStyle = styleRegistry.get(primary);
+  if (registeredStyle === undefined) {
+    styleRegistry.set(primary, normStyle);
+    return { value: ordered.join(" "), primaryClass: primary };
+  }
+
+  if (registeredStyle === normStyle) {
+    return { value: ordered.join(" "), primaryClass: primary };
+  }
+
+  // Реальный конфликт стилей на одном и том же первичном классе внутри одной генерации:
+  // заменяем класс на уникальный `-2`, `-3`, не оставляя пустой дубль базового класса.
+  let counter = 2;
+  let uniquePrimary = `${primary}-${counter}`;
+  while (counter < 100) {
+    const existing = styleRegistry.get(uniquePrimary);
+    if (existing === undefined || existing === normStyle) {
+      styleRegistry.set(uniquePrimary, normStyle);
+      ordered[primaryIdx] = uniquePrimary;
+      return { value: ordered.join(" "), primaryClass: uniquePrimary };
+    }
+    counter += 1;
+    uniquePrimary = `${primary}-${counter}`;
+  }
+
+  ordered[primaryIdx] = uniquePrimary;
+  return { value: ordered.join(" "), primaryClass: uniquePrimary };
 }
 
-function scopeNodeRecursive<T>(
+function cleanNodeClassesRecursive<T>(
   node: T,
-  uid: string,
   styleRegistry: Map<string, string>,
 ): T {
   if (!node || typeof node !== "object") return node;
@@ -558,56 +566,48 @@ function scopeNodeRecursive<T>(
 
   const next: Record<string, unknown> = { ...rec };
   const nodeStyle = typeof rec.style === "string" ? rec.style.trim() : "";
-  let chosenScopedClass: string | undefined;
+  let chosenPrimary: string | undefined;
 
   if (typeof rec.class === "string") {
-    const res = addScopeClassToString(
+    const res = normalizeClassListWithoutHashes(
       rec.class,
-      tag,
-      uid,
       nodeStyle,
       styleRegistry,
-      chosenScopedClass,
+      chosenPrimary,
     );
     next.class = res.value;
-    chosenScopedClass = res.scopedClass;
+    chosenPrimary = res.primaryClass;
   } else if (typeof rec.className === "string") {
-    const res = addScopeClassToString(
+    const res = normalizeClassListWithoutHashes(
       rec.className,
-      tag,
-      uid,
       nodeStyle,
       styleRegistry,
-      chosenScopedClass,
+      chosenPrimary,
     );
     next.className = res.value;
-    chosenScopedClass = res.scopedClass;
+    chosenPrimary = res.primaryClass;
   }
 
   if (rec.attrs && typeof rec.attrs === "object" && !Array.isArray(rec.attrs)) {
     const attrs = { ...(rec.attrs as Record<string, unknown>) };
     if (typeof attrs.class === "string") {
-      const res = addScopeClassToString(
+      const res = normalizeClassListWithoutHashes(
         attrs.class,
-        tag,
-        uid,
         nodeStyle,
         styleRegistry,
-        chosenScopedClass,
+        chosenPrimary,
       );
       attrs.class = res.value;
-      chosenScopedClass = res.scopedClass;
+      chosenPrimary = res.primaryClass;
     } else if (typeof attrs.className === "string") {
-      const res = addScopeClassToString(
+      const res = normalizeClassListWithoutHashes(
         attrs.className,
-        tag,
-        uid,
         nodeStyle,
         styleRegistry,
-        chosenScopedClass,
+        chosenPrimary,
       );
       attrs.className = res.value;
-      chosenScopedClass = res.scopedClass;
+      chosenPrimary = res.primaryClass;
     }
     next.attrs = attrs;
   }
@@ -619,33 +619,36 @@ function scopeNodeRecursive<T>(
   ) {
     const attributes = { ...(rec.attributes as Record<string, unknown>) };
     if (typeof attributes.class === "string") {
-      const res = addScopeClassToString(
+      const res = normalizeClassListWithoutHashes(
         attributes.class,
-        tag,
-        uid,
         nodeStyle,
         styleRegistry,
-        chosenScopedClass,
+        chosenPrimary,
       );
       attributes.class = res.value;
-      chosenScopedClass = res.scopedClass;
+      chosenPrimary = res.primaryClass;
     }
     next.attributes = attributes;
   }
 
   if (Array.isArray(rec.children)) {
     next.children = rec.children.map((child) =>
-      scopeNodeRecursive(child, uid, styleRegistry),
+      cleanNodeClassesRecursive(child, styleRegistry),
     );
   }
 
   return next as T;
 }
 
+/**
+ * Сохраняет чистые семантические классы темы без случайных `--uid` хешей.
+ * Одинаковые элементы используют один общий класс; уникальный суффикс `-2`
+ * добавляется только если внутри секции у одного класса реально разные inline-стили.
+ */
 export function applySectionScopeModifiers<T>(
   nodes: T[],
-  uid: string = makeShortUid(),
+  _uid: string = makeShortUid(),
 ): T[] {
   const styleRegistry = new Map<string, string>();
-  return nodes.map((node) => scopeNodeRecursive(node, uid, styleRegistry));
+  return nodes.map((node) => cleanNodeClassesRecursive(node, styleRegistry));
 }

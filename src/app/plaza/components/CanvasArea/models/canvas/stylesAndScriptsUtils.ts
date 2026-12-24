@@ -1,6 +1,9 @@
 import type { HtmlNode } from "@/types/HtmlNode";
 import { generateNodeKey } from "@/store/htmlTree";
-import { updateClassInGlobalScss } from "@/lib/scssCompiler";
+import {
+  isEmptyScssRuleBlock,
+  updateClassInGlobalScss,
+} from "@/lib/scssCompiler";
 
 export function sanitizeCssBody(css: string): string {
   return css.replace(/\}\s*;/g, "}").trim();
@@ -252,10 +255,20 @@ export function mergeScssWithoutDuplicates(
   currentScss: string,
   incomingScss: string,
 ): string {
-  if (!incomingScss.trim()) return currentScss;
-  if (!currentScss.trim()) return incomingScss.trim();
+  const nonEmptyCurrent = splitTopLevelCssBlocks(currentScss)
+    .filter((b) => !isEmptyScssRuleBlock(b.full))
+    .map((b) => b.full)
+    .join("\n\n");
 
-  const currentBlocks = splitTopLevelCssBlocks(currentScss);
+  if (!incomingScss.trim()) return nonEmptyCurrent;
+  if (!nonEmptyCurrent.trim()) {
+    return splitTopLevelCssBlocks(incomingScss)
+      .filter((b) => !isEmptyScssRuleBlock(b.full))
+      .map((b) => b.full)
+      .join("\n\n");
+  }
+
+  const currentBlocks = splitTopLevelCssBlocks(nonEmptyCurrent);
   const existingSelectors = new Set<string>();
   const existingRules = new Set<string>();
 
@@ -266,9 +279,10 @@ export function mergeScssWithoutDuplicates(
   }
 
   const incomingBlocks = splitTopLevelCssBlocks(incomingScss);
-  let result = currentScss.trim();
+  let result = nonEmptyCurrent.trim();
 
   for (const block of incomingBlocks) {
+    if (isEmptyScssRuleBlock(block.full)) continue;
     if (existingRules.has(block.full)) continue;
 
     const norm = block.selector.replace(/\s+/g, " ").trim();
@@ -299,7 +313,7 @@ export function mergeScssWithoutDuplicates(
     }
 
     if (block.classes.length > 0 || !result.includes(block.full)) {
-      result = `${result}\n\n${block.full}`;
+      result = result ? `${result}\n\n${block.full}` : block.full;
       if (norm) existingSelectors.add(norm);
       existingRules.add(block.full);
     }

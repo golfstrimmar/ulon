@@ -140,7 +140,7 @@ export function buildHeroFromTemplates({
   const isFloatingCard = layoutVariant === "floating-card";
   const isCentered = !isSplit;
 
-  root.class = `hero ai-hero ${t.themeClass}`.trim();
+  root.class = `ai-hero hero ${t.themeClass}`.trim();
   root.style = `${rootPrefix}${t.rootVarsDecl} width: 100%; min-height: 520px; padding: ${isFloatingCard ? "64px 20px" : "88px 20px"}; box-sizing: border-box; display: flex; align-items: center; background: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; position: relative; overflow: hidden;`;
 
   const backgroundImage = findNodeByClass(root.children || [], "hero__bg");
@@ -149,7 +149,7 @@ export function buildHeroFromTemplates({
       ...imageTemplate.attributes,
       alt: plan.backgroundImageAlt || "Hero visual",
     };
-    backgroundImage.class = "hero__bg ai-hero__visual";
+    backgroundImage.class = "ai-hero__visual hero__bg";
   }
 
   const overlay = findNodeByClass(root.children || [], "is");
@@ -159,7 +159,7 @@ export function buildHeroFromTemplates({
 
   const container =
     findNodeByClass(root.children || [], "container") || containerTemplate;
-  container.class = "container ai-hero__container";
+  container.class = "ai-hero__container container";
 
   const containerLayoutCss = isSplit
     ? "display: grid; grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.12fr); gap: 48px; align-items: center;"
@@ -182,16 +182,16 @@ export function buildHeroFromTemplates({
     attributes: {},
     children: [],
   };
-  content.class = "hero__content ai-hero__content";
+  content.class = "ai-hero__content hero__content";
   content.style = `${isCentered ? "text-align: center; align-items: center;" : "text-align: left; align-items: flex-start;"} max-width: 680px; display: flex; flex-direction: column; gap: 18px;`;
 
   const titleTemplate = cloneNodes(h1Json)[0];
-  titleTemplate.class = "hero__title ai-hero__title";
+  titleTemplate.class = "ai-hero__title hero__title";
   titleTemplate.text = plan.title;
   titleTemplate.style = `margin: 0; max-width: 760px; font-family: ${t.fontDisplay}; font-size: ${t.sizeDisplay}; line-height: ${t.lhHeading}; font-weight: 800; color: ${t.title}; @media (max-width: 768px) { font-size: ${t.sizeH1}; }`;
 
   const subtitleTemplate = cloneNodes(pJson)[0];
-  subtitleTemplate.class = "hero__subtitle ai-hero__subtitle";
+  subtitleTemplate.class = "ai-hero__subtitle hero__subtitle";
   subtitleTemplate.text = plan.subtitle;
   subtitleTemplate.style = `margin: 0; max-width: 620px; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; line-height: ${t.lhBody}; color: ${t.text};`;
 
@@ -209,19 +209,19 @@ export function buildHeroFromTemplates({
     attributes: {},
     children: [],
   };
-  actions.class = "hero__actions ai-hero__actions";
+  actions.class = "ai-hero__actions hero__actions";
   actions.style = `display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; justify-content: ${isCentered ? "center" : "flex-start"};`;
 
   const primary = cloneNodes(buttonJson)[0];
   primary.tag = "a";
-  primary.class = "hero__btn--primary hero__btn ai-hero__btn-primary";
+  primary.class = "ai-hero__btn-primary hero__btn--primary hero__btn";
   primary.text = plan.primaryButtonLabel;
   primary.attributes = { href: plan.primaryButtonHref || "#contact" };
   primary.style = `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 12px 22px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; box-shadow: ${t.shadow}; transition: background 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); }`;
 
   const secondary = cloneNodes(buttonJson)[0];
   secondary.tag = "a";
-  secondary.class = "hero__btn--secondary hero__btn ai-hero__btn-secondary";
+  secondary.class = "ai-hero__btn-secondary hero__btn--secondary hero__btn";
   secondary.text = plan.secondaryButtonLabel;
   secondary.attributes = { href: plan.secondaryButtonHref || "#features" };
   secondary.style = `--btn-bg: ${t.surface}; --btn-hover: ${t.surfaceAlt}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 12px 22px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; ${t.backdropCss} text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; }`;
@@ -276,7 +276,7 @@ export function buildHeroFromTemplates({
       (node) => node.tag === "script",
     );
 
-    sliderRoot.class = `bunner-slider ai-hero__slider ${t.themeClass}`.trim();
+    sliderRoot.class = `ai-hero__slider bunner-slider ${t.themeClass}`.trim();
     sliderRoot.style = `${rootPrefix}${t.rootVarsDecl} width: 100%; max-width: none; min-height: 620px; height: min(720px, 82vh); padding: 0; box-sizing: border-box; background: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; position: relative; overflow: hidden;`;
 
     const sliderContainer =
@@ -298,7 +298,7 @@ export function buildHeroFromTemplates({
       sliderRoot.children = [...assets, ...(sliderContainer.children || [])];
 
       if (swiper) {
-        swiper.class = "bunner-slider__swiper swiper ai-hero__swiper";
+        swiper.class = "ai-hero__swiper bunner-slider__swiper swiper";
         swiper.style =
           "width: 100%; height: 100%; min-height: 620px; padding: 0; overflow: hidden; position: relative;";
 
@@ -409,7 +409,7 @@ export function buildHeroFromTemplates({
             const body: HtmlNode = {
               tag: "div",
               text: "",
-              class: "slide__body ai-hero__slider-body",
+              class: "ai-hero__slider-body slide__body",
               style:
                 "position: relative; z-index: 3; width: 100%; max-width: 1160px; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; text-align: left; box-sizing: border-box;",
               attributes: {},
@@ -429,13 +429,13 @@ export function buildHeroFromTemplates({
             };
 
             const slideContainer = cloneNodes(containerJson)[0];
-            slideContainer.class = "container ai-hero__slider-container";
+            slideContainer.class = "ai-hero__slider-container container";
             slideContainer.style =
               "max-width: 1790px; margin: 0 auto; width: calc(100vw - 40px); position: relative; z-index: 3; box-sizing: border-box;";
             slideContainer.children = [body];
 
             slide.class =
-              "bunner-slider__slide swiper-slide ai-hero__slider-slide";
+              "ai-hero__slider-slide bunner-slider__slide swiper-slide";
             slide.attributes = { "data-title": slidePlan.title };
             slide.style = `display: flex; align-items: center; justify-content: flex-start; width: 100%; height: 100%; min-height: 620px; background: ${t.bg}; position: relative; overflow: hidden; box-sizing: border-box;`;
             slide.children = [media, slideContainer];

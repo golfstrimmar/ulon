@@ -112,10 +112,11 @@ function resolveStyleWithVarMap(
 
 /**
  * Форматирует строку CSS-тела в аккуратный многострочный SCSS-блок .cls { ... }.
+ * Для пустого тела возвращает пустую строку, чтобы не засорять globalScss пустыми `{ }`.
  */
 export function formatScssClassBlock(cls: string, rawBody: string): string {
   const body = (rawBody || "").trim();
-  if (!body) return `.${cls} {\n}`;
+  if (!body) return "";
 
   const lines: string[] = [];
   let indent = 1;
@@ -171,6 +172,7 @@ export function formatScssClassBlock(cls: string, rawBody: string): string {
   const tail = body.slice(tokenStart).trim();
   if (tail) pushDecl(tail);
 
+  if (lines.length === 0) return "";
   return `.${cls} {\n${lines.join("\n")}\n}`;
 }
 
