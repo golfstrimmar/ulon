@@ -9,6 +9,7 @@ import {
   saveGlobalJs,
   saveHtmlJson,
 } from "@/store/htmlStorage";
+import { isDescendant } from "@/store/htmlTree";
 import {
   extractStylesAndScriptsFromNodes,
   mergeScssWithoutDuplicates,
@@ -182,7 +183,7 @@ export function useCanvasArea() {
     };
   }, [isSplit]);
 
-  // ─────🔹 Слушаем клики из PreviewArea
+  // ─────🔹 Слушаем клики и двойные клики удаления из PreviewArea
   useEffect(() => {
     const handleSelectFromPreview = (e: any) => {
       if (
@@ -216,12 +217,51 @@ export function useCanvasArea() {
       }
     };
 
+    const handleDeleteFromPreview = (e: any) => {
+      const detail = e?.detail || {};
+      const store = useCanvasStore.getState();
+      const currentTree = store.currentJson;
+      const target = findNodeByCriteria(currentTree, detail);
+      const targetKey = target?._key || detail.key || null;
+      if (!targetKey) return;
+
+      const deletedTouchesHovered = Boolean(
+        store.hoveredKey &&
+        (store.hoveredKey === targetKey ||
+          (target && isDescendant(target, store.hoveredKey))),
+      );
+      if (deletedTouchesHovered) {
+        store.setHoveredKey(null);
+      }
+      window.dispatchEvent(
+        new CustomEvent("plaza-node-hovered", { detail: null }),
+      );
+
+      const deletedTouchesClicked = Boolean(
+        store.clickedKey &&
+        (store.clickedKey === targetKey ||
+          (target && isDescendant(target, store.clickedKey))),
+      );
+      if (deletedTouchesClicked) {
+        window.dispatchEvent(new CustomEvent("plaza-node-deselected"));
+      }
+
+      void store.deleteNode(targetKey);
+      store.showHud(
+        `Deleted <${target?.tag || detail.tag || "node"}> (Ctrl+Z to undo)`,
+        "info",
+      );
+    };
+
     window.addEventListener("plaza-node-selected", handleSelectFromPreview);
-    return () =>
+    window.addEventListener("plaza-node-deleted", handleDeleteFromPreview);
+    return () => {
       window.removeEventListener(
         "plaza-node-selected",
         handleSelectFromPreview,
       );
+      window.removeEventListener("plaza-node-deleted", handleDeleteFromPreview);
+    };
   }, []);
 
   // ─────🔹 Внешние события обновления дерева и сворачивания

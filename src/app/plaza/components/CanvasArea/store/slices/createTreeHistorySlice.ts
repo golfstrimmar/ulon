@@ -189,6 +189,9 @@ function pruneRemovedKeys(state: CanvasState, removedSet: Set<string>) {
     selectedKeys: nextSelected,
     rightKeys: nextRight,
     collapsedKeys: nextCollapsed,
+    activeSectionKey: removedSet.has(state.activeSectionKey || "")
+      ? null
+      : state.activeSectionKey,
     templateSlotKeys: state.templateSlotKeys.filter((k) => !removedSet.has(k)),
     activeCloneSlotKeys: state.activeCloneSlotKeys.filter(
       (k) => !removedSet.has(k),

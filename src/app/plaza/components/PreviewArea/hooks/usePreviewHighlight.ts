@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 
 export const HIGHLIGHT_STYLE_ID = "plaza-highlight-style";
 export const HIGHLIGHT_CSS = `
@@ -16,6 +17,26 @@ export const HIGHLIGHT_CSS = `
   }
 `;
 
+const SVG_INNER_TAGS = new Set([
+  "path",
+  "circle",
+  "rect",
+  "line",
+  "polyline",
+  "polygon",
+  "ellipse",
+  "g",
+  "use",
+  "defs",
+  "clippath",
+  "mask",
+  "lineargradient",
+  "radialgradient",
+  "stop",
+]);
+
+const SINGLE_CLICK_DELAY_MS = 240;
+
 export interface SelectionPayload {
   key?: string | null;
   className?: string;
@@ -28,6 +49,54 @@ interface UsePreviewHighlightOptions {
   srcDoc: string;
 }
 
+function resolveTargetNodeElement(
+  rawTarget: HTMLElement,
+  forDelete: boolean,
+): Element {
+  let nodeEl: Element =
+    rawTarget.closest("[data-node-key]") || (rawTarget as Element);
+
+  const tag = nodeEl.tagName.toLowerCase();
+  if (SVG_INNER_TAGS.has(tag)) {
+    const svgOwner = nodeEl.closest("svg[data-node-key]");
+    if (svgOwner) {
+      nodeEl = svgOwner;
+    }
+  }
+
+  if (forDelete && nodeEl.tagName.toLowerCase() === "svg") {
+    const parent = nodeEl.parentElement;
+    if (
+      parent &&
+      parent.tagName.toLowerCase() === "i" &&
+      parent.hasAttribute("data-node-key") &&
+      parent.children.length === 1
+    ) {
+      nodeEl = parent;
+    }
+  }
+
+  return nodeEl;
+}
+
+function buildNodePayload(nodeEl: Element): SelectionPayload {
+  const rawClass = nodeEl.getAttribute("class") || "";
+  const cleanClass = rawClass
+    .split(/\s+/)
+    .filter(
+      (c) =>
+        Boolean(c) && c !== "plaza-node-selected" && c !== "plaza-node-hovered",
+    )
+    .join(" ");
+
+  return {
+    key: nodeEl.getAttribute("data-node-key") || null,
+    tag: nodeEl.tagName.toLowerCase(),
+    className: cleanClass,
+    text: nodeEl.textContent?.trim() || "",
+  };
+}
+
 export function usePreviewHighlight({
   iframeRef,
   srcDoc,
@@ -36,6 +105,16 @@ export function usePreviewHighlight({
     useState<SelectionPayload | null>(null);
   const activeSelectionRef = useRef<SelectionPayload | null>(null);
   activeSelectionRef.current = activeSelection;
+  const clickTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (clickTimeoutRef.current) {
+        clearTimeout(clickTimeoutRef.current);
+        clickTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
   const ensureStylesInjected = useCallback((doc: Document) => {
     if (!doc.getElementById(HIGHLIGHT_STYLE_ID)) {
@@ -107,7 +186,6 @@ export function usePreviewHighlight({
 
       ensureStylesInjected(doc);
 
-      // Снимаем предыдущий класс ховера
       doc.querySelectorAll(".plaza-node-hovered").forEach((el) => {
         el.classList.remove("plaza-node-hovered");
       });
@@ -157,7 +235,7 @@ export function usePreviewHighlight({
     applyHighlight(activeSelectionRef.current);
   }, [srcDoc, applyHighlight]);
 
-  // Iframe click interceptor
+  // Iframe click & double-click interceptor
   const initHighlighting = useCallback(
     (doc: Document) => {
       applyHighlight(activeSelectionRef.current);
@@ -180,31 +258,92 @@ export function usePreviewHighlight({
         }
         e.stopPropagation();
 
-        const nodeEl = target.closest<HTMLElement>("[data-node-key]") || target;
-        const key = nodeEl.getAttribute("data-node-key") || null;
+        if (clickTimeoutRef.current) {
+          clearTimeout(clickTimeoutRef.current);
+          clickTimeoutRef.current = null;
+        }
 
-        const payload: SelectionPayload = {
-          key,
-          tag: nodeEl.tagName.toLowerCase(),
-          className: nodeEl.getAttribute("class") || "",
-          text: nodeEl.textContent?.trim() || "",
-        };
+        if (e.detail >= 2) {
+          return;
+        }
+
+        const nodeEl = resolveTargetNodeElement(target, false);
+        const payload = buildNodePayload(nodeEl);
+
+        clickTimeoutRef.current = setTimeout(() => {
+          clickTimeoutRef.current = null;
+
+          doc.querySelectorAll(".plaza-node-hovered").forEach((el) => {
+            el.classList.remove("plaza-node-hovered");
+          });
+
+          setActiveSelection(payload);
+          applyHighlight(payload);
+
+          window.dispatchEvent(
+            new CustomEvent("plaza-node-selected", { detail: payload }),
+          );
+        }, SINGLE_CLICK_DELAY_MS);
+      };
+
+      const handleDocDblClick = (e: MouseEvent) => {
+        if (clickTimeoutRef.current) {
+          clearTimeout(clickTimeoutRef.current);
+          clickTimeoutRef.current = null;
+        }
+
+        const target = e.target as HTMLElement | null;
+        if (!target || target === doc.body || target === doc.documentElement) {
+          return;
+        }
+
+        const isEditableControl =
+          target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable;
+
+        if (isEditableControl) {
+          return;
+        }
+
+        const storeState = useCanvasStore.getState();
+        if (storeState.isArmingMarker || storeState.isTemplateMode) {
+          return;
+        }
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        try {
+          doc.getSelection()?.removeAllRanges();
+        } catch {}
+
+        const nodeEl = resolveTargetNodeElement(target, true);
+        if (nodeEl === doc.body || nodeEl === doc.documentElement) {
+          return;
+        }
+
+        const payload = buildNodePayload(nodeEl);
 
         doc.querySelectorAll(".plaza-node-hovered").forEach((el) => {
           el.classList.remove("plaza-node-hovered");
         });
 
-        setActiveSelection(payload);
-        applyHighlight(payload);
-
         window.dispatchEvent(
-          new CustomEvent("plaza-node-selected", { detail: payload }),
+          new CustomEvent("plaza-node-deleted", { detail: payload }),
         );
       };
 
       doc.addEventListener("click", handleDocClick);
+      doc.addEventListener("dblclick", handleDocDblClick);
       return () => {
+        if (clickTimeoutRef.current) {
+          clearTimeout(clickTimeoutRef.current);
+          clickTimeoutRef.current = null;
+        }
         doc.removeEventListener("click", handleDocClick);
+        doc.removeEventListener("dblclick", handleDocDblClick);
       };
     },
     [applyHighlight],
