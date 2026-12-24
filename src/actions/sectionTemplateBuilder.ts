@@ -10,6 +10,7 @@ import {
   buildIntroNodes,
   cloneChevronIcon,
   cloneNodes,
+  findAllNodesByClass,
   findNodeByClass,
   findNodeByTag,
   makeButtonLinkNode,
@@ -35,7 +36,6 @@ import {
   buildVideoContent,
 } from "./sectionLandingBuilders";
 
-import buttonJson from "../../public/json/buttons/button.json";
 import sliderJson from "../../public/json/sliders/slider.json";
 import carouselJson from "../../public/json/sliders/carousel.json";
 import centerScaleJson from "../../public/json/sliders/swiper-center-scale.json";
@@ -43,10 +43,8 @@ import accordionJson from "../../public/json/sections/accordion.json";
 import tabUnoJson from "../../public/json/sections/tab-uno.json";
 import tabHoverJson from "../../public/json/sections/tab-hover.json";
 import modalJson from "../../public/json/sections/modal.json";
-import formJson from "../../public/json/forms/form.json";
 import formRequestJson from "../../public/json/forms/form-request.json";
-import inputFieldJson from "../../public/json/inputs/input-field.json";
-import fCheckJson from "../../public/json/inputs/f-check.json";
+import contactFormJson from "../../public/json/forms/contact-form.json";
 
 export type {
   SectionAiPlan,
@@ -674,94 +672,130 @@ function buildTestimonialsContent(
   };
 }
 
-function buildFloatingInputField(params: {
-  id: string;
-  name: string;
-  label: string;
-  type?: string;
-  multiline?: boolean;
-  theme: ThemeConfig;
-}): { node: HtmlNode; scripts: HtmlNode[] } {
-  const { id, name, label, type = "text", multiline = false, theme } = params;
+function hydrateContactFormNode(
+  formNode: HtmlNode,
+  plan: SectionAiPlan,
+  theme: ThemeConfig,
+  options?: { fullWidth?: boolean },
+): void {
   const t = theme.css!;
-  const fieldNodes = cloneNodes(inputFieldJson);
-  const fieldset = fieldNodes.find((n) => n.tag !== "script")!;
-  const scripts = fieldNodes.filter((n) => n.tag === "script");
+  const maxWidthCss = options?.fullWidth
+    ? "max-width: none;"
+    : "max-width: 560px;";
+  const contactVars = `--contact-bg: ${t.bg}; --contact-card-bg: ${t.surface}; --contact-title: ${t.title}; --contact-text: ${t.text}; --contact-accent: ${t.primary}; --contact-accent-hover: ${t.primaryHover}; --contact-on-accent: ${t.onPrimary}; --contact-border: ${t.border};`;
 
-  const activeSelector = multiline
-    ? "&:has(textarea:focus), &:has(textarea:not(:placeholder-shown))"
-    : "&:has(input:focus), &:has(input:not(:placeholder-shown))";
-  const focusSelector = multiline
-    ? "&:has(textarea:focus)"
-    : "&:has(input:focus)";
-  const filledSelector = multiline
-    ? "&:has(textarea:not(:placeholder-shown))"
-    : "&:has(input:not(:placeholder-shown))";
+  formNode.class = "contact-form ai-contact__form";
+  formNode.attributes = { action: "#", method: "post" };
+  formNode.style = `${contactVars} display: flex; flex-direction: column; gap: 16px; width: 100%; min-width: 0; ${maxWidthCss} margin: 0 auto; text-align: left; background: ${t.surface}; padding: 32px; border-radius: ${t.radius}; border: ${t.borderWidth} solid ${t.border}; box-shadow: ${t.shadow}; ${t.backdropCss} box-sizing: border-box;`;
 
-  fieldset.class = multiline
-    ? "ai-contact__field--textarea ai-contact__field field-t js-container-input"
-    : "ai-contact__field field-t js-container-input";
-  fieldset.style = `--field-border: ${t.border}; --field-accent: ${t.primary}; --field-text: ${t.title}; position: relative; width: 100%; text-align: left; display: block; padding: 0 12px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; outline: none; transition: border-color 200ms ease; ${
-    multiline ? "min-height: 112px; height: auto;" : "height: 44px;"
-  } background: ${t.surface}; box-sizing: border-box; &:hover { border-color: ${t.primary}; } ${activeSelector} { border-color: ${t.primary}; } ${focusSelector} > legend, ${filledSelector} > legend { visibility: visible; max-width: 100%; } ${focusSelector} > label, ${filledSelector} > label { top: 0; padding: 0 6px; left: 8px; color: ${t.primary}; transform: translateY(-50%); font-size: 11px; background: ${t.surface}; }`;
+  const fieldsets = findAllNodesByClass(
+    formNode.children || [],
+    "js-container-input",
+  );
+  const fieldConfigs = [
+    {
+      name: "name",
+      type: "text",
+      label: plan.formNameLabel || "Your Name",
+      multiline: false,
+    },
+    {
+      name: "contact",
+      type: "text",
+      label: plan.formEmailLabel || plan.formPhoneLabel || "Phone or Email",
+      multiline: false,
+    },
+    {
+      name: "message",
+      type: "text",
+      label: plan.formMessageLabel || "Comments or Notes",
+      multiline: true,
+    },
+  ];
 
-  const legendEl = findNodeByClass(fieldset.children || [], "field-t-legend");
-  if (legendEl) {
-    legendEl.style =
-      "display: block; width: auto; float: none; padding: 0; font-size: 11px; visibility: hidden; max-width: 0%; height: 0; transition: max-width 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: inherit; white-space: nowrap;";
-    const legendSpan = findNodeByClass(legendEl.children || [], "field-t-span");
+  fieldsets.forEach((fs, idx) => {
+    const cfg = fieldConfigs[idx];
+    if (!cfg) return;
+
+    fs.style = `${fs.style || ""} min-width: 0;`.trim();
+
+    const fieldId = makeUid(`cf-${cfg.name}`);
+    const legendSpan =
+      findNodeByClass(fs.children || [], "field-t-span") ||
+      findNodeByClass(fs.children || [], "field-textarea-span");
     if (legendSpan) {
-      legendSpan.text = label;
-      legendSpan.style =
-        "padding: 0 5px; display: inline-block; max-height: 11px; line-height: 1; opacity: 0; transition: all 200ms cubic-bezier(0.0, 0, 0.2, 1); font-family: inherit;";
+      legendSpan.text = cfg.label;
+    }
+
+    const inputEl =
+      findNodeByClass(fs.children || [], "field-t-input") ||
+      findNodeByClass(fs.children || [], "field-textarea-textarea") ||
+      findNodeByTag(fs.children || [], cfg.multiline ? "textarea" : "input");
+    if (inputEl) {
+      inputEl.attributes = {
+        ...(inputEl.attributes || {}),
+        id: fieldId,
+        name: cfg.name,
+        placeholder: " ",
+        ...(!cfg.multiline ? { type: cfg.type, required: "required" } : {}),
+      };
+    }
+
+    const labelEl =
+      findNodeByClass(fs.children || [], "field-t-label") ||
+      findNodeByClass(fs.children || [], "field-textarea-label") ||
+      findNodeByTag(fs.children || [], "label");
+    if (labelEl) {
+      labelEl.text = cfg.label;
+      labelEl.attributes = {
+        ...(labelEl.attributes || {}),
+        for: fieldId,
+      };
+    }
+  });
+
+  const checkWrap = findNodeByClass(formNode.children || [], "input-check");
+  if (checkWrap) {
+    const checkId = makeUid("cf-consent");
+    const checkInput = findNodeByClass(
+      checkWrap.children || [],
+      "input-check-native",
+    );
+    if (checkInput) {
+      checkInput.attributes = {
+        id: checkId,
+        name: "consent",
+        type: "checkbox",
+        required: "required",
+      };
+    }
+    const checkLabel = findNodeByClass(
+      checkWrap.children || [],
+      "input-check-label",
+    );
+    if (checkLabel) {
+      checkLabel.text =
+        plan.formConsentText || "I agree to the processing of personal data";
+      checkLabel.attributes = { for: checkId };
     }
   }
 
-  const inputEl = findNodeByClass(fieldset.children || [], "field-t-input");
-  if (inputEl) {
-    if (multiline) {
-      inputEl.tag = "textarea";
-      inputEl.class = "ai-contact__textarea field-t-input";
-      inputEl.attributes = {
-        id,
-        name,
-        rows: "4",
-        placeholder: label,
-      };
-      inputEl.style = `display: block; width: 100%; min-height: 110px; padding: 14px 2px; border: 0; appearance: none; outline: none; background-color: transparent; resize: vertical; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; line-height: ${t.lhBody}; box-sizing: border-box; &::placeholder { opacity: 0; }`;
-    } else {
-      inputEl.class = "ai-contact__input field-t-input";
-      inputEl.attributes = {
-        id,
-        name,
-        type,
-        required: "true",
-        placeholder: label,
-      };
-      inputEl.style = `display: block; width: 100%; height: 100%; padding: 0 12px; border: 0; appearance: none; outline: none; background-color: transparent; position: absolute; top: 50%; transform: translateY(-50%); left: 0; z-index: 10; min-height: 42px; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; box-sizing: border-box; &::placeholder { opacity: 0; }`;
-    }
+  const submitBtn = findNodeByClass(
+    formNode.children || [],
+    "contact-form__submit",
+  );
+  if (submitBtn) {
+    submitBtn.text =
+      plan.formSubmitLabel || plan.primaryButtonLabel || "Send Request";
+    submitBtn.attributes = { type: "submit" };
   }
-
-  const labelEl = findNodeByClass(fieldset.children || [], "field-t-label");
-  if (labelEl) {
-    labelEl.class = multiline
-      ? "ai-contact__label--textarea ai-contact__label field-t-label"
-      : "ai-contact__label field-t-label";
-    labelEl.text = label;
-    labelEl.attributes = { for: id };
-    labelEl.style = `display: inline-block; position: absolute; ${
-      multiline ? "top: 20px;" : "top: 50%;"
-    } transform: translateY(-50%); left: 12px; z-index: 20; color: ${t.text}; font-family: ${t.fontBody}; font-size: 13px; padding: 0; transition: all 200ms ease; pointer-events: none; background: ${t.surface};`;
-  }
-
-  return { node: fieldset, scripts };
 }
 
 function buildContactContent(
   plan: SectionAiPlan,
   displayMode: SectionDisplayMode,
   theme: ThemeConfig,
-): { node: HtmlNode; scripts: HtmlNode[] } {
+): { node: HtmlNode; scripts: HtmlNode[]; isStandaloneSection?: boolean } {
   const t = theme.css!;
   const scripts: HtmlNode[] = [];
 
@@ -772,6 +806,8 @@ function buildContactContent(
       theme,
     );
     scripts.push(...rawReq.filter((n) => n.tag === "script"));
+
+    reqForm.style = `${reqForm.style || ""} min-width: 0;`.trim();
 
     const titleEl = findNodeByClass(
       reqForm.children || [],
@@ -820,99 +856,70 @@ function buildContactContent(
     return { node: reqForm, scripts };
   }
 
-  const formCard = makeCardNode(
-    "ai-contact__card",
-    `width: 100%; max-width: 560px; margin: 0 auto; padding: 32px; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; ${t.backdropCss} box-sizing: border-box;`,
-  );
-
-  const formNode = cloneNodes(formJson)[0];
-  formNode.class = "ai-contact__form form";
-  formNode.attributes = { action: "#", method: "post" };
-  formNode.style = "display: flex; flex-direction: column; gap: 14px;";
-
-  const nameField = buildFloatingInputField({
-    id: makeUid("contact-name"),
-    name: "name",
-    label: plan.formNameLabel || "Name",
-    type: "text",
+  const rawContact = cloneNodes(contactFormJson);
+  const contactSection = normalizeLegacyTemplateVars(
+    rawContact.find((n) => n.tag !== "script")!,
     theme,
-  });
-  const emailField = buildFloatingInputField({
-    id: makeUid("contact-email"),
-    name: "email",
-    label: plan.formEmailLabel || "Email",
-    type: "email",
-    theme,
-  });
-  const msgField = buildFloatingInputField({
-    id: makeUid("contact-msg"),
-    name: "message",
-    label: plan.formMessageLabel || "Message",
-    multiline: true,
-    theme,
-  });
-
-  scripts.push(
-    ...nameField.scripts,
-    ...emailField.scripts,
-    ...msgField.scripts,
   );
+  scripts.push(...rawContact.filter((n) => n.tag === "script"));
 
-  const checkNodes = cloneNodes(fCheckJson);
-  const checkRoot = checkNodes.find((n) => n.tag !== "script")!;
-  scripts.push(...checkNodes.filter((n) => n.tag === "script"));
+  if (displayMode === "contact-form") {
+    contactSection.class = `contact-section ai-contact ${t.themeClass}`.trim();
+    contactSection.style = `${t.rootVarsDecl} --contact-bg: ${t.bg}; --contact-card-bg: ${t.surface}; --contact-title: ${t.title}; --contact-text: ${t.text}; --contact-accent: ${t.primary}; --contact-accent-hover: ${t.primaryHover}; --contact-on-accent: ${t.onPrimary}; --contact-border: ${t.border}; width: 100%; padding: 72px 20px; background-color: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; position: relative; box-sizing: border-box;`;
 
-  const checkId = makeUid("contact-consent");
-  checkRoot.class = "ai-contact__consent input-check";
-  checkRoot.style = `--check-border: ${t.border}; --check-active: ${t.primary}; --check-on-active: ${t.onPrimary}; --check-text: ${t.text}; position: relative; display: inline-flex; align-items: center; min-height: 22px;`;
+    const containerEl = findNodeByClass(
+      contactSection.children || [],
+      "container",
+    );
+    if (containerEl) {
+      containerEl.class = "container ai-contact__container";
+      containerEl.style =
+        "width: 100%; max-width: 640px; margin: 0 auto; padding: 0; box-sizing: border-box; text-align: center;";
+    }
 
-  const checkInput = findNodeByClass(
-    checkRoot.children || [],
-    "input-check-native",
-  );
-  if (checkInput) {
-    checkInput.attributes = {
-      id: checkId,
-      name: "consent",
-      type: "checkbox",
-      required: "true",
-    };
+    const titleEl = findNodeByClass(
+      contactSection.children || [],
+      "contact-section__title",
+    );
+    if (titleEl) {
+      titleEl.text = plan.title || "Submit a Request Online";
+      titleEl.style = `font-family: ${t.fontDisplay}; font-size: ${t.sizeH2}; font-weight: 700; color: ${t.title}; margin: 0 0 12px 0; line-height: ${t.lhHeading};`;
+    }
+
+    const subtitleEl = findNodeByClass(
+      contactSection.children || [],
+      "contact-section__subtitle",
+    );
+    if (subtitleEl) {
+      subtitleEl.text =
+        plan.subtitle || "Send us a message and we will reply shortly.";
+      subtitleEl.style = `font-family: ${t.fontBody}; font-size: ${t.sizeBody}; color: ${t.text}; margin: 0 0 32px 0; line-height: ${t.lhBody};`;
+    }
+
+    const innerForm = findNodeByClass(
+      contactSection.children || [],
+      "contact-form",
+    );
+    if (innerForm) {
+      hydrateContactFormNode(innerForm, plan, theme, { fullWidth: true });
+    }
+
+    return { node: contactSection, scripts, isStandaloneSection: true };
   }
 
-  const checkLabel = findNodeByClass(
-    checkRoot.children || [],
-    "input-check-label",
-  );
-  if (checkLabel) {
-    checkLabel.text = plan.formConsentText || "I agree to the Privacy Policy";
-    checkLabel.attributes = { for: checkId };
-    checkLabel.style = `position: relative; display: inline-flex; align-items: center; padding-left: 24px; cursor: pointer; font-family: ${t.fontBody}; font-size: 12px; line-height: 1.4; color: ${t.text}; user-select: none; &::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border-radius: ${t.radiusBtn}; background-color: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; transition: all 0.2s ease; box-sizing: border-box; } &::after { content: ''; position: absolute; left: 5px; top: 50%; width: 4px; height: 8px; border: solid ${t.onPrimary}; border-width: 0 2px 2px 0; transform: translateY(-60%) rotate(45deg) scale(0); opacity: 0; transition: transform 0.15s ease-in-out, opacity 0.15s ease-in-out; box-sizing: border-box; } &:hover::before { border-color: ${t.primary}; }`;
-  }
+  const templateForm = findNodeByClass(
+    contactSection.children || [],
+    "contact-form",
+  )!;
+  const isSplitContacts = displayMode === "split-contacts";
+  hydrateContactFormNode(templateForm, plan, theme, {
+    fullWidth: isSplitContacts,
+  });
 
-  const tplBtn = cloneNodes(buttonJson)[0];
-  const submitBtn: HtmlNode = {
-    ...tplBtn,
-    tag: "button",
-    text: plan.formSubmitLabel || plan.primaryButtonLabel || "Send message",
-    class: `ai-contact__submit ${tplBtn.class || "btn"}`.trim(),
-    style: `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 24px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; box-shadow: ${t.shadow}; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: var(--btn-hover); border-color: var(--btn-hover); }`,
-    attributes: { type: "submit" },
-    children: [],
-  };
-
-  formNode.children = [
-    nameField.node,
-    emailField.node,
-    msgField.node,
-    checkRoot,
-    submitBtn,
-  ];
-  formCard.children = [formNode];
-
-  if (displayMode === "split-contacts") {
+  if (isSplitContacts) {
     const infoCard = makeCardNode(
       "ai-contact__info-card",
-      `background: ${t.surfaceAlt}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px;`,
+      `background: ${t.surfaceAlt}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 32px; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; gap: 16px;`,
     );
     infoCard.children = [
       makeHeadingNode(
@@ -949,15 +956,15 @@ function buildContactContent(
         text: "",
         class: "ai-contact__split",
         style:
-          "display: grid; grid-template-columns: minmax(240px, 0.85fr) minmax(300px, 1.15fr); gap: 24px; width: 100%; align-items: stretch; @media (max-width: 860px) { grid-template-columns: 1fr; }",
+          "display: grid; grid-template-columns: minmax(260px, 0.85fr) minmax(320px, 1.15fr); gap: 28px; width: 100%; align-items: stretch; @media (max-width: 860px) { grid-template-columns: 1fr; }",
         attributes: {},
-        children: [infoCard, formCard],
+        children: [infoCard, templateForm],
       },
       scripts,
     };
   }
 
-  return { node: formCard, scripts };
+  return { node: templateForm, scripts };
 }
 
 function buildCtaContent(
@@ -1048,10 +1055,15 @@ export function buildSectionFromTemplates(params: {
   const prefix = `ai-${sectionType}`;
   const dualTheme = theme.css ? theme : buildDualLayerThemeProxy(theme, prefix);
 
+  const effectiveLayoutVariant: SectionLayoutVariant =
+    sectionType === "contact" && displayMode === "split-contacts"
+      ? "centered"
+      : layoutVariant;
+
   const alignLeft =
-    layoutVariant === "split-left" ||
-    layoutVariant === "split-right" ||
-    layoutVariant === "sticky-sidebar";
+    effectiveLayoutVariant === "split-left" ||
+    effectiveLayoutVariant === "split-right" ||
+    effectiveLayoutVariant === "sticky-sidebar";
 
   const sectionClass =
     sectionType === "testimonials" ? "ai-reviews" : `ai-${sectionType}`;
@@ -1086,7 +1098,7 @@ export function buildSectionFromTemplates(params: {
   let isStandaloneSection = false;
 
   if (sectionType === "pricing") {
-    contentNode = buildPricingContent(plan, layoutVariant, dualTheme);
+    contentNode = buildPricingContent(plan, effectiveLayoutVariant, dualTheme);
   } else if (sectionType === "faq") {
     const faqRes = buildFaqContent(plan, displayMode, dualTheme);
     contentNode = faqRes.node;
@@ -1094,7 +1106,7 @@ export function buildSectionFromTemplates(params: {
   } else if (sectionType === "testimonials") {
     const revRes = buildTestimonialsContent(
       plan,
-      layoutVariant,
+      effectiveLayoutVariant,
       displayMode,
       dualTheme,
     );
@@ -1104,23 +1116,24 @@ export function buildSectionFromTemplates(params: {
   } else if (sectionType === "contact") {
     const contactRes = buildContactContent(plan, displayMode, dualTheme);
     contentNode = contactRes.node;
+    isStandaloneSection = Boolean(contactRes.isStandaloneSection);
     pushUniqueScripts(contactRes.scripts);
   } else if (sectionType === "cta") {
     const ctaRes = buildCtaContent(plan, alignLeft, displayMode, dualTheme);
     contentNode = ctaRes.node;
     pushUniqueScripts(ctaRes.scripts);
   } else if (sectionType === "stats") {
-    const res = buildStatsContent(plan, layoutVariant, dualTheme);
+    const res = buildStatsContent(plan, effectiveLayoutVariant, dualTheme);
     contentNode = res.node;
     pushUniqueScripts(res.scripts);
   } else if (sectionType === "ratings") {
-    const res = buildRatingsContent(plan, layoutVariant, dualTheme);
+    const res = buildRatingsContent(plan, effectiveLayoutVariant, dualTheme);
     contentNode = res.node;
     pushUniqueScripts(res.scripts);
   } else if (sectionType === "services") {
     const res = buildServicesContent(
       plan,
-      layoutVariant,
+      effectiveLayoutVariant,
       displayMode,
       dualTheme,
     );
@@ -1128,7 +1141,7 @@ export function buildSectionFromTemplates(params: {
     isStandaloneSection = Boolean(res.isStandaloneSection);
     pushUniqueScripts(res.scripts);
   } else if (sectionType === "steps") {
-    const res = buildStepsContent(plan, layoutVariant, dualTheme);
+    const res = buildStepsContent(plan, effectiveLayoutVariant, dualTheme);
     contentNode = res.node;
     pushUniqueScripts(res.scripts);
   } else if (sectionType === "tabs") {
@@ -1154,7 +1167,7 @@ export function buildSectionFromTemplates(params: {
     contentNode = res.node;
     pushUniqueScripts(res.scripts);
   } else {
-    contentNode = buildFeaturesContent(plan, layoutVariant, dualTheme);
+    contentNode = buildFeaturesContent(plan, effectiveLayoutVariant, dualTheme);
   }
 
   const sectionNode = isStandaloneSection
@@ -1163,7 +1176,7 @@ export function buildSectionFromTemplates(params: {
         introNodes,
         contentNode,
         sectionClass,
-        layoutVariant,
+        layoutVariant: effectiveLayoutVariant,
         theme: dualTheme,
         rootCssVars,
       });

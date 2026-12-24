@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useLiveStyle } from "./useLiveStyle";
 import {
   getColorVariables,
@@ -12,14 +12,18 @@ import { styleHistory } from "@/lib/styleHistory";
 import {
   type ColorToken,
   type ColorTarget,
+  type BlurTarget,
   colorToRgba,
   areColorsEqual,
   getComputedColorFromDom,
   parseDbVariablesToTokens,
   extractTokenFromScss,
+  extractColorAlphaFromScss,
+  buildColorWithAlpha,
+  extractBlurFromScss,
 } from "../models/colorControlModel";
 
-export type { ColorToken, ColorTarget };
+export type { ColorToken, ColorTarget, BlurTarget };
 export { colorToRgba, areColorsEqual };
 
 interface UseColorControlProps {
@@ -38,6 +42,15 @@ export function useColorControl({
   const [dbTokens, setDbTokens] = useState<ColorToken[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+
+  const [colorAlpha, setColorAlpha] = useState<number>(100);
+  const colorAlphaRef = useRef<number>(100);
+  const isDraggingAlphaRef = useRef<boolean>(false);
+
+  const [blurMode, setBlurMode] = useState<BlurTarget>("backdrop");
+  const [blurPx, setBlurPx] = useState<number>(0);
+  const blurPxRef = useRef<number>(0);
+  const isDraggingBlurRef = useRef<boolean>(false);
 
   const [activeColors, setActiveColors] = useState<{
     color: string | null;
@@ -61,6 +74,32 @@ export function useColorControl({
       background: scssBg || getComputedColorFromDom(currentClass, "background"),
       border: scssBorder || getComputedColorFromDom(currentClass, "border"),
     });
+  }, [currentClass, currentScssText]);
+
+  useEffect(() => {
+    if (!target || isDraggingAlphaRef.current) return;
+    const nextAlpha = extractColorAlphaFromScss(target, currentScssText);
+    colorAlphaRef.current = nextAlpha;
+    setColorAlpha(nextAlpha);
+  }, [target, currentClass, currentScssText]);
+
+  useEffect(() => {
+    if (isDraggingBlurRef.current) return;
+    const backdropVal = extractBlurFromScss(currentScssText, "backdrop");
+    const elementVal = extractBlurFromScss(currentScssText, "element");
+
+    if (backdropVal > 0) {
+      setBlurMode("backdrop");
+      blurPxRef.current = backdropVal;
+      setBlurPx(backdropVal);
+    } else if (elementVal > 0) {
+      setBlurMode("element");
+      blurPxRef.current = elementVal;
+      setBlurPx(elementVal);
+    } else {
+      blurPxRef.current = 0;
+      setBlurPx(0);
+    }
   }, [currentClass, currentScssText]);
 
   const loadDbTokens = useCallback(async () => {
@@ -205,6 +244,37 @@ export function useColorControl({
     [dbTokens, githubTokens],
   );
 
+  const findTokenByIdentifier = useCallback(
+    (tokenOrColor: string | null): ColorToken | null => {
+      if (!tokenOrColor || tokenOrColor === "transparent") return null;
+      const clean = tokenOrColor.trim().replace(/^(\$|--)/, "");
+      return (
+        allTokens.find(
+          (t) =>
+            t.name === clean ||
+            t.varName === tokenOrColor ||
+            areColorsEqual(t.value, tokenOrColor),
+        ) || null
+      );
+    },
+    [allTokens],
+  );
+
+  const applyTargetLiveOnly = useCallback(
+    (activeTarget: ColorTarget, liveValue: string) => {
+      if (activeTarget === "border") {
+        applyLiveStyle(currentClass, "border", `1px solid ${liveValue}`);
+      } else {
+        applyLiveStyle(
+          currentClass,
+          activeTarget === "background" ? "background-color" : "color",
+          liveValue,
+        );
+      }
+    },
+    [applyLiveStyle, currentClass],
+  );
+
   const applyTargetValue = useCallback(
     (
       activeTarget: ColorTarget,
@@ -217,36 +287,135 @@ export function useColorControl({
         [activeTarget]: displayName,
       }));
 
+      applyTargetLiveOnly(activeTarget, liveValue);
+
       if (activeTarget === "border") {
-        applyLiveStyle(currentClass, "border", `1px solid ${liveValue}` as any);
         onApplySnippet(`border: 1px solid ${snippetValue};`);
       } else {
-        applyLiveStyle(
-          currentClass,
-          activeTarget === "background" ? "background-color" : "color",
-          liveValue as any,
-        );
         onApplySnippet(`${activeTarget}: ${snippetValue};`);
       }
     },
-    [applyLiveStyle, currentClass, onApplySnippet],
+    [applyTargetLiveOnly, onApplySnippet],
   );
 
   const handleSelectColor = useCallback(
     (token: ColorToken) => {
       if (!target) return;
-      const snippetValue = token.varName.startsWith("$")
-        ? token.varName
-        : `var(${token.varName})`;
-      applyTargetValue(target, token.name, token.value, snippetValue);
+      const nextAlpha =
+        colorAlphaRef.current === 0 ? 100 : colorAlphaRef.current;
+      colorAlphaRef.current = nextAlpha;
+      setColorAlpha(nextAlpha);
+
+      const { liveValue, snippetValue } = buildColorWithAlpha(
+        token,
+        token.value,
+        nextAlpha,
+      );
+      applyTargetValue(target, token.name, liveValue, snippetValue);
     },
     [target, applyTargetValue],
   );
 
   const handleSelectTransparent = useCallback(() => {
     if (!target) return;
+    colorAlphaRef.current = 0;
+    setColorAlpha(0);
     applyTargetValue(target, "transparent", "transparent", "transparent");
   }, [target, applyTargetValue]);
+
+  const handleAlphaInput = useCallback(
+    (nextAlpha: number) => {
+      if (!target) return;
+      isDraggingAlphaRef.current = true;
+      const clamped = Math.max(0, Math.min(100, Math.round(nextAlpha)));
+      colorAlphaRef.current = clamped;
+      setColorAlpha(clamped);
+
+      const currentTokenOrColor = activeColors[target];
+      const matchedToken = findTokenByIdentifier(currentTokenOrColor);
+      const { liveValue } = buildColorWithAlpha(
+        matchedToken,
+        currentTokenOrColor,
+        clamped,
+      );
+      applyTargetLiveOnly(target, liveValue);
+    },
+    [target, activeColors, findTokenByIdentifier, applyTargetLiveOnly],
+  );
+
+  const handleAlphaCommit = useCallback(
+    (overrideAlpha?: number) => {
+      isDraggingAlphaRef.current = false;
+      if (!target) return;
+
+      const alphaToCommit =
+        overrideAlpha !== undefined
+          ? Math.max(0, Math.min(100, Math.round(overrideAlpha)))
+          : colorAlphaRef.current;
+
+      colorAlphaRef.current = alphaToCommit;
+      setColorAlpha(alphaToCommit);
+
+      const currentTokenOrColor = activeColors[target];
+      const matchedToken = findTokenByIdentifier(currentTokenOrColor);
+      const { liveValue, snippetValue } = buildColorWithAlpha(
+        matchedToken,
+        currentTokenOrColor,
+        alphaToCommit,
+      );
+      const displayName =
+        matchedToken?.name ||
+        (currentTokenOrColor && currentTokenOrColor !== "transparent"
+          ? currentTokenOrColor
+          : snippetValue);
+
+      applyTargetValue(target, displayName, liveValue, snippetValue);
+    },
+    [target, activeColors, findTokenByIdentifier, applyTargetValue],
+  );
+
+  const handleBlurModeChange = useCallback(
+    (nextMode: BlurTarget) => {
+      setBlurMode(nextMode);
+      const nextVal = extractBlurFromScss(currentScssText, nextMode);
+      blurPxRef.current = nextVal;
+      setBlurPx(nextVal);
+    },
+    [currentScssText],
+  );
+
+  const handleBlurInput = useCallback(
+    (nextBlur: number) => {
+      isDraggingBlurRef.current = true;
+      const clamped = Math.max(0, Math.min(40, Math.round(nextBlur * 10) / 10));
+      blurPxRef.current = clamped;
+      setBlurPx(clamped);
+
+      const cssProp = blurMode === "backdrop" ? "backdrop-filter" : "filter";
+      const liveVal = clamped > 0 ? `blur(${clamped}px)` : "none";
+      applyLiveStyle(currentClass, cssProp, liveVal);
+    },
+    [applyLiveStyle, currentClass, blurMode],
+  );
+
+  const handleBlurCommit = useCallback(
+    (overrideBlur?: number) => {
+      isDraggingBlurRef.current = false;
+      const val =
+        overrideBlur !== undefined
+          ? Math.max(0, Math.min(40, Math.round(overrideBlur * 10) / 10))
+          : blurPxRef.current;
+
+      blurPxRef.current = val;
+      setBlurPx(val);
+
+      const cssProp = blurMode === "backdrop" ? "backdrop-filter" : "filter";
+      const cssVal = val > 0 ? `blur(${val}px)` : "none";
+      applyLiveStyle(currentClass, cssProp, cssVal);
+      onApplySnippet(`${cssProp}: ${cssVal};`);
+    },
+    [applyLiveStyle, currentClass, blurMode, onApplySnippet],
+  );
 
   const getColorPreviewValue = useCallback(
     (tokenOrColor: string | null): string => {
@@ -268,10 +437,18 @@ export function useColorControl({
     githubTokens,
     allTokens,
     activeColors,
+    colorAlpha,
+    blurMode,
+    blurPx,
     loading,
     error,
     handleSelectColor,
     handleSelectTransparent,
+    handleAlphaInput,
+    handleAlphaCommit,
+    handleBlurModeChange,
+    handleBlurInput,
+    handleBlurCommit,
     getColorPreviewValue,
     handleClearDbColors,
   };

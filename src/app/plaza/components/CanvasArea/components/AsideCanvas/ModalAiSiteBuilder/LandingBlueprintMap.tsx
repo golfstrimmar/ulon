@@ -332,7 +332,7 @@ export function LandingBlueprintMap({
         ))}
       </div>
 
-      {/* Map list */}
+      {/* Map list (full height, no scroll clamp) */}
       <div
         onDragOver={handleEndZoneDragOver}
         onDragLeave={(e) => {
@@ -343,7 +343,7 @@ export function LandingBlueprintMap({
         }}
         onDrop={handleEndZoneDrop}
         className={[
-          "max-h-[290px] min-h-[160px] space-y-1.5 overflow-y-auto rounded-xl border p-2 transition-colors",
+          "space-y-1.5 rounded-xl border p-2 transition-colors",
           isEndZoneActive
             ? "border-indigo-400/70 bg-indigo-500/[0.07]"
             : "border-white/10 bg-[#090d16]/80",

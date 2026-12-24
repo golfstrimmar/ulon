@@ -32,6 +32,7 @@ export type SectionDisplayMode =
   | "video-youtube"
   | "video-plyr"
   | "video-slider"
+  | "contact-form"
   | "request-card"
   | "split-contacts"
   | "modal-cta";
@@ -373,7 +374,7 @@ export function wrapInSectionLayout(params: {
       text: "",
       class: `${sectionClass}__intro`,
       style:
-        "display: flex; flex-direction: column; align-items: flex-start; gap: 16px;",
+        "display: flex; flex-direction: column; align-items: flex-start; gap: 16px; min-width: 0;",
       attributes: {},
       children: introNodes,
     };
@@ -393,7 +394,7 @@ export function wrapInSectionLayout(params: {
           text: "",
           class: `${sectionClass}__sticky`,
           style:
-            "position: sticky; top: 28px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; @media (max-width: 860px) { position: static; }",
+            "position: sticky; top: 28px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; @media (max-width: 860px) { position: static; }",
           attributes: {},
           children: introNodes,
         },

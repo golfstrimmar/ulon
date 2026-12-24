@@ -300,10 +300,18 @@ export const BLOCK_DISPLAY_MODES: Partial<
   ],
   contact: [
     {
+      id: "contact-form",
+      label: "Contact Form",
+      desc: "Native centered section with floating fields",
+      templateHint: "contact-form.json",
+      standalone: true,
+      hideLayoutPicker: true,
+    },
+    {
       id: "default",
       label: "Floating Form",
-      desc: "Clean card with floating label fields",
-      templateHint: "form.json + input-field.json",
+      desc: "Floating label fields with selectable layout",
+      templateHint: "contact-form.json",
     },
     {
       id: "request-card",
@@ -315,7 +323,7 @@ export const BLOCK_DISPLAY_MODES: Partial<
       id: "split-contacts",
       label: "Form + Contacts",
       desc: "Direct contact details beside form",
-      templateHint: "card.json + input-field.json",
+      templateHint: "contact-form.json + card.json",
       hideLayoutPicker: true,
     },
   ],
@@ -503,7 +511,7 @@ export const LANDING_BLOCK_CATALOG: LandingBlockCatalogItem[] = [
     category: "conversion",
     repeatable: true,
     defaultLayout: "split-left",
-    defaultDisplayMode: "default",
+    defaultDisplayMode: "contact-form",
   },
 ];
 

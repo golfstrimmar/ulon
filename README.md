@@ -164,6 +164,7 @@ D:\WEB\ulon\src\app\plaza\components\PreviewArea\components\ModalJsonHtml.tsx
 npx repomix --include "src/pages/**,package.json,src/App.tsx"
 npx repomix --include "src/actions/**"
 npx repomix --include "src/app/plaza/components/CanvasArea/components/AsideCanvas/**"
+npx repomix --include "src/app/plaza/components/CanvasArea/**"
 
 npx repomix --include "public/json/sections/**"
 npx repomix --include "public/json/**"

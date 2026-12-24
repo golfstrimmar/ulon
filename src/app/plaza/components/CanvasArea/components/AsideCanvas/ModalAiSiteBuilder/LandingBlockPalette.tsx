@@ -140,7 +140,7 @@ export function LandingBlockPalette({
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-8">
                 {items.map((item) => {
                   const count = countsByType.get(item.type) ?? 0;
                   const isIncluded = count > 0;

@@ -6,6 +6,7 @@ export interface ColorToken {
 }
 
 export type ColorTarget = "color" | "background" | "border";
+export type BlurTarget = "backdrop" | "element";
 
 const PROP_PATTERN: Record<ColorTarget, string> = {
   border: "border(?:-color)?",
@@ -167,17 +168,137 @@ export function extractTokenFromScss(
   );
   if (varMatch) return (varMatch[1] || varMatch[2]).trim();
 
-  if (new RegExp(`(?:^|\\s|;)${pattern}\\s*:[^;]*\\btransparent\\b`, "i").test(scss)) {
+  if (
+    new RegExp(
+      `(?:^|\\s|;)${pattern}\\s*:\\s*transparent\\s*(?:;|}|$)`,
+      "i",
+    ).test(scss)
+  ) {
     return "transparent";
   }
 
   const rawMatch = scss.match(
     new RegExp(
-      `(?:^|\\s|;)${pattern}\\s*:[^;]*\\b(#[0-9a-fA-F]{3,8}|rgba?\\([^)]+\\))`,
+      `(?:^|\\s|;)${pattern}\\s*:[^;]*(#[0-9a-fA-F]{3,8}|\\brgba?\\([^)]+\\))`,
       "i",
     ),
   );
   if (rawMatch) return rawMatch[1].trim();
 
   return null;
+}
+
+export function extractColorAlphaFromScss(
+  prop: ColorTarget,
+  scss: string,
+): number {
+  if (!scss) return 100;
+  const pattern = PROP_PATTERN[prop];
+  const declMatch = scss.match(
+    new RegExp(`(?:^|\\s|;)${pattern}\\s*:\\s*([^;]+)`, "i"),
+  );
+  if (!declMatch) return 100;
+  const val = declMatch[1].trim();
+
+  if (/^transparent$/i.test(val)) return 0;
+
+  const mixMatch = val.match(
+    /color-mix\s*\([^,]+,[^,]+?\s+(\d+(?:\.\d+)?)%\s*,\s*transparent\s*\)/i,
+  );
+  if (mixMatch) {
+    return Math.max(0, Math.min(100, Math.round(parseFloat(mixMatch[1]))));
+  }
+
+  const rgbaMatch = val.match(
+    /rgba\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*([0-9]*\.?[0-9]+)\s*\)/i,
+  );
+  if (rgbaMatch) {
+    return Math.max(
+      0,
+      Math.min(100, Math.round(parseFloat(rgbaMatch[1]) * 100)),
+    );
+  }
+
+  const sassRgbaMatch = val.match(
+    /rgba\s*\(\s*(?:\$[a-zA-Z0-9_-]+|#[0-9a-fA-F]{3,6})\s*,\s*([0-9]*\.?[0-9]+)\s*\)/i,
+  );
+  if (sassRgbaMatch) {
+    return Math.max(
+      0,
+      Math.min(100, Math.round(parseFloat(sassRgbaMatch[1]) * 100)),
+    );
+  }
+
+  const hex8Match = val.match(/#[0-9a-fA-F]{6}([0-9a-fA-F]{2})\b/);
+  if (hex8Match) {
+    return Math.max(
+      0,
+      Math.min(100, Math.round((parseInt(hex8Match[1], 16) / 255) * 100)),
+    );
+  }
+
+  return 100;
+}
+
+export function buildColorWithAlpha(
+  token: ColorToken | null,
+  rawColor: string | null,
+  alphaPercent: number,
+): { liveValue: string; snippetValue: string } {
+  const clamped = Math.max(0, Math.min(100, Math.round(alphaPercent)));
+  const alphaDecimal = +(clamped / 100).toFixed(2);
+
+  if (token) {
+    const isScssVar = token.varName.startsWith("$");
+    const baseSnippet = isScssVar ? token.varName : `var(${token.varName})`;
+
+    if (clamped >= 100) {
+      return { liveValue: token.value, snippetValue: baseSnippet };
+    }
+
+    const liveValue = `color-mix(in srgb, ${token.value} ${clamped}%, transparent)`;
+    const snippetValue = isScssVar
+      ? `rgba(${token.varName}, ${alphaDecimal})`
+      : `color-mix(in srgb, ${baseSnippet} ${clamped}%, transparent)`;
+
+    return { liveValue, snippetValue };
+  }
+
+  const fallback =
+    !rawColor || rawColor === "transparent" ? "#000000" : rawColor.trim();
+  const rgbaStr = colorToRgba(fallback);
+  const rgbMatch = rgbaStr.match(/^rgba\((\d+),(\d+),(\d+),[\d.]+\)$/);
+
+  if (rgbMatch) {
+    const [, r, g, b] = rgbMatch;
+    if (clamped >= 100) {
+      const val = `rgb(${r}, ${g}, ${b})`;
+      return { liveValue: val, snippetValue: val };
+    }
+    const val = `rgba(${r}, ${g}, ${b}, ${alphaDecimal})`;
+    return { liveValue: val, snippetValue: val };
+  }
+
+  if (clamped >= 100) {
+    return { liveValue: fallback, snippetValue: fallback };
+  }
+
+  const mixVal = `color-mix(in srgb, ${fallback} ${clamped}%, transparent)`;
+  return { liveValue: mixVal, snippetValue: mixVal };
+}
+
+export function extractBlurFromScss(
+  scss: string,
+  mode: BlurTarget = "backdrop",
+): number {
+  if (!scss) return 0;
+  const propPattern =
+    mode === "backdrop" ? "(?:-webkit-)?backdrop-filter" : "(?<!-)filter";
+  const declMatch = scss.match(
+    new RegExp(`(?:^|\\s|;)${propPattern}\\s*:\\s*([^;]+)`, "i"),
+  );
+  if (!declMatch) return 0;
+  const blurMatch = declMatch[1].match(/blur\(\s*(\d+(?:\.\d+)?)px\s*\)/i);
+  if (!blurMatch) return 0;
+  return Math.max(0, Math.round(parseFloat(blurMatch[1]) * 10) / 10);
 }

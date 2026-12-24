@@ -1,10 +1,6 @@
 import React, { useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  useColorControl,
-  areColorsEqual,
-  type ColorTarget,
-} from "../hooks/useColorControl";
+import { useColorControl, areColorsEqual } from "../hooks/useColorControl";
 
 interface Props {
   currentClass: string;
@@ -25,10 +21,18 @@ export function ColorControl({
     githubTokens,
     allTokens,
     activeColors,
+    colorAlpha,
+    blurMode,
+    blurPx,
     loading,
     error,
     handleSelectColor,
     handleSelectTransparent,
+    handleAlphaInput,
+    handleAlphaCommit,
+    handleBlurModeChange,
+    handleBlurInput,
+    handleBlurCommit,
     getColorPreviewValue,
     handleClearDbColors,
   } = useColorControl({ currentClass, currentScssText, onApplySnippet });
@@ -55,6 +59,11 @@ export function ColorControl({
   );
 
   const currentActiveToken = target ? activeColors[target] : null;
+  const activePreviewHex = getColorPreviewValue(currentActiveToken);
+  const sliderAccentColor =
+    activePreviewHex && activePreviewHex !== "transparent"
+      ? activePreviewHex
+      : "#6366f1";
 
   const renderPalette = () => {
     const isTransSelected = areColorsEqual(currentActiveToken, "transparent");
@@ -221,7 +230,7 @@ export function ColorControl({
         )}
       </div>
 
-      {/* Палитра */}
+      {/* Палитра + ползунок прозрачности цвета */}
       {loading && allTokens.length === 0 ? (
         <div className="py-4 text-center text-[10px] font-mono text-zinc-500 animate-pulse">
           Loading colors...
@@ -238,13 +247,125 @@ export function ColorControl({
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.3, ease: "easeInOut" }}
-              className=" py-0.5 space-y-1 "
+              className="py-0.5 space-y-2"
             >
               {renderPalette()}
+
+              {/* Прозрачность активного цвета */}
+              <div className="flex items-center gap-2 pt-1.5 border-t border-zinc-800/80">
+                <span className="text-[10px] font-mono text-zinc-400 shrink-0">
+                  Alpha:
+                </span>
+                <div
+                  className="flex-1 flex items-center rounded px-1 py-0.5 border border-zinc-800"
+                  style={{
+                    background: `linear-gradient(to right, transparent, ${sliderAccentColor}), repeating-conic-gradient(#333 0% 25%, #1a1a1a 0% 50%) 50% / 8px 8px`,
+                  }}
+                >
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={colorAlpha}
+                    onChange={(e) =>
+                      handleAlphaInput(
+                        Number((e.target as HTMLInputElement).value),
+                      )
+                    }
+                    onPointerUp={() => handleAlphaCommit()}
+                    onPointerCancel={() => handleAlphaCommit()}
+                    onBlur={() => handleAlphaCommit()}
+                    onKeyUp={(e) => {
+                      if (e.key.startsWith("Arrow")) handleAlphaCommit();
+                    }}
+                    className="w-full h-1.5 bg-transparent rounded-lg appearance-none cursor-pointer accent-white"
+                  />
+                </div>
+                <span className="text-[10px] font-mono font-bold text-indigo-300 bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800 min-w-[38px] text-center shrink-0">
+                  {colorAlpha}%
+                </span>
+                {colorAlpha < 100 && (
+                  <button
+                    type="button"
+                    onClick={() => handleAlphaCommit(100)}
+                    title="Reset opacity to 100%"
+                    className="w-5 h-5 rounded bg-zinc-800 hover:bg-red-600 border border-zinc-700 text-zinc-300 hover:text-white text-[10px] font-bold flex items-center justify-center transition cursor-pointer shrink-0"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
       )}
+
+      {/* Ползунок backdrop-filter / filter: blur(...px) */}
+      <div className="flex items-center gap-2 pt-1.5 border-t border-zinc-900">
+        <div className="flex items-center gap-1 shrink-0">
+          <span className="text-[10px] font-mono text-indigo-300 font-semibold">
+            Blur:
+          </span>
+          <div className="flex items-center bg-zinc-900 rounded border border-zinc-800 p-0.5">
+            <button
+              type="button"
+              onClick={() => handleBlurModeChange("backdrop")}
+              title="backdrop-filter: blur(...) — размытие фона под блоком"
+              className={`px-1 py-0.2 rounded text-[9px] font-mono cursor-pointer transition ${
+                blurMode === "backdrop"
+                  ? "bg-cyan-600 text-white font-bold"
+                  : "text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              Bg
+            </button>
+            <button
+              type="button"
+              onClick={() => handleBlurModeChange("element")}
+              title="filter: blur(...) — размытие всего элемента"
+              className={`px-1 py-0.2 rounded text-[9px] font-mono cursor-pointer transition ${
+                blurMode === "element"
+                  ? "bg-cyan-600 text-white font-bold"
+                  : "text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              El
+            </button>
+          </div>
+        </div>
+
+        <input
+          type="range"
+          min={0}
+          max={40}
+          step={0.5}
+          value={blurPx}
+          onChange={(e) =>
+            handleBlurInput(Number((e.target as HTMLInputElement).value))
+          }
+          onPointerUp={() => handleBlurCommit()}
+          onPointerCancel={() => handleBlurCommit()}
+          onBlur={() => handleBlurCommit()}
+          onKeyUp={(e) => {
+            if (e.key.startsWith("Arrow")) handleBlurCommit();
+          }}
+          className="flex-1 h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-cyan-500"
+        />
+        <span className="text-[10px] font-mono font-bold text-cyan-300 bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800 min-w-[44px] text-center shrink-0">
+          {blurPx > 0 ? `${blurPx}px` : "none"}
+        </span>
+        {blurPx > 0 && (
+          <button
+            type="button"
+            onClick={() => handleBlurCommit(0)}
+            title="Remove blur (none)"
+            className="w-5 h-5 rounded bg-zinc-800 hover:bg-red-600 border border-zinc-700 text-zinc-300 hover:text-white text-[10px] font-bold flex items-center justify-center transition cursor-pointer shrink-0"
+          >
+            ✕
+          </button>
+        )}
+      </div>
     </div>
   );
 }
