@@ -5,6 +5,40 @@ import {
   updateClassInGlobalScss,
 } from "@/lib/scssCompiler";
 
+const SHARED_NON_EXTRACT_CLASSES = new Set([
+  "svg-wrapper",
+  "is",
+  "swiper",
+  "swiper-wrapper",
+  "swiper-slide",
+  "swiper-button-prev",
+  "swiper-button-next",
+  "swiper-pagination",
+  "relative",
+  "absolute",
+  "fixed",
+  "sticky",
+  "block",
+  "inline-block",
+  "inline-flex",
+  "hidden",
+]);
+
+function isNonExtractableClass(cls: string): boolean {
+  if (!cls || cls.includes(":")) return true;
+  if (SHARED_NON_EXTRACT_CLASSES.has(cls)) return true;
+  if (
+    cls.startsWith("flex") ||
+    cls.startsWith("grid") ||
+    cls.startsWith("items-") ||
+    cls.startsWith("justify-") ||
+    cls.startsWith("gap-")
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function sanitizeCssBody(css: string): string {
   return css.replace(/\}\s*;/g, "}").trim();
 }
@@ -71,10 +105,15 @@ export function extractStylesAndScriptsFromNodes(nodes: HtmlNode[]): {
       cleanBody = cleanBody.replace(rootRegex, "").trim();
 
       if (cleanBody) {
-        const targetClass = classList.find(
-          (c) =>
-            !c.includes(":") && !c.startsWith("flex") && !c.startsWith("grid"),
-        );
+        let targetClass = classList.find((c) => !isNonExtractableClass(c));
+
+        if (!targetClass && cleanBody.includes("{")) {
+          const safeSuffix =
+            key.replace(/[^a-zA-Z0-9]/g, "").slice(-10) ||
+            Math.random().toString(36).slice(2, 8);
+          targetClass = `el-${safeSuffix}`;
+          classList.unshift(targetClass);
+        }
 
         if (targetClass) {
           if (cleanBody.startsWith(`.${targetClass}`)) {
@@ -82,8 +121,6 @@ export function extractStylesAndScriptsFromNodes(nodes: HtmlNode[]): {
           } else {
             extractedRules.push(`.${targetClass} {\n  ${cleanBody}\n}`);
           }
-        } else if (cleanBody.includes("{")) {
-          extractedRules.push(cleanBody);
         } else {
           keepInlineStyle = true;
           remainingInlineStyle = cleanBody;

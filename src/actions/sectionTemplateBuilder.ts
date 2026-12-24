@@ -19,6 +19,7 @@ import {
   makeIconNode,
   makeParagraphNode,
   makeUid,
+  mergeInlineStyleWithNested,
   normalizeLegacyTemplateVars,
   wrapInSectionLayout,
   type SectionAiPlan,
@@ -34,6 +35,7 @@ import {
   buildTabsContent,
   buildTeamContent,
   buildVideoContent,
+  styleSliderNavArrows,
 } from "./sectionLandingBuilders";
 
 import sliderJson from "../../public/json/sliders/slider.json";
@@ -68,6 +70,35 @@ export type TemplateSectionType =
   | "faq"
   | "contact"
   | "cta";
+
+function setHeaderTitleSafely(
+  headerNode: HtmlNode,
+  title: string,
+  arrowClass: string,
+): void {
+  const children = headerNode.children || [];
+  const iconChild = findNodeByClass(children, "svg-wrapper");
+  if (iconChild) {
+    const cls = (iconChild.class || "").split(/\s+/).filter(Boolean);
+    if (!cls.includes(arrowClass)) {
+      iconChild.class = [arrowClass, ...cls].join(" ");
+    }
+  }
+
+  const textChild = children.find((ch) => {
+    const tag = (ch.tag || "").toLowerCase();
+    return (
+      (tag === "span" || tag === "p" || /^h[1-6]$/.test(tag)) &&
+      !(ch.class || "").split(/\s+/).includes("svg-wrapper")
+    );
+  });
+
+  if (textChild) {
+    textChild.text = title;
+  } else {
+    headerNode.text = title;
+  }
+}
 
 function buildFeaturesContent(
   plan: SectionAiPlan,
@@ -294,7 +325,7 @@ function buildFaqContent(
     const itemsNodes = items.map((item) => {
       const node = cloneNodes([tpl])[0];
       const top = findNodeByClass(node.children || [], "tab-hover__top");
-      if (top) top.text = item.title;
+      if (top) setHeaderTitleSafely(top, item.title, "ai-faq__arrow");
       const body = findNodeByClass(node.children || [], "tab-hover__body");
       if (body) {
         body.children = [
@@ -414,20 +445,24 @@ function buildFaqContent(
   const tplAccordionItem = accContainer.children?.[0];
 
   accContainer.class = "accordion-container ai-faq__accordion";
-  accContainer.style =
-    `${accContainer.style || ""} max-width: 820px; margin: 0 auto; color: ${t.title};`.trim();
+  accContainer.style = mergeInlineStyleWithNested(
+    accContainer.style,
+    `max-width: 820px; margin: 0 auto; color: ${t.title};`,
+  );
 
   if (tplAccordionItem) {
     accContainer.children = items.map((item, idx) => {
       const itemNode = cloneNodes([tplAccordionItem])[0];
       itemNode.class = idx === 0 ? "accordion _is-active" : "accordion";
-      itemNode.style =
-        `${itemNode.style || ""} background: ${t.surface}; border-color: ${t.border};`.trim();
+      itemNode.style = mergeInlineStyleWithNested(
+        itemNode.style,
+        `background: ${t.surface}; border-color: ${t.border};`,
+      );
       const header = findNodeByClass(
         itemNode.children || [],
         "accordion-header",
       );
-      if (header) header.text = item.title;
+      if (header) setHeaderTitleSafely(header, item.title, "ai-faq__arrow");
       const bodyText = findNodeByClass(
         itemNode.children || [],
         "accordion-text",
@@ -508,7 +543,7 @@ function buildTestimonialsContent(
     );
     const scripts = rawNodes.filter((n) => n.tag === "script");
 
-    root.class = "swiper-custom ai-reviews-slider";
+    root.class = "swiper-custom";
     const wrapper = findNodeByClass(root.children || [], "swiper-wrapper");
     if (wrapper) {
       const tplSlide = wrapper.children?.[0];
@@ -536,6 +571,8 @@ function buildTestimonialsContent(
       });
     }
 
+    styleSliderNavArrows(root, theme, "ai-reviews-slider");
+
     return { node: root, scripts };
   }
 
@@ -547,10 +584,11 @@ function buildTestimonialsContent(
     );
     const scripts = rawNodes.filter((n) => n.tag === "script");
 
-    root.class =
-      `swiper-center-scale ai-reviews-spotlight ${t.themeClass}`.trim();
-    root.style =
-      `--slider-border: ${t.border}; --slider-surface: ${t.surface}; --slider-text: ${t.title}; ${root.style || ""} ${t.rootVarsDecl} background-color: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody};`.trim();
+    root.class = "swiper-center-scale";
+    root.style = mergeInlineStyleWithNested(
+      root.style,
+      `${t.rootVarsDecl} --slider-bg: ${t.bg}; --slider-surface: ${t.surface}; --slider-surface-alt: ${t.surfaceAlt}; --slider-text: ${t.title}; --slider-muted: ${t.text}; --slider-border: ${t.border}; --slider-accent: ${t.primary}; --slider-accent-hover: ${t.primaryHover}; --slider-on-accent: ${t.onPrimary}; --slider-arrow-bg: ${t.surfaceAlt}; background-color: var(--slider-bg); color: var(--slider-text); font-family: ${t.fontBody};`,
+    );
 
     const wrapper = findNodeByClass(root.children || [], "swiper-wrapper");
     if (wrapper) {
@@ -578,6 +616,8 @@ function buildTestimonialsContent(
       });
     }
 
+    styleSliderNavArrows(root, theme, "ai-reviews-center");
+
     return { node: root, scripts, isStandaloneSection: true };
   }
 
@@ -589,21 +629,27 @@ function buildTestimonialsContent(
     );
     const scripts = rawNodes.filter((n) => n.tag === "script");
 
-    root.class = `carousel-section ai-reviews-carousel ${t.themeClass}`.trim();
-    root.style =
-      `${root.style || ""} ${t.rootVarsDecl} background-color: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody};`.trim();
+    root.class = "carousel-section";
+    root.style = mergeInlineStyleWithNested(
+      root.style,
+      `${t.rootVarsDecl} background-color: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody};`,
+    );
 
     const titleEl = findNodeByClass(root.children || [], "carousel__title");
     if (titleEl) {
       titleEl.text = plan.title;
-      titleEl.style =
-        `${titleEl.style || ""} color: ${t.title}; font-family: ${t.fontDisplay};`.trim();
+      titleEl.style = mergeInlineStyleWithNested(
+        titleEl.style,
+        `color: ${t.title}; font-family: ${t.fontDisplay};`,
+      );
     }
     const textEl = findNodeByClass(root.children || [], "carousel__text");
     if (textEl) {
       textEl.text = plan.subtitle;
-      textEl.style =
-        `${textEl.style || ""} color: ${t.text}; font-family: ${t.fontBody};`.trim();
+      textEl.style = mergeInlineStyleWithNested(
+        textEl.style,
+        `color: ${t.text}; font-family: ${t.fontBody};`,
+      );
     }
 
     const wrapper = findNodeByClass(root.children || [], "swiper-wrapper");
@@ -632,6 +678,8 @@ function buildTestimonialsContent(
         return slide;
       });
     }
+
+    styleSliderNavArrows(root, theme, "ai-reviews-carousel");
 
     return { node: root, scripts, isStandaloneSection: true };
   }
@@ -717,7 +765,7 @@ function hydrateContactFormNode(
     const cfg = fieldConfigs[idx];
     if (!cfg) return;
 
-    fs.style = `${fs.style || ""} min-width: 0;`.trim();
+    fs.style = mergeInlineStyleWithNested(fs.style, "min-width: 0;");
 
     const fieldId = makeUid(`cf-${cfg.name}`);
     const legendSpan =
@@ -807,7 +855,7 @@ function buildContactContent(
     );
     scripts.push(...rawReq.filter((n) => n.tag === "script"));
 
-    reqForm.style = `${reqForm.style || ""} min-width: 0;`.trim();
+    reqForm.style = mergeInlineStyleWithNested(reqForm.style, "min-width: 0;");
 
     const titleEl = findNodeByClass(
       reqForm.children || [],
@@ -864,7 +912,7 @@ function buildContactContent(
   scripts.push(...rawContact.filter((n) => n.tag === "script"));
 
   if (displayMode === "contact-form") {
-    contactSection.class = `contact-section ai-contact ${t.themeClass}`.trim();
+    contactSection.class = "contact-section";
     contactSection.style = `${t.rootVarsDecl} --contact-bg: ${t.bg}; --contact-card-bg: ${t.surface}; --contact-title: ${t.title}; --contact-text: ${t.text}; --contact-accent: ${t.primary}; --contact-accent-hover: ${t.primaryHover}; --contact-on-accent: ${t.onPrimary}; --contact-border: ${t.border}; width: 100%; padding: 72px 20px; background-color: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; position: relative; box-sizing: border-box;`;
 
     const containerEl = findNodeByClass(
@@ -872,7 +920,7 @@ function buildContactContent(
       "container",
     );
     if (containerEl) {
-      containerEl.class = "container ai-contact__container";
+      containerEl.class = "ai-contact__container container";
       containerEl.style =
         "width: 100%; max-width: 640px; margin: 0 auto; padding: 0; box-sizing: border-box; text-align: center;";
     }

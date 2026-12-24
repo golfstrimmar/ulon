@@ -98,7 +98,18 @@ export function injectStyleTag(doc: Document, id: string, cssText: string) {
   const tag = doc.createElement("style");
   tag.id = id;
   tag.textContent = cssText;
-  doc.head.appendChild(tag);
+
+  if (id === "compiled-classes-styles") {
+    doc.head.appendChild(tag);
+    return;
+  }
+
+  const compiledStyles = doc.getElementById("compiled-classes-styles");
+  if (compiledStyles && compiledStyles.parentNode === doc.head) {
+    doc.head.insertBefore(tag, compiledStyles);
+  } else {
+    doc.head.appendChild(tag);
+  }
 }
 
 export function injectBundleScripts(
@@ -113,4 +124,9 @@ export function injectBundleScripts(
   script.id = "compiled-bundle-scripts";
   script.textContent = code;
   doc.body.appendChild(script);
+
+  const compiledStyles = doc.getElementById("compiled-classes-styles");
+  if (compiledStyles && doc.head.lastElementChild !== compiledStyles) {
+    doc.head.appendChild(compiledStyles);
+  }
 }

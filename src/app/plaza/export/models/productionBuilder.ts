@@ -449,11 +449,15 @@ function buildProductionHtml({
   fontEntries,
   compiledCss,
   spriteContainer = "",
+  usesSwiper = false,
+  usesPlyr = false,
 }: {
   bodyHtml: string;
   fontEntries: string[];
   compiledCss: string;
   spriteContainer?: string;
+  usesSwiper?: boolean;
+  usesPlyr?: boolean;
 }): string {
   const fontsHtml = fontEntries
     .map(parseFontHeaderTag)
@@ -469,6 +473,17 @@ function buildProductionHtml({
     })
     .join(",\n          ");
 
+  const vendorCssHtml = [
+    usesSwiper && !/id=["']swiper-css["']/i.test(bodyHtml)
+      ? `<link id="swiper-css" rel="stylesheet" href="assets/vendor/swiper/swiper-bundle.min.css" />`
+      : "",
+    usesPlyr && !/id=["']plyr-css["']/i.test(bodyHtml)
+      ? `<link id="plyr-css" rel="stylesheet" href="assets/vendor/plyr/plyr.css" />`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n  ");
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -478,7 +493,7 @@ function buildProductionHtml({
   <link rel="stylesheet" href="assets/tokens/colors.css" />
   <link rel="stylesheet" href="assets/tokens/typography.css" />
   <link rel="stylesheet" href="assets/tokens/null.css" />
-${fontsHtml ? "\n  " + fontsHtml : ""}
+${fontsHtml ? "\n  " + fontsHtml : ""}${vendorCssHtml ? "\n  " + vendorCssHtml : ""}
   <script>
     tailwind.config = {
       theme: {
@@ -514,12 +529,16 @@ function buildPreviewDoc({
   css,
   js,
   spriteContainer = "",
+  usesSwiper = false,
+  usesPlyr = false,
 }: {
   bodyHtml: string;
   fontEntries: string[];
   css: string;
   js: string;
   spriteContainer?: string;
+  usesSwiper?: boolean;
+  usesPlyr?: boolean;
 }): string {
   const fontsHtml = fontEntries
     .map(parseFontHeaderTag)
@@ -535,6 +554,17 @@ function buildPreviewDoc({
     })
     .join(",\n          ");
 
+  const vendorCssHtml = [
+    usesSwiper && !/id=["']swiper-css["']/i.test(bodyHtml)
+      ? `<link id="swiper-css" rel="stylesheet" href="/vendor/swiper/swiper-bundle.min.css" />`
+      : "",
+    usesPlyr && !/id=["']plyr-css["']/i.test(bodyHtml)
+      ? `<link id="plyr-css" rel="stylesheet" href="/vendor/plyr/plyr.css" />`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n  ");
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -544,7 +574,7 @@ function buildPreviewDoc({
   <link rel="stylesheet" href="/api/tokens/colors.css" />
   <link rel="stylesheet" href="/api/tokens/typography.css" />
   <link rel="stylesheet" href="/api/tokens/null.css" />
-${fontsHtml ? "\n  " + fontsHtml : ""}
+${fontsHtml ? "\n  " + fontsHtml : ""}${vendorCssHtml ? "\n  " + vendorCssHtml : ""}
   <script>
     tailwind.config = {
       theme: {
@@ -556,7 +586,7 @@ ${fontsHtml ? "\n  " + fontsHtml : ""}
       }
     }
   </script>
-${css ? `\n  <style>\n${css}\n  </style>` : ""}
+${css ? `\n  <style id="compiled-classes-styles">\n${css}\n  </style>` : ""}
 </head>
 <body class="bg-white text-zinc-900">
 ${spriteContainer ? `  ${spriteContainer}\n` : ""}
@@ -782,7 +812,13 @@ export async function buildProductionBundle(
   ];
 
   const combinedSource = `${rawBodyHtml}\n${rawJs || ""}`;
-  if (combinedSource.includes("/vendor/swiper/")) {
+  const usesSwiper =
+    combinedSource.includes("/vendor/swiper/") ||
+    /\bswiper\b/i.test(rawBodyHtml);
+  const usesPlyr =
+    combinedSource.includes("/vendor/plyr/") || /\bplyr\b/i.test(rawBodyHtml);
+
+  if (usesSwiper) {
     localVendorFiles.push(
       {
         url: "/vendor/swiper/swiper-bundle.min.css",
@@ -798,7 +834,7 @@ export async function buildProductionBundle(
       },
     );
   }
-  if (combinedSource.includes("/vendor/plyr/")) {
+  if (usesPlyr) {
     localVendorFiles.push(
       {
         url: "/vendor/plyr/plyr.css",
@@ -870,6 +906,8 @@ export async function buildProductionBundle(
     fontEntries,
     compiledCss: css,
     spriteContainer,
+    usesSwiper,
+    usesPlyr,
   });
 
   // JS (для ZIP переписываем /vendor/ на assets/vendor/, для previewDoc оставляем /vendor/)
@@ -885,6 +923,8 @@ export async function buildProductionBundle(
     css,
     js: previewJs,
     spriteContainer,
+    usesSwiper,
+    usesPlyr,
   });
 
   // Статистика

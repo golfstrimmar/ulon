@@ -192,4 +192,12 @@ npx repomix --include "src/app/plaza/components/ThemeMapping/**"
 npx repomix --include "public/themes/**"
 
 
-npx repomix --include "src/app/plaza/components/CanvasArea/components/AsideCanvas/ModalAiSiteBuilder"
+npx repomix --include "src/app/plaza/components/**"
+npx repomix --include "src/store/**"
+npx repomix --include "src/actions/**,src/features/preset-saver/**"
+
+
+npx repomix --include "src/actions/**,src/app/plaza/**"
+
+
+src/actions/sectionLandingBuilders.ts

@@ -40,7 +40,7 @@ function buildNavButtonNode(
   buttonClass: string,
 ): HtmlNode {
   const isPrev = direction === "prev";
-  const sideProp = isPrev ? "left: 0" : "right: 0";
+  const sideProp = isPrev ? "left: 0 !important" : "right: 0 !important";
   const pathD = isPrev
     ? "M15.75 19.5 8.25 12l7.5-7.5"
     : "m8.25 4.5 7.5 7.5-7.5 7.5";
@@ -48,20 +48,20 @@ function buildNavButtonNode(
   return {
     tag: "div",
     class: `${buttonClass} swiper-button-${direction}`,
-    style: `${sideProp}; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px); color: var(--slate-400); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50%; transform: translate(0%, -50%); &::after { display: none; } &:hover { background: var(--accent); outline-color: var(--accent); color: var(--teal-400); } &:active { background: var(--teal-300); outline-color: var(--accent); color: var(--teal-200); }`,
+    style: `${sideProp}; width: 40px !important; height: 40px !important; margin-top: 0 !important; display: flex !important; align-items: center; justify-content: center; cursor: pointer; border-radius: 100%; border: none; background: color-mix(in srgb, var(--accent) 13%, transparent); backdrop-filter: blur(8px); color: var(--slate-400); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; top: 50% !important; transform: translate(0%, -50%) !important; &::after { display: none !important; content: none !important; } &:hover { background: var(--accent); outline-color: var(--accent); color: var(--teal-400); } &:active { background: var(--teal-300); outline-color: var(--accent); color: var(--teal-200); }`,
     attributes: {},
     children: [
       {
         tag: "i",
-        class: "svg-wrapper",
+        class: `${buttonClass}-icon svg-wrapper`,
         style:
-          "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px;",
+          "transition: all 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; line-height: 0; vertical-align: middle; width: 20px; height: 20px; pointer-events: none; svg { width: 100%; height: 100%; display: block; }",
         attributes: {},
         children: [
           {
             tag: "svg",
             class: "",
-            style: "",
+            style: "width: 100%; height: 100%; display: block;",
             attributes: {
               xmlns: "http://www.w3.org/2000/svg",
               fill: "none",
@@ -144,7 +144,7 @@ export function buildSwiperNodes(params: SwiperBuilderParams): HtmlNode[] {
 
   const initFnName = `init_${cls.replace(/-/g, "_")}`;
 
-  const scriptText = `/* @component: .${cls} */ (function () { function ${initFnName}() { document.querySelectorAll('.${cls}').forEach(function (container) { if (container.swiper) { container.swiper.destroy(true, true); } const parentSection = container.closest('.${sectionClass}') || container.parentElement || container; new Swiper(container, { ${optionsParts.join(", ")} }); }); } let cssLink = document.getElementById('swiper-css'); if (!cssLink) { cssLink = document.createElement('link'); cssLink.id = 'swiper-css'; cssLink.rel = 'stylesheet'; cssLink.href = '/vendor/swiper/swiper-bundle.min.css'; cssLink.addEventListener('load', function () { document.querySelectorAll('.${cls}').forEach(function (c) { if (c.swiper) c.swiper.update(); }); }); document.head.appendChild(cssLink); } if (typeof Swiper !== 'undefined') { ${initFnName}(); } else { let script = document.getElementById('swiper-js'); if (!script) { script = document.createElement('script'); script.id = 'swiper-js'; script.src = '/vendor/swiper/swiper-bundle.min.js'; document.head.appendChild(script); } script.addEventListener('load', ${initFnName}); } })(); /* @end: .${cls} */`;
+  const scriptText = `/* @component: .${cls} */ (function () { function ${initFnName}() { document.querySelectorAll('.${cls}').forEach(function (container) { if (container.swiper) { container.swiper.destroy(true, true); } const parentSection = container.closest('.${sectionClass}') || container.parentElement || container; new Swiper(container, { ${optionsParts.join(", ")} }); }); } let cssLink = document.getElementById('swiper-css'); if (!cssLink) { cssLink = document.createElement('link'); cssLink.id = 'swiper-css'; cssLink.rel = 'stylesheet'; cssLink.href = '/vendor/swiper/swiper-bundle.min.css'; cssLink.addEventListener('load', function () { document.querySelectorAll('.${cls}').forEach(function (c) { if (c.swiper) c.swiper.update(); }); }); const stylesTag = document.getElementById('compiled-classes-styles'); if (stylesTag && stylesTag.parentNode) { stylesTag.parentNode.insertBefore(cssLink, stylesTag); } else { document.head.appendChild(cssLink); } } if (typeof Swiper !== 'undefined') { ${initFnName}(); } else { let script = document.getElementById('swiper-js'); if (!script) { script = document.createElement('script'); script.id = 'swiper-js'; script.src = '/vendor/swiper/swiper-bundle.min.js'; document.head.appendChild(script); } script.addEventListener('load', ${initFnName}); } })(); /* @end: .${cls} */`;
 
   const slides: HtmlNode[] = Array.from(
     { length: Math.max(1, params.slidesCount) },

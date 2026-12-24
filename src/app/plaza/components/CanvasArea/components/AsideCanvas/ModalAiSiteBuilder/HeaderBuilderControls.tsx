@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { HeaderBuilderOptions } from "@/actions/headerTemplateBuilder";
+import { HeaderArrangementDiagram } from "./LayoutMiniDiagrams";
 
 interface HeaderBuilderControlsProps {
   options: HeaderBuilderOptions;
@@ -144,12 +145,12 @@ export function HeaderBuilderControls({
         })}
       </div>
 
-      {/* Расположение элементов (Arrangement) */}
-      <div className="space-y-1 pt-1 border-t border-zinc-800/80">
+      {/* Расположение элементов (Arrangement) с визуальными схемами */}
+      <div className="space-y-1.5 pt-1 border-t border-zinc-800/80">
         <span className="text-[11px] text-zinc-400 block">
           Компоновка шапки:
         </span>
-        <div className="flex flex-wrap gap-1">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
           {(
             [
               { id: "classic", label: "Classic 3-zone" },
@@ -158,21 +159,30 @@ export function HeaderBuilderControls({
               { id: "floating-pill", label: "Floating Pill" },
               { id: "minimal-drawer", label: "Minimal + Бургер" },
             ] as const
-          ).map((arr) => (
-            <button
-              key={arr.id}
-              type="button"
-              disabled={disabled}
-              onClick={() => onChange({ ...options, arrangement: arr.id })}
-              className={`px-2 py-1 text-[11px] rounded border transition cursor-pointer disabled:opacity-50 ${
-                options.arrangement === arr.id
-                  ? "bg-indigo-600/25 border-indigo-400 text-indigo-100 font-semibold"
-                  : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
-              }`}
-            >
-              {arr.label}
-            </button>
-          ))}
+          ).map((arr) => {
+            const isActive = options.arrangement === arr.id;
+            return (
+              <button
+                key={arr.id}
+                type="button"
+                disabled={disabled}
+                onClick={() => onChange({ ...options, arrangement: arr.id })}
+                className={`p-1.5 rounded-lg border text-left transition cursor-pointer disabled:opacity-50 flex flex-col gap-1 ${
+                  isActive
+                    ? "bg-indigo-600/25 border-indigo-400 text-indigo-100 font-semibold"
+                    : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                }`}
+              >
+                <HeaderArrangementDiagram
+                  arrangement={arr.id}
+                  active={isActive}
+                />
+                <span className="text-[10px] leading-tight truncate">
+                  {arr.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 

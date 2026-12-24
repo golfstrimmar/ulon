@@ -5,6 +5,7 @@ import type {
   FooterBuilderOptions,
   FooterLayoutMode,
 } from "@/actions/footerTemplateBuilder";
+import { FooterLayoutDiagram } from "./LayoutMiniDiagrams";
 
 interface FooterBuilderControlsProps {
   options: FooterBuilderOptions;
@@ -137,28 +138,34 @@ export function FooterBuilderControls({
         })}
       </div>
 
-      {/* Компоновка футера (6 макетов из footerTemplateBuilder) */}
-      <div className="space-y-1 pt-1 border-t border-zinc-800/80">
+      {/* Компоновка футера (6 макетов с визуальными схемами) */}
+      <div className="space-y-1.5 pt-1 border-t border-zinc-800/80">
         <span className="text-[11px] text-zinc-400 block">
           Компоновка футера:
         </span>
-        <div className="flex flex-wrap gap-1">
-          {FOOTER_LAYOUT_OPTIONS.map((mode) => (
-            <button
-              key={mode.id}
-              type="button"
-              disabled={disabled}
-              title={mode.title}
-              onClick={() => onChange({ ...options, layoutMode: mode.id })}
-              className={`px-2 py-1 text-[11px] rounded border transition cursor-pointer disabled:opacity-50 ${
-                options.layoutMode === mode.id
-                  ? "bg-indigo-600/25 border-indigo-400 text-indigo-100 font-semibold"
-                  : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
-              }`}
-            >
-              {mode.label}
-            </button>
-          ))}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+          {FOOTER_LAYOUT_OPTIONS.map((mode) => {
+            const isActive = options.layoutMode === mode.id;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                disabled={disabled}
+                title={mode.title}
+                onClick={() => onChange({ ...options, layoutMode: mode.id })}
+                className={`p-1.5 rounded-lg border text-left transition cursor-pointer disabled:opacity-50 flex flex-col gap-1 ${
+                  isActive
+                    ? "bg-indigo-600/25 border-indigo-400 text-indigo-100 font-semibold"
+                    : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                }`}
+              >
+                <FooterLayoutDiagram mode={mode.id} active={isActive} />
+                <span className="text-[10px] leading-tight truncate">
+                  {mode.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 

@@ -7,7 +7,6 @@ import {
   GripVertical,
   Layers,
   MessageSquareText,
-  Sparkles,
   Trash2,
   X,
 } from "./builderIcons";
@@ -15,7 +14,6 @@ import {
   BLOCK_DISPLAY_MODES,
   HERO_LAYOUT_OPTIONS,
   LANDING_BLOCK_CATALOG,
-  LANDING_BLUEPRINT_PRESETS,
   SECTION_LAYOUT_OPTIONS,
   type BlueprintBlockItem,
   type LandingBlockType,
@@ -31,7 +29,6 @@ export interface LandingBlueprintMapProps {
   onRemoveBlock: (uid: string) => void;
   onInsertPaletteBlock: (type: LandingBlockType, targetIndex: number) => void;
   onReorderBlock: (sourceUid: string, targetIndex: number) => void;
-  onApplyPreset: (presetId: string) => void;
   onClearBlueprint: () => void;
 }
 
@@ -164,7 +161,6 @@ export function LandingBlueprintMap({
   onRemoveBlock,
   onInsertPaletteBlock,
   onReorderBlock,
-  onApplyPreset,
   onClearBlueprint,
 }: LandingBlueprintMapProps) {
   const [draggingUid, setDraggingUid] = useState<string | null>(null);
@@ -313,26 +309,7 @@ export function LandingBlueprintMap({
         </button>
       </div>
 
-      {/* Presets bar */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-slate-500">
-          <Sparkles className="h-3 w-3 text-indigo-400" />
-          Пресеты:
-        </span>
-        {LANDING_BLUEPRINT_PRESETS.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            disabled={disabled}
-            onClick={() => onApplyPreset(preset.id)}
-            className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] font-medium text-slate-200 transition-colors hover:border-indigo-400/50 hover:bg-indigo-500/15 hover:text-white disabled:pointer-events-none disabled:opacity-40"
-          >
-            {preset.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Map list (full height, no scroll clamp) */}
+      {/* Map list */}
       <div
         onDragOver={handleEndZoneDragOver}
         onDragLeave={(e) => {
@@ -355,8 +332,8 @@ export function LandingBlueprintMap({
               Карта страницы пуста
             </p>
             <p className="mt-1 text-[11px] text-slate-500">
-              Перетащите блоки из палитры слева, отметьте чекбоксы или выберите
-              готовый пресет выше
+              Отметьте нужные блоки чекбоксами в палитре слева, кликните по ним
+              или перетащите сюда
             </p>
           </div>
         ) : (

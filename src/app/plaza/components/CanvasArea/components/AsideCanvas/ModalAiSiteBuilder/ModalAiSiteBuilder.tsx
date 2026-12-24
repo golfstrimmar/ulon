@@ -5,6 +5,10 @@ import { createPortal } from "react-dom";
 import { DEFAULT_HEADER_OPTIONS } from "@/actions/headerTemplateBuilder";
 import { DEFAULT_FOOTER_OPTIONS } from "@/actions/footerTemplateBuilder";
 import {
+  ButtonThemeMapping,
+  useThemeMappingController,
+} from "@/app/plaza/components/ThemeMapping";
+import {
   AlertCircle,
   Globe,
   Loader2,
@@ -25,6 +29,8 @@ import { HeaderBuilderControls } from "./HeaderBuilderControls";
 import { FooterBuilderControls } from "./FooterBuilderControls";
 import { LandingBlockPalette } from "./LandingBlockPalette";
 import { LandingBlueprintMap } from "./LandingBlueprintMap";
+import { LayoutVariantDiagram } from "./LayoutMiniDiagrams";
+import { FullPageLivePreview, SectionLivePreview } from "./SectionLivePreview";
 import { useModalAiSiteBuilder } from "./useModalAiSiteBuilder";
 
 export interface ModalAiSiteBuilderProps {
@@ -49,6 +55,8 @@ export function ModalAiSiteBuilder({
       setIsOpen(false);
     }
   }, [onClose, setIsOpen]);
+
+  const { mapping: themeMapping } = useThemeMappingController();
 
   const {
     archetype,
@@ -75,7 +83,6 @@ export function ModalAiSiteBuilder({
     handleMoveBlock,
     handleRemoveBlock,
     handleUpdateBlock,
-    handleApplyPreset,
     handleClearBlueprint,
     handleGenerate,
   } = useModalAiSiteBuilder({ open: resolvedOpen, onClose: handleClose });
@@ -212,13 +219,19 @@ export function ModalAiSiteBuilder({
                       })
                     }
                     className={[
-                      "rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
+                      "flex flex-col gap-1 rounded-lg border p-1.5 text-left transition-colors disabled:pointer-events-none disabled:opacity-50",
                       isActive
-                        ? "border-indigo-400/80 bg-indigo-500/20 text-white"
+                        ? "border-indigo-400/80 bg-indigo-500/20 text-white font-semibold"
                         : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white",
                     ].join(" ")}
                   >
-                    {option.name}
+                    <LayoutVariantDiagram
+                      variant={option.id}
+                      active={isActive}
+                    />
+                    <span className="truncate text-[10px] leading-tight">
+                      {option.name}
+                    </span>
                   </button>
                 );
               })}
@@ -310,13 +323,19 @@ export function ModalAiSiteBuilder({
                       })
                     }
                     className={[
-                      "rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
+                      "flex flex-col gap-1 rounded-lg border p-1.5 text-left transition-colors disabled:pointer-events-none disabled:opacity-50",
                       isActive
-                        ? "border-indigo-400/80 bg-indigo-500/20 text-white"
+                        ? "border-indigo-400/80 bg-indigo-500/20 text-white font-semibold"
                         : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white",
                     ].join(" ")}
                   >
-                    {option.name}
+                    <LayoutVariantDiagram
+                      variant={option.id}
+                      active={isActive}
+                    />
+                    <span className="truncate text-[10px] leading-tight">
+                      {option.name}
+                    </span>
                   </button>
                 );
               })}
@@ -341,7 +360,7 @@ export function ModalAiSiteBuilder({
       >
         <div className="flex w-full flex-col rounded-2xl border border-white/10 bg-[#0d111a] shadow-2xl">
           {/* Modal Header */}
-          <header className="flex items-center justify-between gap-3 border-b border-white/10 px-6 py-4">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-6 py-4">
             <div className="flex items-center gap-3">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-400/30 bg-indigo-500/15 text-indigo-300">
                 <Sparkles className="h-4 w-4" />
@@ -359,18 +378,28 @@ export function ModalAiSiteBuilder({
               </div>
             </div>
 
-            <button
-              type="button"
-              disabled={loading}
-              onClick={handleClose}
-              aria-label="Закрыть"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-40"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-2">
+              <div
+                className={
+                  loading ? "pointer-events-none opacity-50" : undefined
+                }
+              >
+                <ButtonThemeMapping />
+              </div>
+
+              <button
+                type="button"
+                disabled={loading}
+                onClick={handleClose}
+                aria-label="Закрыть"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-40"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </header>
 
-          {/* Body without inner scrollbars or height clamps */}
+          {/* Body */}
           <div className="space-y-5 px-6 py-5">
             {/* 9 Archetype cards */}
             <section className="space-y-2.5">
@@ -425,7 +454,7 @@ export function ModalAiSiteBuilder({
 
             {/* Main 2-column workspace */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-              {/* Left column: Palette (full natural height) */}
+              {/* Left column: Palette */}
               <div className="flex flex-col rounded-xl border border-white/10 bg-white/[0.02] p-4 lg:col-span-7 xl:col-span-8">
                 <LandingBlockPalette
                   blueprint={blueprint}
@@ -449,7 +478,6 @@ export function ModalAiSiteBuilder({
                     onRemoveBlock={handleRemoveBlock}
                     onInsertPaletteBlock={handleInsertPaletteBlock}
                     onReorderBlock={handleReorderBlock}
-                    onApplyPreset={handleApplyPreset}
                     onClearBlueprint={handleClearBlueprint}
                   />
                 </div>
@@ -472,6 +500,11 @@ export function ModalAiSiteBuilder({
 
                   {selectedBlock ? (
                     <div className="space-y-3">
+                      <SectionLivePreview
+                        block={selectedBlock}
+                        theme={themeMapping}
+                      />
+
                       {renderInspector(selectedBlock)}
 
                       {/* Universal custom note */}
@@ -499,13 +532,23 @@ export function ModalAiSiteBuilder({
                     </div>
                   ) : (
                     <p className="py-4 text-center text-[11px] text-slate-500">
-                      Выберите блок на карте выше, чтобы настроить шаблон, сетку
-                      или заметку.
+                      Выберите блок в палитре или на карте выше, чтобы настроить
+                      шаблон, сетку или заметку.
                     </p>
                   )}
                 </div>
               </div>
             </div>
+
+            {/* Full-Page Live Visualization (от Header до Footer единой страницей) */}
+            <FullPageLivePreview
+              blueprint={blueprint}
+              selectedBlockUid={selectedBlockUid}
+              theme={themeMapping}
+              onSelectBlock={setSelectedBlockUid}
+              onMoveBlock={handleMoveBlock}
+              onRemoveBlock={handleRemoveBlock}
+            />
 
             {/* Prompt section */}
             <section

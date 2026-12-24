@@ -14,6 +14,7 @@ export function TopScrollbarPane({ children }: TopScrollbarPaneProps) {
   const topScrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const syncingRef = useRef<"top" | "content" | null>(null);
+  const lastSyncedTopLeftRef = useRef<number | null>(null);
 
   const [scrollWidth, setScrollWidth] = useState(0);
   const [hasOverflowX, setHasOverflowX] = useState(false);
@@ -25,8 +26,12 @@ export function TopScrollbarPane({ children }: TopScrollbarPaneProps) {
     const cw = contentEl.clientWidth;
     setScrollWidth(sw);
     setHasOverflowX(sw > cw + 1);
-    if (topScrollRef.current && topScrollRef.current.scrollLeft !== contentEl.scrollLeft) {
+    if (
+      topScrollRef.current &&
+      topScrollRef.current.scrollLeft !== contentEl.scrollLeft
+    ) {
       topScrollRef.current.scrollLeft = contentEl.scrollLeft;
+      lastSyncedTopLeftRef.current = topScrollRef.current.scrollLeft;
     }
   }, []);
 
@@ -65,6 +70,13 @@ export function TopScrollbarPane({ children }: TopScrollbarPaneProps) {
     const topEl = topScrollRef.current;
     const contentEl = contentRef.current;
     if (!topEl || !contentEl) return;
+    if (
+      lastSyncedTopLeftRef.current !== null &&
+      topEl.scrollLeft === lastSyncedTopLeftRef.current
+    ) {
+      return;
+    }
+    lastSyncedTopLeftRef.current = null;
     syncingRef.current = "top";
     contentEl.scrollLeft = topEl.scrollLeft;
     requestAnimationFrame(() => {
@@ -79,6 +91,7 @@ export function TopScrollbarPane({ children }: TopScrollbarPaneProps) {
     if (!topEl || !contentEl) return;
     syncingRef.current = "content";
     topEl.scrollLeft = contentEl.scrollLeft;
+    lastSyncedTopLeftRef.current = topEl.scrollLeft;
     requestAnimationFrame(() => {
       if (syncingRef.current === "content") syncingRef.current = null;
     });

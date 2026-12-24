@@ -118,11 +118,15 @@ function findNodeByClass(
   return null;
 }
 
-function makeIconNode(pathsD: string[], sizePx = 16): HtmlNode {
+function makeIconNode(
+  pathsD: string[],
+  sizePx = 16,
+  className = "footer__icon svg-wrapper",
+): HtmlNode {
   const baseIcon = cloneNodes(iJson)[0];
   const svgNode = baseIcon.children?.[0];
 
-  baseIcon.class = "footer__icon svg-wrapper";
+  baseIcon.class = className;
   baseIcon.style = `display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: ${sizePx}px; height: ${sizePx}px; svg { width: 100%; height: 100%; display: block; }`;
   baseIcon.attributes = {};
 
@@ -182,8 +186,11 @@ function buildLogoNode(plan: FooterAiPlan, theme: ThemeConfig): HtmlNode {
       ? plan.logoSvgPaths
       : defaultPaths;
 
-  const iconWrapper = makeIconNode(svgPaths, 22);
-  iconWrapper.class = "footer__logo-icon svg-wrapper";
+  const iconWrapper = makeIconNode(
+    svgPaths,
+    22,
+    "footer__logo-icon svg-wrapper",
+  );
   iconWrapper.style = `display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 6px; border-radius: ${t.radiusBtn}; background: ${t.accentSubtle}; color: ${t.primary}; flex-shrink: 0; box-sizing: border-box; svg { width: 100%; height: 100%; display: block; }`;
 
   return {
@@ -211,6 +218,8 @@ function buildMenuListFromTemplate(
   links: FooterLinkPlan[],
   theme: ThemeConfig,
   orientation: "vertical" | "horizontal",
+  linkClass = "footer__menu-link",
+  itemClass = "footer__menu-item",
 ): HtmlNode {
   const t = theme.css!;
   const ulNode = cloneNodes(rawTemplate)[0];
@@ -230,14 +239,14 @@ function buildMenuListFromTemplate(
   ulNode.children = links.map((link) => ({
     tag: "li",
     text: "",
-    class: tplItem?.class || "menu-item",
+    class: itemClass,
     style: "",
     attributes: {},
     children: [
       {
         tag: "a",
         text: link.label,
-        class: tplLink?.class || "menu-link",
+        class: linkClass,
         style: `display: inline-block; color: ${t.text}; font-family: ${t.fontBody}; text-decoration: none; font-size: ${t.sizeSm}; font-weight: 500; line-height: 1.4; transition: color 0.2s ease; &:hover { color: ${t.primary}; }`,
         attributes: {
           ...(tplLink?.attributes || {}),
@@ -672,7 +681,13 @@ function buildBackToTopButton(
       type: "button",
       "aria-label": label || "Back to top",
     },
-    children: [makeIconNode(["M4.5 10.5 12 3m0 0 7.5 7.5M12 3v18"], 14)],
+    children: [
+      makeIconNode(
+        ["M4.5 10.5 12 3m0 0 7.5 7.5M12 3v18"],
+        14,
+        "footer__top-icon svg-wrapper",
+      ),
+    ],
   };
 
   const script: HtmlNode = {
@@ -1196,6 +1211,8 @@ export function buildFooterFromTemplates(params: {
       plan.legalLinks,
       dualTheme,
       "horizontal",
+      "footer__legal-link",
+      "footer__legal-item",
     );
     legalUl.class = "footer__legal menu-horisontal";
     legalUl.style =

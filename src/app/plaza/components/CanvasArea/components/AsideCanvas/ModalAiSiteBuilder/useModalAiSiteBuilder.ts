@@ -15,7 +15,6 @@ import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanva
 import { useThemeMappingStore } from "@/app/plaza/components/ThemeMapping/store/useThemeMappingStore";
 import {
   LANDING_BLOCK_CATALOG,
-  LANDING_BLUEPRINT_PRESETS,
   createBlueprintBlock,
   type ArchetypeId,
   type BlueprintBlockItem,
@@ -126,44 +125,14 @@ function getSmartInsertIndex(
   return footerIndex >= 0 ? footerIndex : list.length;
 }
 
-function instantiatePresetBlocks(presetId: string): BlueprintBlockItem[] {
-  const preset = LANDING_BLUEPRINT_PRESETS.find((p) => p.id === presetId);
-  if (!preset) return [];
-
-  return preset.blocks.map((entry) => {
-    if (typeof entry === "string") {
-      return createBlueprintBlock(entry as LandingBlockType);
-    }
-    return createBlueprintBlock(entry.type, entry);
-  });
-}
-
-function buildInitialBlueprint(): BlueprintBlockItem[] {
-  const defaultPreset = LANDING_BLUEPRINT_PRESETS[0];
-  if (defaultPreset) {
-    return instantiatePresetBlocks(defaultPreset.id);
-  }
-  return [
-    createBlueprintBlock("header"),
-    createBlueprintBlock("hero"),
-    createBlueprintBlock("services"),
-    createBlueprintBlock("cta"),
-    createBlueprintBlock("footer"),
-  ];
-}
-
 export function useModalAiSiteBuilder({
   open,
   onClose,
 }: UseModalAiSiteBuilderOptions) {
   const [archetype, setArchetype] = useState<ArchetypeId>("landing");
   const [prompt, setPrompt] = useState<string>("");
-  const [blueprint, setBlueprint] = useState<BlueprintBlockItem[]>(() =>
-    buildInitialBlueprint(),
-  );
-  const [selectedBlockUid, setSelectedBlockUid] = useState<string | null>(
-    () => blueprint[1]?.uid ?? blueprint[0]?.uid ?? null,
-  );
+  const [blueprint, setBlueprint] = useState<BlueprintBlockItem[]>([]);
+  const [selectedBlockUid, setSelectedBlockUid] = useState<string | null>(null);
   const [clearCanvasFirst, setClearCanvasFirst] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(false);
   const [stepText, setStepText] = useState<string>("");
@@ -344,15 +313,6 @@ export function useModalAiSiteBuilder({
     },
     [],
   );
-
-  const handleApplyPreset = useCallback((presetId: string) => {
-    setError(null);
-    const blocks = instantiatePresetBlocks(presetId);
-    setBlueprint(blocks);
-    const preferred =
-      blocks.find((b) => b.type === "hero") ?? blocks[0] ?? null;
-    setSelectedBlockUid(preferred?.uid ?? null);
-  }, []);
 
   const handleClearBlueprint = useCallback(() => {
     setError(null);
@@ -536,7 +496,6 @@ export function useModalAiSiteBuilder({
     handleMoveBlock,
     handleRemoveBlock,
     handleUpdateBlock,
-    handleApplyPreset,
     handleClearBlueprint,
     handleGenerate,
   };

@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useEffect, useMemo } from "react";
+import { useRef, useEffect, useMemo, useCallback } from "react";
+import type { HtmlNode } from "@/types/HtmlNode";
 import {
   getHtmlJson,
   getGlobalScss,
@@ -20,7 +21,6 @@ import {
   isPointInsideElement,
   splitWorkspaceNodes,
   findNodeInTree,
-  findRootAncestorKey,
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import { DB_KEY } from "@/app/plaza/components/CanvasArea/constants/theme";
 import {
@@ -33,10 +33,28 @@ import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanva
 import { useCanvasDnD } from "./useCanvasDnD";
 import { useCanvasMarquee } from "./useCanvasMarquee";
 
+function findAncestorKeys(nodes: HtmlNode[], targetKey: string): string[] {
+  for (const node of nodes) {
+    const key = node._key || "";
+    if (key === targetKey) {
+      return [];
+    }
+    if (Array.isArray(node.children) && node.children.length > 0) {
+      if (findNodeInTree(node.children, targetKey)) {
+        return key
+          ? [key, ...findAncestorKeys(node.children, targetKey)]
+          : findAncestorKeys(node.children, targetKey);
+      }
+    }
+  }
+  return [];
+}
+
 export function useCanvasArea() {
   const containerRef = useRef<HTMLDivElement>(null);
   const leftPaneRef = useRef<HTMLDivElement>(null);
   const rightPaneRef = useRef<HTMLDivElement>(null);
+  const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const currentJson = useCanvasStore((s) => s.currentJson);
   const isSplit = useCanvasStore((s) => s.isSplit);
@@ -46,6 +64,57 @@ export function useCanvasArea() {
   // ─────🔹 Контроллеры DnD и Marquee
   useCanvasDnD();
   const marquee = useCanvasMarquee({ containerRef });
+
+  // ─────🔹 Прокрутка канваса к активной ноде по центру области просмотра (без скролла страницы)
+  const scrollCanvasToNode = useCallback((key: string) => {
+    if (typeof window === "undefined" || !key) return;
+
+    if (scrollTimeoutRef.current !== null) {
+      clearTimeout(scrollTimeoutRef.current);
+    }
+
+    scrollTimeoutRef.current = setTimeout(() => {
+      scrollTimeoutRef.current = null;
+
+      const cardEl = document.querySelector<HTMLElement>(
+        `[data-node-key="${CSS.escape(key)}"]`,
+      );
+      if (!cardEl) return;
+
+      const scrollContainer = cardEl.closest<HTMLElement>(".plaza-inner");
+      if (!scrollContainer) return;
+
+      const cardRect = cardEl.getBoundingClientRect();
+      const containerRect = scrollContainer.getBoundingClientRect();
+
+      const targetLeft =
+        scrollContainer.scrollLeft +
+        (cardRect.left - containerRect.left) -
+        containerRect.width / 2 +
+        cardRect.width / 2;
+
+      const targetTop =
+        scrollContainer.scrollTop +
+        (cardRect.top - containerRect.top) -
+        containerRect.height / 2 +
+        cardRect.height / 2;
+
+      const maxLeft = Math.max(
+        0,
+        scrollContainer.scrollWidth - scrollContainer.clientWidth,
+      );
+      const maxTop = Math.max(
+        0,
+        scrollContainer.scrollHeight - scrollContainer.clientHeight,
+      );
+
+      scrollContainer.scrollTo({
+        left: Math.min(maxLeft, Math.max(0, targetLeft)),
+        top: Math.min(maxTop, Math.max(0, targetTop)),
+        behavior: "smooth",
+      });
+    }, 60);
+  }, []);
 
   // ─────🔹 Разделение узлов на Pane 1 / Pane 2 в split-режиме
   const { leftNodes, rightNodes } = useMemo(
@@ -204,16 +273,21 @@ export function useCanvasArea() {
       }
 
       if (target && target._key) {
-        const rootKey = findRootAncestorKey(currentTree, target._key);
-        if (rootKey && store.collapsedKeys.has(rootKey)) {
+        const ancestorKeys = findAncestorKeys(currentTree, target._key);
+        const hasCollapsedAncestor = ancestorKeys.some((k) =>
+          store.collapsedKeys.has(k),
+        );
+        if (hasCollapsedAncestor) {
           const nextCollapsed = new Set(store.collapsedKeys);
-          nextCollapsed.delete(rootKey);
+          ancestorKeys.forEach((k) => nextCollapsed.delete(k));
           store.setCollapsedKeys(nextCollapsed);
         }
 
         if (target._key !== store.clickedKey) {
           store.setClickedKey(target._key);
         }
+
+        scrollCanvasToNode(target._key);
       }
     };
 
@@ -256,13 +330,17 @@ export function useCanvasArea() {
     window.addEventListener("plaza-node-selected", handleSelectFromPreview);
     window.addEventListener("plaza-node-deleted", handleDeleteFromPreview);
     return () => {
+      if (scrollTimeoutRef.current !== null) {
+        clearTimeout(scrollTimeoutRef.current);
+        scrollTimeoutRef.current = null;
+      }
       window.removeEventListener(
         "plaza-node-selected",
         handleSelectFromPreview,
       );
       window.removeEventListener("plaza-node-deleted", handleDeleteFromPreview);
     };
-  }, []);
+  }, [scrollCanvasToNode]);
 
   // ─────🔹 Внешние события обновления дерева и сворачивания
   useEffect(() => {

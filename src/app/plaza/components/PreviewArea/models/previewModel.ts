@@ -207,6 +207,23 @@ export function buildDocument({
 
   const compiledBundleScripts = prepareScriptsForExecution(rawJs);
 
+  const combinedSource = `${bodyHtml}\n${compiledClassesStyles}\n${rawJs}`;
+  const usesSwiper =
+    /\/vendor\/swiper\//i.test(combinedSource) || /\bswiper\b/i.test(bodyHtml);
+  const usesPlyr =
+    /\/vendor\/plyr\//i.test(combinedSource) || /\bplyr\b/i.test(bodyHtml);
+
+  const vendorStylesHtml = [
+    usesSwiper && !/id=["']swiper-css["']/i.test(bodyHtml)
+      ? `<link id="swiper-css" rel="stylesheet" href="/vendor/swiper/swiper-bundle.min.css" />`
+      : "",
+    usesPlyr && !/id=["']plyr-css["']/i.test(bodyHtml)
+      ? `<link id="plyr-css" rel="stylesheet" href="/vendor/plyr/plyr.css" />`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n   ");
+
   const helperClasses = detectedFamilies
     .map((name) => {
       const slug = name.toLowerCase().replace(/\s+/g, "-");
@@ -249,6 +266,8 @@ ${themeMappingCss}
    }
 
    ${fontsHtml}
+
+   ${vendorStylesHtml}
 
    <script>
      tailwind.config = {
