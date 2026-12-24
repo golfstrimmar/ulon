@@ -21,6 +21,7 @@ import {
   extractColorAlphaFromScss,
   buildColorWithAlpha,
   extractBlurFromScss,
+  extractScaleFromScss,
 } from "../models/colorControlModel";
 
 export type { ColorToken, ColorTarget, BlurTarget };
@@ -51,6 +52,10 @@ export function useColorControl({
   const [blurPx, setBlurPx] = useState<number>(0);
   const blurPxRef = useRef<number>(0);
   const isDraggingBlurRef = useRef<boolean>(false);
+
+  const [scaleVal, setScaleVal] = useState<number>(1);
+  const scaleValRef = useRef<number>(1);
+  const isDraggingScaleRef = useRef<boolean>(false);
 
   const [activeColors, setActiveColors] = useState<{
     color: string | null;
@@ -100,6 +105,13 @@ export function useColorControl({
       blurPxRef.current = 0;
       setBlurPx(0);
     }
+  }, [currentClass, currentScssText]);
+
+  useEffect(() => {
+    if (isDraggingScaleRef.current) return;
+    const nextScale = extractScaleFromScss(currentScssText);
+    scaleValRef.current = nextScale;
+    setScaleVal(nextScale);
   }, [currentClass, currentScssText]);
 
   const loadDbTokens = useCallback(async () => {
@@ -417,6 +429,49 @@ export function useColorControl({
     [applyLiveStyle, currentClass, blurMode, onApplySnippet],
   );
 
+  const handleScaleInput = useCallback(
+    (nextScale: number) => {
+      isDraggingScaleRef.current = true;
+      const clamped = Math.max(
+        0.8,
+        Math.min(1.6, Math.round(nextScale * 100) / 100),
+      );
+      scaleValRef.current = clamped;
+      setScaleVal(clamped);
+
+      applyLiveStyle(currentClass, "scale", clamped === 1 ? "none" : clamped);
+    },
+    [applyLiveStyle, currentClass],
+  );
+
+  const handleScaleCommit = useCallback(
+    (overrideScale?: number) => {
+      isDraggingScaleRef.current = false;
+      const val =
+        overrideScale !== undefined
+          ? Math.max(0.8, Math.min(1.6, Math.round(overrideScale * 100) / 100))
+          : scaleValRef.current;
+
+      scaleValRef.current = val;
+      setScaleVal(val);
+
+      const cssVal = val === 1 ? "none" : String(val);
+      applyLiveStyle(currentClass, "scale", cssVal);
+      onApplySnippet(`scale: ${cssVal};`);
+    },
+    [applyLiveStyle, currentClass, onApplySnippet],
+  );
+
+  const handleApplyImageBlurPreset = useCallback(() => {
+    setBlurMode("element");
+    blurPxRef.current = 8;
+    setBlurPx(8);
+    scaleValRef.current = 1.1;
+    setScaleVal(1.1);
+
+    onApplySnippet("filter: blur(8px);\nscale: 1.1;");
+  }, [onApplySnippet]);
+
   const getColorPreviewValue = useCallback(
     (tokenOrColor: string | null): string => {
       if (!tokenOrColor || tokenOrColor === "transparent") return "transparent";
@@ -440,6 +495,7 @@ export function useColorControl({
     colorAlpha,
     blurMode,
     blurPx,
+    scaleVal,
     loading,
     error,
     handleSelectColor,
@@ -449,6 +505,9 @@ export function useColorControl({
     handleBlurModeChange,
     handleBlurInput,
     handleBlurCommit,
+    handleScaleInput,
+    handleScaleCommit,
+    handleApplyImageBlurPreset,
     getColorPreviewValue,
     handleClearDbColors,
   };

@@ -302,3 +302,29 @@ export function extractBlurFromScss(
   if (!blurMatch) return 0;
   return Math.max(0, Math.round(parseFloat(blurMatch[1]) * 10) / 10);
 }
+
+export function extractScaleFromScss(scss: string): number {
+  if (!scss) return 1;
+
+  const scalePropMatch = scss.match(
+    /(?:^|\s|;)scale\s*:\s*([0-9]+(?:\.[0-9]+)?)/i,
+  );
+  if (scalePropMatch) {
+    const val = parseFloat(scalePropMatch[1]);
+    if (!Number.isNaN(val) && val > 0) {
+      return Math.round(val * 100) / 100;
+    }
+  }
+
+  const transformScaleMatch = scss.match(
+    /(?:^|\s|;)transform\s*:[^;]*\bscale\(\s*([0-9]+(?:\.[0-9]+)?)/i,
+  );
+  if (transformScaleMatch) {
+    const val = parseFloat(transformScaleMatch[1]);
+    if (!Number.isNaN(val) && val > 0) {
+      return Math.round(val * 100) / 100;
+    }
+  }
+
+  return 1;
+}

@@ -8,6 +8,8 @@ interface Props {
   onApplySnippet: (snippetCss: string) => void;
 }
 
+const SCALE_PRESETS = [1.05, 1.1, 1.15, 1.2] as const;
+
 export function ColorControl({
   currentClass,
   currentScssText = "",
@@ -24,6 +26,7 @@ export function ColorControl({
     colorAlpha,
     blurMode,
     blurPx,
+    scaleVal,
     loading,
     error,
     handleSelectColor,
@@ -33,6 +36,9 @@ export function ColorControl({
     handleBlurModeChange,
     handleBlurInput,
     handleBlurCommit,
+    handleScaleInput,
+    handleScaleCommit,
+    handleApplyImageBlurPreset,
     getColorPreviewValue,
     handleClearDbColors,
   } = useColorControl({ currentClass, currentScssText, onApplySnippet });
@@ -301,69 +307,139 @@ export function ColorControl({
         </AnimatePresence>
       )}
 
-      {/* Ползунок backdrop-filter / filter: blur(...px) */}
-      <div className="flex items-center gap-2 pt-1.5 border-t border-zinc-900">
-        <div className="flex items-center gap-1 shrink-0">
-          <span className="text-[10px] font-mono text-indigo-300 font-semibold">
-            Blur:
-          </span>
-          <div className="flex items-center bg-zinc-900 rounded border border-zinc-800 p-0.5">
-            <button
-              type="button"
-              onClick={() => handleBlurModeChange("backdrop")}
-              title="backdrop-filter: blur(...) — размытие фона под блоком"
-              className={`px-1 py-0.2 rounded text-[9px] font-mono cursor-pointer transition ${
-                blurMode === "backdrop"
-                  ? "bg-cyan-600 text-white font-bold"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              Bg
-            </button>
-            <button
-              type="button"
-              onClick={() => handleBlurModeChange("element")}
-              title="filter: blur(...) — размытие всего элемента"
-              className={`px-1 py-0.2 rounded text-[9px] font-mono cursor-pointer transition ${
-                blurMode === "element"
-                  ? "bg-cyan-600 text-white font-bold"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              El
-            </button>
+      {/* Ползунок backdrop-filter / filter: blur(...px) + Scale */}
+      <div className="flex flex-col gap-1.5 pt-1.5 border-t border-zinc-900">
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 shrink-0">
+            <span className="text-[10px] font-mono text-indigo-300 font-semibold">
+              Blur:
+            </span>
+            <div className="flex items-center bg-zinc-900 rounded border border-zinc-800 p-0.5">
+              <button
+                type="button"
+                onClick={() => handleBlurModeChange("backdrop")}
+                title="backdrop-filter: blur(...) — размытие фона под блоком"
+                className={`px-1 py-0.2 rounded text-[9px] font-mono cursor-pointer transition ${
+                  blurMode === "backdrop"
+                    ? "bg-cyan-600 text-white font-bold"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                Bg
+              </button>
+              <button
+                type="button"
+                onClick={() => handleBlurModeChange("element")}
+                title="filter: blur(...) — размытие картинки/элемента"
+                className={`px-1 py-0.2 rounded text-[9px] font-mono cursor-pointer transition ${
+                  blurMode === "element"
+                    ? "bg-cyan-600 text-white font-bold"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                El
+              </button>
+            </div>
           </div>
+
+          <input
+            type="range"
+            min={0}
+            max={40}
+            step={0.5}
+            value={blurPx}
+            onChange={(e) =>
+              handleBlurInput(Number((e.target as HTMLInputElement).value))
+            }
+            onPointerUp={() => handleBlurCommit()}
+            onPointerCancel={() => handleBlurCommit()}
+            onBlur={() => handleBlurCommit()}
+            onKeyUp={(e) => {
+              if (e.key.startsWith("Arrow")) handleBlurCommit();
+            }}
+            className="flex-1 h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-cyan-500"
+          />
+
+          {blurMode === "element" && (
+            <button
+              type="button"
+              onClick={handleApplyImageBlurPreset}
+              title="Размытие картинки без белых краёв: filter: blur(8px); scale: 1.1;"
+              className="px-1.5 py-0.5 rounded bg-zinc-900 hover:bg-cyan-600 border border-zinc-700 hover:border-cyan-400 text-[9px] font-mono text-cyan-300 hover:text-white transition cursor-pointer shrink-0"
+            >
+              🖼️ 8px+1.1×
+            </button>
+          )}
+
+          <span className="text-[10px] font-mono font-bold text-cyan-300 bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800 min-w-[44px] text-center shrink-0">
+            {blurPx > 0 ? `${blurPx}px` : "none"}
+          </span>
+
+          {blurPx > 0 && (
+            <button
+              type="button"
+              onClick={() => handleBlurCommit(0)}
+              title="Remove blur (none)"
+              className="w-5 h-5 rounded bg-zinc-800 hover:bg-red-600 border border-zinc-700 text-zinc-300 hover:text-white text-[10px] font-bold flex items-center justify-center transition cursor-pointer shrink-0"
+            >
+              ✕
+            </button>
+          )}
         </div>
 
-        <input
-          type="range"
-          min={0}
-          max={40}
-          step={0.5}
-          value={blurPx}
-          onChange={(e) =>
-            handleBlurInput(Number((e.target as HTMLInputElement).value))
-          }
-          onPointerUp={() => handleBlurCommit()}
-          onPointerCancel={() => handleBlurCommit()}
-          onBlur={() => handleBlurCommit()}
-          onKeyUp={(e) => {
-            if (e.key.startsWith("Arrow")) handleBlurCommit();
-          }}
-          className="flex-1 h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-cyan-500"
-        />
-        <span className="text-[10px] font-mono font-bold text-cyan-300 bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800 min-w-[44px] text-center shrink-0">
-          {blurPx > 0 ? `${blurPx}px` : "none"}
-        </span>
-        {blurPx > 0 && (
-          <button
-            type="button"
-            onClick={() => handleBlurCommit(0)}
-            title="Remove blur (none)"
-            className="w-5 h-5 rounded bg-zinc-800 hover:bg-red-600 border border-zinc-700 text-zinc-300 hover:text-white text-[10px] font-bold flex items-center justify-center transition cursor-pointer shrink-0"
-          >
-            ✕
-          </button>
+        {/* Scale для скрытия полупрозрачных краёв при filter: blur(...) */}
+        {(blurMode === "element" || scaleVal !== 1) && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] font-mono text-zinc-400 shrink-0">
+              Scale:
+            </span>
+            <input
+              type="range"
+              min={0.8}
+              max={1.6}
+              step={0.05}
+              value={scaleVal}
+              onChange={(e) =>
+                handleScaleInput(Number((e.target as HTMLInputElement).value))
+              }
+              onPointerUp={() => handleScaleCommit()}
+              onPointerCancel={() => handleScaleCommit()}
+              onBlur={() => handleScaleCommit()}
+              onKeyUp={(e) => {
+                if (e.key.startsWith("Arrow")) handleScaleCommit();
+              }}
+              className="flex-1 h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+            />
+            <div className="flex items-center gap-0.5 shrink-0">
+              {SCALE_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => handleScaleCommit(preset)}
+                  className={`px-1 py-0.2 rounded text-[9px] font-mono border cursor-pointer transition ${
+                    Math.abs(scaleVal - preset) < 0.01
+                      ? "bg-emerald-600 border-emerald-400 text-white font-bold"
+                      : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+            <span className="text-[10px] font-mono font-bold text-emerald-300 bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800 min-w-[38px] text-center shrink-0">
+              {scaleVal !== 1 ? `${scaleVal}×` : "1×"}
+            </span>
+            {scaleVal !== 1 && (
+              <button
+                type="button"
+                onClick={() => handleScaleCommit(1)}
+                title="Reset scale (none)"
+                className="w-5 h-5 rounded bg-zinc-800 hover:bg-red-600 border border-zinc-700 text-zinc-300 hover:text-white text-[10px] font-bold flex items-center justify-center transition cursor-pointer shrink-0"
+              >
+                ✕
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>
