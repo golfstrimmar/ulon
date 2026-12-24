@@ -63,6 +63,9 @@ export function ModalAiSiteBuilder({
     setClearCanvasFirst,
     loading,
     stepText,
+    progress,
+    completedCount,
+    totalCount,
     error,
     handleToggleType,
     handleAddBlock,
@@ -84,6 +87,17 @@ export function ModalAiSiteBuilder({
       null
     );
   }, [selectedBlock]);
+
+  const activeTopicChip = useMemo(() => {
+    const normalized = prompt.trim();
+    if (!normalized) return null;
+    return (
+      TOPIC_PRESET_CHIPS.find((chip) => chip.prompt.trim() === normalized) ??
+      null
+    );
+  }, [prompt]);
+
+  const hasCustomPrompt = prompt.trim().length > 0 && !activeTopicChip;
 
   if (!resolvedOpen || typeof document === "undefined") return null;
 
@@ -494,14 +508,43 @@ export function ModalAiSiteBuilder({
             </div>
 
             {/* Prompt section */}
-            <section className="space-y-2.5 rounded-xl border border-white/10 bg-white/[0.02] p-4">
+            <section
+              className={[
+                "space-y-2.5 rounded-xl border p-4 transition-colors",
+                activeTopicChip
+                  ? "border-indigo-400/40 bg-indigo-500/[0.04]"
+                  : hasCustomPrompt
+                    ? "border-emerald-400/30 bg-white/[0.02]"
+                    : "border-white/10 bg-white/[0.02]",
+              ].join(" ")}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label
-                  htmlFor="ai-site-global-prompt"
-                  className="text-xs font-semibold text-white"
-                >
-                  Описание проекта и бренда
-                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label
+                    htmlFor="ai-site-global-prompt"
+                    className="text-xs font-semibold text-white"
+                  >
+                    Описание проекта и бренда
+                  </label>
+
+                  {activeTopicChip ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/45 bg-indigo-500/20 px-2.5 py-0.5 text-[10px] font-medium text-indigo-100">
+                      <span className="h-1.5 w-1.5 rounded-full bg-indigo-300" />
+                      Мод: {activeTopicChip.label}
+                    </span>
+                  ) : hasCustomPrompt ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-medium text-emerald-200">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      Мод: Свой промпт
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-[10px] font-medium text-slate-400">
+                      <span className="h-1.5 w-1.5 rounded-full bg-slate-500" />
+                      Мод не выбран
+                    </span>
+                  )}
+                </div>
+
                 <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/25 bg-indigo-500/10 px-2.5 py-0.5 text-[10px] font-medium text-indigo-200">
                   <Globe className="h-3 w-3" />
                   Generated text is English-only
@@ -510,17 +553,29 @@ export function ModalAiSiteBuilder({
 
               {/* Topic preset chips */}
               <div className="flex flex-wrap gap-2">
-                {TOPIC_PRESET_CHIPS.map((chip) => (
-                  <button
-                    key={chip.label}
-                    type="button"
-                    disabled={loading}
-                    onClick={() => setPrompt(chip.prompt)}
-                    className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] text-slate-300 transition-colors hover:border-indigo-400/50 hover:bg-indigo-500/15 hover:text-white disabled:pointer-events-none disabled:opacity-40"
-                  >
-                    {chip.label}
-                  </button>
-                ))}
+                {TOPIC_PRESET_CHIPS.map((chip) => {
+                  const isActiveChip = activeTopicChip?.label === chip.label;
+                  return (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      disabled={loading}
+                      aria-pressed={isActiveChip}
+                      onClick={() => setPrompt(isActiveChip ? "" : chip.prompt)}
+                      className={[
+                        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] transition-all disabled:pointer-events-none disabled:opacity-40",
+                        isActiveChip
+                          ? "border-indigo-400/80 bg-indigo-500/25 font-medium text-white ring-1 ring-indigo-400/40 shadow-sm"
+                          : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-indigo-400/50 hover:bg-indigo-500/15 hover:text-white",
+                      ].join(" ")}
+                    >
+                      {isActiveChip ? (
+                        <span className="h-1.5 w-1.5 rounded-full bg-indigo-300" />
+                      ) : null}
+                      <span>{chip.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               <textarea
@@ -534,6 +589,46 @@ export function ModalAiSiteBuilder({
                 className="w-full resize-y rounded-lg border border-white/10 bg-[#090d16] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400/70 focus:outline-none disabled:opacity-50"
               />
             </section>
+
+            {/* Flat progress bar */}
+            {loading ? (
+              <div
+                role="progressbar"
+                aria-valuenow={progress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                className="rounded-xl border border-indigo-400/30 bg-[#090d16] px-4 py-3"
+              >
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2 text-xs text-slate-200">
+                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-indigo-400" />
+                    <span className="truncate font-medium">
+                      {stepText || "Генерация страницы..."}
+                    </span>
+                    {totalCount > 0 ? (
+                      <span className="shrink-0 rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+                        {completedCount}/{totalCount}
+                      </span>
+                    ) : null}
+                  </div>
+                  <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-indigo-300">
+                    {progress}%
+                  </span>
+                </div>
+
+                <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                  <div
+                    className={[
+                      "h-full rounded-full transition-[width] duration-300 ease-out",
+                      progress >= 100
+                        ? "bg-emerald-400"
+                        : "bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400",
+                    ].join(" ")}
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+              </div>
+            ) : null}
 
             {/* Error banner */}
             {error ? (
@@ -558,16 +653,11 @@ export function ModalAiSiteBuilder({
             </label>
 
             <div className="flex items-center gap-3">
-              {loading && stepText ? (
-                <span className="inline-flex items-center gap-1.5 text-xs text-indigo-200">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  {stepText}
-                </span>
-              ) : (
+              {!loading ? (
                 <span className="hidden text-[11px] text-slate-500 sm:inline">
                   Ctrl + Enter для запуска
                 </span>
-              )}
+              ) : null}
 
               <button
                 type="button"
@@ -587,7 +677,7 @@ export function ModalAiSiteBuilder({
                 {loading ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Генерация...
+                    Генерация {progress}%...
                   </>
                 ) : (
                   <>

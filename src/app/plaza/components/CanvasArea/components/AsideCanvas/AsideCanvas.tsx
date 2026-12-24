@@ -45,7 +45,7 @@ export default function AsideCanvas() {
 
   const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<"sections" | "elements">(
-    "sections",
+    "elements",
   );
   const [diskFolders, setDiskFolders] = useState<ElementFolder[]>([]);
 
@@ -186,7 +186,9 @@ export default function AsideCanvas() {
             )}
           </button>
         </div>
-
+        {/*генерация ИИ─────🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹──────*/}
+        <ButtonAiSiteBuilder />
+        {/*Undo Redo─────🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹──────*/}
         <div className="space-y-1 border-b border-zinc-800 pb-2">
           <div className="grid gap-1 grid-cols-[2fr_1fr_2fr]">
             <button
@@ -216,8 +218,20 @@ export default function AsideCanvas() {
           </div>
         </div>
 
-        {/* Переключатель вкладок сайдбара */}
+        {/* Переключатель вкладок сайдбара─────🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹────── */}
         <div className="grid grid-cols-2 p-0.5 rounded bg-zinc-950 border border-zinc-800 text-[11px] font-mono font-bold">
+          <button
+            type="button"
+            onClick={() => setActiveTab("elements")}
+            className={`py-1 rounded flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              activeTab === "elements"
+                ? "bg-zinc-800 text-amber-300 shadow-sm border border-amber-500/40"
+                : "text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            <span>🧩</span>
+            <span>Elements</span>
+          </button>
           <button
             type="button"
             onClick={() => setActiveTab("sections")}
@@ -230,18 +244,6 @@ export default function AsideCanvas() {
           >
             <span>📂</span>
             <span>Blocks</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("elements")}
-            className={`py-1 rounded flex items-center justify-center gap-1.5 transition cursor-pointer ${
-              activeTab === "elements"
-                ? "bg-zinc-800 text-amber-300 shadow-sm border border-amber-500/40"
-                : "text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            <span>🧩</span>
-            <span>Elements</span>
           </button>
         </div>
 
@@ -311,7 +313,7 @@ export default function AsideCanvas() {
                       className="admin-btn !justify-between"
                     >
                       <span className="flex items-center gap-1.5 truncate">
-                        <span>{isOpen ? "📂" : "📁"}</span>
+                        <span>{isOpen ? "🟢" : "📂"}</span>
                         <span className="font-mono">{folder.name}</span>
                       </span>
                       <span className="text-[12px] text-zinc-500 font-mono">
@@ -325,7 +327,7 @@ export default function AsideCanvas() {
                           animate={{ height: "auto", opacity: 1, y: 0 }}
                           exit={{ height: 0, opacity: 0, y: 0 }}
                           transition={{ duration: 0.2, ease: "easeInOut" }}
-                          className="pl-3 py-0.5 space-y-1 border-l border-zinc-800/80"
+                          className="px-1 py-0.5 space-y-1 border-l border-zinc-800/80 bg-zinc-400"
                         >
                           <div className="flex flex-col gap-1">
                             {folder.items.map((item) => (
@@ -361,7 +363,6 @@ export default function AsideCanvas() {
                 ))}
               </div>
             </div>
-            <ButtonAiSiteBuilder />
           </div>
         )}
       </div>

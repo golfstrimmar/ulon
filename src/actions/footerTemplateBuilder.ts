@@ -6,8 +6,8 @@ import {
 
 import footerJson from "../../public/json/footer.json";
 import buttonJson from "../../public/json/button.json";
-import menuVerticalJson from "../../public/json/menu-vertical.json";
-import menuHorisontalJson from "../../public/json/menu-horisontal.json";
+import menuVerticalJson from "../../public/json/features/menu-vertical.json";
+import menuHorisontalJson from "../../public/json/features/menu-horisontal.json";
 import formJson from "../../public/json/forms/form.json";
 import inputFieldJson from "../../public/json/inputs/input-field.json";
 import fCheckJson from "../../public/json/inputs/f-check.json";

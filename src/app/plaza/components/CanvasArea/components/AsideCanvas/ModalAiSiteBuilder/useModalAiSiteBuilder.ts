@@ -167,6 +167,9 @@ export function useModalAiSiteBuilder({
   const [clearCanvasFirst, setClearCanvasFirst] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(false);
   const [stepText, setStepText] = useState<string>("");
+  const [progress, setProgress] = useState<number>(0);
+  const [completedCount, setCompletedCount] = useState<number>(0);
+  const [totalCount, setTotalCount] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
 
   const isMountedRef = useRef(true);
@@ -373,6 +376,9 @@ export function useModalAiSiteBuilder({
     const total = blueprint.length;
     let completed = 0;
 
+    setTotalCount(total);
+    setCompletedCount(0);
+    setProgress(5);
     setStepText(`Подготовка генерации: 0 / ${total}...`);
 
     try {
@@ -438,7 +444,14 @@ export function useModalAiSiteBuilder({
           resultsByIndex[currentIndex] = extractNodes(rawResponse, label);
           completed += 1;
 
+          const nextProgress = Math.min(
+            92,
+            Math.max(5, Math.round((completed / total) * 92)),
+          );
+
           if (isMountedRef.current) {
+            setCompletedCount(completed);
+            setProgress(nextProgress);
             setStepText(`Готово блоков: ${completed} / ${total}...`);
           }
         }
@@ -452,6 +465,11 @@ export function useModalAiSiteBuilder({
         throw new Error("Не удалось получить узлы ни для одного блока.");
       }
 
+      if (isMountedRef.current) {
+        setProgress(96);
+        setStepText("Сборка и размещение блоков на канвасе...");
+      }
+
       if (clearCanvasFirst) {
         await useCanvasStore.getState().clearCanvasTree();
         clearColorVariables();
@@ -463,7 +481,16 @@ export function useModalAiSiteBuilder({
       await useCanvasStore.getState().appendRawNodes(mergedNodes as never);
 
       if (isMountedRef.current) {
+        setProgress(100);
+        setStepText("Готово!");
+        await new Promise((resolve) => setTimeout(resolve, 160));
+      }
+
+      if (isMountedRef.current) {
         setStepText("");
+        setProgress(0);
+        setCompletedCount(0);
+        setTotalCount(0);
         setLoading(false);
         onClose();
       }
@@ -475,6 +502,9 @@ export function useModalAiSiteBuilder({
       if (isMountedRef.current) {
         setError(message);
         setStepText("");
+        setProgress(0);
+        setCompletedCount(0);
+        setTotalCount(0);
         setLoading(false);
       }
     }
@@ -493,6 +523,9 @@ export function useModalAiSiteBuilder({
     setClearCanvasFirst,
     loading,
     stepText,
+    progress,
+    completedCount,
+    totalCount,
     error,
     setError,
     handleToggleType,

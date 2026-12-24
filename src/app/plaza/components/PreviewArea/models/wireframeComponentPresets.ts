@@ -1,8 +1,8 @@
 import type { HtmlNode } from "@/types/HtmlNode";
 import { isSyntheticNodeClass } from "@/app/plaza/components/CanvasArea/models/canvasModel";
-import menuHorisontalActivePointJson from "../../../../../../public/json/menu-horisontal-active-point.json";
-import burgerJson from "../../../../../../public/json/burger.json";
-import headerMenuJson from "../../../../../../public/json/header-menu.json";
+import menuHorisontalActivePointJson from "../../../../../../public/json/features/menu-horisontal-active-point.json";
+import burgerJson from "../../../../../../public/json/features/burger.json";
+import headerMenuJson from "../../../../../../public/json/features/header-menu.json";
 import searchFJson from "../../../../../../public/json/inputs/search-f.json";
 import searchSmallJson from "../../../../../../public/json/inputs/search-small.json";
 import {
@@ -183,7 +183,10 @@ function buildMenuActivePointNodes(
       mergeInlineStyles("list-style: none;", templateUl?.style),
       ulNode.style,
     ),
-    attributes: { ...(templateUl?.attributes || {}), ...(ulNode.attributes || {}) },
+    attributes: {
+      ...(templateUl?.attributes || {}),
+      ...(ulNode.attributes || {}),
+    },
     children: liChildren,
   };
 
@@ -306,9 +309,7 @@ function buildWrapperTemplateMenuNodes(
       _key: makeNodeKey(node.tag || "div"),
       children: Array.isArray(node.children)
         ? node.children.map((ch) =>
-            typeof ch === "string"
-              ? ch
-              : replaceUlInsideTree(ch),
+            typeof ch === "string" ? ch : replaceUlInsideTree(ch),
           )
         : [],
     };

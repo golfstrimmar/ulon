@@ -96,12 +96,9 @@ export function toggleFolderInSet(
   prev: Set<string>,
   folderName: string,
 ): Set<string> {
-  const next = new Set(prev);
-  if (next.has(folderName)) next.delete(folderName);
-  else next.add(folderName);
-  return next;
+  if (prev.has(folderName)) return new Set();
+  return new Set([folderName]);
 }
-
 export function hasTreeNodes(nodes: unknown): boolean {
   return Array.isArray(nodes) && nodes.length > 0;
 }

@@ -7,7 +7,7 @@ import {
 import headerJson from "../../public/json/header.json";
 import containerJson from "../../public/json/container.json";
 import buttonJson from "../../public/json/button.json";
-import headerMenuJson from "../../public/json/header-menu.json";
+import headerMenuJson from "../../public/json/features/header-menu.json";
 import searchSmallJson from "../../public/json/inputs/search-small.json";
 import searchFJson from "../../public/json/inputs/search-f.json";
 import socJson from "../../public/json/soc.json";
