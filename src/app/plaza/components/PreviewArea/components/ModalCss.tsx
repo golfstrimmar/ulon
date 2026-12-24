@@ -3,8 +3,19 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Editor, { type OnMount } from "@monaco-editor/react";
-import { getGlobalScss, saveGlobalScss } from "@/store/htmlStorage";
+import {
+  getGlobalScss,
+  saveGlobalScss,
+  getGlobalJs,
+} from "@/store/htmlStorage";
 import { styleHistory } from "@/lib/styleHistory";
+import {
+  deduplicateScssBlocks,
+  extractClassesWithCssProperties,
+  extractScriptReferencedClasses,
+  pruneSpecificEmptyClassesFromNodes,
+} from "@/app/plaza/components/CanvasArea/models/canvasModel";
+import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import Spinner from "@/components/Spinner";
 import ButtonClose from "@/components/ButtonClose";
 
@@ -57,15 +68,44 @@ export default function ModalCss({
     };
   }, [openModalCss]);
 
-  // Сохранение (Save)
+  // Сохранение (Save) с дедупликацией повторяющихся блоков и очисткой удалённых паразитных классов
   const handleSave = async (codeToSave = scssCode) => {
     try {
       setIsSaving(true);
-      styleHistory.record(codeToSave); // 🔹 Фиксируем шаг в истории
-      await saveGlobalScss(codeToSave);
+      const prevScss = (await getGlobalScss().catch(() => "")) || "";
+      const cleanedScss = deduplicateScssBlocks(codeToSave);
+      if (cleanedScss !== codeToSave) {
+        setScssCode(cleanedScss);
+      }
+
+      styleHistory.record(cleanedScss);
+      await saveGlobalScss(cleanedScss);
+
+      const prevClassesWithCss = extractClassesWithCssProperties(prevScss);
+      const nextClassesWithCss = extractClassesWithCssProperties(cleanedScss);
+      const removedCssClasses = new Set<string>();
+      for (const cls of prevClassesWithCss) {
+        if (!nextClassesWithCss.has(cls)) {
+          removedCssClasses.add(cls);
+        }
+      }
+
+      if (removedCssClasses.size > 0) {
+        const currentJs = (await getGlobalJs().catch(() => "")) || "";
+        const scriptClasses = extractScriptReferencedClasses(currentJs);
+        const store = useCanvasStore.getState();
+        const prunedTree = pruneSpecificEmptyClassesFromNodes(
+          store.currentJson,
+          removedCssClasses,
+          scriptClasses,
+        );
+        if (prunedTree !== store.currentJson) {
+          await store.persist(prunedTree, true, { scss: prevScss });
+        }
+      }
 
       window.dispatchEvent(
-        new CustomEvent("plaza-styles-updated", { detail: codeToSave }),
+        new CustomEvent("plaza-styles-updated", { detail: cleanedScss }),
       );
 
       setIsSaved(true);

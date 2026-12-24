@@ -80,6 +80,8 @@ export function prepareAppendedNodes(
     markerKey?: string | null;
     keepMarker?: boolean;
     markerInRightPane?: boolean;
+    existingScss?: string;
+    existingJs?: string;
   },
 ): {
   nextTree: HtmlNode[];
@@ -90,7 +92,10 @@ export function prepareAppendedNodes(
 } {
   const nodes: HtmlNode[] = Array.isArray(rawData) ? rawData : [rawData];
   const { cleanNodes, extractedScss, extractedScripts } =
-    extractStylesAndScriptsFromNodes(nodes);
+    extractStylesAndScriptsFromNodes(nodes, {
+      existingScss: markerOptions?.existingScss,
+      existingJs: markerOptions?.existingJs,
+    });
 
   const existingKeys = collectAllTreeKeys(currentTree);
   const nodesWithUniqueKeys = ensureUniqueKeys(cleanNodes, existingKeys);

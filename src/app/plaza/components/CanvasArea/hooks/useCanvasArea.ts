@@ -15,6 +15,8 @@ import {
   extractStylesAndScriptsFromNodes,
   mergeScssWithoutDuplicates,
   mergeScriptsWithoutDuplicates,
+  deduplicateScssBlocks,
+  pruneEmptyClassesFromNodes,
   ensureUniqueKeys,
   getAllCollapsibleKeys,
   findNodeByCriteria,
@@ -138,15 +140,18 @@ export function useCanvasArea() {
         getHtmlJson(DB_KEY).catch(() => null),
       ]);
 
-      let currentScss = dbScss || "";
+      let currentScss = deduplicateScssBlocks(dbScss || "");
       let currentJs = dbJs || "";
-      let stylesChanged = false;
+      let stylesChanged = currentScss !== (dbScss || "");
       let scriptsChanged = false;
 
       if (data) {
         const list = Array.isArray(data) ? data : [data];
         const { cleanNodes, extractedScss, extractedScripts } =
-          extractStylesAndScriptsFromNodes(list);
+          extractStylesAndScriptsFromNodes(list, {
+            existingScss: currentScss,
+            existingJs: currentJs,
+          });
 
         if (extractedScss) {
           const mergedScss = mergeScssWithoutDuplicates(
@@ -169,7 +174,12 @@ export function useCanvasArea() {
           }
         }
 
-        const nodesWithKeys = ensureUniqueKeys(cleanNodes);
+        const prunedNodes = pruneEmptyClassesFromNodes(
+          cleanNodes,
+          currentScss,
+          currentJs,
+        );
+        const nodesWithKeys = ensureUniqueKeys(prunedNodes);
         useCanvasStore.getState().setCurrentJson(nodesWithKeys);
 
         styleHistory.init(currentScss);
@@ -202,7 +212,7 @@ export function useCanvasArea() {
         }
       }
 
-      // Если во время старта доизвлеклись стили/скрипты — оповещаем PreviewArea
+      // Если во время старта доизвлеклись/дедуплицировались стили или скрипты — оповещаем PreviewArea
       if (typeof window !== "undefined") {
         if (stylesChanged) {
           window.dispatchEvent(

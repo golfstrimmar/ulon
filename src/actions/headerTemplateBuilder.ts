@@ -215,6 +215,13 @@ function cloneChevronIcon(sizePx = 14): HtmlNode {
   if (iconTpl) {
     iconTpl.class = "menu-dropdown__arrow svg-wrapper";
     iconTpl.style = `transition: transform 0.25s ease; display: inline-flex; align-items: center; justify-content: center; width: ${sizePx}px; height: ${sizePx}px; flex-shrink: 0; svg { width: 100%; height: 100%; display: block; }`;
+    const svgChild = (iconTpl.children || []).find(
+      (c) => (c.tag || "").toLowerCase() === "svg",
+    );
+    if (svgChild) {
+      svgChild.class = "";
+      svgChild.style = "width: 100%; height: 100%; display: block;";
+    }
     return iconTpl;
   }
   return makeIconNode(["m19.5 8.25-7.5 7.5-7.5-7.5"], sizePx);

@@ -32,6 +32,8 @@ import {
   prepareAppendedNodes,
   mergeScssWithoutDuplicates,
   mergeScriptsWithoutDuplicates,
+  deduplicateScssBlocks,
+  pruneEmptyClassesFromNodes,
   findMarkerKeyInTree,
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import { collectAllTreeKeys } from "@/app/plaza/components/CanvasArea/models/canvas/treeUtils";
@@ -375,6 +377,14 @@ export const createTreeHistorySlice: StateCreator<
       updated = applyBemClassesToSection(updated, key);
     }
 
+    const [rawScss, rawJs] = await Promise.all([
+      getGlobalScss().catch(() => ""),
+      getGlobalJs().catch(() => ""),
+    ]);
+
+    let currentScss = rawScss || "";
+    const currentJs = rawJs || "";
+
     if (oldSyntheticByKey.size > 0) {
       const usedInUpdated = new Set<string>();
       const collectUsed = (list: HtmlNode[]) => {
@@ -388,9 +398,6 @@ export const createTreeHistorySlice: StateCreator<
         }
       };
       collectUsed(updated);
-
-      const rawScss = (await getGlobalScss().catch(() => "")) || "";
-      let currentScss = rawScss;
 
       const migrateWalk = (list: HtmlNode[]) => {
         for (const n of list) {
@@ -430,13 +437,18 @@ export const createTreeHistorySlice: StateCreator<
         }
       };
       migrateWalk(updated);
-
-      if (currentScss !== rawScss) {
-        await persistGlobalScss(currentScss);
-      }
     }
 
-    await get().persist(updated);
+    currentScss = deduplicateScssBlocks(currentScss);
+    let prevScssForHistory: string | undefined;
+    if (currentScss !== (rawScss || "")) {
+      prevScssForHistory = rawScss || "";
+      await persistGlobalScss(currentScss);
+    }
+
+    updated = pruneEmptyClassesFromNodes(updated, currentScss, currentJs);
+
+    await get().persist(updated, true, { scss: prevScssForHistory });
   },
 
   clearCanvasTree: async (options) => {
@@ -533,6 +545,11 @@ export const createTreeHistorySlice: StateCreator<
       const markerKey = findMarkerKeyInTree(currentJson);
       const markerInRightPane = Boolean(markerKey && rightKeys.has(markerKey));
 
+      const [existingScss, existingJs] = await Promise.all([
+        getGlobalScss().catch(() => ""),
+        getGlobalJs().catch(() => ""),
+      ]);
+
       const {
         nextTree,
         extractedScss,
@@ -543,23 +560,25 @@ export const createTreeHistorySlice: StateCreator<
         markerKey,
         keepMarker: keepMarkerAfterInsert,
         markerInRightPane,
+        existingScss: existingScss || "",
+        existingJs: existingJs || "",
       });
 
       let prevScssForHistory: string | undefined;
       let prevJsForHistory: string | undefined;
 
+      const currentScss = existingScss || "";
+      const nextScss = mergeScssWithoutDuplicates(currentScss, extractedScss);
       if (extractedScss) {
         await syncColorsFromScssToDb(extractedScss);
-        const currentScss = (await getGlobalScss().catch(() => "")) || "";
-        const nextScss = mergeScssWithoutDuplicates(currentScss, extractedScss);
-        if (nextScss !== currentScss) {
-          prevScssForHistory = currentScss;
-          await persistGlobalScss(nextScss);
-        }
+      }
+      if (nextScss !== currentScss) {
+        prevScssForHistory = currentScss;
+        await persistGlobalScss(nextScss);
       }
 
+      const currentJs = existingJs || "";
       if (extractedScripts.length > 0) {
-        const currentJs = (await getGlobalJs().catch(() => "")) || "";
         const nextBundle = mergeScriptsWithoutDuplicates(
           currentJs,
           extractedScripts,
