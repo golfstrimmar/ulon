@@ -86,13 +86,15 @@ export function buildHeaderFromTemplates(params: {
     scripts.push(...searchRes.scripts);
   }
 
-  const buttonNodes =
-    options.buttonsCount > 0
-      ? buildButtonsNodes(
-          (plan.buttons || []).slice(0, options.buttonsCount),
-          dualTheme,
-        )
-      : [];
+  let buttonNodes: HtmlNode[] = [];
+  if (options.buttonsCount > 0) {
+    const btnRes = buildButtonsNodes(
+      (plan.buttons || []).slice(0, options.buttonsCount),
+      dualTheme,
+    );
+    buttonNodes = btnRes.nodes;
+    scripts.push(...btnRes.scripts);
+  }
 
   let menuNode: HtmlNode | null = null;
   if (options.includeMenu) {

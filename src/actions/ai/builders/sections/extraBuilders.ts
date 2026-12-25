@@ -9,14 +9,17 @@ import {
   cloneNodes,
   findAllNodesByClass,
   findNodeByClass,
+  findNodeByTag,
   makeButtonLinkNode,
   makeCardNode,
   makeHeadingNode,
   makeIconNode,
+  makeModalTriggerBlock,
   makeParagraphNode,
   makeUid,
   mergeInlineStyleWithNested,
   normalizeLegacyTemplateVars,
+  shouldUseActionModal,
   type SectionAiPlan,
   type SectionDisplayMode,
 } from "./sectionHelpers";
@@ -202,6 +205,131 @@ function hydrateCalculatorCta(
   };
 }
 
+function scopeCalculatorInstance(params: {
+  grid: HtmlNode | null | undefined;
+  gridSelectorClass: string;
+  fields: HtmlNode[];
+  scripts: HtmlNode[];
+  uidPrefix: string;
+}): HtmlNode[] {
+  const { grid, gridSelectorClass, fields, scripts, uidPrefix } = params;
+  if (!grid) return scripts;
+
+  const calcUid = makeUid(uidPrefix).replace(/[^a-zA-Z0-9_-]/g, "");
+  const scopeClass = `${gridSelectorClass}--${calcUid}`;
+  grid.class = `${grid.class || gridSelectorClass} ${scopeClass}`.trim();
+  grid.attributes = {
+    ...(grid.attributes || {}),
+    "data-calc-uid": calcUid,
+  };
+
+  fields.forEach((field, idx) => {
+    const labelEl = findNodeByTag(field.children, "label");
+    const rangeEl = findNodeByTag(field.children, "input");
+    if (rangeEl) {
+      const rangeId = `range-${calcUid}-${idx}`;
+      rangeEl.attributes = {
+        ...(rangeEl.attributes || {}),
+        id: rangeId,
+      };
+      if (labelEl) {
+        labelEl.attributes = {
+          ...(labelEl.attributes || {}),
+          for: rangeId,
+        };
+      }
+    }
+  });
+
+  const componentTag = `${uidPrefix}-${calcUid}`;
+  return scripts.map((scr) => {
+    let code = scr.text || "";
+    code = code
+      .replace(
+        /\/\*\s*@component:\s*[^\s*]+\s*\*\//g,
+        `/* @component: ${componentTag} */`,
+      )
+      .replace(
+        /\/\*\s*@end:\s*[^\s*]+\s*\*\//g,
+        `/* @end: ${componentTag} */`,
+      )
+      .replace(
+        `document.querySelectorAll('.${gridSelectorClass}')`,
+        `document.querySelectorAll('.${scopeClass}, [data-calc-uid="${calcUid}"]')`,
+      )
+      .replace(
+        /grid\.dataset\.(calcBound|adsBound|estBound)\s*!==\s*'true'/g,
+        `grid.dataset.$1 !== '${calcUid}'`,
+      )
+      .replace(
+        /grid\.dataset\.(calcBound|adsBound|estBound)\s*=\s*'true'/g,
+        `grid.dataset.$1 = '${calcUid}'`,
+      );
+
+    return {
+      ...scr,
+      text: code,
+    };
+  });
+}
+
+function normalizeRangeParams(
+  item: SectionAiPlan["items"][number],
+  rangeEl: HtmlNode,
+  fallbackPrice: number,
+) {
+  const tplMin = Number(rangeEl.attributes?.min ?? 0);
+  const tplMax = Number(rangeEl.attributes?.max ?? 100);
+  const tplStep = Number(rangeEl.attributes?.step ?? 1);
+  const tplVal = Number(rangeEl.attributes?.value ?? tplMin);
+
+  const min =
+    typeof item.minVal === "number" && Number.isFinite(item.minVal)
+      ? item.minVal
+      : Number.isFinite(tplMin)
+        ? tplMin
+        : 0;
+
+  const rawMax =
+    typeof item.maxVal === "number" && Number.isFinite(item.maxVal)
+      ? item.maxVal
+      : Number.isFinite(tplMax)
+        ? tplMax
+        : min + 100;
+  const max = rawMax > min ? rawMax : min + Math.max(100, Math.abs(min) * 9);
+
+  const span = max - min;
+  const rawStep =
+    typeof item.stepVal === "number" && Number.isFinite(item.stepVal)
+      ? item.stepVal
+      : Number.isFinite(tplStep)
+        ? tplStep
+        : 1;
+  const step =
+    rawStep > 0 && rawStep <= span
+      ? rawStep
+      : span >= 20
+        ? Math.max(1, Math.round(span / 20))
+        : Number((span / 20).toFixed(2)) || 0.1;
+
+  const rawDef =
+    typeof item.defaultVal === "number" && Number.isFinite(item.defaultVal)
+      ? item.defaultVal
+      : tplVal > min && tplVal <= max
+        ? tplVal
+        : Math.round((min + max) / 4);
+  const def = Math.min(max, Math.max(min, rawDef));
+
+  const price =
+    typeof item.multiplier === "number" &&
+    Number.isFinite(item.multiplier) &&
+    item.multiplier > 0
+      ? item.multiplier
+      : fallbackPrice;
+
+  return { min, max, step, def, price };
+}
+
 export function buildCalculatorContent(
   plan: SectionAiPlan,
   displayMode: SectionDisplayMode,
@@ -219,13 +347,13 @@ export function buildCalculatorContent(
     hydrateStandaloneHeader(root, "ai-estimator", plan);
 
     const grid = findNodeByClass(root.children, "ai-est__grid");
+    const fields = grid ? findAllNodesByClass(grid.children, "ai-est__field") : [];
     if (grid) {
       grid.attributes = {
         ...(grid.attributes || {}),
         "data-currency": currency,
       };
 
-      const fields = findAllNodesByClass(grid.children, "ai-est__field");
       fields.forEach((field, idx) => {
         const item = plan.items[idx];
         if (!item) return;
@@ -233,15 +361,12 @@ export function buildCalculatorContent(
         const rangeEl = findNodeByClass(field.children, "ai-est__range");
         if (labelEl) labelEl.text = item.title;
         if (rangeEl) {
-          const min = item.minVal ?? Number(rangeEl.attributes?.min ?? 1);
-          const max = item.maxVal ?? Number(rangeEl.attributes?.max ?? 25);
-          const step = item.stepVal ?? Number(rangeEl.attributes?.step ?? 1);
-          const def = Math.min(
-            max,
-            Math.max(min, item.defaultVal ?? Number(rangeEl.attributes?.value ?? min)),
+          const tplPrice = Number(rangeEl.attributes?.["data-price"] ?? 150);
+          const { min, max, step, def, price } = normalizeRangeParams(
+            item,
+            rangeEl,
+            Number.isFinite(tplPrice) && tplPrice > 0 ? tplPrice : 150,
           );
-          const price =
-            item.multiplier ?? Number(rangeEl.attributes?.["data-price"] ?? 150);
           const unit = item.unit ?? rangeEl.attributes?.["data-unit"] ?? "";
           rangeEl.attributes = {
             ...(rangeEl.attributes || {}),
@@ -278,7 +403,17 @@ export function buildCalculatorContent(
       );
     }
 
-    return { node: root, scripts, isStandaloneSection: true };
+    return {
+      node: root,
+      scripts: scopeCalculatorInstance({
+        grid,
+        gridSelectorClass: "ai-est__grid",
+        fields,
+        scripts,
+        uidPrefix: "ai-estimator",
+      }),
+      isStandaloneSection: true,
+    };
   }
 
   if (displayMode === "calculator-ads") {
@@ -290,21 +425,40 @@ export function buildCalculatorContent(
     hydrateStandaloneHeader(root, "ai-adscalc", plan);
 
     const grid = findNodeByClass(root.children, "ai-ads__grid");
+    const fields = grid ? findAllNodesByClass(grid.children, "ai-ads__field") : [];
     if (grid) {
       grid.attributes = {
         ...(grid.attributes || {}),
         "data-currency": currency,
       };
 
-      const fields = findAllNodesByClass(grid.children, "ai-ads__field");
       fields.forEach((field, idx) => {
         const item = plan.items[idx];
         if (!item) return;
         const labelEl = findNodeByClass(field.children, "ai-ads__label");
         const rangeEl = findNodeByClass(field.children, "ai-ads__range");
         if (labelEl) labelEl.text = item.title;
-        if (rangeEl && rangeEl.attributes?.["data-unit"] === "$") {
-          rangeEl.attributes["data-unit"] = currency;
+        if (rangeEl) {
+          const { min, max, step, def } = normalizeRangeParams(
+            item,
+            rangeEl,
+            1,
+          );
+          const unit =
+            item.unit ??
+            (rangeEl.attributes?.["data-unit"] === "$"
+              ? currency
+              : rangeEl.attributes?.["data-unit"] ?? "");
+          rangeEl.attributes = {
+            ...(rangeEl.attributes || {}),
+            min: String(min),
+            max: String(max),
+            step: String(step),
+            value: String(def),
+            "data-unit": unit,
+          };
+          const valEl = findNodeByClass(field.children, "ai-ads__val");
+          if (valEl) valEl.text = `${def}${unit ? ` ${unit}` : ""}`;
         }
       });
 
@@ -323,7 +477,17 @@ export function buildCalculatorContent(
       );
     }
 
-    return { node: root, scripts, isStandaloneSection: true };
+    return {
+      node: root,
+      scripts: scopeCalculatorInstance({
+        grid,
+        gridSelectorClass: "ai-ads__grid",
+        fields,
+        scripts,
+        uidPrefix: "ai-adscalc",
+      }),
+      isStandaloneSection: true,
+    };
   }
 
   // Default: calculator.json template as standalone section (same non-destructive hydration as estimator/adscalc)
@@ -335,37 +499,24 @@ export function buildCalculatorContent(
   hydrateStandaloneHeader(root, "ai-calculator", plan);
 
   const grid = findNodeByClass(root.children, "ai-calc__grid");
+  let fields: HtmlNode[] = [];
   if (grid) {
-    const baseCost =
-      typeof plan.calculatorBaseCost === "number"
-        ? plan.calculatorBaseCost
-        : Number(grid.attributes?.["data-base-cost"] ?? 0);
     const sliders = plan.items.slice(0, 3);
-    const hasCustomMultipliers = sliders.some(
-      (item) => typeof item.multiplier === "number",
-    );
 
     grid.attributes = {
       ...(grid.attributes || {}),
-      "data-formula": hasCustomMultipliers ? "sum" : "net",
-      "data-base-cost": String(baseCost),
+      "data-formula": "net",
+      "data-base-cost": "0",
       "data-currency": currency,
     };
 
     const controlsCol = findNodeByClass(grid.children, "ai-calc__controls");
-    const fields = findAllNodesByClass(
+    fields = findAllNodesByClass(
       controlsCol?.children ?? [],
       "ai-calc__field",
     );
 
-    if (controlsCol && sliders.length > 0 && fields.length > sliders.length) {
-      const keepSet = new Set(fields.slice(0, sliders.length));
-      controlsCol.children = asNodeChildren(controlsCol.children).filter(
-        (ch: HtmlNode) => keepSet.has(ch),
-      );
-    }
-
-    fields.slice(0, sliders.length).forEach((field, idx) => {
+    fields.slice(0, 3).forEach((field, idx) => {
       const item = sliders[idx];
       if (!item) return;
 
@@ -376,18 +527,25 @@ export function buildCalculatorContent(
 
       if (labelEl) labelEl.text = item.title;
       if (rangeEl) {
-        const min = item.minVal ?? Number(rangeEl.attributes?.min ?? 0);
-        const max = item.maxVal ?? Number(rangeEl.attributes?.max ?? 100);
-        const step = item.stepVal ?? Number(rangeEl.attributes?.step ?? 1);
-        const def = Math.min(
-          max,
-          Math.max(
-            min,
-            item.defaultVal ?? Number(rangeEl.attributes?.value ?? min),
-          ),
+        const isDropoff = idx === 2 || rangeEl.attributes?.["data-role"] === "dropoff";
+        const normalizedItem = isDropoff
+          ? {
+              ...item,
+              minVal: Math.max(0, Math.min(90, item.minVal ?? 0)),
+              maxVal: Math.max(10, Math.min(100, item.maxVal ?? 100)),
+              stepVal: item.stepVal && item.stepVal > 0 && item.stepVal <= 25 ? item.stepVal : 1,
+              defaultVal: Math.max(0, Math.min(95, item.defaultVal ?? 25)),
+              unit: "%",
+            }
+          : item;
+        const { min, max, step, def } = normalizeRangeParams(
+          normalizedItem,
+          rangeEl,
+          1,
         );
-        const mult = item.multiplier ?? (idx === 0 ? 15 : 8);
-        const unit = item.unit ?? rangeEl.attributes?.["data-unit"] ?? "";
+        const unit = isDropoff
+          ? "%"
+          : normalizedItem.unit ?? rangeEl.attributes?.["data-unit"] ?? "";
 
         rangeEl.attributes = {
           ...(rangeEl.attributes || {}),
@@ -395,7 +553,7 @@ export function buildCalculatorContent(
           max: String(max),
           step: String(step),
           value: String(def),
-          "data-mult": String(mult),
+          "data-role": idx === 0 ? "users" : idx === 1 ? "aov" : "dropoff",
           "data-unit": unit,
         };
         if (valEl) {
@@ -428,7 +586,17 @@ export function buildCalculatorContent(
     );
   }
 
-  return { node: root, scripts, isStandaloneSection: true };
+  return {
+    node: root,
+    scripts: scopeCalculatorInstance({
+      grid,
+      gridSelectorClass: "ai-calc__grid",
+      fields,
+      scripts,
+      uidPrefix: "ai-calculator",
+    }),
+    isStandaloneSection: true,
+  };
 }
 
 export function buildIntegrationsContent(
@@ -1105,13 +1273,31 @@ export function buildCountdownContent(
     } box-shadow: ${t.shadow}; ${t.backdropCss}`,
   );
 
-  const actionsNode = makeButtonLinkNode(
-    plan.primaryButtonLabel || "Reserve Access",
-    plan.primaryButtonHref || "#contact",
-    "ai-countdown__cta",
-    "primary",
-    theme,
-  );
+  const countdownScripts: HtmlNode[] = [];
+  const ctaLabel = plan.primaryButtonLabel || "Reserve Access";
+  const ctaHref = plan.primaryButtonHref || "#contact";
+  let actionsNode: HtmlNode;
+  if (shouldUseActionModal(ctaLabel, ctaHref)) {
+    const modalRes = makeModalTriggerBlock({
+      label: ctaLabel,
+      modalTitle: plan.title,
+      modalText: plan.subtitle,
+      submitLabel: ctaLabel,
+      className: "ai-countdown__cta",
+      variant: "primary",
+      theme,
+    });
+    actionsNode = modalRes.node;
+    countdownScripts.push(...modalRes.scripts);
+  } else {
+    actionsNode = makeButtonLinkNode(
+      ctaLabel,
+      ctaHref,
+      "ai-countdown__cta",
+      "primary",
+      theme,
+    );
+  }
 
   containerCard.children = [
     {
@@ -1186,7 +1372,7 @@ export function buildCountdownContent(
     children: [],
   };
 
-  return { node: containerCard, scripts: [script] };
+  return { node: containerCard, scripts: [script, ...countdownScripts] };
 }
 
 export function buildPricingMatrixContent(

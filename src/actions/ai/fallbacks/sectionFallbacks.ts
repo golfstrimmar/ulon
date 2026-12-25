@@ -157,14 +157,14 @@ export function buildFallbackSectionPlan(
     }
 
     return {
-      summary: "Interactive pricing / ROI calculator",
-      eyebrow: isRu ? "Калькулятор выгоды" : "Interactive Estimator",
+      summary: "Interactive annual net revenue & drop-off calculator",
+      eyebrow: isRu ? "Калькулятор выручки" : "Revenue Calculator",
       title: isRu
-        ? "Рассчитайте стоимость и экономию под ваш объём"
-        : "Estimate your plan & monthly savings",
+        ? "Спрогнозируйте чистую выручку за год"
+        : "Forecast Your Net Funnel Revenue",
       subtitle: isRu
-        ? "Передвигайте ползунки, чтобы увидеть точный расчёт без скрытых платежей."
-        : "Adjust volume and seats to preview your tailored monthly investment.",
+        ? "Настройте объём, среднюю ставку и процент оттока, чтобы увидеть влияние потерь на годовую выручку."
+        : "Adjust volume, average rate, and drop-off percentage to see how retention impacts annual revenue.",
       primaryButtonLabel: isRu
         ? "Зафиксировать расчёт"
         : "Lock In This Estimate",
@@ -172,64 +172,78 @@ export function buildFallbackSectionPlan(
       secondaryButtonLabel: "",
       secondaryButtonHref: "",
       calculatorResultLabel: isRu
-        ? "Прогнозируемый бюджет в месяц"
-        : "Estimated Monthly Investment",
+        ? "Прогноз чистой выручки (12 мес.)"
+        : "Forecasted Annual Net Revenue",
       calculatorCurrency: isRu ? "₽" : "$",
-      calculatorBaseCost: isRu ? 4900 : 49,
+      calculatorBaseCost: 0,
       proofBullets: isRu
         ? [
-            "Прозрачное ценообразование без доплат",
-            "Отмена или смена объёма в 1 клик",
+            "Учёт ежемесячного объёма, ставки и процента оттока",
+            "Мгновенный пересчёт годовой чистой выручки",
             "14 дней полного тестового доступа",
           ]
         : [
-            "Transparent volume pricing",
-            "Adjust or cancel anytime",
+            "Models monthly volume, unit rate & churn drop-off",
+            "Instant 12-month net revenue recalculation",
             "14-day full sandbox trial",
           ],
       items: isRu
         ? [
             {
-              title: "Количество участников команды",
-              description: "Активные пользователи с доступом к аналитике",
-              minVal: 1,
-              maxVal: 50,
-              stepVal: 1,
-              defaultVal: 8,
-              unit: "чел.",
-              multiplier: 950,
+              title: "Количество пользователей в месяц",
+              description: "Ежемесячный поток активных клиентов или заявок",
+              minVal: 100,
+              maxVal: 10000,
+              stepVal: 100,
+              defaultVal: 1000,
+              unit: "клиентов",
             },
             {
-              title: "Месячный трафик / заявки",
-              description: "Обрабатываемые события в тыс. в месяц",
-              minVal: 10,
-              maxVal: 500,
-              stepVal: 10,
-              defaultVal: 80,
-              unit: "тыс.",
-              multiplier: 120,
+              title: "Средняя ставка / чек",
+              description: "Доход с одного активного клиента в месяц",
+              minVal: 500,
+              maxVal: 50000,
+              stepVal: 500,
+              defaultVal: 5000,
+              unit: "₽",
+            },
+            {
+              title: "Процент оттока / потерь",
+              description: "Доля клиентов, отваливающихся до оплаты",
+              minVal: 0,
+              maxVal: 90,
+              stepVal: 1,
+              defaultVal: 25,
+              unit: "%",
             },
           ]
         : [
             {
-              title: "Active Team Seats",
-              description: "Collaborators with full workspace access",
-              minVal: 1,
-              maxVal: 50,
-              stepVal: 1,
-              defaultVal: 8,
-              unit: "seats",
-              multiplier: 12,
+              title: "Monthly Active Users",
+              description: "Total unique users entering your funnel each month",
+              minVal: 100,
+              maxVal: 10000,
+              stepVal: 100,
+              defaultVal: 1000,
+              unit: "users",
             },
             {
-              title: "Monthly Tracked Volume",
-              description: "Events processed in thousands per month",
+              title: "Average Order Value / Rate",
+              description: "Average revenue per converted user or order",
               minVal: 10,
-              maxVal: 500,
+              maxVal: 1000,
               stepVal: 10,
-              defaultVal: 80,
-              unit: "k",
-              multiplier: 1.5,
+              defaultVal: 120,
+              unit: "$",
+            },
+            {
+              title: "Funnel Drop-off Rate",
+              description: "Percentage of users lost before conversion",
+              minVal: 0,
+              maxVal: 90,
+              stepVal: 1,
+              defaultVal: 25,
+              unit: "%",
             },
           ],
     };

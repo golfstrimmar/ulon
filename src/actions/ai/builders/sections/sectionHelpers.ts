@@ -23,6 +23,8 @@ import buttonTealJson from "../../../../../public/json/buttons/button-teal.json"
 import buttonGreyJson from "../../../../../public/json/buttons/button-grey.json";
 import pJson from "../../../../../public/json/p.json";
 import cardJson from "../../../../../public/json/cards/card.json";
+import modalJson from "../../../../../public/json/sections/modal.json";
+import formRequestJson from "../../../../../public/json/forms/form-request.json";
 
 export {
   cloneChevronIcon,
@@ -235,6 +237,140 @@ export function makeButtonLinkNode(
       ? `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; text-decoration: none; box-shadow: ${t.shadow}; transition: background 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); transform: translateY(-1px); }`
       : `--btn-bg: ${t.surface}; --btn-hover: ${t.surfaceAlt}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; text-decoration: none; ${t.backdropCss} transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; transform: translateY(-1px); }`;
   return btn;
+}
+
+const ACTION_HREF_RE =
+  /^#(!|contact|order|book|booking|demo|trial|signup|register|login|request|form|modal|consult|apply)?$/i;
+
+const ACTION_LABEL_RE =
+  /(book|order|request|trial|start|get started|sign\s?up|register|join|apply|consult|demo|assessment|buy|select|choose|заказ|заяв|брон|запис|попроб|начат|регистр|консульт|демо|оформ|купить|выбрать|связ)/i;
+
+const NAV_SECTION_HREF_RE =
+  /^#(features|pricing|faq|reviews|testimonials|about|stats|services|cases|steps|blog|team|logos|integrations|roadmap|story|comparison|top)$/i;
+
+export function shouldUseActionModal(label?: string, href?: string): boolean {
+  const cleanHref = (href || "").trim();
+  if (/^https?:\/\//i.test(cleanHref) || /^mailto:/i.test(cleanHref) || /^tel:/i.test(cleanHref)) {
+    return false;
+  }
+  if (NAV_SECTION_HREF_RE.test(cleanHref)) {
+    return false;
+  }
+  if (!cleanHref || ACTION_HREF_RE.test(cleanHref)) {
+    return true;
+  }
+  return ACTION_LABEL_RE.test(label || "");
+}
+
+export function makeModalTriggerBlock(params: {
+  label: string;
+  modalTitle: string;
+  modalText?: string;
+  submitLabel?: string;
+  className?: string;
+  variant?: "primary" | "secondary";
+  buttonStyle?: string;
+  containerStyle?: string;
+  theme: ThemeConfig;
+}): { node: HtmlNode; scripts: HtmlNode[] } {
+  const {
+    label,
+    modalTitle,
+    modalText,
+    submitLabel,
+    className = "",
+    variant = "primary",
+    buttonStyle,
+    containerStyle = "",
+    theme,
+  } = params;
+  const t = theme.css!;
+
+  const rawModal = cloneNodes(modalJson);
+  const modalRoot = normalizeLegacyTemplateVars(
+    rawModal.find((n) => n.tag !== "script")!,
+    theme,
+  );
+  const modalScripts = rawModal.filter((n) => n.tag === "script");
+
+  const rawForm = cloneNodes(formRequestJson);
+  const formRoot = normalizeLegacyTemplateVars(
+    rawForm.find((n) => n.tag !== "script")!,
+    theme,
+  );
+  const formScripts = rawForm.filter((n) => n.tag === "script");
+
+  const modalId = makeUid("action-modal");
+  const openBtn = findNodeByClass(modalRoot.children || [], "btn-open");
+  if (openBtn) {
+    openBtn.text = label;
+    openBtn.class = `${className} btn-open`.trim();
+    openBtn.attributes = { type: "button", "data-target": modalId };
+    openBtn.style =
+      buttonStyle ||
+      (variant === "primary"
+        ? `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; text-decoration: none; box-shadow: ${t.shadow}; transition: background 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); transform: translateY(-1px); }`
+        : `--btn-bg: ${t.surface}; --btn-hover: ${t.surfaceAlt}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; text-decoration: none; ${t.backdropCss} transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; transform: translateY(-1px); }`);
+  }
+
+  if (containerStyle) {
+    modalRoot.style = mergeInlineStyleWithNested(
+      modalRoot.style,
+      containerStyle,
+    );
+  }
+
+  const dialog = findNodeByClass(modalRoot.children || [], "mod-popup");
+  if (dialog) {
+    dialog.attributes = { ...(dialog.attributes || {}), id: modalId };
+  }
+
+  const modTitle = findNodeByClass(modalRoot.children || [], "mod__title");
+  if (modTitle) modTitle.text = modalTitle || label;
+
+  const modText = findNodeByClass(modalRoot.children || [], "mod__text");
+  if (modText) {
+    modText.text =
+      modalText ||
+      "Leave your contact details and our team will reach out shortly.";
+  }
+
+  // Strip outer card framing on form-request so it integrates cleanly inside mod__inner
+  formRoot.style = mergeInlineStyleWithNested(
+    formRoot.style,
+    "max-width: none; background: transparent; border: none; border-radius: 0; box-shadow: none; margin: 16px 0 0;",
+  );
+  const formWrap = findNodeByClass(formRoot.children || [], "form-wrap");
+  if (formWrap) {
+    formWrap.style =
+      "width: 100%; margin: 0; display: flex; flex-direction: column; gap: 14px; padding: 0; box-sizing: border-box;";
+    if (Array.isArray(formWrap.children)) {
+      formWrap.children = formWrap.children.filter(
+        (ch) => !(ch.class || "").split(/\s+/).includes("form-header"),
+      );
+    }
+  }
+  const submitBtn = findNodeByClass(formRoot.children || [], "btn-primary");
+  if (submitBtn && (submitLabel || label)) {
+    submitBtn.text = submitLabel || label;
+  }
+
+  const modInner = findNodeByClass(modalRoot.children || [], "mod__inner");
+  if (modInner && Array.isArray(modInner.children)) {
+    const formIdx = modInner.children.findIndex((ch) =>
+      (ch.class || "").split(/\s+/).includes("mod__form"),
+    );
+    if (formIdx >= 0) {
+      modInner.children[formIdx] = formRoot;
+    } else {
+      modInner.children.push(formRoot);
+    }
+  }
+
+  return {
+    node: modalRoot,
+    scripts: [...modalScripts, ...formScripts],
+  };
 }
 
 export function makeCardNode(className: string, style: string): HtmlNode {

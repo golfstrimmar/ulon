@@ -17,6 +17,10 @@ import type {
   HeaderSearchMode,
 } from "./headerTypes";
 
+import {
+  makeModalTriggerBlock,
+  shouldUseActionModal,
+} from "../sections/sectionHelpers";
 import buttonJson from "../../../../../public/json/button.json";
 import headerMenuJson from "../../../../../public/json/features/header-menu.json";
 import searchSmallJson from "../../../../../public/json/inputs/search-small.json";
@@ -322,11 +326,13 @@ export function buildHeaderMenuBlock(
 export function buildButtonsNodes(
   buttons: HeaderButtonPlan[],
   theme: ThemeConfig,
-): HtmlNode[] {
+): { nodes: HtmlNode[]; scripts: HtmlNode[] } {
   const t = theme.css!;
   const tplButton = cloneNodes(buttonJson)[0];
+  const scripts: HtmlNode[] = [];
+  const addedSigs = new Set<string>();
 
-  return buttons.map((btn, idx) => {
+  const nodes = buttons.map((btn, idx) => {
     const isPrimary = btn.variant === "primary";
     const isOutline = btn.variant === "outline";
     const modifier = isPrimary
@@ -344,6 +350,27 @@ export function buildButtonsNodes(
       style = `--btn-bg: transparent; --btn-hover: ${t.accentSubtle}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; padding: 9px 14px; border-radius: var(--btn-radius); border: none; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap; transition: background 0.2s ease, color 0.2s ease; &:hover { background: var(--btn-hover); color: ${t.primary}; }`;
     }
 
+    if (shouldUseActionModal(btn.label, btn.href)) {
+      const modalRes = makeModalTriggerBlock({
+        label: btn.label,
+        modalTitle: btn.label,
+        modalText: "Fill in the form below and we will get back to you shortly.",
+        submitLabel: btn.label,
+        className: `${modifier} ${tplButton.class || "btn"}`.trim(),
+        variant: isPrimary ? "primary" : "secondary",
+        buttonStyle: style,
+        theme,
+      });
+      for (const scr of modalRes.scripts) {
+        const sig = (scr.text || "").slice(0, 80);
+        if (sig && !addedSigs.has(sig)) {
+          addedSigs.add(sig);
+          scripts.push(scr);
+        }
+      }
+      return modalRes.node;
+    }
+
     return {
       ...tplButton,
       tag: "button",
@@ -357,6 +384,8 @@ export function buildButtonsNodes(
       children: [],
     };
   });
+
+  return { nodes, scripts };
 }
 
 export function buildSearchBlock(

@@ -13,10 +13,12 @@ import {
   makeCardNode,
   makeHeadingNode,
   makeIconNode,
+  makeModalTriggerBlock,
   makeParagraphNode,
   makeUid,
   mergeInlineStyleWithNested,
   normalizeLegacyTemplateVars,
+  shouldUseActionModal,
   type SectionAiPlan,
   type SectionDisplayMode,
 } from "./sectionHelpers";
@@ -389,6 +391,7 @@ export function buildStatsContent(
   const isStacked = isAlternating || layoutVariant === "sticky-sidebar";
   const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
 
+  const serviceScripts: HtmlNode[] = [];
   const grid: HtmlNode = {
     tag: "div",
     text: "",
@@ -473,7 +476,7 @@ export function buildStatsContent(
     }),
   };
 
-  return { node: grid, scripts: [] };
+  return { node: grid, scripts: serviceScripts };
 }
 
 export function buildRatingsContent(
@@ -488,6 +491,7 @@ export function buildRatingsContent(
   const items = plan.items.slice(0, 6);
   const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
 
+  const serviceScripts: HtmlNode[] = [];
   const grid: HtmlNode = {
     tag: "div",
     text: "",
@@ -577,7 +581,7 @@ export function buildRatingsContent(
     }),
   };
 
-  return { node: grid, scripts: [] };
+  return { node: grid, scripts: serviceScripts };
 }
 
 export function buildServicesContent(
@@ -638,17 +642,35 @@ export function buildServicesContent(
         if (contentEl) {
           contentEl.style =
             "display: flex; flex-direction: column; gap: 8px; flex: 1;";
-          const cta = makeButtonLinkNode(
-            item.ctaLabel || plan.primaryButtonLabel || "Learn more",
-            item.ctaHref || "#contact",
-            "ai-services__cta",
-            "primary",
-            theme,
-          );
-          cta.style = mergeInlineStyleWithNested(
-            cta.style,
-            "margin-top: auto;",
-          );
+          const ctaLabel = item.ctaLabel || plan.primaryButtonLabel || "Learn more";
+          const ctaHref = item.ctaHref || "#contact";
+          let cta: HtmlNode;
+          if (shouldUseActionModal(ctaLabel, ctaHref)) {
+            const modalRes = makeModalTriggerBlock({
+              label: ctaLabel,
+              modalTitle: item.title,
+              modalText: item.description,
+              submitLabel: ctaLabel,
+              className: "ai-services__cta",
+              variant: "primary",
+              containerStyle: "margin-top: auto;",
+              theme,
+            });
+            cta = modalRes.node;
+            scripts.push(...modalRes.scripts);
+          } else {
+            cta = makeButtonLinkNode(
+              ctaLabel,
+              ctaHref,
+              "ai-services__cta",
+              "primary",
+              theme,
+            );
+            cta.style = mergeInlineStyleWithNested(
+              cta.style,
+              "margin-top: auto;",
+            );
+          }
 
           contentEl.children = [
             {
@@ -776,17 +798,35 @@ export function buildServicesContent(
             cardBody.style,
             `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; ${t.backdropCss} display: flex; flex-direction: column; gap: 12px;`,
           );
-          const cta = makeButtonLinkNode(
-            item.ctaLabel || plan.primaryButtonLabel || "Order",
-            item.ctaHref || "#contact",
-            "ai-services__cta",
-            "secondary",
-            theme,
-          );
-          cta.style = mergeInlineStyleWithNested(
-            cta.style,
-            "margin-top: auto;",
-          );
+          const ctaLabel = item.ctaLabel || plan.primaryButtonLabel || "Order";
+          const ctaHref = item.ctaHref || "#contact";
+          let cta: HtmlNode;
+          if (shouldUseActionModal(ctaLabel, ctaHref)) {
+            const modalRes = makeModalTriggerBlock({
+              label: ctaLabel,
+              modalTitle: item.title,
+              modalText: item.description,
+              submitLabel: ctaLabel,
+              className: "ai-services__cta",
+              variant: "secondary",
+              containerStyle: "margin-top: auto;",
+              theme,
+            });
+            cta = modalRes.node;
+            scripts.push(...modalRes.scripts);
+          } else {
+            cta = makeButtonLinkNode(
+              ctaLabel,
+              ctaHref,
+              "ai-services__cta",
+              "secondary",
+              theme,
+            );
+            cta.style = mergeInlineStyleWithNested(
+              cta.style,
+              "margin-top: auto;",
+            );
+          }
 
           cardBody.children = [
             {
@@ -843,6 +883,7 @@ export function buildServicesContent(
   const isStacked = isAlternating || layoutVariant === "sticky-sidebar";
   const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
 
+  const serviceScripts: HtmlNode[] = [];
   const grid: HtmlNode = {
     tag: "div",
     text: "",
@@ -928,15 +969,34 @@ export function buildServicesContent(
             }
           : null;
 
-      const cta = makeButtonLinkNode(
-        item.ctaLabel || plan.primaryButtonLabel || "Book Service",
-        item.ctaHref || "#contact",
-        "ai-services__cta",
-        "secondary",
-        theme,
-      );
-      if (!isAlternating) {
-        cta.style = mergeInlineStyleWithNested(cta.style, "margin-top: auto;");
+      const ctaLabel = item.ctaLabel || plan.primaryButtonLabel || "Book Service";
+      const ctaHref = item.ctaHref || "#contact";
+      let cta: HtmlNode;
+      if (shouldUseActionModal(ctaLabel, ctaHref)) {
+        const modalRes = makeModalTriggerBlock({
+          label: ctaLabel,
+          modalTitle: item.title,
+          modalText: item.description,
+          submitLabel: ctaLabel,
+          className: "ai-services__cta",
+          variant: "secondary",
+          containerStyle: !isAlternating ? "margin-top: auto;" : undefined,
+          theme,
+        });
+        cta = modalRes.node;
+        // services grid scripts collected below
+        serviceScripts.push(...modalRes.scripts);
+      } else {
+        cta = makeButtonLinkNode(
+          ctaLabel,
+          ctaHref,
+          "ai-services__cta",
+          "secondary",
+          theme,
+        );
+        if (!isAlternating) {
+          cta.style = mergeInlineStyleWithNested(cta.style, "margin-top: auto;");
+        }
       }
 
       card.children = isAlternating
@@ -969,7 +1029,7 @@ export function buildServicesContent(
     }),
   };
 
-  return { node: grid, scripts: [] };
+  return { node: grid, scripts: serviceScripts };
 }
 
 export function buildStepsContent(
@@ -984,6 +1044,7 @@ export function buildStepsContent(
   const items = plan.items.slice(0, 6);
   const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
 
+  const serviceScripts: HtmlNode[] = [];
   const grid: HtmlNode = {
     tag: "div",
     text: "",
@@ -1058,7 +1119,7 @@ export function buildStepsContent(
     }),
   };
 
-  return { node: grid, scripts: [] };
+  return { node: grid, scripts: serviceScripts };
 }
 
 export function buildTabsContent(
@@ -1294,13 +1355,15 @@ export function buildTabsContent(
       idx === 0
         ? "ai-tabs__pane tabs__pane _is-active"
         : "ai-tabs__pane tabs__pane";
-    pane.style = mergeInlineStyleWithNested(
-      pane.style,
-      `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; color: ${t.title}; box-shadow: ${t.shadow}; ${t.backdropCss}`,
-    );
+    pane.style =
+      "overflow: hidden; height: 0; transition: height 0.3s ease; box-sizing: border-box; &._is-active { height: auto; }";
     const inner = findNodeByClass(pane.children || [], "tabs__pane-inner");
     if (inner) {
       inner.text = "";
+      inner.style = mergeInlineStyleWithNested(
+        inner.style,
+        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; color: ${t.title}; box-shadow: ${t.shadow}; ${t.backdropCss}`,
+      );
       inner.children = buildPaneBody(item, idx);
     }
     return pane;
@@ -1675,6 +1738,7 @@ export function buildComparisonContent(
     },
   ];
 
+  const serviceScripts: HtmlNode[] = [];
   const grid: HtmlNode = {
     tag: "div",
     text: "",
@@ -1685,7 +1749,7 @@ export function buildComparisonContent(
     children: [proCard, conCard],
   };
 
-  return { node: grid, scripts: [] };
+  return { node: grid, scripts: serviceScripts };
 }
 
 export function buildTeamContent(
@@ -1697,6 +1761,7 @@ export function buildTeamContent(
   const portraitPool = [...DEMO_AVATARS, ...DEMO_POSTERS];
   const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
 
+  const serviceScripts: HtmlNode[] = [];
   const grid: HtmlNode = {
     tag: "div",
     text: "",
@@ -1767,5 +1832,5 @@ export function buildTeamContent(
     }),
   };
 
-  return { node: grid, scripts: [] };
+  return { node: grid, scripts: serviceScripts };
 }

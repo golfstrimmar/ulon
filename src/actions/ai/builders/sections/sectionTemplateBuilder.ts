@@ -19,10 +19,12 @@ import {
   makeCardNode,
   makeHeadingNode,
   makeIconNode,
+  makeModalTriggerBlock,
   makeParagraphNode,
   makeUid,
   mergeInlineStyleWithNested,
   normalizeLegacyTemplateVars,
+  shouldUseActionModal,
   wrapInSectionLayout,
   type SectionAiPlan,
   type SectionDisplayMode,
@@ -259,7 +261,7 @@ function buildPricingContent(
   layoutVariant: SectionLayoutVariant,
   density: VisualDensity,
   theme: ThemeConfig,
-): HtmlNode {
+): { node: HtmlNode; scripts: HtmlNode[] } {
   const t = theme.css!;
   const isAlternating = layoutVariant === "alternating";
   const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
@@ -268,11 +270,13 @@ function buildPricingContent(
   const pricingShadow =
     density === "clean" ? "none" : t.shadow;
   const cardStyle = `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: ${pricingPad}; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; box-shadow: ${pricingShadow}; ${t.backdropCss} ${hoverCss}`;
+  const scripts: HtmlNode[] = [];
 
   return {
-    tag: "div",
-    text: "",
-    class: "ai-pricing__grid",
+    node: {
+      tag: "div",
+      text: "",
+      class: "ai-pricing__grid",
     style: isAlternating
       ? "display: flex; flex-direction: column; gap: 16px; width: 100%;"
       : "display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; width: 100%; align-items: stretch;",
@@ -383,23 +387,53 @@ function buildPricingContent(
         });
       }
 
-      const ctaBtn = makeButtonLinkNode(
-        tier.ctaLabel || plan.primaryButtonLabel || "Select",
-        tier.ctaHref || "#contact",
-        tier.featured
-          ? "ai-pricing__cta--featured ai-pricing__cta"
-          : "ai-pricing__cta",
-        tier.featured ? "primary" : "secondary",
-        theme,
-      );
-      if (!isAlternating) {
-        ctaBtn.style = `${ctaBtn.style} margin-top: auto; width: 100%; box-sizing: border-box;`;
+      const tierLabel = tier.ctaLabel || plan.primaryButtonLabel || "Select";
+      const tierHref = tier.ctaHref || "#contact";
+      const tierClass = tier.featured
+        ? "ai-pricing__cta--featured ai-pricing__cta"
+        : "ai-pricing__cta";
+      const tierVariant: "primary" | "secondary" = tier.featured
+        ? "primary"
+        : "secondary";
+
+      let ctaBtn: HtmlNode;
+      if (shouldUseActionModal(tierLabel, tierHref)) {
+        const modalRes = makeModalTriggerBlock({
+          label: tierLabel,
+          modalTitle: tier.price ? `${tier.title} · ${tier.price}` : tier.title,
+          modalText: tier.description,
+          submitLabel: tierLabel,
+          className: tierClass,
+          variant: tierVariant,
+          buttonStyle: !isAlternating
+            ? `--btn-bg: ${tierVariant === "primary" ? t.primary : t.surface}; --btn-hover: ${tierVariant === "primary" ? t.primaryHover : t.surfaceAlt}; --btn-color: ${tierVariant === "primary" ? t.onPrimary : t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; width: 100%; padding: 12px 24px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; box-sizing: border-box; box-shadow: ${t.shadow}; transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; transform: translateY(-1px); }`
+            : undefined,
+          containerStyle: !isAlternating
+            ? "margin-top: auto; width: 100%; display: block;"
+            : undefined,
+          theme,
+        });
+        ctaBtn = modalRes.node;
+        scripts.push(...modalRes.scripts);
+      } else {
+        ctaBtn = makeButtonLinkNode(
+          tierLabel,
+          tierHref,
+          tierClass,
+          tierVariant,
+          theme,
+        );
+        if (!isAlternating) {
+          ctaBtn.style = `${ctaBtn.style} margin-top: auto; width: 100%; box-sizing: border-box;`;
+        }
       }
       cardChildren.push(ctaBtn);
 
       card.children = cardChildren;
       return card;
     }),
+    },
+    scripts,
   };
 }
 
@@ -1187,52 +1221,63 @@ function buildCtaContent(
   theme: ThemeConfig,
 ): { node: HtmlNode; scripts: HtmlNode[] } {
   const t = theme.css!;
-  const buttons: HtmlNode[] = [
-    makeButtonLinkNode(
-      plan.primaryButtonLabel,
-      plan.primaryButtonHref,
+  const scripts: HtmlNode[] = [];
+  const primaryLabel = plan.primaryButtonLabel || "Get Started";
+  const primaryHref = plan.primaryButtonHref || "#contact";
+  const useModalPrimary =
+    displayMode === "modal-cta" ||
+    shouldUseActionModal(primaryLabel, primaryHref);
+
+  let primaryNode: HtmlNode;
+  if (useModalPrimary) {
+    const modalRes = makeModalTriggerBlock({
+      label: primaryLabel,
+      modalTitle: plan.title,
+      modalText: plan.subtitle,
+      submitLabel: primaryLabel,
+      className: "ai-cta__btn",
+      variant: "primary",
+      theme,
+    });
+    primaryNode = modalRes.node;
+    scripts.push(...modalRes.scripts);
+  } else {
+    primaryNode = makeButtonLinkNode(
+      primaryLabel,
+      primaryHref,
       "ai-cta__btn",
       "primary",
       theme,
-    ),
-  ];
-
-  const scripts: HtmlNode[] = [];
-
-  if (displayMode === "modal-cta") {
-    const rawModal = cloneNodes(modalJson);
-    const modalRoot = normalizeLegacyTemplateVars(
-      rawModal.find((n) => n.tag !== "script")!,
-      theme,
     );
-    scripts.push(...rawModal.filter((n) => n.tag === "script"));
-
-    const modalId = makeUid("cta-modal");
-    const openBtn = findNodeByClass(modalRoot.children || [], "btn-open");
-    if (openBtn) {
-      openBtn.text = plan.primaryButtonLabel || "Open Request Form";
-      openBtn.attributes = { type: "button", "data-target": modalId };
-    }
-    const dialog = findNodeByClass(modalRoot.children || [], "mod-popup");
-    if (dialog) dialog.attributes = { id: modalId };
-    const modTitle = findNodeByClass(modalRoot.children || [], "mod__title");
-    if (modTitle) modTitle.text = plan.title;
-    const modText = findNodeByClass(modalRoot.children || [], "mod__text");
-    if (modText) modText.text = plan.subtitle;
-
-    buttons[0] = modalRoot;
   }
 
+  const buttons: HtmlNode[] = [primaryNode];
+
   if (plan.secondaryButtonLabel) {
-    buttons.push(
-      makeButtonLinkNode(
-        plan.secondaryButtonLabel,
-        plan.secondaryButtonHref,
-        "ai-cta__btn-secondary",
-        "secondary",
+    const secHref = plan.secondaryButtonHref || "#features";
+    if (shouldUseActionModal(plan.secondaryButtonLabel, secHref)) {
+      const secModal = makeModalTriggerBlock({
+        label: plan.secondaryButtonLabel,
+        modalTitle: plan.title,
+        modalText: plan.subtitle,
+        submitLabel: plan.secondaryButtonLabel,
+        className: "ai-cta__btn-secondary",
+        variant: "secondary",
         theme,
-      ),
-    );
+      });
+      buttons.push(secModal.node);
+      scripts.push(...secModal.scripts);
+    } else {
+      buttons.push(
+        makeButtonLinkNode(
+          plan.secondaryButtonLabel,
+          secHref,
+          "ai-cta__btn-secondary",
+          "secondary",
+          theme,
+        ),
+      );
+    }
   }
 
   const actionsRow: HtmlNode = {
@@ -1326,18 +1371,6 @@ export function buildSectionFromTemplates(params: {
     density,
   );
 
-  if (alignLeft && sectionType !== "cta" && plan.primaryButtonLabel) {
-    introNodes.push(
-      makeButtonLinkNode(
-        plan.primaryButtonLabel,
-        plan.primaryButtonHref,
-        `${sectionClass}__intro-cta`,
-        "primary",
-        dualTheme,
-      ),
-    );
-  }
-
   const scripts: HtmlNode[] = [];
   const addedScriptSignatures = new Set<string>();
   const pushUniqueScripts = (list: HtmlNode[]) => {
@@ -1350,14 +1383,49 @@ export function buildSectionFromTemplates(params: {
     }
   };
 
+  if (alignLeft && sectionType !== "cta" && plan.primaryButtonLabel) {
+    const introHref = plan.primaryButtonHref || "#contact";
+    if (shouldUseActionModal(plan.primaryButtonLabel, introHref)) {
+      const introModal = makeModalTriggerBlock({
+        label: plan.primaryButtonLabel,
+        modalTitle: plan.title,
+        modalText: plan.subtitle,
+        submitLabel: plan.primaryButtonLabel,
+        className: `${sectionClass}__intro-cta`,
+        variant: "primary",
+        theme: dualTheme,
+      });
+      introNodes.push(introModal.node);
+      pushUniqueScripts(introModal.scripts);
+    } else {
+      introNodes.push(
+        makeButtonLinkNode(
+          plan.primaryButtonLabel,
+          introHref,
+          `${sectionClass}__intro-cta`,
+          "primary",
+          dualTheme,
+        ),
+      );
+    }
+  }
+
   let contentNode: HtmlNode;
   let isStandaloneSection = false;
 
   if (sectionType === "pricing") {
-    contentNode =
-      displayMode === "feature-matrix"
-        ? buildPricingMatrixContent(plan, dualTheme)
-        : buildPricingContent(plan, effectiveLayoutVariant, density, dualTheme);
+    if (displayMode === "feature-matrix") {
+      contentNode = buildPricingMatrixContent(plan, dualTheme);
+    } else {
+      const pricingRes = buildPricingContent(
+        plan,
+        effectiveLayoutVariant,
+        density,
+        dualTheme,
+      );
+      contentNode = pricingRes.node;
+      pushUniqueScripts(pricingRes.scripts);
+    }
   } else if (sectionType === "faq") {
     const faqRes = buildFaqContent(plan, displayMode, dualTheme);
     contentNode = faqRes.node;

@@ -13,7 +13,9 @@ import {
   DEMO_AVATARS,
   DEMO_POSTERS,
   DEMO_SCREENSHOTS,
+  makeModalTriggerBlock,
   makeSectionGlowNode,
+  shouldUseActionModal,
 } from "./sections/sectionHelpers";
 import type {
   SectionSurfaceTone,
@@ -532,20 +534,70 @@ export function buildHeroFromTemplates({
   actions.class = "ai-hero__actions hero__actions";
   actions.style = `display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; justify-content: ${isCentered ? "center" : "flex-start"};`;
 
-  const primary = cloneNodes(buttonJson)[0];
-  primary.tag = "a";
-  primary.class = "ai-hero__btn-primary hero__btn--primary hero__btn";
-  primary.text = plan.primaryButtonLabel;
-  primary.attributes = { href: plan.primaryButtonHref || "#contact" };
-  primary.style = `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 12px 24px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; box-shadow: ${t.shadow}; transition: background 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); transform: translateY(-1px); }`;
+  const heroScripts: HtmlNode[] = [];
+  const addedScriptSigs = new Set<string>();
+  const pushHeroScripts = (list: HtmlNode[]) => {
+    for (const scr of list) {
+      const sig = (scr.text || "").slice(0, 80);
+      if (sig && !addedScriptSigs.has(sig)) {
+        addedScriptSigs.add(sig);
+        heroScripts.push(scr);
+      }
+    }
+  };
 
-  const secondary = cloneNodes(buttonJson)[0];
-  secondary.tag = "a";
-  secondary.class = "ai-hero__btn-secondary hero__btn--secondary hero__btn";
-  secondary.text = plan.secondaryButtonLabel;
-  secondary.attributes = { href: plan.secondaryButtonHref || "#features" };
-  secondary.style = `--btn-bg: ${t.surface}; --btn-hover: ${t.surfaceAlt}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 12px 24px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; ${t.backdropCss} text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; transform: translateY(-1px); }`;
-  actions.children = [primary, secondary];
+  const primaryStyle = `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 12px 24px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; cursor: pointer; box-shadow: ${t.shadow}; transition: background 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); transform: translateY(-1px); }`;
+  const primaryHref = plan.primaryButtonHref || "#contact";
+  let primaryNode: HtmlNode;
+  if (shouldUseActionModal(plan.primaryButtonLabel, primaryHref)) {
+    const modalRes = makeModalTriggerBlock({
+      label: plan.primaryButtonLabel,
+      modalTitle: plan.title,
+      modalText: plan.subtitle,
+      submitLabel: plan.primaryButtonLabel,
+      className: "ai-hero__btn-primary hero__btn--primary hero__btn",
+      variant: "primary",
+      buttonStyle: primaryStyle,
+      theme: dualTheme,
+    });
+    primaryNode = modalRes.node;
+    pushHeroScripts(modalRes.scripts);
+  } else {
+    const primary = cloneNodes(buttonJson)[0];
+    primary.tag = "a";
+    primary.class = "ai-hero__btn-primary hero__btn--primary hero__btn";
+    primary.text = plan.primaryButtonLabel;
+    primary.attributes = { href: primaryHref };
+    primary.style = primaryStyle;
+    primaryNode = primary;
+  }
+
+  const secondaryStyle = `--btn-bg: ${t.surface}; --btn-hover: ${t.surfaceAlt}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 12px 24px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; ${t.backdropCss} text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; transform: translateY(-1px); }`;
+  const secondaryHref = plan.secondaryButtonHref || "#features";
+  let secondaryNode: HtmlNode;
+  if (shouldUseActionModal(plan.secondaryButtonLabel, secondaryHref)) {
+    const modalRes = makeModalTriggerBlock({
+      label: plan.secondaryButtonLabel,
+      modalTitle: plan.title,
+      modalText: plan.subtitle,
+      submitLabel: plan.secondaryButtonLabel,
+      className: "ai-hero__btn-secondary hero__btn--secondary hero__btn",
+      variant: "secondary",
+      buttonStyle: secondaryStyle,
+      theme: dualTheme,
+    });
+    secondaryNode = modalRes.node;
+    pushHeroScripts(modalRes.scripts);
+  } else {
+    const secondary = cloneNodes(buttonJson)[0];
+    secondary.tag = "a";
+    secondary.class = "ai-hero__btn-secondary hero__btn--secondary hero__btn";
+    secondary.text = plan.secondaryButtonLabel;
+    secondary.attributes = { href: secondaryHref };
+    secondary.style = secondaryStyle;
+    secondaryNode = secondary;
+  }
+  actions.children = [primaryNode, secondaryNode];
 
   const contentChildren: HtmlNode[] = [
     badgeTemplate,
@@ -698,27 +750,61 @@ export function buildHeroFromTemplates({
             slideSubtitle.children = [];
             slideSubtitle.style = `margin: 0; max-width: 560px; color: ${t.text}; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; line-height: ${t.lhBody};`;
 
-            const slidePrimaryBtn = cloneNodes(buttonJson)[0];
-            slidePrimaryBtn.tag = "a";
-            slidePrimaryBtn.text = slidePlan.buttonLabel;
-            slidePrimaryBtn.class =
-              "ai-hero__slider-button-primary ai-hero__slider-button btn";
-            slidePrimaryBtn.attributes = {
-              href: plan.primaryButtonHref || "#contact",
-            };
-            slidePrimaryBtn.children = [];
-            slidePrimaryBtn.style = `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 13px 22px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; box-shadow: ${t.shadow}; text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: var(--btn-hover); }`;
+            const slidePrimaryStyle = `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 13px 22px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; box-shadow: ${t.shadow}; text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: var(--btn-hover); }`;
+            const slidePrimaryHref = plan.primaryButtonHref || "#contact";
+            let slidePrimaryNode: HtmlNode;
+            if (shouldUseActionModal(slidePlan.buttonLabel, slidePrimaryHref)) {
+              const modalRes = makeModalTriggerBlock({
+                label: slidePlan.buttonLabel,
+                modalTitle: slidePlan.title,
+                modalText: slidePlan.subtitle,
+                submitLabel: slidePlan.buttonLabel,
+                className: "ai-hero__slider-button-primary ai-hero__slider-button btn",
+                variant: "primary",
+                buttonStyle: slidePrimaryStyle,
+                theme: dualTheme,
+              });
+              slidePrimaryNode = modalRes.node;
+              pushHeroScripts(modalRes.scripts);
+            } else {
+              const slidePrimaryBtn = cloneNodes(buttonJson)[0];
+              slidePrimaryBtn.tag = "a";
+              slidePrimaryBtn.text = slidePlan.buttonLabel;
+              slidePrimaryBtn.class =
+                "ai-hero__slider-button-primary ai-hero__slider-button btn";
+              slidePrimaryBtn.attributes = { href: slidePrimaryHref };
+              slidePrimaryBtn.children = [];
+              slidePrimaryBtn.style = slidePrimaryStyle;
+              slidePrimaryNode = slidePrimaryBtn;
+            }
 
-            const slideSecondaryBtn = cloneNodes(buttonJson)[0];
-            slideSecondaryBtn.tag = "a";
-            slideSecondaryBtn.text = plan.secondaryButtonLabel;
-            slideSecondaryBtn.class =
-              "ai-hero__slider-button-secondary ai-hero__slider-button btn";
-            slideSecondaryBtn.attributes = {
-              href: plan.secondaryButtonHref || "#features",
-            };
-            slideSecondaryBtn.children = [];
-            slideSecondaryBtn.style = `--btn-bg: color-mix(in srgb, ${t.surface} 82%, transparent); --btn-hover: ${t.accentSubtle}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 13px 22px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; }`;
+            const slideSecondaryStyle = `--btn-bg: color-mix(in srgb, ${t.surface} 82%, transparent); --btn-hover: ${t.accentSubtle}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 13px 22px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; }`;
+            const slideSecondaryHref = plan.secondaryButtonHref || "#features";
+            let slideSecondaryNode: HtmlNode;
+            if (shouldUseActionModal(plan.secondaryButtonLabel, slideSecondaryHref)) {
+              const modalRes = makeModalTriggerBlock({
+                label: plan.secondaryButtonLabel,
+                modalTitle: slidePlan.title,
+                modalText: slidePlan.subtitle,
+                submitLabel: plan.secondaryButtonLabel,
+                className: "ai-hero__slider-button-secondary ai-hero__slider-button btn",
+                variant: "secondary",
+                buttonStyle: slideSecondaryStyle,
+                theme: dualTheme,
+              });
+              slideSecondaryNode = modalRes.node;
+              pushHeroScripts(modalRes.scripts);
+            } else {
+              const slideSecondaryBtn = cloneNodes(buttonJson)[0];
+              slideSecondaryBtn.tag = "a";
+              slideSecondaryBtn.text = plan.secondaryButtonLabel;
+              slideSecondaryBtn.class =
+                "ai-hero__slider-button-secondary ai-hero__slider-button btn";
+              slideSecondaryBtn.attributes = { href: slideSecondaryHref };
+              slideSecondaryBtn.children = [];
+              slideSecondaryBtn.style = slideSecondaryStyle;
+              slideSecondaryNode = slideSecondaryBtn;
+            }
 
             const bodyAlignCss = isCentered
               ? "max-width: 720px; margin: 0 auto; padding: 0; align-items: center; text-align: center;"
@@ -746,7 +832,7 @@ export function buildHeroFromTemplates({
                   class: "ai-hero__slider-actions",
                   style: `display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; ${actionsJustify}`,
                   attributes: {},
-                  children: [slidePrimaryBtn, slideSecondaryBtn],
+                  children: [slidePrimaryNode, slideSecondaryNode],
                 },
               ],
             };
@@ -793,7 +879,7 @@ export function buildHeroFromTemplates({
       }
     }
 
-    return [replaceBannerVarsWithSite(sliderRoot, t), ...sliderScripts];
+    return [replaceBannerVarsWithSite(sliderRoot, t), ...sliderScripts, ...heroScripts];
   }
 
   container.children = isSplit
@@ -809,5 +895,5 @@ export function buildHeroFromTemplates({
     ];
   }
 
-  return [root];
+  return [root, ...heroScripts];
 }
