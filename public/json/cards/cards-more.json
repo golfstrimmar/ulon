@@ -9,7 +9,7 @@
       {
         "tag": "div",
         "text": "",
-        "class": "container",
+        "class": "cards-more__container",
         "style": "width: 100%; box-sizing: border-box;",
         "attributes": {},
         "children": [
@@ -45,14 +45,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__img",
+                        "class": "card-more__img",
                         "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "",
+                            "class": "card-more__image",
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "Cloud Solutions",
@@ -65,14 +65,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__content",
+                        "class": "card-more__content",
                         "style": "display: flex; flex-direction: column; flex: 1;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "h3",
                             "text": "Cloud Solutions",
-                            "class": "",
+                            "class": "card-more__title",
                             "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
@@ -80,7 +80,7 @@
                           {
                             "tag": "p",
                             "text": "Enterprise-grade cloud infrastructure for scale.",
-                            "class": "",
+                            "class": "card-more__text",
                             "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
@@ -99,14 +99,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__img",
+                        "class": "card-more__img",
                         "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "",
+                            "class": "card-more__image",
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "AI & Robotics",
@@ -119,14 +119,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__content",
+                        "class": "card-more__content",
                         "style": "display: flex; flex-direction: column; flex: 1;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "h3",
                             "text": "AI & Robotics",
-                            "class": "",
+                            "class": "card-more__title",
                             "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
@@ -134,7 +134,7 @@
                           {
                             "tag": "p",
                             "text": "Smart automation and neural network training.",
-                            "class": "",
+                            "class": "card-more__text",
                             "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
@@ -153,14 +153,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__img",
+                        "class": "card-more__img",
                         "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "",
+                            "class": "card-more__image",
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "Cyber Defense",
@@ -173,14 +173,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__content",
+                        "class": "card-more__content",
                         "style": "display: flex; flex-direction: column; flex: 1;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "h3",
                             "text": "Cyber Defense",
-                            "class": "",
+                            "class": "card-more__title",
                             "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
@@ -188,7 +188,7 @@
                           {
                             "tag": "p",
                             "text": "Proactive security audits and threat mitigation.",
-                            "class": "",
+                            "class": "card-more__text",
                             "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
@@ -207,14 +207,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__img",
+                        "class": "card-more__img",
                         "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "",
+                            "class": "card-more__image",
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "Big Data Hub",
@@ -227,14 +227,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__content",
+                        "class": "card-more__content",
                         "style": "display: flex; flex-direction: column; flex: 1;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "h3",
                             "text": "Big Data Hub",
-                            "class": "",
+                            "class": "card-more__title",
                             "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
@@ -242,7 +242,7 @@
                           {
                             "tag": "p",
                             "text": "Advanced analytics and data lake visualization.",
-                            "class": "",
+                            "class": "card-more__text",
                             "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
@@ -261,14 +261,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__img",
+                        "class": "card-more__img",
                         "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "",
+                            "class": "card-more__image",
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "Mobile Engine",
@@ -281,14 +281,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__content",
+                        "class": "card-more__content",
                         "style": "display: flex; flex-direction: column; flex: 1;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "h3",
                             "text": "Mobile Engine",
-                            "class": "",
+                            "class": "card-more__title",
                             "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
@@ -296,7 +296,7 @@
                           {
                             "tag": "p",
                             "text": "Cross-platform apps with native performance.",
-                            "class": "",
+                            "class": "card-more__text",
                             "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
@@ -315,14 +315,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__img",
+                        "class": "card-more__img",
                         "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "",
+                            "class": "card-more__image",
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "UX Research",
@@ -335,14 +335,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__content",
+                        "class": "card-more__content",
                         "style": "display: flex; flex-direction: column; flex: 1;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "h3",
                             "text": "UX Research",
-                            "class": "",
+                            "class": "card-more__title",
                             "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
@@ -350,7 +350,7 @@
                           {
                             "tag": "p",
                             "text": "User-centered design based on behavioral data.",
-                            "class": "",
+                            "class": "card-more__text",
                             "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
@@ -369,14 +369,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__img",
+                        "class": "card-more__img",
                         "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "",
+                            "class": "card-more__image",
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "DevOps Flow",
@@ -389,14 +389,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__content",
+                        "class": "card-more__content",
                         "style": "display: flex; flex-direction: column; flex: 1;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "h3",
                             "text": "DevOps Flow",
-                            "class": "",
+                            "class": "card-more__title",
                             "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
@@ -404,7 +404,7 @@
                           {
                             "tag": "p",
                             "text": "Automated deployment and cluster management.",
-                            "class": "",
+                            "class": "card-more__text",
                             "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
@@ -423,14 +423,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__img",
+                        "class": "card-more__img",
                         "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "",
+                            "class": "card-more__image",
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "Web3 Systems",
@@ -443,14 +443,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__content",
+                        "class": "card-more__content",
                         "style": "display: flex; flex-direction: column; flex: 1;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "h3",
                             "text": "Web3 Systems",
-                            "class": "",
+                            "class": "card-more__title",
                             "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
@@ -458,7 +458,7 @@
                           {
                             "tag": "p",
                             "text": "Decentralized ledgers and smart contract logic.",
-                            "class": "",
+                            "class": "card-more__text",
                             "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
@@ -477,14 +477,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__img",
+                        "class": "card-more__img",
                         "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "",
+                            "class": "card-more__image",
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "Smart IoT",
@@ -497,14 +497,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__content",
+                        "class": "card-more__content",
                         "style": "display: flex; flex-direction: column; flex: 1;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "h3",
                             "text": "Smart IoT",
-                            "class": "",
+                            "class": "card-more__title",
                             "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
@@ -512,7 +512,7 @@
                           {
                             "tag": "p",
                             "text": "Embedded systems and industrial connectivity.",
-                            "class": "",
+                            "class": "card-more__text",
                             "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
@@ -531,14 +531,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__img",
+                        "class": "card-more__img",
                         "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "",
+                            "class": "card-more__image",
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "SaaS Mastery",
@@ -551,14 +551,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__content",
+                        "class": "card-more__content",
                         "style": "display: flex; flex-direction: column; flex: 1;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "h3",
                             "text": "SaaS Mastery",
-                            "class": "",
+                            "class": "card-more__title",
                             "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
@@ -566,7 +566,7 @@
                           {
                             "tag": "p",
                             "text": "Multi-tenant architectures and subscription api.",
-                            "class": "",
+                            "class": "card-more__text",
                             "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
@@ -585,14 +585,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__img",
+                        "class": "card-more__img",
                         "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "",
+                            "class": "card-more__image",
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "E-Commerce Hub",
@@ -605,14 +605,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__content",
+                        "class": "card-more__content",
                         "style": "display: flex; flex-direction: column; flex: 1;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "h3",
                             "text": "E-Commerce Hub",
-                            "class": "",
+                            "class": "card-more__title",
                             "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
@@ -620,7 +620,7 @@
                           {
                             "tag": "p",
                             "text": "High-speed storefronts with seamless checkout.",
-                            "class": "",
+                            "class": "card-more__text",
                             "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
@@ -639,14 +639,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__img",
+                        "class": "card-more__img",
                         "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--cards-more-surface-alt); flex-shrink: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "",
+                            "class": "card-more__image",
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "QA Testing",
@@ -659,14 +659,14 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "card__content",
+                        "class": "card-more__content",
                         "style": "display: flex; flex-direction: column; flex: 1;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "h3",
                             "text": "QA Testing",
-                            "class": "",
+                            "class": "card-more__title",
                             "style": "font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--cards-more-title); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
                             "attributes": {},
                             "children": []
@@ -674,7 +674,7 @@
                           {
                             "tag": "p",
                             "text": "Rigorous testing cycles for zero-bug delivery.",
-                            "class": "",
+                            "class": "card-more__text",
                             "style": "font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--cards-more-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
                             "attributes": {},
                             "children": []
@@ -703,7 +703,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: cards-more */\n(function () {\n  if (window.__cardsMoreInit) return;\n  window.__cardsMoreInit = true;\n\n  var INITIAL_COUNT = 6;\n  var BATCH_SIZE = 3;\n\n  document.addEventListener('click', function (e) {\n    var btn = e.target.closest('.cards-more__btn');\n    if (!btn) return;\n    var section = btn.closest('.cards-more');\n    if (!section) return;\n\n    e.preventDefault();\n    if (section.dataset.animating === 'true') return;\n\n    if (!btn.dataset.moreText) {\n      btn.dataset.moreText = btn.textContent.trim() || 'LOAD MORE';\n    }\n\n    var hiddenCards = section.querySelectorAll('.card-more._is-hidden');\n\n    if (hiddenCards.length > 0) {\n      var toReveal = Array.prototype.slice.call(hiddenCards, 0, BATCH_SIZE);\n      section.dataset.animating = 'true';\n\n      toReveal.forEach(function (card, i) {\n        card.classList.remove('_is-hidden');\n        card.style.opacity = '0';\n        card.style.transform = 'translateY(16px)';\n        card.offsetHeight;\n        card.style.transition = 'opacity 0.35s ease ' + (i * 0.06) + 's, transform 0.35s ease ' + (i * 0.06) + 's';\n        card.style.opacity = '1';\n        card.style.transform = 'translateY(0)';\n\n        setTimeout(function () {\n          card.style.opacity = '';\n          card.style.transform = '';\n          card.style.transition = '';\n        }, 400 + i * 60);\n      });\n\r\n      setTimeout(function () {\n        section.dataset.animating = 'false';\n      }, 400 + toReveal.length * 60);\n\n      if (section.querySelectorAll('.card-more._is-hidden').length === 0) {\n        btn.textContent = 'SHOW LESS';\n        btn.classList.add('_is-expanded');\n      }\n    } else {\n      var allCards = section.querySelectorAll('.card-more');\n      var toHide = Array.prototype.slice.call(allCards, INITIAL_COUNT);\n      if (!toHide.length) return;\n\n      section.dataset.animating = 'true';\n      toHide.forEach(function (card) {\n        card.style.transition = 'opacity 0.25s ease, transform 0.25s ease';\n        card.style.opacity = '0';\n        card.style.transform = 'translateY(12px)';\n      });\n\n      setTimeout(function () {\n        toHide.forEach(function (card) {\n          card.classList.add('_is-hidden');\n          card.style.opacity = '';\n          card.style.transform = '';\n          card.style.transition = '';\n        });\n        btn.textContent = btn.dataset.moreText;\n        btn.classList.remove('_is-expanded');\n        section.dataset.animating = 'false';\n      }, 260);\n    }\n  });\n})();\n/* @end: cards-more */",
+    "text": "/* @component: cards-more */\n(function () {\n  if (window.__cardsMoreInit) return;\n  window.__cardsMoreInit = true;\n\n  var INITIAL_COUNT = 6;\n  var BATCH_SIZE = 3;\n\n  document.addEventListener('click', function (e) {\n    var btn = e.target.closest('.cards-more__btn');\n    if (!btn) return;\n    var section = btn.closest('.cards-more');\n    if (!section) return;\n\n    e.preventDefault();\n    if (section.dataset.animating === 'true') return;\n\n    if (!btn.dataset.moreText) {\n      btn.dataset.moreText = btn.textContent.trim() || 'LOAD MORE';\n    }\n\n    var hiddenCards = section.querySelectorAll('.card-more._is-hidden');\n\n    if (hiddenCards.length > 0) {\n      var toReveal = Array.prototype.slice.call(hiddenCards, 0, BATCH_SIZE);\n      section.dataset.animating = 'true';\n\n      toReveal.forEach(function (card, i) {\n        card.classList.remove('_is-hidden');\n        card.style.opacity = '0';\n        card.style.transform = 'translateY(16px)';\n        card.offsetHeight;\n        card.style.transition = 'opacity 0.35s ease ' + (i * 0.06) + 's, transform 0.35s ease ' + (i * 0.06) + 's';\n        card.style.opacity = '1';\n        card.style.transform = 'translateY(0)';\n\n        setTimeout(function () {\n          card.style.opacity = '';\n          card.style.transform = '';\n          card.style.transition = '';\n        }, 400 + i * 60);\n      });\n\n      setTimeout(function () {\n        section.dataset.animating = 'false';\n      }, 400 + toReveal.length * 60);\n\n      if (section.querySelectorAll('.card-more._is-hidden').length === 0) {\n        btn.textContent = 'SHOW LESS';\n        btn.classList.add('_is-expanded');\n      }\n    } else {\n      var allCards = section.querySelectorAll('.card-more');\n      var toHide = Array.prototype.slice.call(allCards, INITIAL_COUNT);\n      if (!toHide.length) return;\n\n      section.dataset.animating = 'true';\n      toHide.forEach(function (card) {\n        card.style.transition = 'opacity 0.25s ease, transform 0.25s ease';\n        card.style.opacity = '0';\n        card.style.transform = 'translateY(12px)';\n      });\n\n      setTimeout(function () {\n        toHide.forEach(function (card) {\n          card.classList.add('_is-hidden');\n          card.style.opacity = '';\n          card.style.transform = '';\n          card.style.transition = '';\n        });\n        btn.textContent = btn.dataset.moreText;\n        btn.classList.remove('_is-expanded');\n        section.dataset.animating = 'false';\n      }, 260);\n    }\n  });\n})();\n/* @end: cards-more */",
     "class": "",
     "style": "",
     "attributes": {},

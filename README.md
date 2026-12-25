@@ -185,7 +185,7 @@ npx repomix --include "public/json/galleryes/**"
 npx repomix --include "public/json/inputs/**"
 npx repomix --include "public/json/sections/**"
 npx repomix --include "public/json/sliders/**"
-
+npx repomix --include "public/json/demo/**"
 
 npx repomix --include "public/json/buttons/**,public/json/cards/**,public/json/features/**,public/json/forms/**,public/json/galleryes/**,public/json/inputs/**,public/json/sections/**,public/json/sliders/**,src/app/plaza/components/ThemeMapping/**"
 npx repomix --include "src/app/plaza/components/ThemeMapping/**"
@@ -197,7 +197,7 @@ npx repomix --include "src/store/**"
 npx repomix --include "src/actions/**,src/features/preset-saver/**"
 
 
-npx repomix --include "src/actions/**,src/app/plaza/**"
+npx repomix --include "src/actions/**,src/app/plaza/components/**"
 
 
 src/actions/sectionLandingBuilders.ts

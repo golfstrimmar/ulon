@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import type { VisualDensity } from "@/actions/generatePageArchitectureAction";
 import type { SectionLayoutVariant } from "@/actions/generateAiSiteAction";
 import { DEFAULT_HEADER_OPTIONS } from "@/actions/ai/builders/header/headerTemplateBuilder";
 import { DEFAULT_FOOTER_OPTIONS } from "@/actions/ai/builders/footer/footerTemplateBuilder";
@@ -17,6 +18,7 @@ export type PreviewDevice = "desktop" | "mobile";
 export interface SectionPreviewRenderProps {
   block: BlueprintBlockItem;
   theme: ThemeMapping;
+  density?: VisualDensity;
   isMobile: boolean;
   activeSlide: number;
   setActiveSlide: React.Dispatch<React.SetStateAction<number>>;

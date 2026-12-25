@@ -7,6 +7,7 @@ import { Btn, Card, Heading, type SectionPreviewRenderProps } from "./previewPri
 export function ChromeSectionsPreview({
   block,
   theme,
+  density = "rich",
   isMobile,
   activeSlide,
   setActiveSlide,
@@ -207,15 +208,43 @@ export function ChromeSectionsPreview({
     ];
     const cur = slides[activeSlide % 3];
     const chart = (
-      <Card theme={theme} active className="p-4 space-y-3">
-        <div className="flex justify-between text-[11px]">
+      <Card
+        theme={theme}
+        active
+        className={`${density === "maximal" ? "p-5 space-y-3.5" : "p-4 space-y-3"}`}
+        style={
+          density === "maximal"
+            ? {
+                borderColor: theme.colors.primary,
+                boxShadow: `0 22px 50px -16px ${theme.colors.primary}55`,
+              }
+            : undefined
+        }
+      >
+        <div className="flex justify-between items-center text-[11px]">
           <span style={{ color: theme.colors.textMuted }}>Monthly Revenue</span>
-          <span className="font-bold" style={{ color: theme.colors.success }}>
-            +38.4%
-          </span>
+          <div className="flex items-center gap-1.5">
+            {density === "maximal" && (
+              <span
+                className="px-1.5 py-0.5 text-[9px] font-mono font-bold"
+                style={{
+                  ...pillBox,
+                  color: theme.colors.primary,
+                  borderColor: theme.colors.primary,
+                }}
+              >
+                ● Live
+              </span>
+            )}
+            <span className="font-bold" style={{ color: theme.colors.success }}>
+              +38.4%
+            </span>
+          </div>
         </div>
-        <div className="text-[24px] font-bold">$148,920</div>
-        <div className="grid grid-cols-6 items-end gap-2 h-20">
+        <div className={density === "maximal" ? "text-[28px] font-extrabold" : "text-[24px] font-bold"}>
+          $148,920
+        </div>
+        <div className={`grid grid-cols-6 items-end gap-2 ${density === "maximal" ? "h-28" : "h-20"}`}>
           {[40, 58, 48, 72, 85, 100].map((h, i) => (
             <div
               key={i}
@@ -407,17 +436,32 @@ export function ChromeSectionsPreview({
             <Btn theme={theme} label="Start Free Trial" />
             <Btn theme={theme} label="Live Demo" secondary />
           </div>
+          {density === "maximal" && (
+            <div
+              className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 text-[11px] font-medium"
+              style={{
+                ...pillBox,
+                borderColor: `${theme.colors.primary}66`,
+                color: theme.colors.text,
+              }}
+            >
+              <span>★★★★★</span>
+              <span>Trusted by 2,400+ teams</span>
+            </div>
+          )}
           <div className="mt-5">{metrics}</div>
         </div>
-        <div
-          className={`${isMobile ? "" : "col-span-5"} ${!isMobile && rev ? "order-1" : "order-2"}`}
-        >
-          {chart}
-        </div>
+        {density !== "clean" && (
+          <div
+            className={`${isMobile ? "" : "col-span-5"} ${!isMobile && rev ? "order-1" : "order-2"}`}
+          >
+            {chart}
+          </div>
+        )}
       </div>
     );
     return (
-      <div className="px-7 py-8">
+      <div className={`px-7 ${density === "maximal" ? "py-11" : density === "clean" ? "py-5" : "py-8"}`}>
         {layout === "floating-card" ? (
           <Card theme={theme} active className="p-7">
             {body}

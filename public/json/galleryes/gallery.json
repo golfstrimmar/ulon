@@ -3,36 +3,36 @@
     "tag": "section",
     "text": "",
     "class": "gallery-section",
-    "style": "--gallery-bg: var(--site-bg, #ffffff); --gallery-surface: var(--site-surface, #ffffff); --gallery-title-color: var(--site-text, #0f172a); --gallery-muted: var(--site-text-muted, #64748b); --gallery-border: var(--site-border, #cbd5e1); --gallery-accent: var(--site-primary, #2563eb); --gallery-accent-hover: var(--site-primary-hover, #1d4ed8); --gallery-accent-color: var(--site-on-primary, #ffffff); --gallery-card-bg: var(--site-surface, #ffffff); --gallery-card-radius: var(--site-radius, 12px); --gallery-gap: 16px; width: 100%; position: relative; padding: 60px 0; background-color: var(--gallery-bg); color: var(--gallery-title-color); font-family: var(--site-font-body, sans-serif); box-sizing: border-box;",
+    "style": "--gal-bg: var(--site-bg, #ffffff); --gal-surface: var(--site-surface, #ffffff); --gal-title-color: var(--site-text, #0f172a); --gal-muted: var(--site-text-muted, #64748b); --gal-border: var(--site-border, #cbd5e1); --gal-accent: var(--site-primary, #2563eb); --gal-accent-hover: var(--site-primary-hover, #1d4ed8); --gal-accent-color: var(--site-on-primary, #ffffff); --gal-card-bg: var(--site-surface, #ffffff); --gal-card-radius: var(--site-radius, 12px); --gal-gap: 16px; width: 100%; position: relative; padding: 60px 0; background-color: var(--gal-bg); color: var(--gal-title-color); font-family: var(--site-font-body, sans-serif); box-sizing: border-box;",
     "attributes": {},
     "children": [
       {
         "tag": "div",
         "text": "",
-        "class": "container",
+        "class": "gal-container",
         "style": "max-width: 1200px; margin: 0 auto; padding: 0 1rem; width: 100%; box-sizing: border-box;",
         "attributes": {},
         "children": [
           {
             "tag": "h2",
             "text": "Our Portfolio",
-            "class": "gallery-title",
-            "style": "text-align: center; margin: 0 0 2.5rem 0; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h2, 2rem); font-weight: 700; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.25);",
+            "class": "gal-title",
+            "style": "text-align: center; margin: 0 0 2.5rem 0; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h2, 2rem); font-weight: 700; color: var(--gal-title-color); line-height: var(--site-line-height-heading, 1.25);",
             "attributes": {},
             "children": []
           },
           {
             "tag": "div",
             "text": "",
-            "class": "filter-nav",
+            "class": "gal-filter-nav",
             "style": "display: flex; flex-wrap: wrap; justify-content: center; gap: 0.625rem; margin-bottom: 2.5rem;",
             "attributes": {},
             "children": [
               {
                 "tag": "button",
                 "text": "All",
-                "class": "filter-btn active",
-                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "class": "gal-filter-btn active",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gal-accent); background-color: transparent; color: var(--gal-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gal-accent); color: var(--gal-accent-color); }",
                 "attributes": {
                   "data-filter": "all",
                   "type": "button"
@@ -42,8 +42,8 @@
               {
                 "tag": "button",
                 "text": "Branding",
-                "class": "filter-btn",
-                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "class": "gal-filter-btn",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gal-accent); background-color: transparent; color: var(--gal-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gal-accent); color: var(--gal-accent-color); }",
                 "attributes": {
                   "data-filter": "branding",
                   "type": "button"
@@ -53,8 +53,8 @@
               {
                 "tag": "button",
                 "text": "Web",
-                "class": "filter-btn",
-                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "class": "gal-filter-btn",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gal-accent); background-color: transparent; color: var(--gal-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gal-accent); color: var(--gal-accent-color); }",
                 "attributes": {
                   "data-filter": "web",
                   "type": "button"
@@ -64,8 +64,8 @@
               {
                 "tag": "button",
                 "text": "UI/UX",
-                "class": "filter-btn",
-                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "class": "gal-filter-btn",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gal-accent); background-color: transparent; color: var(--gal-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gal-accent); color: var(--gal-accent-color); }",
                 "attributes": {
                   "data-filter": "uiux",
                   "type": "button"
@@ -75,8 +75,8 @@
               {
                 "tag": "button",
                 "text": "Marketing",
-                "class": "filter-btn",
-                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "class": "gal-filter-btn",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gal-accent); background-color: transparent; color: var(--gal-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gal-accent); color: var(--gal-accent-color); }",
                 "attributes": {
                   "data-filter": "marketing",
                   "type": "button"
@@ -86,8 +86,8 @@
               {
                 "tag": "button",
                 "text": "Motion",
-                "class": "filter-btn",
-                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "class": "gal-filter-btn",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gal-accent); background-color: transparent; color: var(--gal-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gal-accent); color: var(--gal-accent-color); }",
                 "attributes": {
                   "data-filter": "motion",
                   "type": "button"
@@ -99,15 +99,15 @@
           {
             "tag": "div",
             "text": "",
-            "class": "gallery-grid",
-            "style": "width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gallery-gap); min-height: 320px; box-sizing: border-box;",
+            "class": "gal-grid",
+            "style": "width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gal-gap); min-height: 320px; box-sizing: border-box;",
             "attributes": {},
             "children": [
               {
                 "tag": "div",
                 "text": "",
-                "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
+                "class": "gal-item",
+                "style": "cursor: pointer; border-radius: var(--gal-card-radius); border: var(--site-border-width, 1px) solid var(--gal-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gal-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gal-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "web"
                 },
@@ -115,21 +115,21 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-img",
+                    "class": "gal-img",
                     "style": "position: relative; height: 200px; width: 100%; overflow: hidden;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "is",
+                        "class": "gal-is",
                         "style": "overflow: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "gallery-image",
+                            "class": "gal-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "E-commerce Platform",
@@ -144,15 +144,15 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-info",
+                    "class": "gal-info",
                     "style": "padding: 1rem; text-align: center; box-sizing: border-box;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "E-commerce Platform",
-                        "class": "gallery-item-title",
-                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
+                        "class": "gal-item-title",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gal-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -163,8 +163,8 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
+                "class": "gal-item",
+                "style": "cursor: pointer; border-radius: var(--gal-card-radius); border: var(--site-border-width, 1px) solid var(--gal-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gal-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gal-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "branding"
                 },
@@ -172,21 +172,21 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-img",
+                    "class": "gal-img",
                     "style": "position: relative; height: 200px; width: 100%; overflow: hidden;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "is",
+                        "class": "gal-is",
                         "style": "overflow: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "gallery-image",
+                            "class": "gal-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "Corporate Identity",
@@ -201,15 +201,15 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-info",
+                    "class": "gal-info",
                     "style": "padding: 1rem; text-align: center; box-sizing: border-box;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "Corporate Identity",
-                        "class": "gallery-item-title",
-                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
+                        "class": "gal-item-title",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gal-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -220,8 +220,8 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
+                "class": "gal-item",
+                "style": "cursor: pointer; border-radius: var(--gal-card-radius); border: var(--site-border-width, 1px) solid var(--gal-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gal-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gal-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "uiux"
                 },
@@ -229,21 +229,21 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-img",
+                    "class": "gal-img",
                     "style": "position: relative; height: 200px; width: 100%; overflow: hidden;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "is",
+                        "class": "gal-is",
                         "style": "overflow: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "gallery-image",
+                            "class": "gal-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "Mobile App UI",
@@ -258,15 +258,15 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-info",
+                    "class": "gal-info",
                     "style": "padding: 1rem; text-align: center; box-sizing: border-box;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "Mobile App UI",
-                        "class": "gallery-item-title",
-                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
+                        "class": "gal-item-title",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gal-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -277,8 +277,8 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
+                "class": "gal-item",
+                "style": "cursor: pointer; border-radius: var(--gal-card-radius); border: var(--site-border-width, 1px) solid var(--gal-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gal-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gal-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "web"
                 },
@@ -286,21 +286,21 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-img",
+                    "class": "gal-img",
                     "style": "position: relative; height: 200px; width: 100%; overflow: hidden;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "is",
+                        "class": "gal-is",
                         "style": "overflow: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "gallery-image",
+                            "class": "gal-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "Web Dashboard",
@@ -315,15 +315,15 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-info",
+                    "class": "gal-info",
                     "style": "padding: 1rem; text-align: center; box-sizing: border-box;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "Web Dashboard",
-                        "class": "gallery-item-title",
-                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
+                        "class": "gal-item-title",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gal-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -334,8 +334,8 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
+                "class": "gal-item",
+                "style": "cursor: pointer; border-radius: var(--gal-card-radius); border: var(--site-border-width, 1px) solid var(--gal-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gal-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gal-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "branding"
                 },
@@ -343,21 +343,21 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-img",
+                    "class": "gal-img",
                     "style": "position: relative; height: 200px; width: 100%; overflow: hidden;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "is",
+                        "class": "gal-is",
                         "style": "overflow: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "gallery-image",
+                            "class": "gal-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "Minimalistic Logo",
@@ -372,15 +372,15 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-info",
+                    "class": "gal-info",
                     "style": "padding: 1rem; text-align: center; box-sizing: border-box;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "Minimalistic Logo",
-                        "class": "gallery-item-title",
-                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
+                        "class": "gal-item-title",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gal-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -391,8 +391,8 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
+                "class": "gal-item",
+                "style": "cursor: pointer; border-radius: var(--gal-card-radius); border: var(--site-border-width, 1px) solid var(--gal-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gal-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gal-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "uiux"
                 },
@@ -400,21 +400,21 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-img",
+                    "class": "gal-img",
                     "style": "position: relative; height: 200px; width: 100%; overflow: hidden;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "is",
+                        "class": "gal-is",
                         "style": "overflow: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "gallery-image",
+                            "class": "gal-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "UX Research Project",
@@ -429,15 +429,15 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-info",
+                    "class": "gal-info",
                     "style": "padding: 1rem; text-align: center; box-sizing: border-box;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "UX Research Project",
-                        "class": "gallery-item-title",
-                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
+                        "class": "gal-item-title",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gal-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -448,8 +448,8 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
+                "class": "gal-item",
+                "style": "cursor: pointer; border-radius: var(--gal-card-radius); border: var(--site-border-width, 1px) solid var(--gal-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gal-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gal-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "marketing"
                 },
@@ -457,21 +457,21 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-img",
+                    "class": "gal-img",
                     "style": "position: relative; height: 200px; width: 100%; overflow: hidden;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "is",
+                        "class": "gal-is",
                         "style": "overflow: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "gallery-image",
+                            "class": "gal-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "Social Media Campaign",
@@ -486,15 +486,15 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-info",
+                    "class": "gal-info",
                     "style": "padding: 1rem; text-align: center; box-sizing: border-box;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "Social Media Campaign",
-                        "class": "gallery-item-title",
-                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
+                        "class": "gal-item-title",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gal-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -505,8 +505,8 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
+                "class": "gal-item",
+                "style": "cursor: pointer; border-radius: var(--gal-card-radius); border: var(--site-border-width, 1px) solid var(--gal-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gal-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gal-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "motion"
                 },
@@ -514,21 +514,21 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-img",
+                    "class": "gal-img",
                     "style": "position: relative; height: 200px; width: 100%; overflow: hidden;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "is",
+                        "class": "gal-is",
                         "style": "overflow: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "gallery-image",
+                            "class": "gal-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "Animated Brand Film",
@@ -543,15 +543,15 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-info",
+                    "class": "gal-info",
                     "style": "padding: 1rem; text-align: center; box-sizing: border-box;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "Animated Brand Film",
-                        "class": "gallery-item-title",
-                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
+                        "class": "gal-item-title",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gal-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -562,8 +562,8 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
+                "class": "gal-item",
+                "style": "cursor: pointer; border-radius: var(--gal-card-radius); border: var(--site-border-width, 1px) solid var(--gal-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gal-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gal-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "web"
                 },
@@ -571,21 +571,21 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-img",
+                    "class": "gal-img",
                     "style": "position: relative; height: 200px; width: 100%; overflow: hidden;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "is",
+                        "class": "gal-is",
                         "style": "overflow: hidden; position: absolute; width: 100%; height: 100%; top: 0; left: 0;",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "img",
                             "text": "",
-                            "class": "gallery-image",
+                            "class": "gal-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "SaaS Landing Page",
@@ -600,15 +600,15 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "gallery-info",
+                    "class": "gal-info",
                     "style": "padding: 1rem; text-align: center; box-sizing: border-box;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "h3",
                         "text": "SaaS Landing Page",
-                        "class": "gallery-item-title",
-                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
+                        "class": "gal-item-title",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gal-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -624,7 +624,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: gallery-section */\n(function () {\n  function initGallery() {\n    document.querySelectorAll('.gallery-section').forEach(function (container) {\n      if (container.dataset.initialized === 'true') return;\n      container.dataset.initialized = 'true';\n      const btns = container.querySelectorAll('.filter-btn');\n      const items = container.querySelectorAll('.gallery-item');\n      if (!btns.length || !items.length) return;\n      btns.forEach(function (btn) {\n        btn.addEventListener('click', function (e) {\n          e.preventDefault();\n          const filter = btn.getAttribute('data-filter');\n          btns.forEach(function (b) {\n            b.classList.toggle('active', b === btn);\n          });\n          items.forEach(function (item) {\n            const category = item.getAttribute('data-category');\n            const isVisible = filter === 'all' || category === filter;\n            if (isVisible) {\n              item.style.display = 'flex';\n              item.style.opacity = '1';\n            } else {\n              item.style.display = 'none';\n              item.style.opacity = '0';\n            }\n          });\n        });\n      });\n    });\n  }\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initGallery);\n  } else {\n    initGallery();\n  }\n  setTimeout(initGallery, 300);\n})();\n/* @end: gallery-section */",
+    "text": "/* @component: gallery-section */\n(function () {\n  function initGallery() {\n    document.querySelectorAll('.gallery-section').forEach(function (container) {\n      if (container.dataset.initialized === 'true') return;\n      container.dataset.initialized = 'true';\n      const btns = container.querySelectorAll('.gal-filter-btn');\n      const items = container.querySelectorAll('.gal-item');\n      if (!btns.length || !items.length) return;\n      btns.forEach(function (btn) {\n        btn.addEventListener('click', function (e) {\n          e.preventDefault();\n          const filter = btn.getAttribute('data-filter');\n          btns.forEach(function (b) {\n            b.classList.toggle('active', b === btn);\n          });\n          items.forEach(function (item) {\n            const category = item.getAttribute('data-category');\n            const isVisible = filter === 'all' || category === filter;\n            if (isVisible) {\n              item.style.display = 'flex';\n              item.style.opacity = '1';\n            } else {\n              item.style.display = 'none';\n              item.style.opacity = '0';\n            }\n          });\n        });\n      });\n    });\n  }\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initGallery);\n  } else {\n    initGallery();\n  }\n  setTimeout(initGallery, 300);\n})();\n/* @end: gallery-section */",
     "class": "",
     "style": "",
     "attributes": {},

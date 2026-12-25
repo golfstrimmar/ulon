@@ -16,7 +16,7 @@
           {
             "tag": "img",
             "text": "",
-            "class": "",
+            "class": "card__image",
             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
             "attributes": {
               "alt": "slider1.png",

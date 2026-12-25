@@ -74,7 +74,7 @@
                                 "tag": "h1",
                                 "text": "Welcome Home ",
                                 "class": "bunner-slider__h1",
-                                "style": "margin: 0; text-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-display, 3rem) * 2); font-weight: bold; line-height: var(--site-line-height-heading, 1.04); width: max-content; max-width: 814px; text-align: left; color: var(--banner-text); white-space: wrap; @media (max-width: 942px) { max-width: 70vw; font-size: 60px; } @media (max-width: 468px) { max-width: 70vw; font-size: 48px; }",
+                                "style": "margin: 0; text-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-display, 3rem) * 2); font-weight: bold; line-height: var(--site-line-height-heading, 1.04); width: max-content; max-width: 814px; text-align: left; color: var(--banner-text); white-space: wrap; @media (max-width: 942px) { max-width: 70vw; font-size: calc(var(--site-size-display, 3rem) * 1.25); } @media (max-width: 468px) { max-width: 70vw; font-size: var(--site-size-display, 3rem); }",
                                 "attributes": {},
                                 "children": [
                                   {
@@ -115,8 +115,8 @@
                                   {
                                     "tag": "i",
                                     "text": "",
-                                    "class": "bunner-slider__cta-icon svg-wrapper",
-                                    "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px;",
+                                    "class": "bunner-slider__cta-icon",
+                                    "style": "transition: all 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; line-height: 0; width: 20px; height: 20px; svg { width: 100%; height: 100%; display: block; }",
                                     "attributes": {
                                       "aria-hidden": "true"
                                     },
@@ -205,7 +205,7 @@
                                 "tag": "h1",
                                 "text": "Come back Home ",
                                 "class": "bunner-slider__h1",
-                                "style": "margin: 0; text-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-display, 3rem) * 2); font-weight: bold; line-height: var(--site-line-height-heading, 1.04); width: max-content; max-width: 814px; text-align: left; color: var(--banner-text); white-space: wrap; @media (max-width: 942px) { max-width: 70vw; font-size: 60px; } @media (max-width: 468px) { max-width: 70vw; font-size: 48px; }",
+                                "style": "margin: 0; text-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-display, 3rem) * 2); font-weight: bold; line-height: var(--site-line-height-heading, 1.04); width: max-content; max-width: 814px; text-align: left; color: var(--banner-text); white-space: wrap; @media (max-width: 942px) { max-width: 70vw; font-size: calc(var(--site-size-display, 3rem) * 1.25); } @media (max-width: 468px) { max-width: 70vw; font-size: var(--site-size-display, 3rem); }",
                                 "attributes": {},
                                 "children": [
                                   {
@@ -246,8 +246,8 @@
                                   {
                                     "tag": "i",
                                     "text": "",
-                                    "class": "bunner-slider__cta-icon svg-wrapper",
-                                    "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px;",
+                                    "class": "bunner-slider__cta-icon",
+                                    "style": "transition: all 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; line-height: 0; width: 20px; height: 20px; svg { width: 100%; height: 100%; display: block; }",
                                     "attributes": {
                                       "aria-hidden": "true"
                                     },
@@ -294,17 +294,19 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "bunner-slider__prev swiper-button-prev",
-                "style": "left: 50%; right: auto; top: auto; bottom: 14px; transform: translateX(calc(-100% - 6px)); margin-top: 0; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--banner-border); background: var(--banner-surface-alt); backdrop-filter: blur(8px); color: var(--banner-ctrl-text); box-shadow: var(--site-shadow, none); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; &::after { display: none; } &:hover { background: var(--banner-primary); border-color: var(--banner-primary); outline-color: var(--banner-primary); color: var(--banner-on-primary); } &:active { background: var(--banner-primary-hover); border-color: var(--banner-primary-hover); outline-color: var(--banner-primary-hover); color: var(--banner-on-primary); }",
+                "class": "bunner-slider__prev",
+                "style": "position: absolute; z-index: 10; display: flex; align-items: center; justify-content: center; left: 50%; right: auto; top: auto; bottom: 14px; transform: translateX(calc(-100% - 6px)); margin-top: 0; width: 40px; height: 40px; cursor: pointer; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--banner-border); background: var(--banner-surface-alt); backdrop-filter: blur(8px); color: var(--banner-ctrl-text); box-shadow: var(--site-shadow, none); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; box-sizing: border-box; &:hover { background: var(--banner-primary); border-color: var(--banner-primary); outline-color: var(--banner-primary); color: var(--banner-on-primary); } &:active { background: var(--banner-primary-hover); border-color: var(--banner-primary-hover); outline-color: var(--banner-primary-hover); color: var(--banner-on-primary); }",
                 "attributes": {
-                  "aria-label": "Previous slide"
+                  "aria-label": "Previous slide",
+                  "role": "button",
+                  "tabindex": "0"
                 },
                 "children": [
                   {
                     "tag": "i",
                     "text": "",
-                    "class": "bunner-slider__arrow-icon svg-wrapper",
-                    "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px;",
+                    "class": "bunner-slider__arrow-icon",
+                    "style": "transition: all 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; line-height: 0; width: 20px; height: 20px; svg { width: 100%; height: 100%; display: block; }",
                     "attributes": {
                       "aria-hidden": "true"
                     },
@@ -344,17 +346,19 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "bunner-slider__next swiper-button-next",
-                "style": "left: 50%; right: auto; top: auto; bottom: 14px; transform: translateX(6px); margin-top: 0; width: 40px !important; height: 40px !important; cursor: pointer; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--banner-border); background: var(--banner-surface-alt); backdrop-filter: blur(8px); color: var(--banner-ctrl-text); box-shadow: var(--site-shadow, none); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; &::after { display: none; } &:hover { background: var(--banner-primary); border-color: var(--banner-primary); outline-color: var(--banner-primary); color: var(--banner-on-primary); } &:active { background: var(--banner-primary-hover); border-color: var(--banner-primary-hover); outline-color: var(--banner-primary-hover); color: var(--banner-on-primary); }",
+                "class": "bunner-slider__next",
+                "style": "position: absolute; z-index: 10; display: flex; align-items: center; justify-content: center; left: 50%; right: auto; top: auto; bottom: 14px; transform: translateX(6px); margin-top: 0; width: 40px; height: 40px; cursor: pointer; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--banner-border); background: var(--banner-surface-alt); backdrop-filter: blur(8px); color: var(--banner-ctrl-text); box-shadow: var(--site-shadow, none); outline: 2px solid transparent; outline-offset: 2px; transition: all 0.2s ease; box-sizing: border-box; &:hover { background: var(--banner-primary); border-color: var(--banner-primary); outline-color: var(--banner-primary); color: var(--banner-on-primary); } &:active { background: var(--banner-primary-hover); border-color: var(--banner-primary-hover); outline-color: var(--banner-primary-hover); color: var(--banner-on-primary); }",
                 "attributes": {
-                  "aria-label": "Next slide"
+                  "aria-label": "Next slide",
+                  "role": "button",
+                  "tabindex": "0"
                 },
                 "children": [
                   {
                     "tag": "i",
                     "text": "",
-                    "class": "bunner-slider__arrow-icon svg-wrapper",
-                    "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px;",
+                    "class": "bunner-slider__arrow-icon",
+                    "style": "transition: all 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; line-height: 0; width: 20px; height: 20px; svg { width: 100%; height: 100%; display: block; }",
                     "attributes": {
                       "aria-hidden": "true"
                     },
@@ -394,7 +398,7 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "bunner-slider__pagination swiper-pagination",
+                "class": "bunner-slider__pagination",
                 "style": "position: absolute; z-index: 10; left: 24px; right: auto; bottom: 24px; width: max-content; height: auto; padding: 0; display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 61px; background: transparent; .swiper-pagination-bullet { width: auto; height: auto; flex: 0 0 auto; display: inline-flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border: var(--site-border-width, 1px) solid var(--banner-border); border-radius: var(--site-radius, 8px); background: color-mix(in srgb, var(--banner-surface) 88%, transparent); backdrop-filter: blur(8px); color: var(--banner-ctrl-text); box-shadow: var(--site-shadow, none); font-family: var(--site-font-body, sans-serif); opacity: .82; cursor: pointer; transition: all .2s ease; &:hover { opacity: 1; border-color: var(--banner-primary); } span.bullet-number { font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h2, 28px); line-height: 1; font-weight: 700; } span.bullet-text { font-size: var(--site-size-sm, 12px); font-weight: 600; } } .swiper-pagination-bullet-active { color: var(--banner-on-primary); background: var(--banner-primary); border-color: var(--banner-primary); opacity: 1; }",
                 "attributes": {},
                 "children": []
@@ -403,7 +407,7 @@
                 "tag": "ul",
                 "text": "",
                 "class": "bunner-slider__soc",
-                "style": "--soc-bg: var(--banner-surface); --soc-hover-bg: var(--banner-primary); --soc-color: var(--banner-ctrl-text); --soc-hover-color: var(--banner-on-primary); display: flex; align-items: center; gap: 8px; list-style: none; margin: 0; padding: 0; position: absolute; top: 100px; z-index: 3; flex-direction: column; right: 30px;",
+                "style": "--banner-soc-bg: var(--banner-surface); --banner-soc-hover-bg: var(--banner-primary); --banner-soc-color: var(--banner-ctrl-text); --banner-soc-hover-color: var(--banner-on-primary); display: flex; align-items: center; gap: 8px; list-style: none; margin: 0; padding: 0; position: absolute; top: 100px; z-index: 3; flex-direction: column; right: 30px;",
                 "attributes": {},
                 "children": [
                   {
@@ -417,7 +421,7 @@
                         "tag": "a",
                         "text": "",
                         "class": "bunner-slider__soc-link",
-                        "style": "display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: var(--site-radius-btn, 8px); border: var(--site-border-width, 1px) solid var(--banner-border); background: var(--soc-bg); color: var(--soc-color); box-shadow: var(--site-shadow, none); backdrop-filter: blur(8px); transition: all 0.2s ease; &:hover { background: var(--soc-hover-bg); border-color: var(--soc-hover-bg); color: var(--soc-hover-color); }",
+                        "style": "display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: var(--site-radius-btn, 8px); border: var(--site-border-width, 1px) solid var(--banner-border); background: var(--banner-soc-bg); color: var(--banner-soc-color); box-shadow: var(--site-shadow, none); backdrop-filter: blur(8px); transition: all 0.2s ease; &:hover { background: var(--banner-soc-hover-bg); border-color: var(--banner-soc-hover-bg); color: var(--banner-soc-hover-color); }",
                         "attributes": {
                           "rel": "noopener noreferrer",
                           "href": "#!",
@@ -427,8 +431,8 @@
                           {
                             "tag": "i",
                             "text": "",
-                            "class": "bunner-slider__soc-icon svg-node-wrapper",
-                            "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle;",
+                            "class": "bunner-slider__soc-icon",
+                            "style": "transition: all 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; line-height: 0; width: 18px; height: 18px;",
                             "attributes": {
                               "aria-hidden": "true"
                             },
@@ -477,7 +481,7 @@
                         "tag": "a",
                         "text": "",
                         "class": "bunner-slider__soc-link",
-                        "style": "display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: var(--site-radius-btn, 8px); border: var(--site-border-width, 1px) solid var(--banner-border); background: var(--soc-bg); color: var(--soc-color); box-shadow: var(--site-shadow, none); backdrop-filter: blur(8px); transition: all 0.2s ease; &:hover { background: var(--soc-hover-bg); border-color: var(--soc-hover-bg); color: var(--soc-hover-color); }",
+                        "style": "display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: var(--site-radius-btn, 8px); border: var(--site-border-width, 1px) solid var(--banner-border); background: var(--banner-soc-bg); color: var(--banner-soc-color); box-shadow: var(--site-shadow, none); backdrop-filter: blur(8px); transition: all 0.2s ease; &:hover { background: var(--banner-soc-hover-bg); border-color: var(--banner-soc-hover-bg); color: var(--banner-soc-hover-color); }",
                         "attributes": {
                           "rel": "noopener noreferrer",
                           "href": "#!",
@@ -487,8 +491,8 @@
                           {
                             "tag": "i",
                             "text": "",
-                            "class": "bunner-slider__soc-icon svg-node-wrapper",
-                            "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle;",
+                            "class": "bunner-slider__soc-icon",
+                            "style": "transition: all 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; line-height: 0; width: 18px; height: 18px;",
                             "attributes": {
                               "aria-hidden": "true"
                             },
@@ -548,7 +552,7 @@
                         "tag": "a",
                         "text": "",
                         "class": "bunner-slider__soc-link",
-                        "style": "display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: var(--site-radius-btn, 8px); border: var(--site-border-width, 1px) solid var(--banner-border); background: var(--soc-bg); color: var(--soc-color); box-shadow: var(--site-shadow, none); backdrop-filter: blur(8px); transition: all 0.2s ease; &:hover { background: var(--soc-hover-bg); border-color: var(--soc-hover-bg); color: var(--soc-hover-color); }",
+                        "style": "display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: var(--site-radius-btn, 8px); border: var(--site-border-width, 1px) solid var(--banner-border); background: var(--banner-soc-bg); color: var(--banner-soc-color); box-shadow: var(--site-shadow, none); backdrop-filter: blur(8px); transition: all 0.2s ease; &:hover { background: var(--banner-soc-hover-bg); border-color: var(--banner-soc-hover-bg); color: var(--banner-soc-hover-color); }",
                         "attributes": {
                           "rel": "noopener noreferrer",
                           "href": "#!",
@@ -558,8 +562,8 @@
                           {
                             "tag": "i",
                             "text": "",
-                            "class": "bunner-slider__soc-icon svg-node-wrapper",
-                            "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle;",
+                            "class": "bunner-slider__soc-icon",
+                            "style": "transition: all 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; line-height: 0; width: 18px; height: 18px;",
                             "attributes": {
                               "aria-hidden": "true"
                             },
@@ -608,7 +612,7 @@
                         "tag": "a",
                         "text": "",
                         "class": "bunner-slider__soc-link",
-                        "style": "display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: var(--site-radius-btn, 8px); border: var(--site-border-width, 1px) solid var(--banner-border); background: var(--soc-bg); color: var(--soc-color); box-shadow: var(--site-shadow, none); backdrop-filter: blur(8px); transition: all 0.2s ease; &:hover { background: var(--soc-hover-bg); border-color: var(--soc-hover-bg); color: var(--soc-hover-color); }",
+                        "style": "display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: var(--site-radius-btn, 8px); border: var(--site-border-width, 1px) solid var(--banner-border); background: var(--banner-soc-bg); color: var(--banner-soc-color); box-shadow: var(--site-shadow, none); backdrop-filter: blur(8px); transition: all 0.2s ease; &:hover { background: var(--banner-soc-hover-bg); border-color: var(--banner-soc-hover-bg); color: var(--banner-soc-hover-color); }",
                         "attributes": {
                           "rel": "noopener noreferrer",
                           "href": "#!",
@@ -618,8 +622,8 @@
                           {
                             "tag": "i",
                             "text": "",
-                            "class": "bunner-slider__soc-icon svg-node-wrapper",
-                            "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle;",
+                            "class": "bunner-slider__soc-icon",
+                            "style": "transition: all 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; line-height: 0; width: 18px; height: 18px;",
                             "attributes": {
                               "aria-hidden": "true"
                             },
@@ -668,7 +672,7 @@
                         "tag": "a",
                         "text": "",
                         "class": "bunner-slider__soc-link",
-                        "style": "display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: var(--site-radius-btn, 8px); border: var(--site-border-width, 1px) solid var(--banner-border); background: var(--soc-bg); color: var(--soc-color); box-shadow: var(--site-shadow, none); backdrop-filter: blur(8px); transition: all 0.2s ease; &:hover { background: var(--soc-hover-bg); border-color: var(--soc-hover-bg); color: var(--soc-hover-color); }",
+                        "style": "display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: var(--site-radius-btn, 8px); border: var(--site-border-width, 1px) solid var(--banner-border); background: var(--banner-soc-bg); color: var(--banner-soc-color); box-shadow: var(--site-shadow, none); backdrop-filter: blur(8px); transition: all 0.2s ease; &:hover { background: var(--banner-soc-hover-bg); border-color: var(--banner-soc-hover-bg); color: var(--banner-soc-hover-color); }",
                         "attributes": {
                           "rel": "noopener noreferrer",
                           "href": "#!",
@@ -678,8 +682,8 @@
                           {
                             "tag": "i",
                             "text": "",
-                            "class": "bunner-slider__soc-icon svg-node-wrapper",
-                            "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle;",
+                            "class": "bunner-slider__soc-icon",
+                            "style": "transition: all 0.2s ease-in-out; display: inline-flex; align-items: center; justify-content: center; line-height: 0; width: 18px; height: 18px;",
                             "attributes": {
                               "aria-hidden": "true"
                             },

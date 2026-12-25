@@ -245,7 +245,31 @@ export function getSectionSurfaceCss(
 ): string {
   const t = theme.css!;
   const padY =
-    density === "maximal" ? "96px" : density === "rich" ? "84px" : "68px";
+    density === "maximal" ? "118px" : density === "rich" ? "84px" : "60px";
+
+  if (density === "clean") {
+    if (surfaceTone === "alt") {
+      return `background: ${t.surfaceAlt}; border-top: ${t.borderWidth} solid ${t.border}; border-bottom: ${t.borderWidth} solid ${t.border}; padding: ${padY} 20px;`;
+    }
+    if (surfaceTone === "accent") {
+      return `background: color-mix(in srgb, ${t.primary} 5%, ${t.surface}); border-top: ${t.borderWidth} solid ${t.border}; border-bottom: ${t.borderWidth} solid ${t.border}; padding: ${padY} 20px;`;
+    }
+    return `background: ${t.bg}; padding: ${padY} 20px;`;
+  }
+
+  if (density === "maximal") {
+    const innerTopHighlight = `box-shadow: inset 0 1px 0 color-mix(in srgb, ${t.primary} 28%, transparent);`;
+    if (surfaceTone === "alt") {
+      return `background: linear-gradient(180deg, ${t.surfaceAlt} 0%, color-mix(in srgb, ${t.primary} 7%, ${t.surfaceAlt}) 50%, ${t.surfaceAlt} 100%); border-top: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 34%, ${t.border}); border-bottom: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 34%, ${t.border}); ${innerTopHighlight} padding: ${padY} 20px;`;
+    }
+    if (surfaceTone === "accent") {
+      return `background: linear-gradient(135deg, color-mix(in srgb, ${t.primary} 20%, ${t.surface}) 0%, color-mix(in srgb, ${t.accent} 18%, ${t.bg}) 55%, color-mix(in srgb, ${t.primary} 12%, ${t.surfaceAlt}) 100%); border-top: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 48%, ${t.border}); border-bottom: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 48%, ${t.border}); ${innerTopHighlight} padding: ${padY} 20px;`;
+    }
+    if (surfaceTone === "contrast") {
+      return `background: linear-gradient(180deg, color-mix(in srgb, ${t.primary} 10%, ${t.surfaceAlt}) 0%, ${t.bg} 100%); border-top: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 36%, ${t.border}); ${innerTopHighlight} padding: ${padY} 20px;`;
+    }
+    return `background: radial-gradient(ellipse 90% 60% at 50% 0%, color-mix(in srgb, ${t.primary} 9%, transparent), transparent 70%), ${t.bg}; border-top: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 16%, transparent); padding: ${padY} 20px;`;
+  }
 
   if (surfaceTone === "alt") {
     return `background: ${t.surfaceAlt}; border-top: ${t.borderWidth} solid ${t.border}; border-bottom: ${t.borderWidth} solid ${t.border}; padding: ${padY} 20px;`;
@@ -262,13 +286,24 @@ export function getSectionSurfaceCss(
 export function makeSectionGlowNode(
   sectionClass: string,
   theme: ThemeConfig,
+  density: VisualDensity = "rich",
 ): HtmlNode {
   const t = theme.css!;
+  const bgStyle =
+    density === "maximal"
+      ? `radial-gradient(760px circle at 84% 12%, color-mix(in srgb, ${t.primary} 24%, transparent), transparent 68%), radial-gradient(660px circle at 12% 86%, color-mix(in srgb, ${t.accent} 20%, transparent), transparent 68%), radial-gradient(480px circle at 50% 45%, color-mix(in srgb, ${t.primary} 10%, transparent), transparent 72%), linear-gradient(to right, color-mix(in srgb, ${t.border} 26%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, ${t.border} 26%, transparent) 1px, transparent 1px)`
+      : `radial-gradient(620px circle at 85% 15%, color-mix(in srgb, ${t.primary} 11%, transparent), transparent 70%), radial-gradient(520px circle at 10% 85%, color-mix(in srgb, ${t.accent} 8%, transparent), transparent 70%)`;
+
+  const sizeCss =
+    density === "maximal"
+      ? " background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;"
+      : "";
+
   return {
     tag: "div",
     text: "",
     class: `${sectionClass}__glow is`,
-    style: `position: absolute; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(620px circle at 85% 15%, color-mix(in srgb, ${t.primary} 11%, transparent), transparent 70%), radial-gradient(520px circle at 10% 85%, color-mix(in srgb, ${t.accent} 8%, transparent), transparent 70%);`,
+    style: `position: absolute; inset: 0; pointer-events: none; z-index: 0; background: ${bgStyle};${sizeCss}`,
     attributes: { "aria-hidden": "true" },
     children: [],
   };
@@ -279,27 +314,39 @@ export function buildIntroNodes(
   sectionClass: string,
   theme: ThemeConfig,
   alignLeft: boolean,
+  density: VisualDensity = "rich",
 ): HtmlNode[] {
   const t = theme.css!;
   const nodes: HtmlNode[] = [];
 
   if (plan.eyebrow) {
+    const badgeStyle =
+      density === "clean"
+        ? `align-self: ${alignLeft ? "flex-start" : "center"}; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: transparent; color: ${t.text}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; letter-spacing: 0.02em;`
+        : density === "maximal"
+          ? `align-self: ${alignLeft ? "flex-start" : "center"}; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 55%, ${t.border}); background: linear-gradient(135deg, color-mix(in srgb, ${t.primary} 22%, ${t.surface}), color-mix(in srgb, ${t.accent} 18%, ${t.surface})); color: ${t.primary}; font-family: ${t.fontMono}; font-size: ${t.sizeSm}; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; box-shadow: 0 8px 24px -8px color-mix(in srgb, ${t.primary} 48%, transparent);`
+          : `align-self: ${alignLeft ? "flex-start" : "center"}; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 30%, ${t.border}); background: ${t.accentSubtle}; color: ${t.primary}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 700; letter-spacing: 0.02em;`;
+
     nodes.push({
       tag: "span",
       text: plan.eyebrow,
       class: `${sectionClass}__badge`,
-      style: `align-self: ${alignLeft ? "flex-start" : "center"}; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 30%, ${t.border}); background: ${t.accentSubtle}; color: ${t.primary}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 700; letter-spacing: 0.02em;`,
+      style: badgeStyle,
       attributes: {},
       children: [],
     });
   }
+
+  const h2Size =
+    density === "maximal" ? `calc(${t.sizeH2} * 1.12)` : t.sizeH2;
+  const h2Tracking = density === "maximal" ? " letter-spacing: -0.025em;" : "";
 
   nodes.push(
     makeHeadingNode(
       "h2",
       plan.title,
       `${sectionClass}__title`,
-      `margin: 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeH2}; line-height: ${t.lhHeading}; font-weight: 800; color: ${t.title};`,
+      `margin: 0; font-family: ${t.fontDisplay}; font-size: ${h2Size}; line-height: ${t.lhHeading}; font-weight: 800;${h2Tracking} color: ${t.title};`,
     ),
   );
 
@@ -391,12 +438,33 @@ export function wrapInSectionLayout(params: {
     );
   } else if (effectiveLayout === "floating-card") {
     const frameBg =
-      surfaceTone === "accent"
-        ? `linear-gradient(135deg, ${t.surface} 0%, color-mix(in srgb, ${t.primary} 8%, ${t.surface}) 100%)`
-        : t.surface;
+      density === "maximal"
+        ? `linear-gradient(145deg, color-mix(in srgb, ${t.primary} 12%, ${t.surface}) 0%, ${t.surface} 50%, color-mix(in srgb, ${t.accent} 10%, ${t.surface}) 100%)`
+        : surfaceTone === "accent"
+          ? `linear-gradient(135deg, ${t.surface} 0%, color-mix(in srgb, ${t.primary} 8%, ${t.surface}) 100%)`
+          : t.surface;
+    const framePad =
+      density === "maximal"
+        ? "64px 52px"
+        : density === "clean"
+          ? "36px 28px"
+          : "52px 44px";
+    const frameBorder =
+      density === "maximal"
+        ? `color-mix(in srgb, ${t.primary} 46%, ${t.border})`
+        : density === "clean"
+          ? t.border
+          : `color-mix(in srgb, ${t.primary} 24%, ${t.border})`;
+    const frameShadow =
+      density === "maximal"
+        ? `0 28px 72px -18px color-mix(in srgb, ${t.primary} 30%, rgba(0,0,0,0.45)), ${t.shadow}`
+        : density === "clean"
+          ? "none"
+          : t.shadow;
+    const frameGap = density === "maximal" ? "40px" : density === "clean" ? "24px" : "32px";
     const frameCard = makeCardNode(
       `${sectionClass}__frame`,
-      `position: relative; z-index: 1; max-width: 1140px; margin: 0 auto; padding: 52px 44px; background: ${frameBg}; border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 24%, ${t.border}); border-radius: ${t.radius}; box-shadow: ${t.shadow}; ${t.backdropCss} display: flex; flex-direction: column; gap: 32px; box-sizing: border-box; @media (max-width: 768px) { padding: 32px 20px; }`,
+      `position: relative; z-index: 1; max-width: 1140px; margin: 0 auto; padding: ${framePad}; background: ${frameBg}; border: ${t.borderWidth} solid ${frameBorder}; border-radius: ${t.radius}; box-shadow: ${frameShadow}; ${t.backdropCss} display: flex; flex-direction: column; gap: ${frameGap}; box-sizing: border-box; @media (max-width: 768px) { padding: 32px 20px; }`,
     );
     frameCard.children = [
       {
@@ -412,8 +480,10 @@ export function wrapInSectionLayout(params: {
     ];
     innerNode = frameCard;
   } else {
+    const stackGap =
+      density === "maximal" ? "52px" : density === "clean" ? "28px" : "40px";
     innerNode = buildContainer(
-      "max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px;",
+      `max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: ${stackGap};`,
       [
         {
           tag: "div",
@@ -431,7 +501,7 @@ export function wrapInSectionLayout(params: {
 
   const children: HtmlNode[] =
     density !== "clean"
-      ? [makeSectionGlowNode(sectionClass, theme), innerNode]
+      ? [makeSectionGlowNode(sectionClass, theme, density), innerNode]
       : [innerNode];
 
   return {

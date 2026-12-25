@@ -136,7 +136,23 @@ function buildFeaturesContent(
   const isRow =
     layoutVariant === "alternating" || layoutVariant === "sticky-sidebar";
   const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
-  const cardStyle = `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 26px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}`;
+  const cardPad =
+    density === "maximal" ? "32px" : density === "clean" ? "20px" : "26px";
+  const cardShadow =
+    density === "maximal"
+      ? `0 20px 44px -16px color-mix(in srgb, ${t.primary} 26%, rgba(0,0,0,0.35)), ${t.shadow}`
+      : density === "clean"
+        ? "none"
+        : t.shadow;
+  const cardBorder =
+    density === "maximal"
+      ? `color-mix(in srgb, ${t.primary} 28%, ${t.border})`
+      : t.border;
+  const cardBg =
+    density === "maximal"
+      ? `linear-gradient(160deg, color-mix(in srgb, ${t.primary} 6%, ${t.surface}), ${t.surface})`
+      : t.surface;
+  const cardStyle = `background: ${cardBg}; border: ${t.borderWidth} solid ${cardBorder}; border-radius: ${t.radius}; padding: ${cardPad}; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; box-shadow: ${cardShadow}; ${t.backdropCss} ${hoverCss}`;
 
   const items = plan.items.slice(0, 6);
 
@@ -167,16 +183,18 @@ function buildFeaturesContent(
         }`,
       );
 
+      const iconSizeBox =
+        density === "maximal" ? "52px" : density === "clean" ? "36px" : "42px";
       const iconBox: HtmlNode = {
         tag: "div",
         text: "",
         class: "ai-features__icon-box",
-        style: `display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: ${t.radiusBtn}; background: ${t.accentSubtle}; border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 26%, transparent); color: ${t.primary}; flex-shrink: 0;`,
+        style: `display: inline-flex; align-items: center; justify-content: center; width: ${iconSizeBox}; height: ${iconSizeBox}; border-radius: ${t.radiusBtn}; background: ${density === "maximal" ? `linear-gradient(135deg, color-mix(in srgb, ${t.primary} 26%, ${t.surface}), color-mix(in srgb, ${t.accent} 22%, ${t.surface}))` : density === "clean" ? t.surfaceAlt : t.accentSubtle}; border: ${t.borderWidth} solid ${density === "maximal" ? `color-mix(in srgb, ${t.primary} 50%, transparent)` : density === "clean" ? t.border : `color-mix(in srgb, ${t.primary} 26%, transparent)`}; color: ${t.primary};${density === "maximal" ? ` box-shadow: 0 10px 24px -8px color-mix(in srgb, ${t.primary} 45%, transparent);` : ""} flex-shrink: 0;`,
         attributes: {},
         children: [
           makeIconNode(
             item.svgPaths || ["M13 10V3L4 14h7v7l9-11h-7Z"],
-            20,
+            density === "maximal" ? 24 : density === "clean" ? 18 : 20,
             "ai-features__icon svg-wrapper",
           ),
         ],
@@ -191,7 +209,10 @@ function buildFeaturesContent(
         tag: "span",
         text: statText || String(idx + 1).padStart(2, "0"),
         class: "ai-features__num",
-        style: `padding: 4px 9px; border-radius: ${t.radiusBtn}; background: ${t.surfaceAlt}; border: ${t.borderWidth} solid ${t.border}; font-family: ${t.fontMono}; font-size: 12px; font-weight: 700; color: ${t.primary}; white-space: nowrap;`,
+        style:
+          density === "maximal"
+            ? `padding: 5px 11px; border-radius: ${t.radiusBtn}; background: ${t.primary}; border: ${t.borderWidth} solid ${t.primary}; font-family: ${t.fontMono}; font-size: 12px; font-weight: 700; color: ${t.onPrimary}; white-space: nowrap; box-shadow: 0 6px 16px -6px color-mix(in srgb, ${t.primary} 55%, transparent);`
+            : `padding: 4px 9px; border-radius: ${t.radiusBtn}; background: ${t.surfaceAlt}; border: ${t.borderWidth} solid ${t.border}; font-family: ${t.fontMono}; font-size: 12px; font-weight: 700; color: ${t.primary}; white-space: nowrap;`,
         attributes: {},
         children: [],
       };
@@ -242,7 +263,11 @@ function buildPricingContent(
   const t = theme.css!;
   const isAlternating = layoutVariant === "alternating";
   const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
-  const cardStyle = `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 30px 26px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}`;
+  const pricingPad =
+    density === "maximal" ? "36px 30px" : density === "clean" ? "24px 20px" : "30px 26px";
+  const pricingShadow =
+    density === "clean" ? "none" : t.shadow;
+  const cardStyle = `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: ${pricingPad}; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; box-shadow: ${pricingShadow}; ${t.backdropCss} ${hoverCss}`;
 
   return {
     tag: "div",
@@ -263,7 +288,9 @@ function buildPricingContent(
             : ""
         }${
           tier.featured
-            ? ` border-color: ${t.primary}; background: linear-gradient(180deg, color-mix(in srgb, ${t.primary} 6%, ${t.surface}), ${t.surface});`
+            ? density === "maximal"
+              ? ` border-color: ${t.primary}; background: linear-gradient(160deg, color-mix(in srgb, ${t.primary} 15%, ${t.surface}), ${t.surface}); box-shadow: 0 28px 64px -16px color-mix(in srgb, ${t.primary} 38%, rgba(0,0,0,0.45)), ${t.shadow};`
+              : ` border-color: ${t.primary}; background: linear-gradient(180deg, color-mix(in srgb, ${t.primary} 6%, ${t.surface}), ${t.surface});`
             : ""
         }`,
       );
@@ -305,7 +332,7 @@ function buildPricingContent(
           tag: "div",
           text: tier.price || "",
           class: "ai-pricing__price",
-          style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeH1}; line-height: 1.1; font-weight: 800; color: ${t.primary};`,
+          style: `font-family: ${t.fontDisplay}; font-size: ${density === "maximal" ? `calc(${t.sizeH1} * 1.12)` : t.sizeH1}; line-height: 1.1; font-weight: 800; color: ${t.primary};`,
           attributes: {},
           children: [],
         },
@@ -560,7 +587,7 @@ function buildReviewCardChildren(
         tag: "div",
         text: "★★★★★",
         class: "ai-reviews__stars",
-        style: `color: var(--site-warning, ${t.primary}); font-size: 14px; letter-spacing: 2px;`,
+        style: `color: var(--site-warning, ${t.primary}); font-size: ${density === "maximal" ? "16px" : "14px"}; letter-spacing: 2px;`,
         attributes: {},
         children: [],
       },
@@ -570,7 +597,7 @@ function buildReviewCardChildren(
               tag: "span",
               text: review.tag,
               class: "ai-reviews__verified",
-              style: `padding: 2px 8px; border-radius: ${t.radiusBtn}; background: ${t.accentSubtle}; color: ${t.primary}; font-family: ${t.fontMono}; font-size: 11px; font-weight: 700;`,
+              style: `padding: 2px 8px; border-radius: ${t.radiusBtn}; background: ${t.accentSubtle};${density === "maximal" ? ` border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 38%, transparent);` : ""} color: ${t.primary}; font-family: ${t.fontMono}; font-size: 11px; font-weight: 700;`,
               attributes: {},
               children: [],
             },
@@ -592,7 +619,7 @@ function buildReviewCardChildren(
               tag: "img",
               text: "",
               class: "ai-reviews__avatar",
-              style: `width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: ${t.borderWidth} solid ${t.border}; flex-shrink: 0;`,
+              style: `width: ${density === "maximal" ? "48px" : "40px"}; height: ${density === "maximal" ? "48px" : "40px"}; border-radius: 50%; object-fit: cover; border: ${density === "maximal" ? `2px solid ${t.primary}` : `${t.borderWidth} solid ${t.border}`}; flex-shrink: 0;`,
               attributes: {
                 src: DEMO_AVATARS[index % DEMO_AVATARS.length],
                 alt: review.author || review.title,
@@ -1203,13 +1230,16 @@ function buildCtaContent(
     tag: "div",
     text: "",
     class: "ai-cta__proof",
-    style: `display: flex; flex-wrap: wrap; gap: 16px; justify-content: ${alignLeft ? "flex-start" : "center"};`,
+    style: `display: flex; flex-wrap: wrap; gap: ${density === "maximal" ? "10px" : "16px"}; justify-content: ${alignLeft ? "flex-start" : "center"};`,
     attributes: {},
     children: plan.proofBullets.slice(0, 3).map((b) => ({
       tag: "span",
       text: `✓ ${b}`,
       class: "ai-cta__proof-item",
-      style: `font-family: ${t.fontBody}; font-size: ${t.sizeSm}; color: ${t.text}; font-weight: 500;`,
+      style:
+        density === "maximal"
+          ? `padding: 6px 12px; border-radius: ${t.radiusBtn}; background: ${t.surface}; border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 32%, ${t.border}); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; color: ${t.title}; font-weight: 600;`
+          : `font-family: ${t.fontBody}; font-size: ${t.sizeSm}; color: ${t.text}; font-weight: 500;`,
       attributes: {},
       children: [],
     })),
@@ -1266,7 +1296,13 @@ export function buildSectionFromTemplates(params: {
   const sectionClass =
     sectionType === "testimonials" ? "ai-reviews" : `ai-${sectionType}`;
 
-  const introNodes = buildIntroNodes(plan, sectionClass, dualTheme, alignLeft);
+  const introNodes = buildIntroNodes(
+    plan,
+    sectionClass,
+    dualTheme,
+    alignLeft,
+    density,
+  );
 
   if (alignLeft && sectionType !== "cta" && plan.primaryButtonLabel) {
     introNodes.push(

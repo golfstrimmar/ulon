@@ -758,7 +758,7 @@ export function buildBlogContent(
       children: items.map((article, idx) => {
         const card = makeCardNode(
           "ai-blog__card",
-          `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}`,
+          `background: ${t.surface}; border: ${t.borderWidth} solid ${density === "maximal" ? `color-mix(in srgb, ${t.primary} 30%, ${t.border})` : t.border}; border-radius: ${t.radius}; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; box-shadow: ${density === "maximal" ? `0 22px 48px -16px color-mix(in srgb, ${t.primary} 28%, rgba(0,0,0,0.4)), ${t.shadow}` : density === "clean" ? "none" : t.shadow}; ${t.backdropCss} ${hoverCss}`,
         );
 
         const mediaNode: HtmlNode | null =
@@ -767,7 +767,7 @@ export function buildBlogContent(
                 tag: "div",
                 text: "",
                 class: "ai-blog__media",
-                style: `width: 100%; height: 180px; overflow: hidden; background: ${t.surfaceAlt}; border-bottom: ${t.borderWidth} solid ${t.border};`,
+                style: `width: 100%; height: ${density === "maximal" ? "230px" : "180px"}; overflow: hidden; background: ${t.surfaceAlt}; border-bottom: ${t.borderWidth} solid ${t.border};`,
                 attributes: {},
                 children: [
                   {

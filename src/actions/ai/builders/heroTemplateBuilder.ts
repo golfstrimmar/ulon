@@ -97,22 +97,29 @@ function buildSocialProofBar(
   proofText: string,
   isCentered: boolean,
   theme: ThemeConfig,
+  density: VisualDensity = "rich",
 ): HtmlNode {
   const t = theme.css!;
+  const avatarSize = density === "maximal" ? "32px" : "28px";
   const avatarNodes: HtmlNode[] = DEMO_AVATARS.map((src, idx) => ({
     tag: "img",
     text: "",
     class: "ai-hero__proof-avatar",
-    style: `width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 2px solid ${t.surface}; margin-left: ${idx === 0 ? "0" : "-8px"}; box-shadow: ${t.shadow};`,
+    style: `width: ${avatarSize}; height: ${avatarSize}; border-radius: 50%; object-fit: cover; border: 2px solid ${density === "maximal" ? t.primary : t.surface}; margin-left: ${idx === 0 ? "0" : "-8px"}; box-shadow: ${t.shadow};`,
     attributes: { src, alt: `Customer ${idx + 1}` },
     children: [],
   }));
+
+  const barStyle =
+    density === "maximal"
+      ? `display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: ${isCentered ? "center" : "flex-start"}; padding: 8px 16px; margin-top: 6px; border-radius: ${t.radiusBtn}; background: color-mix(in srgb, ${t.surface} 85%, ${t.primary} 15%); border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 36%, ${t.border}); box-shadow: 0 10px 28px -12px color-mix(in srgb, ${t.primary} 35%, transparent);`
+      : `display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: ${isCentered ? "center" : "flex-start"}; padding-top: 6px;`;
 
   return {
     tag: "div",
     text: "",
     class: "ai-hero__proof",
-    style: `display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: ${isCentered ? "center" : "flex-start"}; padding-top: 6px;`,
+    style: barStyle,
     attributes: {},
     children: [
       {
@@ -181,14 +188,14 @@ function buildRichShowcaseCard(
       tag: "div",
       text: "",
       class: "ai-hero__metric",
-      style: `padding: 12px; border-radius: calc(${t.radius} * 0.75); border: ${t.borderWidth} solid ${t.border}; background: ${t.surfaceAlt}; box-sizing: border-box;`,
+      style: `padding: ${density === "maximal" ? "14px" : "12px"}; border-radius: calc(${t.radius} * 0.75); border: ${t.borderWidth} solid ${density === "maximal" ? `color-mix(in srgb, ${t.primary} 32%, ${t.border})` : t.border};${density === "maximal" ? ` border-top: 2px solid ${t.primary};` : ""} background: ${density === "maximal" ? `linear-gradient(180deg, color-mix(in srgb, ${t.primary} 8%, ${t.surfaceAlt}), ${t.surfaceAlt})` : t.surfaceAlt}; box-sizing: border-box;`,
       attributes: {},
       children: [
         {
           tag: "div",
           text: metric.value,
           class: "ai-hero__metric-value",
-          style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeH3}; line-height: 1.1; font-weight: 800; color: ${t.primary};`,
+          style: `font-family: ${t.fontDisplay}; font-size: ${density === "maximal" ? `calc(${t.sizeH3} * 1.15)` : t.sizeH3}; line-height: 1.1; font-weight: 800; color: ${t.primary};`,
           attributes: {},
           children: [],
         },
@@ -207,7 +214,7 @@ function buildRichShowcaseCard(
   if (density === "clean") {
     cardTemplate.tag = "div";
     cardTemplate.class = "ai-hero__metrics-card card";
-    cardTemplate.style = `width: 100%; max-width: ${isSplit ? "520px" : "680px"}; padding: 18px; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; background: ${isFloatingCard ? t.surfaceAlt : t.surface}; box-shadow: ${t.shadow}; ${t.backdropCss} box-sizing: border-box;`;
+    cardTemplate.style = `width: 100%; max-width: ${isSplit ? "520px" : "680px"}; padding: 18px; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; background: ${isFloatingCard ? t.surfaceAlt : t.surface}; box-shadow: none; box-sizing: border-box;`;
     cardTemplate.children = [metricsGrid];
     return cardTemplate;
   }
@@ -340,7 +347,7 @@ function buildRichShowcaseCard(
     tag: "div",
     text: "",
     class: "ai-hero__screenshot-wrap",
-    style: `width: 100%; height: ${density === "maximal" ? "210px" : "170px"}; border-radius: calc(${t.radius} * 0.75); overflow: hidden; border: ${t.borderWidth} solid ${t.border}; background: ${t.surfaceAlt};`,
+    style: `position: relative; width: 100%; height: ${density === "maximal" ? "260px" : "170px"}; border-radius: calc(${t.radius} * 0.75); overflow: hidden; border: ${t.borderWidth} solid ${density === "maximal" ? `color-mix(in srgb, ${t.primary} 38%, ${t.border})` : t.border}; background: ${t.surfaceAlt};`,
     attributes: {},
     children: [
       {
@@ -354,12 +361,34 @@ function buildRichShowcaseCard(
         },
         children: [],
       },
+      ...(density === "maximal"
+        ? [
+            {
+              tag: "span",
+              text: "● Live Preview",
+              class: "ai-hero__screenshot-badge",
+              style: `position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: ${t.radiusBtn}; background: color-mix(in srgb, ${t.bg} 82%, transparent); border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 45%, ${t.border}); color: ${t.primary}; font-family: ${t.fontMono}; font-size: 11px; font-weight: 700; backdrop-filter: blur(8px);`,
+              attributes: {},
+              children: [],
+            },
+          ]
+        : []),
     ],
   };
 
   cardTemplate.tag = "div";
   cardTemplate.class = "ai-hero__metrics-card card";
-  cardTemplate.style = `width: 100%; max-width: ${isSplit ? "560px" : "860px"}; padding: 20px; border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 24%, ${t.border}); border-radius: ${t.radius}; background: ${isFloatingCard ? t.surfaceAlt : t.surface}; box-shadow: ${t.shadow}; ${t.backdropCss} display: flex; flex-direction: column; gap: 14px; box-sizing: border-box;`;
+  const cardBorder =
+    density === "maximal"
+      ? `color-mix(in srgb, ${t.primary} 48%, ${t.border})`
+      : `color-mix(in srgb, ${t.primary} 24%, ${t.border})`;
+  const cardShadow =
+    density === "maximal"
+      ? `0 32px 80px -20px color-mix(in srgb, ${t.primary} 38%, rgba(0,0,0,0.55)), ${t.shadow}`
+      : t.shadow;
+  const cardPad = density === "maximal" ? "24px" : "20px";
+  const cardGap = density === "maximal" ? "18px" : "14px";
+  cardTemplate.style = `width: 100%; max-width: ${isSplit ? (density === "maximal" ? "600px" : "560px") : density === "maximal" ? "940px" : "860px"}; padding: ${cardPad}; border: ${t.borderWidth} solid ${cardBorder}; border-radius: ${t.radius}; background: ${isFloatingCard ? t.surfaceAlt : t.surface}; box-shadow: ${cardShadow}; ${t.backdropCss} display: flex; flex-direction: column; gap: ${cardGap}; box-sizing: border-box;`;
   cardTemplate.children = [
     windowTopBar,
     screenshotBlock,
@@ -410,9 +439,24 @@ export function buildHeroFromTemplates({
         ? `linear-gradient(135deg, color-mix(in srgb, ${t.primary} 12%, ${t.surface}), ${t.bg})`
         : t.bg;
 
+  const heroMinHeight =
+    density === "maximal" ? "660px" : density === "clean" ? "460px" : "560px";
+  const heroPadY =
+    density === "maximal"
+      ? isFloatingCard
+        ? "92px 20px"
+        : "118px 20px"
+      : density === "clean"
+        ? isFloatingCard
+          ? "52px 20px"
+          : "64px 20px"
+        : isFloatingCard
+          ? "72px 20px"
+          : "92px 20px";
+
   root.class = `ai-hero hero ${t.themeClass}`.trim();
   root.attributes = anchorId ? { id: anchorId } : {};
-  root.style = `${rootPrefix}${t.rootVarsDecl} width: 100%; min-height: 560px; padding: ${isFloatingCard ? "72px 20px" : "92px 20px"}; box-sizing: border-box; display: flex; align-items: center; background: ${surfaceBg}; color: ${t.title}; font-family: ${t.fontBody}; position: relative; overflow: hidden; border-bottom: ${t.borderWidth} solid ${t.border};`;
+  root.style = `${rootPrefix}${t.rootVarsDecl} width: 100%; min-height: ${heroMinHeight}; padding: ${heroPadY}; box-sizing: border-box; display: flex; align-items: center; background: ${surfaceBg}; color: ${t.title}; font-family: ${t.fontBody}; position: relative; overflow: hidden; border-bottom: ${t.borderWidth} solid ${density === "maximal" ? `color-mix(in srgb, ${t.primary} 32%, ${t.border})` : t.border};`;
 
   const backgroundImage = findNodeByClass(root.children || [], "hero__bg");
   if (backgroundImage) {
@@ -423,7 +467,9 @@ export function buildHeroFromTemplates({
     };
     backgroundImage.class = "ai-hero__visual hero__bg";
     backgroundImage.style =
-      "height: 100%; width: 100%; object-fit: cover; object-position: center; position: absolute; top: 0; left: 0; margin: 0 !important; padding: 0 !important; display: block; opacity: 0.24;";
+      density === "clean"
+        ? "display: none;"
+        : `height: 100%; width: 100%; object-fit: cover; object-position: center; position: absolute; top: 0; left: 0; margin: 0 !important; padding: 0 !important; display: block; opacity: ${density === "maximal" ? "0.36" : "0.22"};${density === "maximal" ? " filter: saturate(1.15);" : ""}`;
   }
 
   const overlay = findNodeByClass(root.children || [], "is");
@@ -440,7 +486,7 @@ export function buildHeroFromTemplates({
     : "display: flex; flex-direction: column; align-items: center; gap: 36px;";
 
   const floatingCardCss = isFloatingCard
-    ? ` padding: 52px 40px; background: ${t.surface}; border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 24%, ${t.border}); border-radius: ${t.radius}; box-shadow: ${t.shadow}; ${t.backdropCss} box-sizing: border-box;`
+    ? ` padding: ${density === "maximal" ? "64px 48px" : density === "clean" ? "36px 28px" : "52px 40px"}; background: ${t.surface}; border: ${t.borderWidth} solid ${density === "maximal" ? `color-mix(in srgb, ${t.primary} 46%, ${t.border})` : density === "clean" ? t.border : `color-mix(in srgb, ${t.primary} 24%, ${t.border})`}; border-radius: ${t.radius}; box-shadow: ${density === "maximal" ? `0 28px 72px -18px color-mix(in srgb, ${t.primary} 32%, rgba(0,0,0,0.45)), ${t.shadow}` : density === "clean" ? "none" : t.shadow}; ${t.backdropCss} box-sizing: border-box;`
     : "";
 
   container.style = `position: relative; z-index: 2; max-width: 1180px; width: 100%; margin: 0 auto; ${containerLayoutCss}${floatingCardCss} @media (max-width: 860px) { display: flex; flex-direction: column; gap: 32px;${isFloatingCard ? " padding: 32px 20px;" : ""} }`;
@@ -513,6 +559,7 @@ export function buildHeroFromTemplates({
         plan.proofText || "Trusted by 2,400+ teams · 4.9/5 rating",
         isCentered,
         dualTheme,
+        density,
       ),
     );
   }
@@ -715,7 +762,7 @@ export function buildHeroFromTemplates({
 
   if (density !== "clean") {
     root.children = [
-      makeSectionGlowNode("ai-hero", dualTheme),
+      makeSectionGlowNode("ai-hero", dualTheme, density),
       ...(root.children || []),
     ];
   }

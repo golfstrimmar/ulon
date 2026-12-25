@@ -9,17 +9,18 @@
       {
         "tag": "div",
         "text": "",
-        "class": "burger",
-        "style": "height: 20px; width: 25px; position: relative; cursor: pointer; z-index: 5001; &._active { position: fixed; top: 16px; right: 20px; .burger-span { opacity: 0; } .burger-span--top { opacity: 1; background: var(--burger-drawer-text); transform: rotate(45deg) translate(4px, 4px); } .burger-span--bottom { opacity: 1; background: var(--burger-drawer-text); transform: rotate(-45deg) translate(6px, -6px); } } &:hover { .burger-span, .burger-span--top, .burger-span--bottom { background: var(--burger-hover); } }",
+        "class": "burger-wrap__btn",
+        "style": "height: 20px; width: 25px; position: relative; cursor: pointer; z-index: 5001; &._active { position: fixed; top: 16px; right: 20px; .burger-wrap__span { opacity: 0; } .burger-wrap__span--top { opacity: 1; background: var(--burger-drawer-text); transform: rotate(45deg) translate(4px, 4px); } .burger-wrap__span--bottom { opacity: 1; background: var(--burger-drawer-text); transform: rotate(-45deg) translate(6px, -6px); } } &:hover { .burger-wrap__span, .burger-wrap__span--top, .burger-wrap__span--bottom { background: var(--burger-hover); } }",
         "attributes": {
           "role": "button",
+          "tabindex": "0",
           "aria-label": "Toggle menu"
         },
         "children": [
           {
             "tag": "span",
             "text": "",
-            "class": "burger-span--top",
+            "class": "burger-wrap__span--top",
             "style": "height: 3px; width: 100%; background: var(--burger-color); border-radius: var(--site-radius-btn, 2px); position: absolute; left: 0; top: 3px; transform: translate(0%, -50%); transition: all 0.2s ease-in-out;",
             "attributes": {},
             "children": []
@@ -27,7 +28,7 @@
           {
             "tag": "span",
             "text": "",
-            "class": "burger-span",
+            "class": "burger-wrap__span",
             "style": "height: 3px; width: 100%; background: var(--burger-color); border-radius: var(--site-radius-btn, 2px); position: absolute; left: 0; top: 50%; transform: translate(0%, -50%); transition: all 0.2s ease-in-out;",
             "attributes": {},
             "children": []
@@ -35,7 +36,7 @@
           {
             "tag": "span",
             "text": "",
-            "class": "burger-span--bottom",
+            "class": "burger-wrap__span--bottom",
             "style": "height: 3px; width: 100%; background: var(--burger-color); border-radius: var(--site-radius-btn, 2px); position: absolute; left: 0; top: auto; bottom: 0px; transform: translate(0%, -50%); transition: all 0.2s ease-in-out;",
             "attributes": {},
             "children": []
@@ -45,28 +46,28 @@
       {
         "tag": "div",
         "text": "",
-        "class": "burger-drawer",
+        "class": "burger-wrap__drawer",
         "style": "display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 60px 24px 24px; position: fixed; top: 0; right: 0; height: 100vh; width: 100vw; background: var(--burger-drawer-bg); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: var(--burger-drawer-text); z-index: 5000; transform: translateX(100%); transition: transform 0.2s ease-in-out; box-sizing: border-box; &._active { transform: translateX(0); }",
         "attributes": {},
         "children": [
           {
             "tag": "ul",
             "text": "",
-            "class": "menu-vertical menu-vertical-active-point",
+            "class": "burger-wrap__menu",
             "style": "display: flex; flex-direction: column; align-items: center; gap: 12px; list-style: none; margin: 0; padding: 0;",
             "attributes": {},
             "children": [
               {
                 "tag": "li",
                 "text": "",
-                "class": "menu-item",
+                "class": "burger-wrap__item",
                 "style": "",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "a",
                     "text": "Menu Item",
-                    "class": "menu-link",
+                    "class": "burger-wrap__link",
                     "style": "display: inline-block; position: relative; padding: 6px 12px; color: var(--burger-drawer-text); font-size: var(--site-size-body, 1rem); text-decoration: none; transition: color 0.25s ease; &:after { content: \"\"; z-index: -1; background: var(--burger-active); width: 100%; height: 100%; position: absolute; top: 0; left: 50%; transform: translateX(-50%); border-radius: var(--site-radius-btn, 6px); opacity: 0; pointer-events: none; transition: opacity 0.25s ease, background 0.25s ease; } &:hover { color: var(--burger-active); } &._is-active { color: var(--burger-active); &:after { opacity: 0.14; } }",
                     "attributes": {
                       "rel": "noopener noreferrer",
@@ -85,7 +86,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: burger */\n(function () {\n  if (window.__burgerInit) return;\n  window.__burgerInit = true;\n  document.addEventListener('click', function (e) {\n    const burger = e.target.closest('.burger');\n    if (burger) {\n      e.preventDefault();\n      const wrap = burger.closest('.burger-wrap') || document;\n      const drawer = wrap.querySelector('.burger-drawer');\n      burger.classList.toggle('_active');\n      if (drawer) drawer.classList.toggle('_active');\n      return;\n    }\n    const link = e.target.closest('.burger-drawer .menu-link');\n    if (link) {\n      const drawer = link.closest('.burger-drawer');\n      const wrap = drawer.closest('.burger-wrap') || document;\n      const burger = wrap.querySelector('.burger');\n      if (burger) burger.classList.remove('_active');\n      drawer.classList.remove('_active');\n    }\n  });\n  window.addEventListener('resize', function () {\n    if (window.innerWidth > 991) {\n      document.querySelectorAll('.burger._active, .burger-drawer._active').forEach(function (el) {\n        el.classList.remove('_active');\n      });\n    }\n  });\n})();\n/* @end: burger */\n/* @component: menu-vertical-active-point */\n(function () {\n  if (window.__menuVerticalActivePointInit) return;\n  window.__menuVerticalActivePointInit = true;\n  document.addEventListener('click', function (e) {\n    const link = e.target.closest('.menu-vertical-active-point .menu-link');\n    if (!link) return;\n    if (link.getAttribute('href') === '#!') e.preventDefault();\n    const menu = link.closest('.menu-vertical-active-point');\n    if (!menu) return;\n    menu.querySelectorAll('.menu-link._is-active').forEach(function (el) {\n      if (el !== link) el.classList.remove('_is-active');\n    });\n    link.classList.add('_is-active');\n  });\n})();\n/* @end: menu-vertical-active-point */",
+    "text": "/* @component: burger-wrap */\n(function () {\n  if (window.__burgerWrapInit) return;\n  window.__burgerWrapInit = true;\n  document.addEventListener('click', function (e) {\n    const burger = e.target.closest('.burger-wrap__btn');\n    if (burger) {\n      e.preventDefault();\n      const wrap = burger.closest('.burger-wrap');\n      const drawer = wrap ? wrap.querySelector('.burger-wrap__drawer') : null;\n      burger.classList.toggle('_active');\n      if (drawer) drawer.classList.toggle('_active');\n      return;\n    }\n    const link = e.target.closest('.burger-wrap__drawer .burger-wrap__link');\n    if (link) {\n      if (link.getAttribute('href') === '#!') e.preventDefault();\n      const wrap = link.closest('.burger-wrap');\n      if (!wrap) return;\n      wrap.querySelectorAll('.burger-wrap__link._is-active').forEach(function (el) {\n        if (el !== link) el.classList.remove('_is-active');\n      });\n      link.classList.add('_is-active');\n      const drawer = wrap.querySelector('.burger-wrap__drawer');\n      const btn = wrap.querySelector('.burger-wrap__btn');\n      if (btn) btn.classList.remove('_active');\n      if (drawer) drawer.classList.remove('_active');\n    }\n  });\n  window.addEventListener('resize', function () {\n    if (window.innerWidth > 991) {\n      document.querySelectorAll('.burger-wrap__btn._active, .burger-wrap__drawer._active').forEach(function (el) {\n        el.classList.remove('_active');\n      });\n    }\n  });\n})();\n/* @end: burger-wrap */",
     "class": "",
     "style": "",
     "attributes": {},

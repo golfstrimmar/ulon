@@ -9,8 +9,8 @@
       {
         "tag": "div",
         "text": "",
-        "class": "container ai-reviews__container",
-        "style": "max-width: 1790px; margin: 0 auto; width: calc(100vw - 40px);",
+        "class": "ai-reviews__container",
+        "style": "max-width: 1790px; margin: 0 auto; width: 100%; box-sizing: border-box;",
         "attributes": {},
         "children": [
           {
@@ -50,13 +50,13 @@
             "tag": "ul",
             "text": "",
             "class": "ai-reviews__grid",
-            "style": "display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; width: 100%; margin: 34px 0 0 0; padding: 0; list-style: none;",
+            "style": "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; width: 100%; margin: 34px 0 0 0; padding: 0; list-style: none;",
             "attributes": {},
             "children": [
               {
                 "tag": "li",
                 "text": "",
-                "class": "card ai-reviews__card",
+                "class": "ai-reviews__card",
                 "style": "background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e6e9f0); border-radius: var(--site-radius, 8px); padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--site-shadow, 0 4px 20px rgba(10, 25, 47, 0.08));",
                 "attributes": {},
                 "children": [
@@ -79,7 +79,7 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "flex-row ai-reviews__cont-card",
+                    "class": "ai-reviews__cont-card",
                     "style": "gap: 20px; margin-top: auto; display: flex; align-items: center;",
                     "attributes": {},
                     "children": [
@@ -128,7 +128,7 @@
               {
                 "tag": "li",
                 "text": "",
-                "class": "card ai-reviews__card",
+                "class": "ai-reviews__card",
                 "style": "background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e6e9f0); border-radius: var(--site-radius, 8px); padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--site-shadow, 0 4px 20px rgba(10, 25, 47, 0.08));",
                 "attributes": {},
                 "children": [
@@ -151,7 +151,7 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "flex-row ai-reviews__cont-card",
+                    "class": "ai-reviews__cont-card",
                     "style": "gap: 20px; margin-top: auto; display: flex; align-items: center;",
                     "attributes": {},
                     "children": [
@@ -200,7 +200,7 @@
               {
                 "tag": "li",
                 "text": "",
-                "class": "card ai-reviews__card",
+                "class": "ai-reviews__card",
                 "style": "background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e6e9f0); border-radius: var(--site-radius, 8px); padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--site-shadow, 0 4px 20px rgba(10, 25, 47, 0.08));",
                 "attributes": {},
                 "children": [
@@ -223,7 +223,7 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "flex-row ai-reviews__cont-card",
+                    "class": "ai-reviews__cont-card",
                     "style": "gap: 20px; margin-top: auto; display: flex; align-items: center;",
                     "attributes": {},
                     "children": [

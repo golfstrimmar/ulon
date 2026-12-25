@@ -3,28 +3,28 @@
     "tag": "section",
     "text": "",
     "class": "gallery--slider",
-    "style": "--gallery-bg: var(--site-bg, #ffffff); --gallery-surface: var(--site-surface, #ffffff); --gallery-title-color: var(--site-text, #0f172a); --gallery-muted: var(--site-text-muted, #64748b); --gallery-border: var(--site-border, #cbd5e1); --gallery-accent: var(--site-primary, #2563eb); --gallery-accent-hover: var(--site-primary-hover, #1d4ed8); --gallery-accent-color: var(--site-on-primary, #ffffff); --gallery-arrow-bg: var(--site-surface-alt, #f1f5f9); --gallery-arrow-color: var(--site-text, #0f172a); --gallery-card-radius: var(--site-radius, 12px); --gallery-bullet-bg: var(--site-border, #cbd5e1); --gallery-bullet-active: var(--gallery-accent); width: 100%; position: relative; padding: 60px 0; background-color: var(--gallery-bg); color: var(--gallery-title-color); font-family: var(--site-font-body, sans-serif);",
+    "style": "--gs-bg: var(--site-bg, #ffffff); --gs-surface: var(--site-surface, #ffffff); --gs-title-color: var(--site-text, #0f172a); --gs-muted: var(--site-text-muted, #64748b); --gs-border: var(--site-border, #cbd5e1); --gs-accent: var(--site-primary, #2563eb); --gs-accent-hover: var(--site-primary-hover, #1d4ed8); --gs-accent-color: var(--site-on-primary, #ffffff); --gs-arrow-bg: var(--site-surface-alt, #f1f5f9); --gs-arrow-color: var(--site-text, #0f172a); --gs-card-radius: var(--site-radius, 12px); --gs-bullet-bg: var(--site-border, #cbd5e1); --gs-bullet-active: var(--gs-accent); width: 100%; position: relative; padding: 60px 0; background-color: var(--gs-bg); color: var(--gs-title-color); font-family: var(--site-font-body, sans-serif); box-sizing: border-box;",
     "attributes": {},
     "children": [
       {
         "tag": "div",
         "text": "",
-        "class": "container",
+        "class": "gs-container",
         "style": "max-width: 1200px; margin: 0 auto; padding: 0 1rem; width: 100%; box-sizing: border-box; position: relative;",
         "attributes": {},
         "children": [
           {
             "tag": "div",
             "text": "",
-            "class": "filter-nav",
+            "class": "gs-filter-nav",
             "style": "display: flex; flex-wrap: wrap; justify-content: center; gap: 0.625rem; margin-bottom: 2.5rem;",
             "attributes": {},
             "children": [
               {
                 "tag": "button",
                 "text": "All",
-                "class": "filter-btn active",
-                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 8px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "class": "gs-filter-btn active",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gs-accent); background-color: transparent; color: var(--gs-accent); border-radius: var(--site-radius-btn, 8px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gs-accent); color: var(--gs-accent-color); }",
                 "attributes": {
                   "data-filter": "all",
                   "type": "button"
@@ -34,8 +34,8 @@
               {
                 "tag": "button",
                 "text": "Branding",
-                "class": "filter-btn",
-                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 8px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "class": "gs-filter-btn",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gs-accent); background-color: transparent; color: var(--gs-accent); border-radius: var(--site-radius-btn, 8px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gs-accent); color: var(--gs-accent-color); }",
                 "attributes": {
                   "data-filter": "branding",
                   "type": "button"
@@ -45,8 +45,8 @@
               {
                 "tag": "button",
                 "text": "Web",
-                "class": "filter-btn",
-                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 8px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "class": "gs-filter-btn",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gs-accent); background-color: transparent; color: var(--gs-accent); border-radius: var(--site-radius-btn, 8px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gs-accent); color: var(--gs-accent-color); }",
                 "attributes": {
                   "data-filter": "web",
                   "type": "button"
@@ -58,14 +58,14 @@
           {
             "tag": "div",
             "text": "",
-            "class": "gallery-source",
+            "class": "gs-source",
             "style": "display: none;",
             "attributes": {},
             "children": [
               {
                 "tag": "div",
                 "text": "",
-                "class": "gallery-item",
+                "class": "gs-item",
                 "style": "",
                 "attributes": {
                   "data-category": "web"
@@ -74,15 +74,15 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "is",
+                    "class": "gs-is",
                     "style": "position: relative; width: 100%; height: 100%; overflow: hidden;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "img",
                         "text": "",
-                        "class": "gallery-image",
-                        "style": "width: 100%; height: 100%; object-fit: cover;",
+                        "class": "gs-image",
+                        "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                         "attributes": {
                           "alt": "slider1.png",
                           "src": "/demo/poster-1.jpg"
@@ -94,8 +94,8 @@
                   {
                     "tag": "h3",
                     "text": "E-commerce Platform 1",
-                    "class": "gallery-item-title",
-                    "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; line-height: var(--site-line-height-heading, 1.5); color: var(--gallery-title-color);",
+                    "class": "gs-item-title",
+                    "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; line-height: var(--site-line-height-heading, 1.5); color: var(--gs-title-color);",
                     "attributes": {},
                     "children": []
                   }
@@ -104,7 +104,7 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "gallery-item",
+                "class": "gs-item",
                 "style": "",
                 "attributes": {
                   "data-category": "branding"
@@ -113,15 +113,15 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "is",
+                    "class": "gs-is",
                     "style": "position: relative; width: 100%; height: 100%; overflow: hidden;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "img",
                         "text": "",
-                        "class": "gallery-image",
-                        "style": "width: 100%; height: 100%; object-fit: cover;",
+                        "class": "gs-image",
+                        "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                         "attributes": {
                           "alt": "slider1.png",
                           "src": "/demo/poster-2.jpg"
@@ -133,8 +133,8 @@
                   {
                     "tag": "h3",
                     "text": "Branding Project 1",
-                    "class": "gallery-item-title",
-                    "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; line-height: var(--site-line-height-heading, 1.5); color: var(--gallery-title-color);",
+                    "class": "gs-item-title",
+                    "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; line-height: var(--site-line-height-heading, 1.5); color: var(--gs-title-color);",
                     "attributes": {},
                     "children": []
                   }
@@ -143,7 +143,7 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "gallery-item",
+                "class": "gs-item",
                 "style": "",
                 "attributes": {
                   "data-category": "branding"
@@ -152,15 +152,15 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "is",
+                    "class": "gs-is",
                     "style": "position: relative; width: 100%; height: 100%; overflow: hidden;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "img",
                         "text": "",
-                        "class": "gallery-image",
-                        "style": "width: 100%; height: 100%; object-fit: cover;",
+                        "class": "gs-image",
+                        "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                         "attributes": {
                           "alt": "slider1.png",
                           "src": "/demo/poster-3.jpg"
@@ -172,8 +172,8 @@
                   {
                     "tag": "h3",
                     "text": "Branding Project 2",
-                    "class": "gallery-item-title",
-                    "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; line-height: var(--site-line-height-heading, 1.5); color: var(--gallery-title-color);",
+                    "class": "gs-item-title",
+                    "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; line-height: var(--site-line-height-heading, 1.5); color: var(--gs-title-color);",
                     "attributes": {},
                     "children": []
                   }
@@ -182,7 +182,7 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "gallery-item",
+                "class": "gs-item",
                 "style": "",
                 "attributes": {
                   "data-category": "branding"
@@ -191,15 +191,15 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "is",
+                    "class": "gs-is",
                     "style": "position: relative; width: 100%; height: 100%; overflow: hidden;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "img",
                         "text": "",
-                        "class": "gallery-image",
-                        "style": "width: 100%; height: 100%; object-fit: cover;",
+                        "class": "gs-image",
+                        "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                         "attributes": {
                           "alt": "slider1.png",
                           "src": "/demo/poster-4.jpg"
@@ -211,8 +211,8 @@
                   {
                     "tag": "h3",
                     "text": "Branding Project 3",
-                    "class": "gallery-item-title",
-                    "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; line-height: var(--site-line-height-heading, 1.5); color: var(--gallery-title-color);",
+                    "class": "gs-item-title",
+                    "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; line-height: var(--site-line-height-heading, 1.5); color: var(--gs-title-color);",
                     "attributes": {},
                     "children": []
                   }
@@ -221,7 +221,7 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "gallery-item",
+                "class": "gs-item",
                 "style": "",
                 "attributes": {
                   "data-category": "branding"
@@ -230,15 +230,15 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "is",
+                    "class": "gs-is",
                     "style": "position: relative; width: 100%; height: 100%; overflow: hidden;",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "img",
                         "text": "",
-                        "class": "gallery-image",
-                        "style": "width: 100%; height: 100%; object-fit: cover;",
+                        "class": "gs-image",
+                        "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                         "attributes": {
                           "alt": "slider1.png",
                           "src": "/demo/demo-1.png"
@@ -250,8 +250,8 @@
                   {
                     "tag": "h3",
                     "text": "Branding Project 4",
-                    "class": "gallery-item-title",
-                    "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; line-height: var(--site-line-height-heading, 1.5); color: var(--gallery-title-color);",
+                    "class": "gs-item-title",
+                    "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; line-height: var(--site-line-height-heading, 1.5); color: var(--gs-title-color);",
                     "attributes": {},
                     "children": []
                   }
@@ -262,7 +262,7 @@
           {
             "tag": "div",
             "text": "",
-            "class": "slider-container",
+            "class": "gs-slider-container",
             "style": "position: relative; width: 100%; background: transparent; box-sizing: border-box;",
             "attributes": {},
             "children": [
@@ -270,7 +270,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "swiper ms-swiper-container",
-                "style": "width: 100%; height: 573px; border-radius: var(--gallery-card-radius); padding: 0 0 50px 0; overflow: hidden; box-sizing: border-box;",
+                "style": "width: 100%; height: 573px; border-radius: var(--gs-card-radius); padding: 0 0 50px 0; overflow: hidden; box-sizing: border-box;",
                 "attributes": {},
                 "children": [
                   {
@@ -284,8 +284,8 @@
                   {
                     "tag": "div",
                     "text": "",
-                    "class": "swiper-pagination",
-                    "style": "bottom: 0px; display: flex; justify-content: center; gap: 6px; z-index: 10; .swiper-pagination-bullet { background: var(--gallery-bullet-bg); height: 15px; width: 15px; transition: all 0.2s ease-in-out; border-radius: 50%; opacity: 0.7; cursor: pointer; &.swiper-pagination-bullet-active { background: var(--gallery-bullet-active); opacity: 1; transform: scale(1.1); } }",
+                    "class": "gs-pagination",
+                    "style": "position: absolute; left: 0; width: 100%; bottom: 0px !important; display: flex; justify-content: center; gap: 6px; z-index: 10; .swiper-pagination-bullet { background: var(--gs-bullet-bg); height: 15px; width: 15px; transition: all 0.2s ease-in-out; border-radius: 50%; opacity: 0.7; cursor: pointer; &.swiper-pagination-bullet-active { background: var(--gs-bullet-active); opacity: 1; transform: scale(1.1); } }",
                     "attributes": {},
                     "children": []
                   }
@@ -295,7 +295,7 @@
                 "tag": "button",
                 "text": "",
                 "class": "ms-prev ms-arrow",
-                "style": "position: absolute; top: 50%; transform: translateY(-50%); width: 45px; height: 45px; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--gallery-border); background: var(--gallery-arrow-bg); backdrop-filter: blur(8px); box-shadow: var(--site-shadow, none); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; padding: 0; color: var(--gallery-arrow-color); transition: all 0.2s ease; left: -60px; &:hover { background: var(--gallery-accent); border-color: var(--gallery-accent); color: var(--gallery-accent-color); } &.swiper-button-disabled { opacity: 0.2; pointer-events: none; } @media (max-width: 1350px) { left: 15px; }",
+                "style": "position: absolute; top: 50%; transform: translateY(-50%); width: 45px; height: 45px; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--gs-border); background: var(--gs-arrow-bg); backdrop-filter: blur(8px); box-shadow: var(--site-shadow, none); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; padding: 0; color: var(--gs-arrow-color); transition: all 0.2s ease; left: -60px; &:hover { background: var(--gs-accent); border-color: var(--gs-accent); color: var(--gs-accent-color); } &.swiper-button-disabled { opacity: 0.2; pointer-events: none; } @media (max-width: 1350px) { left: 15px; }",
                 "attributes": {
                   "type": "button",
                   "aria-label": "Previous slide"
@@ -304,9 +304,11 @@
                   {
                     "tag": "i",
                     "text": "",
-                    "class": "svg-wrapper",
+                    "class": "gs-arrow-icon",
                     "style": "width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center;",
-                    "attributes": {},
+                    "attributes": {
+                      "aria-hidden": "true"
+                    },
                     "children": [
                       {
                         "tag": "svg",
@@ -346,7 +348,7 @@
                 "tag": "button",
                 "text": "",
                 "class": "ms-next ms-arrow",
-                "style": "position: absolute; top: 50%; transform: translateY(-50%); width: 45px; height: 45px; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--gallery-border); background: var(--gallery-arrow-bg); backdrop-filter: blur(8px); box-shadow: var(--site-shadow, none); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; padding: 0; color: var(--gallery-arrow-color); transition: all 0.2s ease; right: -60px; &:hover { background: var(--gallery-accent); border-color: var(--gallery-accent); color: var(--gallery-accent-color); } &.swiper-button-disabled { opacity: 0.2; pointer-events: none; } @media (max-width: 1350px) { right: 15px; }",
+                "style": "position: absolute; top: 50%; transform: translateY(-50%); width: 45px; height: 45px; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--gs-border); background: var(--gs-arrow-bg); backdrop-filter: blur(8px); box-shadow: var(--site-shadow, none); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; padding: 0; color: var(--gs-arrow-color); transition: all 0.2s ease; right: -60px; &:hover { background: var(--gs-accent); border-color: var(--gs-accent); color: var(--gs-accent-color); } &.swiper-button-disabled { opacity: 0.2; pointer-events: none; } @media (max-width: 1350px) { right: 15px; }",
                 "attributes": {
                   "type": "button",
                   "aria-label": "Next slide"
@@ -355,9 +357,11 @@
                   {
                     "tag": "i",
                     "text": "",
-                    "class": "svg-wrapper",
+                    "class": "gs-arrow-icon",
                     "style": "width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center;",
-                    "attributes": {},
+                    "attributes": {
+                      "aria-hidden": "true"
+                    },
                     "children": [
                       {
                         "tag": "svg",
@@ -396,8 +400,8 @@
               {
                 "tag": "div",
                 "text": "",
-                "class": "slider-caption",
-                "style": "margin-top: 20px; text-align: center; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.25); font-weight: 600; line-height: var(--site-line-height-heading, 1.5); min-height: 1.5em; color: var(--gallery-title-color);",
+                "class": "gs-caption",
+                "style": "margin-top: 20px; text-align: center; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.25); font-weight: 600; line-height: var(--site-line-height-heading, 1.5); min-height: 1.5em; color: var(--gs-title-color);",
                 "attributes": {},
                 "children": []
               }
@@ -409,7 +413,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: gallery-slider */\n(function () {\n  function initAllGalleries() {\n    document.querySelectorAll('.gallery--slider').forEach(function (container) {\n      if (container.dataset.initialized === 'true') return;\n      container.dataset.initialized = 'true';\n      let swiper = null;\n      const btns = container.querySelectorAll('.filter-btn');\n      const sourceItems = container.querySelectorAll('.gallery-source .gallery-item');\n      const swiperWrap = container.querySelector('.swiper-wrapper');\n      const nextBtn = container.querySelector('.ms-next');\n      const prevBtn = container.querySelector('.ms-prev');\n      const swiperContainer = container.querySelector('.ms-swiper-container');\n      const paginationEl = container.querySelector('.swiper-pagination');\n      if (!swiperWrap || !swiperContainer) return;\n      const q = String.fromCharCode(34);\n      function initSwiperInstance() {\n        if (typeof Swiper !== 'undefined') {\n          if (swiper) swiper.destroy(true, true);\n          swiper = new Swiper(swiperContainer, {\n            navigation: {\n              nextEl: nextBtn,\n              prevEl: prevBtn\n            },\n            pagination: {\n              el: paginationEl,\n              clickable: true\n            },\n            observer: true,\n            observeParents: true,\n            spaceBetween: 30,\n            slidesPerView: 1,\n            breakpoints: {\n              640: { slidesPerView: 2, spaceBetween: 20 },\n              1024: { slidesPerView: 3, spaceBetween: 30 },\n              1200: { slidesPerView: 4, spaceBetween: 30 }\n            }\n          });\n        } else {\n          setTimeout(initSwiperInstance, 150);\n        }\n      }\n      function updateSlider(filterValue) {\n        swiperWrap.innerHTML = '';\n        const filtered = Array.from(sourceItems).filter(function (item) {\n          return filterValue === 'all' || item.getAttribute('data-category') === filterValue;\n        });\n        filtered.forEach(function (item) {\n          const slide = document.createElement('div');\n          slide.classList.add('swiper-slide');\n          slide.style.height = 'auto';\n          slide.style.display = 'flex';\n          slide.style.flexDirection = 'column';\n          const imgWrap = item.querySelector('.is');\n          const imgHtml = imgWrap ? imgWrap.innerHTML : '';\n          const titleEl = item.querySelector('h3');\n          const titleText = titleEl ? titleEl.textContent : '';\n          slide.innerHTML = '<div class=' + q + 'gallery-img' + q + ' style=' + q + 'position:relative;height:420px;width:100%;overflow:hidden;border-radius:var(--gallery-card-radius);border:var(--site-border-width, 1px) solid var(--gallery-border);box-shadow:var(--site-shadow, none);background-color:var(--gallery-surface);box-sizing:border-box;' + q + '><div class=' + q + 'is' + q + ' style=' + q + 'width:100%;height:100%;overflow:hidden;' + q + '>' + imgHtml + '</div></div><div class=' + q + 'gallery-info' + q + ' style=' + q + 'padding:15px;text-align:center;' + q + '><h3 style=' + q + 'margin:0;font-family:var(--site-font-display, sans-serif);font-size:calc(var(--site-size-body, 1rem) * 1.125);font-weight:600;line-height:var(--site-line-height-heading, 1.5);color:var(--gallery-title-color);' + q + '>' + titleText + '</h3></div>';\n          swiperWrap.appendChild(slide);\n        });\n        const showNav = filtered.length > 1;\n        if (nextBtn && prevBtn) {\n          nextBtn.style.display = prevBtn.style.display = showNav ? 'flex' : 'none';\n        }\n        if (!swiper) {\n          initSwiperInstance();\n        } else {\n          swiper.update();\n          swiper.slideTo(0, 0);\n        }\n      }\n      btns.forEach(function (btn) {\n        btn.addEventListener('click', function (e) {\n          e.preventDefault();\n          btns.forEach(function (b) { b.classList.remove('active'); });\n          btn.classList.add('active');\n          const filterValue = btn.getAttribute('data-filter');\n          updateSlider(filterValue);\n        });\n      });\n      const defaultActive = container.querySelector('.filter-btn.active');\n      const initialFilter = defaultActive ? defaultActive.getAttribute('data-filter') : 'all';\n      updateSlider(initialFilter);\n    });\n  }\n  if (!document.getElementById('swiper-css')) {\n    const l = document.createElement('link');\n    l.id = 'swiper-css';\n    l.rel = 'stylesheet';\n    l.href = '/vendor/swiper/swiper-bundle.min.css';\n    document.head.appendChild(l);\n  }\n  if (typeof Swiper !== 'undefined') {\n    if (document.readyState === 'loading') {\n      document.addEventListener('DOMContentLoaded', initAllGalleries);\n    } else {\n      initAllGalleries();\n    }\n  } else {\n    let s = document.getElementById('swiper-js');\n    if (!s) {\n      s = document.createElement('script');\n      s.id = 'swiper-js';\n      s.src = '/vendor/swiper/swiper-bundle.min.js';\n      document.head.appendChild(s);\n    }\n    s.addEventListener('load', function () {\n      if (document.readyState === 'loading') {\n        document.addEventListener('DOMContentLoaded', initAllGalleries);\n      } else {\n        initAllGalleries();\n      }\n    });\n  }\n  setTimeout(initAllGalleries, 300);\n})();\n/* @end: gallery-slider */",
+    "text": "/* @component: gallery-slider */\n(function () {\n  function initAllGalleries() {\n    document.querySelectorAll('.gallery--slider').forEach(function (container) {\n      if (container.dataset.initialized === 'true') return;\n      container.dataset.initialized = 'true';\n      let swiper = null;\n      const btns = container.querySelectorAll('.gs-filter-btn');\n      const sourceItems = container.querySelectorAll('.gs-source .gs-item');\n      const swiperWrap = container.querySelector('.swiper-wrapper');\n      const nextBtn = container.querySelector('.ms-next');\n      const prevBtn = container.querySelector('.ms-prev');\n      const swiperContainer = container.querySelector('.ms-swiper-container');\n      const paginationEl = container.querySelector('.gs-pagination');\n      if (!swiperWrap || !swiperContainer) return;\n      const q = String.fromCharCode(34);\n      function initSwiperInstance() {\n        if (typeof Swiper !== 'undefined') {\n          if (swiper) swiper.destroy(true, true);\n          swiper = new Swiper(swiperContainer, {\n            navigation: {\n              nextEl: nextBtn,\n              prevEl: prevBtn\n            },\n            pagination: {\n              el: paginationEl,\n              clickable: true\n            },\n            observer: true,\n            observeParents: true,\n            spaceBetween: 30,\n            slidesPerView: 1,\n            breakpoints: {\n              640: { slidesPerView: 2, spaceBetween: 20 },\n              1024: { slidesPerView: 3, spaceBetween: 30 },\n              1200: { slidesPerView: 4, spaceBetween: 30 }\n            }\n          });\n        } else {\n          setTimeout(initSwiperInstance, 150);\n        }\n      }\n      function updateSlider(filterValue) {\n        swiperWrap.innerHTML = '';\n        const filtered = Array.from(sourceItems).filter(function (item) {\n          return filterValue === 'all' || item.getAttribute('data-category') === filterValue;\n        });\n        filtered.forEach(function (item) {\n          const slide = document.createElement('div');\n          slide.classList.add('gs-slide', 'swiper-slide');\n          slide.style.height = 'auto';\n          slide.style.display = 'flex';\n          slide.style.flexDirection = 'column';\n          const imgWrap = item.querySelector('.gs-is');\n          const imgHtml = imgWrap ? imgWrap.innerHTML : '';\n          const titleEl = item.querySelector('h3');\n          const titleText = titleEl ? titleEl.textContent : '';\n          slide.innerHTML = '<div class=' + q + 'gs-img' + q + ' style=' + q + 'position:relative;height:420px;width:100%;overflow:hidden;border-radius:var(--gs-card-radius);border:var(--site-border-width, 1px) solid var(--gs-border);box-shadow:var(--site-shadow, none);background-color:var(--gs-surface);box-sizing:border-box;' + q + '><div class=' + q + 'gs-is' + q + ' style=' + q + 'width:100%;height:100%;overflow:hidden;' + q + '>' + imgHtml + '</div></div><div class=' + q + 'gs-info' + q + ' style=' + q + 'padding:15px;text-align:center;' + q + '><h3 class=' + q + 'gs-item-title' + q + ' style=' + q + 'margin:0;font-family:var(--site-font-display, sans-serif);font-size:calc(var(--site-size-body, 1rem) * 1.125);font-weight:600;line-height:var(--site-line-height-heading, 1.5);color:var(--gs-title-color);' + q + '>' + titleText + '</h3></div>';\n          swiperWrap.appendChild(slide);\n        });\n        const showNav = filtered.length > 1;\n        if (nextBtn && prevBtn) {\n          nextBtn.style.display = prevBtn.style.display = showNav ? 'flex' : 'none';\n        }\n        if (!swiper) {\n          initSwiperInstance();\n        } else {\n          swiper.update();\n          swiper.slideTo(0, 0);\n        }\n      }\n      btns.forEach(function (btn) {\n        btn.addEventListener('click', function (e) {\n          e.preventDefault();\n          btns.forEach(function (b) { b.classList.remove('active'); });\n          btn.classList.add('active');\n          const filterValue = btn.getAttribute('data-filter');\n          updateSlider(filterValue);\n        });\n      });\n      const defaultActive = container.querySelector('.gs-filter-btn.active');\n      const initialFilter = defaultActive ? defaultActive.getAttribute('data-filter') : 'all';\n      updateSlider(initialFilter);\n    });\n  }\n  if (!document.getElementById('swiper-css')) {\n    const l = document.createElement('link');\n    l.id = 'swiper-css';\n    l.rel = 'stylesheet';\n    l.href = '/vendor/swiper/swiper-bundle.min.css';\n    document.head.appendChild(l);\n  }\n  if (typeof Swiper !== 'undefined') {\n    if (document.readyState === 'loading') {\n      document.addEventListener('DOMContentLoaded', initAllGalleries);\n    } else {\n      initAllGalleries();\n    }\n  } else {\n    let s = document.getElementById('swiper-js');\n    if (!s) {\n      s = document.createElement('script');\n      s.id = 'swiper-js';\n      s.src = '/vendor/swiper/swiper-bundle.min.js';\n      document.head.appendChild(s);\n    }\n    s.addEventListener('load', function () {\n      if (document.readyState === 'loading') {\n        document.addEventListener('DOMContentLoaded', initAllGalleries);\n      } else {\n        initAllGalleries();\n      }\n    });\n  }\n  setTimeout(initAllGalleries, 300);\n})();\n/* @end: gallery-slider */",
     "class": "",
     "style": "",
     "attributes": {},

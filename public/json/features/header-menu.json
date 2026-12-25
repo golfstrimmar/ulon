@@ -3,14 +3,14 @@
     "tag": "div",
     "text": "",
     "class": "header-menu",
-    "style": "--menu-text: var(--site-text, #171825); --menu-accent: var(--site-primary, #294985); --menu-accent-hover: var(--site-primary-hover, #1a3874); --menu-active: var(--site-accent, #2bccaa); --menu-drawer-bg: var(--site-overlay, rgba(0, 0, 0, 0.85)); --menu-drawer-text: #ffffff; display: flex; align-items: center; font-family: var(--site-font-body, sans-serif);",
+    "style": "--menu-text: var(--site-text, #171825); --menu-accent: var(--site-primary, #294985); --menu-accent-hover: var(--site-primary-hover, #1a3874); --menu-active: var(--site-accent, #2bccaa); --menu-drawer-bg: var(--site-overlay, rgba(0, 0, 0, 0.85)); --menu-drawer-text: var(--site-on-overlay, #ffffff); display: flex; align-items: center; font-family: var(--site-font-body, sans-serif);",
     "attributes": {},
     "children": [
       {
         "tag": "div",
         "text": "",
-        "class": "burger",
-        "style": "@media screen and (min-width: 992px) { display: none; } height: 20px; width: 25px; position: relative; cursor: pointer; z-index: 5001; &._active { position: fixed; top: 16px; right: 20px; .burger-span { opacity: 0; } .burger-span--top { opacity: 1; background: var(--menu-drawer-text); transform: rotate(45deg) translate(4px, 4px); } .burger-span--bottom { opacity: 1; background: var(--menu-drawer-text); transform: rotate(-45deg) translate(6px, -6px); } } &:hover { .burger-span, .burger-span--top, .burger-span--bottom { background: var(--menu-accent); } }",
+        "class": "header-menu__burger",
+        "style": "@media screen and (min-width: 992px) { display: none; } height: 20px; width: 25px; position: relative; cursor: pointer; z-index: 5001; &._active { position: fixed; top: 16px; right: 20px; .header-menu__burger-span { opacity: 0; } .header-menu__burger-span--top { opacity: 1; background: var(--menu-drawer-text); transform: rotate(45deg) translate(4px, 4px); } .header-menu__burger-span--bottom { opacity: 1; background: var(--menu-drawer-text); transform: rotate(-45deg) translate(6px, -6px); } } &:hover { .header-menu__burger-span, .header-menu__burger-span--top, .header-menu__burger-span--bottom { background: var(--menu-accent); } }",
         "attributes": {
           "role": "button",
           "aria-label": "Toggle navigation"
@@ -19,7 +19,7 @@
           {
             "tag": "span",
             "text": "",
-            "class": "burger-span--top",
+            "class": "header-menu__burger-span--top",
             "style": "height: 3px; width: 100%; background: var(--menu-text); border-radius: var(--site-radius-btn, 2px); position: absolute; left: 0; top: 3px; transform: translate(0%, -50%); transition: all 0.2s ease-in-out;",
             "attributes": {},
             "children": []
@@ -27,7 +27,7 @@
           {
             "tag": "span",
             "text": "",
-            "class": "burger-span",
+            "class": "header-menu__burger-span",
             "style": "height: 3px; width: 100%; background: var(--menu-text); border-radius: var(--site-radius-btn, 2px); position: absolute; left: 0; top: 50%; transform: translate(0%, -50%); transition: all 0.2s ease-in-out;",
             "attributes": {},
             "children": []
@@ -35,7 +35,7 @@
           {
             "tag": "span",
             "text": "",
-            "class": "burger-span--bottom",
+            "class": "header-menu__burger-span--bottom",
             "style": "height: 3px; width: 100%; background: var(--menu-text); border-radius: var(--site-radius-btn, 2px); position: absolute; left: 0; top: auto; bottom: 0px; transform: translate(0%, -50%); transition: all 0.2s ease-in-out;",
             "attributes": {},
             "children": []
@@ -52,22 +52,22 @@
           {
             "tag": "ul",
             "text": "",
-            "class": "header-menu__list menu-horisontal-active-point",
+            "class": "header-menu__list",
             "style": "display: flex; flex-direction: row; align-items: center; gap: 20px; list-style: none; margin: 0; padding: 0; @media screen and (max-width: 991px) { flex-direction: column; align-items: center; gap: 16px; }",
             "attributes": {},
             "children": [
               {
                 "tag": "li",
                 "text": "",
-                "class": "menu-item",
+                "class": "header-menu__item",
                 "style": "",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "a",
                     "text": "Menu Item",
-                    "class": "menu-link",
-                    "style": "display: inline-block; position: relative; padding: 4px 8px; color: var(--menu-text); font-size: var(--site-size-sm, 0.875rem); font-weight: 500; text-decoration: none; transition: color 0.25s ease; &:after { content: \"\"; z-index: -1; background: var(--menu-accent); width: 100%; height: 100%; position: absolute; top: 0; left: 50%; transform: translateX(-50%); border-radius: var(--site-radius-btn, 6px); opacity: 0; pointer-events: none; transition: opacity 0.25s ease, background 0.25s ease; } &:hover { color: var(--menu-accent-hover); } &._is-active { color: var(--menu-accent); font-weight: 600; &:after { opacity: 0.12; } } @media screen and (max-width: 991px) { color: var(--menu-drawer-text); font-size: var(--site-size-body, 1rem); &._is-active { color: var(--menu-active); &:after { background: var(--menu-active); } } }",
+                    "class": "header-menu__link",
+                    "style": "display: inline-block; position: relative; isolation: isolate; padding: 4px 8px; color: var(--menu-text); font-size: var(--site-size-sm, 0.875rem); font-weight: 500; text-decoration: none; transition: color 0.25s ease; &:after { content: \"\"; z-index: -1; background: var(--menu-accent); width: 100%; height: 100%; position: absolute; top: 0; left: 50%; transform: translateX(-50%); border-radius: var(--site-radius-btn, 6px); opacity: 0; pointer-events: none; transition: opacity 0.25s ease, background 0.25s ease; } &:hover { color: var(--menu-accent-hover); } &._is-active { color: var(--menu-accent); font-weight: 600; &:after { opacity: 0.12; } } @media screen and (max-width: 991px) { color: var(--menu-drawer-text); font-size: var(--site-size-body, 1rem); &._is-active { color: var(--menu-active); &:after { background: var(--menu-active); } } }",
                     "attributes": {
                       "rel": "noopener noreferrer",
                       "href": "#!",
@@ -85,7 +85,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: header-menu */\n(function () {\n  if (window.__headerMenuInit) return;\n  window.__headerMenuInit = true;\n  document.addEventListener('click', function (e) {\n    const burger = e.target.closest('.header-menu .burger');\n    if (burger) {\n      e.preventDefault();\n      const root = burger.closest('.header-menu');\n      const drawer = root ? root.querySelector('.header-menu__drawer') : null;\n      burger.classList.toggle('_active');\n      if (drawer) drawer.classList.toggle('_active');\n      return;\n    }\n    const link = e.target.closest('.header-menu .menu-link');\n    if (link) {\n      if (link.getAttribute('href') === '#!') e.preventDefault();\n      const root = link.closest('.header-menu');\n      if (!root) return;\n      root.querySelectorAll('.menu-link._is-active').forEach(function (el) {\n        if (el !== link) el.classList.remove('_is-active');\n      });\n      link.classList.add('_is-active');\n      const drawer = root.querySelector('.header-menu__drawer');\n      const rootBurger = root.querySelector('.burger');\n      if (drawer && drawer.classList.contains('_active')) {\n        drawer.classList.remove('_active');\n        if (rootBurger) rootBurger.classList.remove('_active');\n      }\n    }\n  });\n  window.addEventListener('resize', function () {\n    if (window.innerWidth > 991) {\n      document.querySelectorAll('.header-menu .burger._active, .header-menu .header-menu__drawer._active').forEach(function (el) {\n        el.classList.remove('_active');\n      });\n    }\n  });\n})();\n/* @end: header-menu */",
+    "text": "/* @component: header-menu */\n(function () {\n  if (window.__headerMenuInit) return;\n  window.__headerMenuInit = true;\n  document.addEventListener('click', function (e) {\n    const burger = e.target.closest('.header-menu .header-menu__burger');\n    if (burger) {\n      e.preventDefault();\n      const root = burger.closest('.header-menu');\n      const drawer = root ? root.querySelector('.header-menu__drawer') : null;\n      burger.classList.toggle('_active');\n      if (drawer) drawer.classList.toggle('_active');\n      return;\n    }\n    const link = e.target.closest('.header-menu .header-menu__link');\n    if (link) {\n      if (link.getAttribute('href') === '#!') e.preventDefault();\n      const root = link.closest('.header-menu');\n      if (!root) return;\n      root.querySelectorAll('.header-menu__link._is-active').forEach(function (el) {\n        if (el !== link) el.classList.remove('_is-active');\n      });\n      link.classList.add('_is-active');\n      const drawer = root.querySelector('.header-menu__drawer');\n      const rootBurger = root.querySelector('.header-menu__burger');\n      if (drawer && drawer.classList.contains('_active')) {\n        drawer.classList.remove('_active');\n        if (rootBurger) rootBurger.classList.remove('_active');\n      }\n    }\n  });\n  window.addEventListener('resize', function () {\n    if (window.innerWidth > 991) {\n      document.querySelectorAll('.header-menu .header-menu__burger._active, .header-menu .header-menu__drawer._active').forEach(function (el) {\n        el.classList.remove('_active');\n      });\n    }\n  });\n})();\n/* @end: header-menu */",
     "class": "",
     "style": "",
     "attributes": {},

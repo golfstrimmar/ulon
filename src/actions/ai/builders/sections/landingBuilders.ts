@@ -1110,7 +1110,7 @@ export function buildTabsContent(
             tag: "div",
             text: "",
             class: "ai-tabs__pane-media",
-            style: `border-radius: calc(${t.radius} * 0.75); overflow: hidden; border: ${t.borderWidth} solid ${t.border}; background: ${t.surfaceAlt}; height: 210px;`,
+            style: `border-radius: calc(${t.radius} * 0.75); overflow: hidden; border: ${t.borderWidth} solid ${density === "maximal" ? `color-mix(in srgb, ${t.primary} 40%, ${t.border})` : t.border}; background: ${t.surfaceAlt}; height: ${density === "maximal" ? "260px" : "210px"};${density === "maximal" ? ` box-shadow: 0 20px 48px -14px color-mix(in srgb, ${t.primary} 30%, rgba(0,0,0,0.4));` : ""}`,
             attributes: {},
             children: [
               {

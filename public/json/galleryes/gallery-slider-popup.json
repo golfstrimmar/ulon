@@ -3,7 +3,7 @@
     "tag": "section",
     "text": "",
     "class": "gallery--slider-popup",
-    "style": "--gallery-bg: var(--site-bg, #ffffff); --gallery-surface: var(--site-surface, #ffffff); --gallery-title-color: var(--site-text, #0f172a); --gallery-muted: var(--site-text-muted, #64748b); --gallery-border: var(--site-border, #cbd5e1); --gallery-accent: var(--site-primary, #2563eb); --gallery-accent-hover: var(--site-primary-hover, #1d4ed8); --gallery-accent-color: var(--site-on-primary, #ffffff); --gallery-card-bg: var(--site-surface, #ffffff); --gallery-card-radius: var(--site-radius, 12px); --gallery-gap: 24px; --modal-backdrop-bg: var(--site-overlay, rgba(15, 23, 42, 0.82)); --modal-box-bg: var(--site-surface, #ffffff); --modal-box-radius: var(--site-radius, 16px); --modal-close-color: rgba(255, 255, 255, 0.85); --modal-close-hover: #ffffff; --modal-arrow-bg: var(--site-surface-alt, #f1f5f9); --modal-arrow-hover: var(--site-primary, #2563eb); --modal-arrow-color: var(--site-text, #0f172a); width: 100%; position: relative; padding: 60px 0; background-color: var(--gallery-bg); color: var(--gallery-title-color); font-family: var(--site-font-body, sans-serif);",
+    "style": "--gsp-bg: var(--site-bg, #ffffff); --gsp-surface: var(--site-surface, #ffffff); --gsp-title-color: var(--site-text, #0f172a); --gsp-muted: var(--site-text-muted, #64748b); --gsp-border: var(--site-border, #cbd5e1); --gsp-accent: var(--site-primary, #2563eb); --gsp-accent-hover: var(--site-primary-hover, #1d4ed8); --gsp-accent-color: var(--site-on-primary, #ffffff); --gsp-card-bg: var(--site-surface, #ffffff); --gsp-card-radius: var(--site-radius, 12px); --gsp-gap: 24px; --gsp-modal-backdrop-bg: var(--site-overlay, rgba(15, 23, 42, 0.82)); --gsp-modal-box-bg: var(--site-surface, #ffffff); --gsp-modal-box-radius: var(--site-radius, 16px); --gsp-modal-close-color: rgba(255, 255, 255, 0.85); --gsp-modal-close-hover: #ffffff; --gsp-modal-arrow-bg: var(--site-surface-alt, #f1f5f9); --gsp-modal-arrow-hover: var(--site-primary, #2563eb); --gsp-modal-arrow-color: var(--site-text, #0f172a); width: 100%; position: relative; padding: 60px 0; background-color: var(--gsp-bg); color: var(--gsp-title-color); font-family: var(--site-font-body, sans-serif); box-sizing: border-box;",
     "attributes": {},
     "children": [
       {
@@ -17,7 +17,7 @@
             "tag": "h2",
             "text": "Pro Portfolio Slider",
             "class": "gsp-title",
-            "style": "text-align: center; margin-bottom: 2.5rem; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h2, 2rem); font-weight: 700; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.25);",
+            "style": "text-align: center; margin: 0 0 2.5rem 0; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h2, 2rem); font-weight: 700; color: var(--gsp-title-color); line-height: var(--site-line-height-heading, 1.25);",
             "attributes": {},
             "children": []
           },
@@ -32,7 +32,7 @@
                 "tag": "button",
                 "text": "All",
                 "class": "gsp-filter-btn active",
-                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 8px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gsp-accent); background-color: transparent; color: var(--gsp-accent); border-radius: var(--site-radius-btn, 8px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gsp-accent); color: var(--gsp-accent-color); }",
                 "attributes": {
                   "data-filter": "all",
                   "type": "button"
@@ -43,7 +43,7 @@
                 "tag": "button",
                 "text": "Branding",
                 "class": "gsp-filter-btn",
-                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 8px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gsp-accent); background-color: transparent; color: var(--gsp-accent); border-radius: var(--site-radius-btn, 8px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gsp-accent); color: var(--gsp-accent-color); }",
                 "attributes": {
                   "data-filter": "branding",
                   "type": "button"
@@ -54,7 +54,7 @@
                 "tag": "button",
                 "text": "Web",
                 "class": "gsp-filter-btn",
-                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 8px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gsp-accent); background-color: transparent; color: var(--gsp-accent); border-radius: var(--site-radius-btn, 8px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gsp-accent); color: var(--gsp-accent-color); }",
                 "attributes": {
                   "data-filter": "web",
                   "type": "button"
@@ -67,14 +67,14 @@
             "tag": "div",
             "text": "",
             "class": "gsp-grid",
-            "style": "width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--gallery-gap); min-height: 320px; box-sizing: border-box;",
+            "style": "width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--gsp-gap); min-height: 320px; box-sizing: border-box;",
             "attributes": {},
             "children": [
               {
                 "tag": "div",
                 "text": "",
                 "class": "gsp-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); } &.hidden { display: none; }",
+                "style": "cursor: pointer; border-radius: var(--gsp-card-radius); border: var(--site-border-width, 1px) solid var(--gsp-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gsp-card-bg); display: flex; flex-direction: column; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gsp-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); } &.hidden { display: none; }",
                 "attributes": {
                   "data-category": "web"
                 },
@@ -119,7 +119,7 @@
                         "tag": "h3",
                         "text": "E-commerce Platform",
                         "class": "gsp-item-title",
-                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gsp-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -131,7 +131,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "gsp-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); } &.hidden { display: none; }",
+                "style": "cursor: pointer; border-radius: var(--gsp-card-radius); border: var(--site-border-width, 1px) solid var(--gsp-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gsp-card-bg); display: flex; flex-direction: column; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gsp-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); } &.hidden { display: none; }",
                 "attributes": {
                   "data-category": "branding"
                 },
@@ -176,7 +176,7 @@
                         "tag": "h3",
                         "text": "E-commerce Platform",
                         "class": "gsp-item-title",
-                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gsp-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -188,7 +188,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "gsp-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); } &.hidden { display: none; }",
+                "style": "cursor: pointer; border-radius: var(--gsp-card-radius); border: var(--site-border-width, 1px) solid var(--gsp-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gsp-card-bg); display: flex; flex-direction: column; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gsp-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); } &.hidden { display: none; }",
                 "attributes": {
                   "data-category": "branding"
                 },
@@ -233,7 +233,7 @@
                         "tag": "h3",
                         "text": "E-commerce Platform",
                         "class": "gsp-item-title",
-                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gsp-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -245,7 +245,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "gsp-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); } &.hidden { display: none; }",
+                "style": "cursor: pointer; border-radius: var(--gsp-card-radius); border: var(--site-border-width, 1px) solid var(--gsp-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gsp-card-bg); display: flex; flex-direction: column; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gsp-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); } &.hidden { display: none; }",
                 "attributes": {
                   "data-category": "branding"
                 },
@@ -290,7 +290,7 @@
                         "tag": "h3",
                         "text": "E-commerce Platform",
                         "class": "gsp-item-title",
-                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gsp-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -302,7 +302,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "gsp-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); } &.hidden { display: none; }",
+                "style": "cursor: pointer; border-radius: var(--gsp-card-radius); border: var(--site-border-width, 1px) solid var(--gsp-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gsp-card-bg); display: flex; flex-direction: column; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gsp-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); } &.hidden { display: none; }",
                 "attributes": {
                   "data-category": "branding"
                 },
@@ -347,7 +347,7 @@
                         "tag": "h3",
                         "text": "E-commerce Platform",
                         "class": "gsp-item-title",
-                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gsp-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -373,7 +373,7 @@
             "tag": "div",
             "text": "",
             "class": "gsp-backdrop",
-            "style": "position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--modal-backdrop-bg); cursor: zoom-out;",
+            "style": "position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--gsp-modal-backdrop-bg); cursor: zoom-out;",
             "attributes": {},
             "children": []
           },
@@ -381,7 +381,7 @@
             "tag": "button",
             "text": "×",
             "class": "gsp-close-btn",
-            "style": "position: fixed; top: 1.25rem; right: 1.25rem; font-size: 2.25rem; line-height: 1; color: var(--modal-close-color); background: none; border: none; cursor: pointer; z-index: 10000; padding: 0.5rem; transition: color 0.2s ease, transform 0.2s ease; &:hover { color: var(--modal-close-hover); transform: scale(1.1); }",
+            "style": "position: fixed; top: 1.25rem; right: 1.25rem; font-size: 2.25rem; line-height: 1; color: var(--gsp-modal-close-color); background: none; border: none; cursor: pointer; z-index: 10000; padding: 0.5rem; transition: color 0.2s ease, transform 0.2s ease; &:hover { color: var(--gsp-modal-close-hover); transform: scale(1.1); }",
             "attributes": {
               "type": "button",
               "aria-label": "Close slider modal"
@@ -392,14 +392,14 @@
             "tag": "div",
             "text": "",
             "class": "gsp-box",
-            "style": "position: relative; z-index: 2; background-color: var(--modal-box-bg); margin: auto; padding: 1.5rem; border-radius: var(--modal-box-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); width: 90vw; max-width: 1100px; height: 85vh; max-height: 800px; display: flex; flex-direction: column; box-shadow: var(--site-shadow, 0 25px 50px rgba(0, 0, 0, 0.5)); box-sizing: border-box;",
+            "style": "position: relative; z-index: 2; background-color: var(--gsp-modal-box-bg); margin: auto; padding: 1.5rem; border-radius: var(--gsp-modal-box-radius); border: var(--site-border-width, 1px) solid var(--gsp-border); width: 90vw; max-width: 1100px; height: 85vh; max-height: 800px; display: flex; flex-direction: column; box-shadow: var(--site-shadow, 0 25px 50px rgba(0, 0, 0, 0.5)); box-sizing: border-box;",
             "attributes": {},
             "children": [
               {
                 "tag": "div",
                 "text": "",
                 "class": "gsp-swiper-container swiper",
-                "style": "width: 100%; flex: 1; min-height: 0; overflow: hidden; border-radius: calc(var(--modal-box-radius) * 0.67); position: relative;",
+                "style": "width: 100%; flex: 1; min-height: 0; overflow: hidden; border-radius: calc(var(--gsp-modal-box-radius) * 0.67); position: relative;",
                 "attributes": {},
                 "children": [
                   {
@@ -416,7 +416,7 @@
                 "tag": "button",
                 "text": "",
                 "class": "gsp-prev gsp-arrow",
-                "style": "position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--gallery-border); background: var(--modal-arrow-bg); backdrop-filter: blur(8px); box-shadow: var(--site-shadow, none); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; padding: 0; color: var(--modal-arrow-color); transition: all 0.2s ease; left: -60px; &:hover { background: var(--modal-arrow-hover); border-color: var(--modal-arrow-hover); color: var(--gallery-accent-color); } &.swiper-button-disabled { opacity: 0.2; pointer-events: none; } @media (max-width: 1350px) { left: 15px; }",
+                "style": "position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--gsp-border); background: var(--gsp-modal-arrow-bg); backdrop-filter: blur(8px); box-shadow: var(--site-shadow, none); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; padding: 0; color: var(--gsp-modal-arrow-color); transition: all 0.2s ease; left: -60px; &:hover { background: var(--gsp-modal-arrow-hover); border-color: var(--gsp-modal-arrow-hover); color: var(--gsp-accent-color); } &.swiper-button-disabled { opacity: 0.2; pointer-events: none; } @media (max-width: 1350px) { left: 15px; }",
                 "attributes": {
                   "type": "button",
                   "aria-label": "Previous slide"
@@ -465,7 +465,7 @@
                 "tag": "button",
                 "text": "",
                 "class": "gsp-next gsp-arrow",
-                "style": "position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--gallery-border); background: var(--modal-arrow-bg); backdrop-filter: blur(8px); box-shadow: var(--site-shadow, none); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; padding: 0; color: var(--modal-arrow-color); transition: all 0.2s ease; right: -60px; &:hover { background: var(--modal-arrow-hover); border-color: var(--modal-arrow-hover); color: var(--gallery-accent-color); } &.swiper-button-disabled { opacity: 0.2; pointer-events: none; } @media (max-width: 1350px) { right: 15px; }",
+                "style": "position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--gsp-border); background: var(--gsp-modal-arrow-bg); backdrop-filter: blur(8px); box-shadow: var(--site-shadow, none); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 10; padding: 0; color: var(--gsp-modal-arrow-color); transition: all 0.2s ease; right: -60px; &:hover { background: var(--gsp-modal-arrow-hover); border-color: var(--gsp-modal-arrow-hover); color: var(--gsp-accent-color); } &.swiper-button-disabled { opacity: 0.2; pointer-events: none; } @media (max-width: 1350px) { right: 15px; }",
                 "attributes": {
                   "type": "button",
                   "aria-label": "Next slide"
@@ -514,7 +514,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "gsp-modal-text",
-                "style": "margin-top: 1rem; text-align: center; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); min-height: 1.5em; line-height: var(--site-line-height-heading, 1.5);",
+                "style": "margin-top: 1rem; text-align: center; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gsp-title-color); min-height: 1.5em; line-height: var(--site-line-height-heading, 1.5);",
                 "attributes": {},
                 "children": []
               }
@@ -526,7 +526,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: gallery-slider-popup */\n(function () {\n  function initAllSliders() {\n    document.querySelectorAll('.gallery--slider-popup').forEach(function (container) {\n      if (container.dataset.initialized === 'true') return;\n      container.dataset.initialized = 'true';\n      let swiper = null;\n      const btns = container.querySelectorAll('.gsp-filter-btn');\n      const items = container.querySelectorAll('.gsp-item');\n      const modal = container.querySelector('.gsp-modal');\n      const swiperWrap = container.querySelector('.swiper-wrapper');\n      const nextBtn = container.querySelector('.gsp-next');\n      const prevBtn = container.querySelector('.gsp-prev');\n      const modalTextLabel = container.querySelector('.gsp-modal-text');\n      const swiperContainer = container.querySelector('.gsp-swiper-container');\n      const backdrop = modal ? modal.querySelector('.gsp-backdrop') : null;\n      const closeBtn = modal ? modal.querySelector('.gsp-close-btn') : null;\n      if (!modal || !swiperWrap || !swiperContainer) return;\n      const q = String.fromCharCode(34);\n      function initSwiperInstance() {\n        if (typeof Swiper !== 'undefined') {\n          if (swiper) swiper.destroy(true, true);\n          swiper = new Swiper(swiperContainer, {\n            navigation: {\n              nextEl: nextBtn,\n              prevEl: prevBtn\n            },\n            observer: true,\n            observeParents: true,\n            spaceBetween: 20,\n            on: {\n              slideChange: function () {\n                const activeSlide = this.slides[this.activeIndex];\n                if (activeSlide && activeSlide.dataset.caption && modalTextLabel) {\n                  modalTextLabel.textContent = activeSlide.dataset.caption;\n                }\n              }\n            }\n          });\n        } else {\n          setTimeout(initSwiperInstance, 150);\n        }\n      }\n      function closeModal() {\n        modal.style.opacity = '0';\n        modal.setAttribute('aria-hidden', 'true');\n        setTimeout(function () {\n          modal.style.display = 'none';\n        }, 300);\n        document.body.style.overflow = '';\n      }\n      btns.forEach(function (btn) {\n        btn.addEventListener('click', function (e) {\n          e.preventDefault();\n          btns.forEach(function (b) { b.classList.remove('active'); });\n          btn.classList.add('active');\n          const f = btn.getAttribute('data-filter');\n          items.forEach(function (it) {\n            if (f === 'all' || it.getAttribute('data-category') === f) {\n              it.classList.remove('hidden');\n            } else {\n              it.classList.add('hidden');\n            }\n          });\n        });\n      });\n      items.forEach(function (item) {\n        item.addEventListener('click', function () {\n          const vis = Array.from(container.querySelectorAll('.gsp-item:not(.hidden)'));\n          const idx = vis.indexOf(item);\n          const showNav = vis.length > 1;\n          if (nextBtn && prevBtn) {\n            nextBtn.style.display = prevBtn.style.display = showNav ? 'flex' : 'none';\n          }\n          swiperWrap.innerHTML = '';\n          vis.forEach(function (v) {\n            const s = document.createElement('div');\n            s.classList.add('swiper-slide');\n            s.style.width = '100%';\n            s.style.height = '100%';\n            s.style.display = 'flex';\n            s.style.alignItems = 'center';\n            s.style.justifyContent = 'center';\n            s.style.overflow = 'hidden';\n            const titleEl = v.querySelector('h3');\n            s.dataset.caption = titleEl ? titleEl.textContent : '';\n            const imgWrap = v.querySelector('.gsp-is');\n            s.innerHTML = '<div class=' + q + 'gsp-is' + q + ' style=' + q + 'width:100%;height:100%;position:relative;overflow:hidden;border-radius:calc(var(--modal-box-radius) * 0.67);' + q + '>' + (imgWrap ? imgWrap.innerHTML : '') + '</div>';\n            swiperWrap.appendChild(s);\n          });\n          modal.style.display = 'flex';\n          modal.setAttribute('aria-hidden', 'false');\n          modal.style.opacity = '0';\n          void modal.offsetWidth;\n          modal.style.opacity = '1';\n          document.body.style.overflow = 'hidden';\n          initSwiperInstance();\n          setTimeout(function () {\n            if (swiper) {\n              swiper.update();\n              swiper.slideTo(idx, 0);\n              const cur = vis[idx];\n              const curTitle = cur ? cur.querySelector('h3') : null;\n              if (curTitle && modalTextLabel) {\n                modalTextLabel.textContent = curTitle.textContent;\n              }\n            }\n          }, 100);\n        });\n      });\n      if (backdrop) backdrop.addEventListener('click', closeModal);\n      if (closeBtn) closeBtn.addEventListener('click', closeModal);\n      document.addEventListener('keydown', function (e) {\n        if (e.key === 'Escape' && modal.style.display === 'flex') {\n          closeModal();\n        }\n      });\n    });\n  }\n  if (!document.getElementById('swiper-css')) {\n    const l = document.createElement('link');\n    l.id = 'swiper-css';\n    l.rel = 'stylesheet';\n    l.href = '/vendor/swiper/swiper-bundle.min.css';\n    document.head.appendChild(l);\n  }\n  if (typeof Swiper !== 'undefined') {\n    if (document.readyState === 'loading') {\n      document.addEventListener('DOMContentLoaded', initAllSliders);\n    } else {\n      initAllSliders();\n    }\n  } else {\n    let s = document.getElementById('swiper-js');\n    if (!s) {\n      s = document.createElement('script');\n      s.id = 'swiper-js';\n      s.src = '/vendor/swiper/swiper-bundle.min.js';\n      document.head.appendChild(s);\n    }\n    s.addEventListener('load', function () {\n      if (document.readyState === 'loading') {\n        document.addEventListener('DOMContentLoaded', initAllSliders);\n      } else {\n        initAllSliders();\n      }\n    });\n  }\n  setTimeout(initAllSliders, 300);\n})();\n/* @end: gallery-slider-popup */",
+    "text": "/* @component: gallery-slider-popup */\n(function () {\n  function initAllSliders() {\n    document.querySelectorAll('.gallery--slider-popup').forEach(function (container) {\n      if (container.dataset.initialized === 'true') return;\n      container.dataset.initialized = 'true';\n      let swiper = null;\n      const btns = container.querySelectorAll('.gsp-filter-btn');\n      const items = container.querySelectorAll('.gsp-item');\n      const modal = container.querySelector('.gsp-modal');\n      const swiperContainer = container.querySelector('.gsp-swiper-container');\n      const swiperWrap = swiperContainer ? swiperContainer.querySelector('.swiper-wrapper') : null;\n      const nextBtn = container.querySelector('.gsp-next');\n      const prevBtn = container.querySelector('.gsp-prev');\n      const modalTextLabel = container.querySelector('.gsp-modal-text');\n      const backdrop = modal ? modal.querySelector('.gsp-backdrop') : null;\n      const closeBtn = modal ? modal.querySelector('.gsp-close-btn') : null;\n      if (!modal || !swiperWrap || !swiperContainer) return;\n      const q = String.fromCharCode(34);\n      function initSwiperInstance() {\n        if (typeof Swiper !== 'undefined') {\n          if (swiper) swiper.destroy(true, true);\n          swiper = new Swiper(swiperContainer, {\n            navigation: {\n              nextEl: nextBtn,\n              prevEl: prevBtn\n            },\n            observer: true,\n            observeParents: true,\n            spaceBetween: 20,\n            on: {\n              slideChange: function () {\n                const activeSlide = this.slides[this.activeIndex];\n                if (activeSlide && activeSlide.dataset.caption && modalTextLabel) {\n                  modalTextLabel.textContent = activeSlide.dataset.caption;\n                }\n              }\n            }\n          });\n        } else {\n          setTimeout(initSwiperInstance, 150);\n        }\n      }\n      function closeModal() {\n        modal.style.opacity = '0';\n        modal.setAttribute('aria-hidden', 'true');\n        setTimeout(function () {\n          modal.style.display = 'none';\n        }, 300);\n        document.body.style.overflow = '';\n      }\n      btns.forEach(function (btn) {\n        btn.addEventListener('click', function (e) {\n          e.preventDefault();\n          btns.forEach(function (b) { b.classList.remove('active'); });\n          btn.classList.add('active');\n          const f = btn.getAttribute('data-filter');\n          items.forEach(function (it) {\n            if (f === 'all' || it.getAttribute('data-category') === f) {\n              it.classList.remove('hidden');\n            } else {\n              it.classList.add('hidden');\n            }\n          });\n        });\n      });\n      items.forEach(function (item) {\n        item.addEventListener('click', function () {\n          const vis = Array.from(container.querySelectorAll('.gsp-item:not(.hidden)'));\n          const idx = vis.indexOf(item);\n          const showNav = vis.length > 1;\n          if (nextBtn && prevBtn) {\n            nextBtn.style.display = prevBtn.style.display = showNav ? 'flex' : 'none';\n          }\n          swiperWrap.innerHTML = '';\n          vis.forEach(function (v) {\n            const s = document.createElement('div');\n            s.classList.add('gsp-slide', 'swiper-slide');\n            s.style.width = '100%';\n            s.style.height = '100%';\n            s.style.display = 'flex';\n            s.style.alignItems = 'center';\n            s.style.justifyContent = 'center';\n            s.style.overflow = 'hidden';\n            const titleEl = v.querySelector('h3');\n            s.dataset.caption = titleEl ? titleEl.textContent : '';\n            const imgWrap = v.querySelector('.gsp-is');\n            s.innerHTML = '<div class=' + q + 'gsp-is' + q + ' style=' + q + 'width:100%;height:100%;position:relative;overflow:hidden;border-radius:calc(var(--gsp-modal-box-radius) * 0.67);' + q + '>' + (imgWrap ? imgWrap.innerHTML : '') + '</div>';\n            swiperWrap.appendChild(s);\n          });\n          modal.style.display = 'flex';\n          modal.setAttribute('aria-hidden', 'false');\n          modal.style.opacity = '0';\n          void modal.offsetWidth;\n          modal.style.opacity = '1';\n          document.body.style.overflow = 'hidden';\n          initSwiperInstance();\n          setTimeout(function () {\n            if (swiper) {\n              swiper.update();\n              swiper.slideTo(idx, 0);\n              const cur = vis[idx];\n              const curTitle = cur ? cur.querySelector('h3') : null;\n              if (curTitle && modalTextLabel) {\n                modalTextLabel.textContent = curTitle.textContent;\n              }\n            }\n          }, 100);\n        });\n      });\n      if (backdrop) backdrop.addEventListener('click', closeModal);\n      if (closeBtn) closeBtn.addEventListener('click', closeModal);\n      document.addEventListener('keydown', function (e) {\n        if (e.key === 'Escape' && modal.style.display === 'flex') {\n          closeModal();\n        }\n      });\n    });\n  }\n  if (!document.getElementById('swiper-css')) {\n    const l = document.createElement('link');\n    l.id = 'swiper-css';\n    l.rel = 'stylesheet';\n    l.href = '/vendor/swiper/swiper-bundle.min.css';\n    document.head.appendChild(l);\n  }\n  if (typeof Swiper !== 'undefined') {\n    if (document.readyState === 'loading') {\n      document.addEventListener('DOMContentLoaded', initAllSliders);\n    } else {\n      initAllSliders();\n    }\n  } else {\n    let s = document.getElementById('swiper-js');\n    if (!s) {\n      s = document.createElement('script');\n      s.id = 'swiper-js';\n      s.src = '/vendor/swiper/swiper-bundle.min.js';\n      document.head.appendChild(s);\n    }\n    s.addEventListener('load', function () {\n      if (document.readyState === 'loading') {\n        document.addEventListener('DOMContentLoaded', initAllSliders);\n      } else {\n        initAllSliders();\n      }\n    });\n  }\n  setTimeout(initAllSliders, 300);\n})();\n/* @end: gallery-slider-popup */",
     "class": "",
     "style": "",
     "attributes": {},

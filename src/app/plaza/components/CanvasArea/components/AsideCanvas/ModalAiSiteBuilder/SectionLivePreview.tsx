@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import type { VisualDensity } from "@/actions/generatePageArchitectureAction";
 import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import {
   LANDING_BLOCK_CATALOG,
@@ -24,12 +25,14 @@ import { SocialProofSectionsPreview } from "./preview/SocialProofSectionsPreview
 export interface SectionLivePreviewProps {
   block: BlueprintBlockItem;
   theme: ThemeMapping;
+  density?: VisualDensity;
 }
 
 export interface FullPageLivePreviewProps {
   blueprint: BlueprintBlockItem[];
   selectedBlockUid: string | null;
   theme: ThemeMapping;
+  density?: VisualDensity;
   onSelectBlock: (uid: string) => void;
   onMoveBlock?: (uid: string, direction: "up" | "down") => void;
   onRemoveBlock?: (uid: string) => void;
@@ -51,16 +54,52 @@ function SectionMarkupPreview(
     color: theme.colors.textMuted,
   };
   const fullProps: SectionPreviewRenderProps = { ...props, pillBox, inputBox };
+  const density = props.density ?? "rich";
 
-  return (
+  const content =
     ChromeSectionsPreview(fullProps) ??
     MarketingSectionsPreview(fullProps) ??
     InteractiveSectionsPreview(fullProps) ??
-    SocialProofSectionsPreview(fullProps)
+    SocialProofSectionsPreview(fullProps);
+
+  if (props.block.type === "header" || props.block.type === "footer") {
+    return content;
+  }
+
+  return (
+    <div
+      className="relative overflow-hidden"
+      style={{
+        paddingTop: density === "maximal" ? "14px" : density === "clean" ? "0px" : "4px",
+        paddingBottom: density === "maximal" ? "14px" : density === "clean" ? "0px" : "4px",
+        background:
+          density === "maximal"
+            ? `radial-gradient(460px circle at 85% 15%, ${theme.colors.primary}26, transparent 70%), radial-gradient(400px circle at 15% 85%, ${theme.colors.accent}20, transparent 70%)`
+            : density === "rich"
+              ? `radial-gradient(360px circle at 85% 15%, ${theme.colors.primary}12, transparent 70%)`
+              : "none",
+      }}
+    >
+      {density === "maximal" && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-20"
+          style={{
+            backgroundImage: `linear-gradient(to right, ${theme.colors.border} 1px, transparent 1px), linear-gradient(to bottom, ${theme.colors.border} 1px, transparent 1px)`,
+            backgroundSize: "28px 28px",
+          }}
+        />
+      )}
+      <div className="relative z-[1]">{content}</div>
+    </div>
   );
 }
 
-export function SectionLivePreview({ block, theme }: SectionLivePreviewProps) {
+export function SectionLivePreview({
+  block,
+  theme,
+  density = "rich",
+}: SectionLivePreviewProps) {
   const [device, setDevice] = useState<PreviewDevice>("desktop");
   const [isZoomed, setIsZoomed] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
@@ -84,6 +123,7 @@ export function SectionLivePreview({ block, theme }: SectionLivePreviewProps) {
       <SectionMarkupPreview
         block={block}
         theme={theme}
+        density={density}
         isMobile={device === "mobile"}
         activeSlide={activeSlide}
         setActiveSlide={setActiveSlide}
@@ -154,6 +194,7 @@ export function FullPageLivePreview({
   blueprint,
   selectedBlockUid,
   theme,
+  density = "rich",
   onSelectBlock,
   onMoveBlock,
   onRemoveBlock,
@@ -209,6 +250,7 @@ export function FullPageLivePreview({
             <SectionMarkupPreview
               block={block}
               theme={theme}
+              density={density}
               isMobile={device === "mobile"}
               activeSlide={slidesByUid[block.uid] ?? 0}
               setActiveSlide={makeSetter(block.uid, setSlidesByUid)}

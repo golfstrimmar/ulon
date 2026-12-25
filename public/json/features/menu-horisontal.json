@@ -9,14 +9,14 @@
       {
         "tag": "li",
         "text": "",
-        "class": "menu-item",
+        "class": "menu-horisontal__item",
         "style": "",
         "attributes": {},
         "children": [
           {
             "tag": "a",
             "text": "Menu Item",
-            "class": "menu-link",
+            "class": "menu-horisontal__link",
             "style": "display: inline-block; color: var(--menu-text); text-decoration: none; font-weight: 500; transition: color 0.2s ease; &:hover { color: var(--menu-accent-hover); }",
             "attributes": {
               "rel": "noopener noreferrer",

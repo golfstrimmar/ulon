@@ -272,6 +272,7 @@ export function ModalAiSiteBuilder({
                       <SectionLivePreview
                         block={selectedBlock}
                         theme={themeMapping}
+                        density={density}
                       />
                       <BlockInspectorPanel
                         block={selectedBlock}
@@ -314,6 +315,7 @@ export function ModalAiSiteBuilder({
               blueprint={blueprint}
               selectedBlockUid={selectedBlockUid}
               theme={themeMapping}
+              density={density}
               onSelectBlock={setSelectedBlockUid}
               onMoveBlock={handleMoveBlock}
               onRemoveBlock={handleRemoveBlock}

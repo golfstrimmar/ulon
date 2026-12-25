@@ -21,8 +21,8 @@
       {
         "tag": "div",
         "text": "",
-        "class": "ai-adscalc__container container",
-        "style": "position: relative; z-index: 1; max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px;",
+        "class": "ai-adscalc__container",
+        "style": "position: relative; z-index: 1; width: 100%; max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; box-sizing: border-box;",
         "attributes": {},
         "children": [
           {
@@ -309,14 +309,14 @@
                     ]
                   },
                   {
-                    "tag": "div",
+                    "tag": "ul",
                     "text": "",
                     "class": "ai-ads__kpis",
-                    "style": "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;",
+                    "style": "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0;",
                     "attributes": {},
                     "children": [
                       {
-                        "tag": "div",
+                        "tag": "li",
                         "text": "",
                         "class": "ai-ads__kpi",
                         "style": "padding: 12px; border-radius: calc(var(--site-radius, 22px) * 0.65); background: var(--ads-surface); border: var(--site-border-width, 1px) solid var(--ads-border); display: flex; flex-direction: column; gap: 4px;",
@@ -341,7 +341,7 @@
                         ]
                       },
                       {
-                        "tag": "div",
+                        "tag": "li",
                         "text": "",
                         "class": "ai-ads__kpi",
                         "style": "padding: 12px; border-radius: calc(var(--site-radius, 22px) * 0.65); background: var(--ads-surface); border: var(--site-border-width, 1px) solid var(--ads-border); display: flex; flex-direction: column; gap: 4px;",
@@ -366,7 +366,7 @@
                         ]
                       },
                       {
-                        "tag": "div",
+                        "tag": "li",
                         "text": "",
                         "class": "ai-ads__kpi",
                         "style": "padding: 12px; border-radius: calc(var(--site-radius, 22px) * 0.65); background: var(--ads-surface); border: var(--site-border-width, 1px) solid var(--ads-border); display: flex; flex-direction: column; gap: 4px;",

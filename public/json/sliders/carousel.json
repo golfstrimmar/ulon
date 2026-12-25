@@ -9,7 +9,7 @@
       {
         "tag": "div",
         "text": "",
-        "class": "container",
+        "class": "carousel__container",
         "style": "max-width: 1200px; margin: 0 auto; padding: 0 15px; box-sizing: border-box;",
         "attributes": {},
         "children": [
@@ -63,8 +63,8 @@
                           {
                             "tag": "svg",
                             "text": "",
-                            "class": "",
-                            "style": "height: 20px; width: 20px;",
+                            "class": "carousel__btn-icon",
+                            "style": "height: 20px; width: 20px; display: block;",
                             "attributes": {
                               "fill": "currentColor",
                               "xmlns": "http://www.w3.org/2000/svg",
@@ -100,8 +100,8 @@
                           {
                             "tag": "svg",
                             "text": "",
-                            "class": "",
-                            "style": "height: 20px; width: 20px;",
+                            "class": "carousel__btn-icon",
+                            "style": "height: 20px; width: 20px; display: block;",
                             "attributes": {
                               "fill": "currentColor",
                               "xmlns": "http://www.w3.org/2000/svg",
@@ -159,14 +159,14 @@
                               {
                                 "tag": "div",
                                 "text": "",
-                                "class": "slide-content",
+                                "class": "carousel__card",
                                 "style": "height: 100%; padding: 24px; background-color: var(--carousel-surface); color: var(--carousel-text); border: var(--site-border-width, 1px) solid var(--carousel-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                                 "attributes": {},
                                 "children": [
                                   {
                                     "tag": "h3",
                                     "text": "Project A",
-                                    "class": "",
+                                    "class": "carousel__card-title",
                                     "style": "margin: 0; color: var(--carousel-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                                     "attributes": {},
                                     "children": []
@@ -185,14 +185,14 @@
                               {
                                 "tag": "div",
                                 "text": "",
-                                "class": "slide-content",
+                                "class": "carousel__card",
                                 "style": "height: 100%; padding: 24px; background-color: var(--carousel-surface); color: var(--carousel-text); border: var(--site-border-width, 1px) solid var(--carousel-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                                 "attributes": {},
                                 "children": [
                                   {
                                     "tag": "h3",
                                     "text": "Project B",
-                                    "class": "",
+                                    "class": "carousel__card-title",
                                     "style": "margin: 0; color: var(--carousel-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                                     "attributes": {},
                                     "children": []
@@ -211,14 +211,14 @@
                               {
                                 "tag": "div",
                                 "text": "",
-                                "class": "slide-content",
+                                "class": "carousel__card",
                                 "style": "height: 100%; padding: 24px; background-color: var(--carousel-surface); color: var(--carousel-text); border: var(--site-border-width, 1px) solid var(--carousel-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                                 "attributes": {},
                                 "children": [
                                   {
                                     "tag": "h3",
                                     "text": "Project C",
-                                    "class": "",
+                                    "class": "carousel__card-title",
                                     "style": "margin: 0; color: var(--carousel-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                                     "attributes": {},
                                     "children": []
@@ -237,14 +237,14 @@
                               {
                                 "tag": "div",
                                 "text": "",
-                                "class": "slide-content",
+                                "class": "carousel__card",
                                 "style": "height: 100%; padding: 24px; background-color: var(--carousel-surface); color: var(--carousel-text); border: var(--site-border-width, 1px) solid var(--carousel-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                                 "attributes": {},
                                 "children": [
                                   {
                                     "tag": "h3",
                                     "text": "Project D",
-                                    "class": "",
+                                    "class": "carousel__card-title",
                                     "style": "margin: 0; color: var(--carousel-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                                     "attributes": {},
                                     "children": []
@@ -263,14 +263,14 @@
                               {
                                 "tag": "div",
                                 "text": "",
-                                "class": "slide-content",
+                                "class": "carousel__card",
                                 "style": "height: 100%; padding: 24px; background-color: var(--carousel-surface); color: var(--carousel-text); border: var(--site-border-width, 1px) solid var(--carousel-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                                 "attributes": {},
                                 "children": [
                                   {
                                     "tag": "h3",
                                     "text": "Project E",
-                                    "class": "",
+                                    "class": "carousel__card-title",
                                     "style": "margin: 0; color: var(--carousel-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                                     "attributes": {},
                                     "children": []
@@ -289,14 +289,14 @@
                               {
                                 "tag": "div",
                                 "text": "",
-                                "class": "slide-content",
+                                "class": "carousel__card",
                                 "style": "height: 100%; padding: 24px; background-color: var(--carousel-surface); color: var(--carousel-text); border: var(--site-border-width, 1px) solid var(--carousel-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); box-sizing: border-box; margin: 0 auto;",
                                 "attributes": {},
                                 "children": [
                                   {
                                     "tag": "h3",
                                     "text": "Project F",
-                                    "class": "",
+                                    "class": "carousel__card-title",
                                     "style": "margin: 0; color: var(--carousel-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 24px); line-height: var(--site-line-height-heading, 1.25);",
                                     "attributes": {},
                                     "children": []
