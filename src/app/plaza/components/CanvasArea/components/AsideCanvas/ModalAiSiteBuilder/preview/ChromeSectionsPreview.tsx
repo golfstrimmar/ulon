@@ -286,91 +286,149 @@ export function ChromeSectionsPreview({
       </div>
     );
     if (block.heroAsSlider) {
+      const isSliderCentered = layout === "centered";
+      const isSliderRight = layout === "split-right";
+      const isSliderFloating = layout === "floating-card";
+
+      const slideCopy = (
+        <div className={isSliderCentered ? "text-center max-w-[540px] mx-auto" : ""}>
+          <span
+            className="inline-block px-2.5 py-1 text-[11px] font-bold mb-3"
+            style={{ ...pillBox, color: theme.colors.accent }}
+          >
+            {cur.badge}
+          </span>
+          <h3
+            className="text-[28px] font-bold leading-tight"
+            style={{ fontFamily: theme.typography.fontDisplay }}
+          >
+            {cur.title}
+          </h3>
+          <p
+            className="mt-2 text-[13px]"
+            style={{ color: theme.colors.textMuted }}
+          >
+            {cur.desc}
+          </p>
+          <div
+            className={`mt-5 flex flex-wrap gap-2.5 ${
+              isSliderCentered ? "justify-center" : ""
+            }`}
+          >
+            <Btn theme={theme} label="Start Free Trial" />
+            <Btn theme={theme} label="Watch Demo" secondary />
+          </div>
+        </div>
+      );
+
+      const slideFooter = (
+        <div
+          className="mt-5 pt-4 flex items-center justify-between"
+          style={{ borderTop: `1px solid ${theme.colors.border}` }}
+        >
+          <div className="flex gap-1.5">
+            {[0, 1, 2].map((i) => (
+              <button
+                key={i}
+                type="button"
+                disabled={!interactive}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveSlide(i);
+                }}
+                className="h-2 cursor-pointer"
+                style={{
+                  width: activeSlide % 3 === i ? 22 : 8,
+                  borderRadius: "999px",
+                  backgroundColor:
+                    activeSlide % 3 === i
+                      ? theme.colors.primary
+                      : theme.colors.border,
+                }}
+              />
+            ))}
+          </div>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              disabled={!interactive}
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveSlide((s) => (s + 2) % 3);
+              }}
+              className="h-7 w-7 cursor-pointer"
+              style={pillBox}
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              disabled={!interactive}
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveSlide((s) => (s + 1) % 3);
+              }}
+              className="h-7 w-7 cursor-pointer"
+              style={pillBox}
+            >
+              ›
+            </button>
+          </div>
+        </div>
+      );
+
+      const slideBody = isSliderCentered ? (
+        <div className="space-y-5">
+          {slideCopy}
+          {density !== "clean" && <div className="max-w-[440px] mx-auto">{chart}</div>}
+        </div>
+      ) : (
+        <div
+          className={`grid gap-6 items-center ${isMobile ? "grid-cols-1" : "grid-cols-12"}`}
+        >
+          <div
+            className={`${isMobile ? "" : "col-span-7"} ${
+              !isMobile && isSliderRight ? "order-2" : "order-1"
+            }`}
+          >
+            {slideCopy}
+          </div>
+          <div
+            className={`${isMobile ? "" : "col-span-5"} ${
+              !isMobile && isSliderRight ? "order-1" : "order-2"
+            }`}
+          >
+            {chart}
+          </div>
+        </div>
+      );
+
       return (
-        <div className="px-7 py-8">
-          <Card theme={theme} active className="p-7">
-            <div
-              className={`grid gap-6 items-center ${isMobile ? "grid-cols-1" : "grid-cols-12"}`}
-            >
-              <div className={isMobile ? "" : "col-span-7"}>
-                <span
-                  className="inline-block px-2.5 py-1 text-[11px] font-bold mb-3"
-                  style={{ ...pillBox, color: theme.colors.accent }}
-                >
-                  {cur.badge}
-                </span>
-                <h3
-                  className="text-[28px] font-bold leading-tight"
-                  style={{ fontFamily: theme.typography.fontDisplay }}
-                >
-                  {cur.title}
-                </h3>
-                <p
-                  className="mt-2 text-[13px]"
-                  style={{ color: theme.colors.textMuted }}
-                >
-                  {cur.desc}
-                </p>
-                <div className="mt-5 flex flex-wrap gap-2.5">
-                  <Btn theme={theme} label="Start Free Trial" />
-                  <Btn theme={theme} label="Watch Demo" secondary />
-                </div>
-              </div>
-              <div className={isMobile ? "" : "col-span-5"}>{chart}</div>
-            </div>
-            <div
-              className="mt-5 pt-4 flex items-center justify-between"
-              style={{ borderTop: `1px solid ${theme.colors.border}` }}
-            >
-              <div className="flex gap-1.5">
-                {[0, 1, 2].map((i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    disabled={!interactive}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveSlide(i);
-                    }}
-                    className="h-2 cursor-pointer"
-                    style={{
-                      width: activeSlide % 3 === i ? 22 : 8,
-                      borderRadius: "999px",
-                      backgroundColor:
-                        activeSlide % 3 === i
-                          ? theme.colors.primary
-                          : theme.colors.border,
-                    }}
-                  />
-                ))}
-              </div>
-              <div className="flex gap-1.5">
-                <button
-                  type="button"
-                  disabled={!interactive}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveSlide((s) => (s + 2) % 3);
-                  }}
-                  className="h-7 w-7 cursor-pointer"
-                  style={pillBox}
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  disabled={!interactive}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveSlide((s) => (s + 1) % 3);
-                  }}
-                  className="h-7 w-7 cursor-pointer"
-                  style={pillBox}
-                >
-                  ›
-                </button>
-              </div>
-            </div>
+        <div
+          className="px-7 py-8"
+          style={
+            isSliderFloating
+              ? {
+                  background: `linear-gradient(135deg, ${theme.colors.primary}18, ${theme.colors.surfaceAlt})`,
+                }
+              : undefined
+          }
+        >
+          <Card
+            theme={theme}
+            active
+            className={isSliderFloating ? "p-8 max-w-[92%] mx-auto" : "p-7"}
+            style={
+              isSliderFloating
+                ? {
+                    borderColor: theme.colors.primary,
+                    boxShadow: `0 20px 44px -16px ${theme.colors.primary}44`,
+                  }
+                : undefined
+            }
+          >
+            {slideBody}
+            {slideFooter}
           </Card>
         </div>
       );
@@ -482,33 +540,86 @@ export function ChromeSectionsPreview({
       ["NovaHealth", "MedTech"],
       ["AuraRetail", "E-com"],
     ];
+    const logoPool = [
+      "/demo/group-1.svg",
+      "/demo/group-2.svg",
+      "/demo/group-3.svg",
+      "/demo/group-5.svg",
+      "/demo/group-6.svg",
+      "/demo/group-7.svg",
+    ];
+    const isMarquee = mode === "logos-marquee";
     return (
       <div className="px-7 py-7 space-y-5">
         <Heading
           theme={theme}
-          eyebrow={mode === "logos-marquee" ? "Ticker Marquee" : "Trusted By"}
+          eyebrow={isMarquee ? "Ticker Marquee" : "Trusted By"}
           title="Trusted by fast-growing teams"
           subtitle="Powering product, growth, and ops workflows."
         />
-        <div
-          className={`grid gap-3 ${isMobile ? "grid-cols-2" : "grid-cols-6"}`}
-        >
-          {brands.map(([name, tag]) => (
-            <Card
-              key={name}
-              theme={theme}
-              className="px-3 py-3 flex flex-col items-center justify-center gap-0.5 text-center"
-            >
-              <div className="text-[12px] font-bold">{name}</div>
-              <div
-                className="text-[10px] font-mono"
-                style={{ color: theme.colors.textMuted }}
+        {isMarquee ? (
+          <div className="flex items-center gap-3 overflow-hidden">
+            {brands.slice(0, isMobile ? 2 : 5).map(([name, tag], idx) => (
+              <Card
+                key={name}
+                theme={theme}
+                className="px-3.5 py-2.5 flex items-center gap-2.5 shrink-0"
               >
-                {tag}
-              </div>
-            </Card>
-          ))}
-        </div>
+                <span
+                  className="inline-flex h-8 w-8 items-center justify-center p-1 shrink-0"
+                  style={pillBox}
+                >
+                  <img
+                    src={logoPool[idx % logoPool.length]}
+                    alt={name}
+                    className="h-full w-full object-contain"
+                  />
+                </span>
+                <span className="text-[12px] font-bold whitespace-nowrap">
+                  {name}
+                </span>
+                <span
+                  className="px-1.5 py-0.5 text-[9px] font-mono shrink-0"
+                  style={{ ...pillBox, color: theme.colors.primary }}
+                >
+                  {tag}
+                </span>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <div
+            className={`grid gap-3 ${isMobile ? "grid-cols-1" : "grid-cols-3"}`}
+          >
+            {brands.map(([name, tag], idx) => (
+              <Card
+                key={name}
+                theme={theme}
+                className="px-3.5 py-3 flex items-center gap-3 text-left"
+              >
+                <span
+                  className="inline-flex h-10 w-10 items-center justify-center p-1.5 shrink-0"
+                  style={pillBox}
+                >
+                  <img
+                    src={logoPool[idx % logoPool.length]}
+                    alt={name}
+                    className="h-full w-full object-contain"
+                  />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[12px] font-bold truncate">{name}</div>
+                  <div
+                    className="text-[10px] font-mono truncate"
+                    style={{ color: theme.colors.textMuted }}
+                  >
+                    {tag}
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
     );
   }

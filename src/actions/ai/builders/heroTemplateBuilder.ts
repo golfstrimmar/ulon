@@ -583,7 +583,7 @@ export function buildHeroFromTemplates({
 
     sliderRoot.class = `ai-hero__slider bunner-slider ${t.themeClass}`.trim();
     sliderRoot.attributes = anchorId ? { id: anchorId } : {};
-    sliderRoot.style = `${rootPrefix}${t.rootVarsDecl} width: 100%; max-width: none; min-height: 620px; height: min(720px, 82vh); padding: 0; box-sizing: border-box; background: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; position: relative; overflow: hidden;`;
+    sliderRoot.style = `${rootPrefix}${t.rootVarsDecl} width: 100%; max-width: none; min-height: 620px; height: auto; padding: 0; box-sizing: border-box; background: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; position: relative; overflow: hidden;`;
 
     const sliderContainer =
       findNodeByClass(sliderRoot.children || [], "bunner-slider__track") ||
@@ -606,7 +606,7 @@ export function buildHeroFromTemplates({
       if (swiper) {
         swiper.class = "ai-hero__swiper bunner-slider__swiper swiper";
         swiper.style =
-          "width: 100%; height: 100%; min-height: 620px; padding: 0; overflow: hidden; position: relative;";
+          "width: 100%; height: auto; min-height: 620px; padding: 0; overflow: hidden; position: relative;";
 
         const wrapper = findNodeByClass(
           swiper.children || [],
@@ -669,11 +669,19 @@ export function buildHeroFromTemplates({
             slideImage.style =
               "position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; object-fit: cover; object-position: center;";
 
+            const isSlideRight = layoutVariant === "split-right";
+            const scrimCss =
+              isCentered || isFloatingCard
+                ? `radial-gradient(circle at 50% 50%, color-mix(in srgb, ${t.surfaceAlt} 88%, transparent) 0%, color-mix(in srgb, ${t.surfaceAlt} 68%, transparent) 100%)`
+                : isSlideRight
+                  ? `linear-gradient(270deg, color-mix(in srgb, ${t.surfaceAlt} 92%, transparent) 0%, color-mix(in srgb, ${t.surfaceAlt} 72%, transparent) 44%, transparent 100%)`
+                  : `linear-gradient(90deg, color-mix(in srgb, ${t.surfaceAlt} 92%, transparent) 0%, color-mix(in srgb, ${t.surfaceAlt} 72%, transparent) 44%, transparent 100%)`;
+
             const media: HtmlNode = {
               tag: "div",
               text: "",
               class: "is bunner-slider__media ai-hero__slider-media",
-              style: `position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: hidden; &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, ${t.surfaceAlt} 92%, transparent) 0%, color-mix(in srgb, ${t.surfaceAlt} 72%, transparent) 44%, transparent 100%); }`,
+              style: `position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: hidden; &::after { content: ''; position: absolute; inset: 0; background: ${scrimCss}; }`,
               attributes: {},
               children: [slideImage],
             };
@@ -712,12 +720,22 @@ export function buildHeroFromTemplates({
             slideSecondaryBtn.children = [];
             slideSecondaryBtn.style = `--btn-bg: color-mix(in srgb, ${t.surface} 82%, transparent); --btn-hover: ${t.accentSubtle}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 13px 22px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; }`;
 
+            const bodyAlignCss = isCentered
+              ? "max-width: 720px; margin: 0 auto; padding: 0; align-items: center; text-align: center;"
+              : isSlideRight
+                ? "max-width: 620px; margin: 0; padding: 0; align-items: flex-end; text-align: right;"
+                : "max-width: 620px; margin: 0; padding: 0; align-items: flex-start; text-align: left;";
+            const actionsJustify = isCentered
+              ? "justify-content: center;"
+              : isSlideRight
+                ? "justify-content: flex-end;"
+                : "justify-content: flex-start;";
+
             const body: HtmlNode = {
               tag: "div",
               text: "",
               class: "ai-hero__slider-body slide__body",
-              style:
-                "position: relative; z-index: 3; width: 100%; max-width: 1160px; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; text-align: left; box-sizing: border-box;",
+              style: `position: relative; z-index: 3; width: 100%; ${bodyAlignCss} display: flex; flex-direction: column; gap: 18px; box-sizing: border-box;`,
               attributes: {},
               children: [
                 slideTitle,
@@ -726,24 +744,48 @@ export function buildHeroFromTemplates({
                   tag: "div",
                   text: "",
                   class: "ai-hero__slider-actions",
-                  style:
-                    "display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px;",
+                  style: `display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; ${actionsJustify}`,
                   attributes: {},
                   children: [slidePrimaryBtn, slideSecondaryBtn],
                 },
               ],
             };
 
+            const slideVisual = buildRichShowcaseCard(
+              { ...plan, title: slidePlan.title },
+              !isCentered,
+              isFloatingCard,
+              density,
+              dualTheme,
+            );
+            slideVisual.style = `${slideVisual.style || ""} width: 100%; max-width: ${isCentered ? "680px" : "500px"}; margin: ${isCentered ? "0 auto" : "0"};`;
+
+            const showVisualBlock = !(isCentered && density === "clean");
+            const gridChildren: HtmlNode[] = isCentered
+              ? showVisualBlock
+                ? [body, slideVisual]
+                : [body]
+              : isSlideRight
+                ? [slideVisual, body]
+                : [body, slideVisual];
+
+            const innerLayoutCss = isCentered
+              ? "display: flex; flex-direction: column; align-items: center; gap: 28px;"
+              : "display: grid; grid-template-columns: minmax(280px, 1.05fr) minmax(300px, 0.95fr); gap: 40px; align-items: center; @media (max-width: 860px) { grid-template-columns: 1fr; gap: 24px; }";
+
+            const floatingFrameCss = isFloatingCard
+              ? ` padding: 36px 32px; border-radius: ${t.radius}; background: color-mix(in srgb, ${t.surface} 88%, transparent); border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 32%, ${t.border}); box-shadow: ${t.shadow}; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); @media (max-width: 768px) { padding: 24px 18px; }`
+              : "";
+
             const slideContainer = cloneNodes(containerJson)[0];
             slideContainer.class = "ai-hero__slider-container container";
-            slideContainer.style =
-              "max-width: 1790px; margin: 0 auto; width: calc(100vw - 40px); position: relative; z-index: 3; box-sizing: border-box;";
-            slideContainer.children = [body];
+            slideContainer.style = `max-width: 1180px; margin: 0 auto; width: calc(100% - 40px); position: relative; z-index: 3; box-sizing: border-box; ${innerLayoutCss}${floatingFrameCss}`;
+            slideContainer.children = gridChildren;
 
             slide.class =
               "ai-hero__slider-slide bunner-slider__slide swiper-slide";
             slide.attributes = { "data-title": slidePlan.title };
-            slide.style = `display: flex; align-items: center; justify-content: flex-start; width: 100%; height: 100%; min-height: 620px; background: ${t.bg}; position: relative; overflow: hidden; box-sizing: border-box;`;
+            slide.style = `display: flex; align-items: center; justify-content: center; width: 100%; height: auto; min-height: 620px; padding: 56px 20px 68px; background: ${t.bg}; position: relative; overflow: hidden; box-sizing: border-box;`;
             slide.children = [media, slideContainer];
             return slide;
           });

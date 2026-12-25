@@ -4,6 +4,7 @@ import type { ThemeConfig } from "../../themeTokens";
 import type { BuiltSectionContent } from "./landingBuilders";
 import {
   DEMO_AVATARS,
+  DEMO_LOGOS,
   DEMO_POSTERS,
   cloneNodes,
   findAllNodesByClass,
@@ -54,43 +55,72 @@ export function buildLogosContent(
     tag: "div",
     text: "",
     class: "ai-logos__item",
-    style: `display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 22px; border-radius: ${t.radiusBtn}; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; color: ${t.title}; opacity: 0.85; transition: opacity 0.2s ease, border-color 0.2s ease; flex-shrink: 0; box-sizing: border-box; &:hover { opacity: 1; border-color: ${t.primary}; }`,
+    style: isMarquee
+      ? `display: inline-flex; align-items: center; gap: 12px; padding: 12px 20px; border-radius: ${t.radius}; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; color: ${t.title}; box-shadow: ${t.shadow}; transition: transform 0.2s ease, border-color 0.2s ease; flex-shrink: 0; box-sizing: border-box; &:hover { transform: translateY(-2px); border-color: ${t.primary}; }`
+      : `display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: ${t.radius}; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; color: ${t.title}; box-shadow: ${t.shadow}; transition: transform 0.2s ease, border-color 0.2s ease; box-sizing: border-box; min-width: 0; &:hover { transform: translateY(-2px); border-color: ${t.primary}; }`,
     attributes: {},
     children: [
-      makeIconNode(
-        item.svgPaths?.length
-          ? item.svgPaths
-          : LOGO_SVG_POOL[idx % LOGO_SVG_POOL.length],
-        20,
-        "ai-logos__icon svg-wrapper",
-      ),
       {
-        tag: "span",
-        text: item.title,
-        class: "ai-logos__name",
-        style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeBody}; font-weight: 700; color: ${t.title}; white-space: nowrap;`,
+        tag: "div",
+        text: "",
+        class: "ai-logos__icon-wrap",
+        style: `width: ${isMarquee ? "38px" : "46px"}; height: ${isMarquee ? "38px" : "46px"}; padding: ${isMarquee ? "6px" : "8px"}; border-radius: ${t.radiusBtn}; background: ${t.surfaceAlt}; border: ${t.borderWidth} solid ${t.border}; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box;`,
         attributes: {},
-        children: [],
-      },
-      ...(item.tag
-        ? [
-            {
-              tag: "span",
-              text: item.tag,
-              class: "ai-logos__tag",
-              style: `font-family: ${t.fontMono}; font-size: 11px; color: ${t.text}; white-space: nowrap;`,
-              attributes: {},
-              children: [],
+        children: [
+          {
+            tag: "img",
+            text: "",
+            class: "ai-logos__icon",
+            style:
+              "width: 100%; height: 100%; object-fit: contain; display: block;",
+            attributes: {
+              src: DEMO_LOGOS[idx % DEMO_LOGOS.length],
+              alt: item.title,
             },
-          ]
-        : []),
+            children: [],
+          },
+        ],
+      },
+      {
+        tag: "div",
+        text: "",
+        class: "ai-logos__meta",
+        style: isMarquee
+          ? "display: inline-flex; align-items: center; gap: 8px; min-width: 0;"
+          : "display: flex; flex-direction: column; gap: 2px; min-width: 0;",
+        attributes: {},
+        children: [
+          {
+            tag: "span",
+            text: item.title,
+            class: "ai-logos__name",
+            style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeBody}; font-weight: 700; line-height: 1.25; color: ${t.title}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;`,
+            attributes: {},
+            children: [],
+          },
+          ...(item.tag
+            ? [
+                {
+                  tag: "span",
+                  text: item.tag,
+                  class: "ai-logos__tag",
+                  style: isMarquee
+                    ? `padding: 2px 7px; border-radius: ${t.radiusBtn}; background: ${t.accentSubtle}; font-family: ${t.fontMono}; font-size: 10px; font-weight: 700; color: ${t.primary}; white-space: nowrap;`
+                    : `font-family: ${t.fontMono}; font-size: 11px; color: ${t.text}; opacity: 0.78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;`,
+                  attributes: {},
+                  children: [],
+                },
+              ]
+            : []),
+        ],
+      },
     ],
   });
 
   if (isMarquee) {
     const tiles = items.map((item, idx) => makeLogoTile(item, idx));
     const trackStyle =
-      "display: flex; align-items: center; gap: 16px; width: max-content; animation: aiLogosMarquee 26s linear infinite; &:hover { animation-play-state: paused; } @keyframes aiLogosMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }";
+      "display: flex; align-items: center; gap: 16px; width: max-content; padding-top: 5px; padding-bottom: 5px; animation: aiLogosMarquee 26s linear infinite; &:hover { animation-play-state: paused; } @keyframes aiLogosMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }";
 
     return {
       node: {
@@ -121,7 +151,7 @@ export function buildLogosContent(
       text: "",
       class: "ai-logos__grid",
       style:
-        "display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; width: 100%; align-items: center;",
+        "display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 16px; width: 100%; align-items: stretch;",
       attributes: {},
       children: items.map((item, idx) => makeLogoTile(item, idx)),
     },
@@ -440,13 +470,18 @@ export function buildIntegrationsContent(
               style: `display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: ${t.radiusBtn}; background: ${t.accentSubtle}; color: ${t.primary}; flex-shrink: 0;`,
               attributes: {},
               children: [
-                makeIconNode(
-                  item.svgPaths?.length
-                    ? item.svgPaths
-                    : LOGO_SVG_POOL[idx % LOGO_SVG_POOL.length],
-                  19,
-                  "ai-integrations__icon svg-wrapper",
-                ),
+                {
+                  tag: "img",
+                  text: "",
+                  class: "ai-integrations__icon",
+                  style:
+                    "width: 24px; height: 24px; object-fit: contain; display: block;",
+                  attributes: {
+                    src: DEMO_LOGOS[idx % DEMO_LOGOS.length],
+                    alt: item.title,
+                  },
+                  children: [],
+                },
               ],
             },
             {

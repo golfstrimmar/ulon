@@ -52,6 +52,15 @@ export const DEMO_POSTERS = [
   "/demo/poster-4.jpg",
 ] as const;
 
+export const DEMO_LOGOS = [
+  "/demo/group-1.svg",
+  "/demo/group-2.svg",
+  "/demo/group-3.svg",
+  "/demo/group-5.svg",
+  "/demo/group-6.svg",
+  "/demo/group-7.svg",
+] as const;
+
 export type SectionDisplayMode =
   | "default"
   | "grid"

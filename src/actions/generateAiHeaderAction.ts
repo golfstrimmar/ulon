@@ -328,6 +328,35 @@ export async function generateAiHeaderAction(
     plan = buildFallbackHeaderPlan(params);
   }
 
+  if (
+    headerOptions.cascadingMenu &&
+    Array.isArray(plan.menuItems) &&
+    plan.menuItems.length > 0 &&
+    !plan.menuItems.some((m) => Array.isArray(m.children) && m.children.length > 0)
+  ) {
+    const targetIdx = plan.menuItems.length > 1 ? 1 : 0;
+    const targetItem = plan.menuItems[targetIdx];
+    const isRu = language === "ru";
+    targetItem.children = [
+      {
+        label: isRu ? "Модули" : "Platform",
+        href: targetItem.href || "#features",
+        children: [
+          { label: isRu ? "Аналитика" : "Analytics", href: "#stats" },
+          { label: isRu ? "Автоматизация" : "Automation", href: "#features" },
+        ],
+      },
+      {
+        label: isRu ? "Интеграции" : "Integrations",
+        href: "#integrations",
+      },
+      {
+        label: isRu ? "Кейсы" : "Case Studies",
+        href: "#cases",
+      },
+    ];
+  }
+
   if (brandName) {
     plan.brandName = brandName;
   }

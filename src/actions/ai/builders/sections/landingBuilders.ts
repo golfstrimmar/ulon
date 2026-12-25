@@ -3,6 +3,7 @@ import type { SectionLayoutVariant } from "../../../generateAiSiteAction";
 import type { ThemeConfig } from "../../themeTokens";
 import {
   DEMO_AVATARS,
+  DEMO_LOGOS,
   DEMO_POSTERS,
   DEMO_SCREENSHOTS,
   cloneNodes,
@@ -516,12 +517,42 @@ export function buildRatingsContent(
         attributes: {},
         children: [
           {
-            tag: "span",
-            text: item.badge || item.title,
-            class: "ai-ratings__platform",
-            style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeBody}; font-weight: 700; color: ${t.title};`,
+            tag: "div",
+            text: "",
+            class: "ai-ratings__brand",
+            style: "display: flex; align-items: center; gap: 10px; min-width: 0;",
             attributes: {},
-            children: [],
+            children: [
+              {
+                tag: "span",
+                text: "",
+                class: "ai-ratings__logo-wrap",
+                style: `width: 28px; height: 28px; padding: 4px; border-radius: ${t.radiusBtn}; background: ${t.surfaceAlt}; border: ${t.borderWidth} solid ${t.border}; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box;`,
+                attributes: {},
+                children: [
+                  {
+                    tag: "img",
+                    text: "",
+                    class: "ai-ratings__logo",
+                    style:
+                      "width: 100%; height: 100%; object-fit: contain; display: block;",
+                    attributes: {
+                      src: DEMO_LOGOS[idx % DEMO_LOGOS.length],
+                      alt: item.badge || item.title,
+                    },
+                    children: [],
+                  },
+                ],
+              },
+              {
+                tag: "span",
+                text: item.badge || item.title,
+                class: "ai-ratings__platform",
+                style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeBody}; font-weight: 700; color: ${t.title};`,
+                attributes: {},
+                children: [],
+              },
+            ],
           },
           {
             tag: "span",
@@ -737,7 +768,9 @@ export function buildServicesContent(
               children: [],
             };
 
-        const cardBody = findNodeByClass(slide.children || [], "slide-content");
+        const cardBody =
+          findNodeByClass(slide.children || [], "carousel__card") ||
+          findNodeByClass(slide.children || [], "slide-content");
         if (cardBody) {
           cardBody.style = mergeInlineStyleWithNested(
             cardBody.style,

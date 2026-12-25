@@ -199,21 +199,45 @@ export function MarketingSectionsPreview({
               ["G2 Crowd", "4.9/5", "1,280 reviews"],
               ["Trustpilot", "4.8/5", "840 reviews"],
               ["Capterra", "4.9/5", "620 reviews"],
-            ].map(([n, s, r]) => (
-              <Card key={n} theme={theme} className="p-4 space-y-1.5">
-                <div className="flex justify-between text-[13px] font-bold">
-                  <span>{n}</span>
-                  <span style={{ color: theme.colors.primary }}>{s}</span>
-                </div>
-                <div className="text-[14px] text-amber-400">★★★★★</div>
-                <div
-                  className="text-[11px]"
-                  style={{ color: theme.colors.textMuted }}
-                >
-                  {r}
-                </div>
-              </Card>
-            ))}
+            ].map(([n, s, r], idx) => {
+              const logoPool = [
+                "/demo/group-1.svg",
+                "/demo/group-2.svg",
+                "/demo/group-3.svg",
+                "/demo/group-5.svg",
+                "/demo/group-6.svg",
+                "/demo/group-7.svg",
+              ];
+              return (
+                <Card key={n} theme={theme} className="p-4 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[13px] font-bold">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="inline-flex h-6 w-6 items-center justify-center p-1 shrink-0"
+                        style={pillBox}
+                      >
+                        <img
+                          src={logoPool[idx % logoPool.length]}
+                          alt={n}
+                          className="h-full w-full object-contain"
+                        />
+                      </span>
+                      <span className="truncate">{n}</span>
+                    </div>
+                    <span className="shrink-0" style={{ color: theme.colors.primary }}>
+                      {s}
+                    </span>
+                  </div>
+                  <div className="text-[14px] text-amber-400">★★★★★</div>
+                  <div
+                    className="text-[11px]"
+                    style={{ color: theme.colors.textMuted }}
+                  >
+                    {r}
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         </SplitWrap>
       </div>
@@ -376,25 +400,49 @@ export function MarketingSectionsPreview({
               ["Notion", "Native", "Embed live dashboards."],
               ["PostgreSQL", "Direct", "Zero ETL boilerplate."],
               ["Webhooks", "API", "Typed JSON events."],
-            ].map(([name, status, desc]) => (
-              <Card key={name} theme={theme} className="p-3.5 space-y-1.5">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[13px] font-bold">{name}</span>
-                  <span
-                    className="px-1.5 py-0.5 text-[9px] font-mono"
-                    style={{ ...pillBox, color: theme.colors.primary }}
+            ].map(([name, status, desc], idx) => {
+              const logoPool = [
+                "/demo/group-1.svg",
+                "/demo/group-2.svg",
+                "/demo/group-3.svg",
+                "/demo/group-5.svg",
+                "/demo/group-6.svg",
+                "/demo/group-7.svg",
+              ];
+              return (
+                <Card key={name} theme={theme} className="p-3.5 space-y-1.5">
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="inline-flex h-7 w-7 items-center justify-center p-1 shrink-0"
+                        style={pillBox}
+                      >
+                        <img
+                          src={logoPool[idx % logoPool.length]}
+                          alt={name}
+                          className="h-full w-full object-contain"
+                        />
+                      </span>
+                      <span className="text-[13px] font-bold truncate">
+                        {name}
+                      </span>
+                    </div>
+                    <span
+                      className="px-1.5 py-0.5 text-[9px] font-mono shrink-0"
+                      style={{ ...pillBox, color: theme.colors.primary }}
+                    >
+                      {status}
+                    </span>
+                  </div>
+                  <div
+                    className="text-[11px]"
+                    style={{ color: theme.colors.textMuted }}
                   >
-                    {status}
-                  </span>
-                </div>
-                <div
-                  className="text-[11px]"
-                  style={{ color: theme.colors.textMuted }}
-                >
-                  {desc}
-                </div>
-              </Card>
-            ))}
+                    {desc}
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         </SplitWrap>
       </div>

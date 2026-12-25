@@ -74,14 +74,14 @@ function buildCascadeSubdropdown(
           {
             tag: "div",
             text: "",
-            class: "menu-subdropdown__nav tabs__nav",
+            class: "menu-subdropdown__nav tab-uno__nav",
             style: "display: block; width: 100%;",
             attributes: {},
             children: [
               {
                 tag: "button",
                 text: child.label,
-                class: "menu-subdropdown__btn tabs__btn",
+                class: "menu-subdropdown__btn tab-uno__btn",
                 style: `width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border: none; border-radius: ${t.radiusBtn}; background: transparent; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 500; cursor: pointer; text-align: left; transition: background 0.15s ease, color 0.15s ease; &:hover { background: ${t.accentSubtle}; color: ${t.primary}; } &._is-active { color: ${t.primary}; background: ${t.accentSubtle}; .svg-wrapper { transform: rotate(180deg); } } @media screen and (max-width: 991px) { justify-content: center; color: #f8fafc; }`,
                 attributes: { type: "button" },
                 children: [
@@ -93,14 +93,14 @@ function buildCascadeSubdropdown(
           {
             tag: "div",
             text: "",
-            class: "menu-subdropdown__content tabs__content",
+            class: "menu-subdropdown__content tab-uno__content",
             style: "width: 100%;",
             attributes: {},
             children: [
               {
                 tag: "div",
                 text: "",
-                class: "menu-subdropdown__pane tabs__pane",
+                class: "menu-subdropdown__pane tab-uno__pane",
                 style:
                   "overflow: hidden; height: 0; transition: height 0.3s ease; &._is-active { height: auto; }",
                 attributes: {},
@@ -152,7 +152,7 @@ function buildDropdownMenuItem(
           {
             tag: "div",
             text: "",
-            class: "menu-dropdown__nav tabs__nav",
+            class: "menu-dropdown__nav tab-uno__nav",
             style:
               "display: inline-flex; align-items: center; @media screen and (max-width: 991px) { display: flex; justify-content: center; }",
             attributes: {},
@@ -160,7 +160,7 @@ function buildDropdownMenuItem(
               {
                 tag: "button",
                 text: item.label,
-                class: "menu-dropdown__btn tabs__btn",
+                class: "menu-dropdown__btn tab-uno__btn",
                 style: `display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: none; border-radius: ${t.radiusBtn}; background: transparent; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; font-weight: 500; line-height: 1.3; cursor: pointer; white-space: nowrap; transition: color 0.2s ease, background-color 0.2s ease; &:hover { color: ${t.primaryHover}; background: ${t.accentSubtle}; } &._is-active { color: ${t.primary}; background: ${t.accentSubtle}; .svg-wrapper { transform: rotate(180deg); } } @media screen and (max-width: 991px) { color: #ffffff; font-size: 17px; }`,
                 attributes: { type: "button" },
                 children: [
@@ -172,7 +172,7 @@ function buildDropdownMenuItem(
           {
             tag: "div",
             text: "",
-            class: "menu-dropdown__content tabs__content",
+            class: "menu-dropdown__content tab-uno__content",
             style:
               "position: absolute; top: calc(100% + 10px); left: 0; min-width: 220px; z-index: 120; pointer-events: none; @media screen and (max-width: 991px) { position: static; min-width: 0; }",
             attributes: {},
@@ -180,7 +180,7 @@ function buildDropdownMenuItem(
               {
                 tag: "div",
                 text: "",
-                class: "menu-dropdown__pane tabs__pane",
+                class: "menu-dropdown__pane tab-uno__pane",
                 style: `overflow: hidden; height: 0; background: ${t.surface}; border-radius: ${t.radius}; ${t.backdropCss} border: 0 solid transparent; box-shadow: none; pointer-events: none; transition: height 0.3s ease, box-shadow 0.2s ease; &._is-active { height: auto; border: ${t.borderWidth} solid ${t.border}; box-shadow: ${t.shadow}; pointer-events: auto; } @media screen and (max-width: 991px) { background: rgba(255, 255, 255, 0.06); &._is-active { margin-top: 8px; border-color: rgba(255, 255, 255, 0.14); box-shadow: none; } }`,
                 attributes: {},
                 children: [

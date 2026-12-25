@@ -705,12 +705,23 @@ function buildTestimonialsContent(
               attributes: {},
               children: [],
             };
-        const contentBox = findNodeByClass(
-          slide.children || [],
-          "slide-content",
-        );
+        const contentBox =
+          findNodeByClass(slide.children || [], "custom-swiper__card") ||
+          findNodeByClass(slide.children || [], "slide-content");
         if (contentBox) {
-          contentBox.style = `height: 100%; padding: 24px; background-color: ${t.surface}; color: ${t.title}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;`;
+          const cardPad =
+            density === "maximal" ? "30px" : density === "clean" ? "20px" : "24px";
+          const cardShadow =
+            density === "maximal"
+              ? `0 22px 50px -16px color-mix(in srgb, ${t.primary} 30%, rgba(0,0,0,0.4)), ${t.shadow}`
+              : density === "clean"
+                ? "none"
+                : t.shadow;
+          const cardBorder =
+            density === "maximal"
+              ? `color-mix(in srgb, ${t.primary} 36%, ${t.border})`
+              : t.border;
+          contentBox.style = `height: 100%; padding: ${cardPad}; background-color: ${t.surface}; color: ${t.title}; border: ${t.borderWidth} solid ${cardBorder}; border-radius: ${t.radius}; box-shadow: ${cardShadow}; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;`;
           contentBox.children = buildReviewCardChildren(
             review,
             idx,
@@ -816,12 +827,23 @@ function buildTestimonialsContent(
               attributes: {},
               children: [],
             };
-        const contentBox = findNodeByClass(
-          slide.children || [],
-          "slide-content",
-        );
+        const contentBox =
+          findNodeByClass(slide.children || [], "carousel__card") ||
+          findNodeByClass(slide.children || [], "slide-content");
         if (contentBox) {
-          contentBox.style = `height: 100%; padding: 24px; background-color: ${t.surface}; color: ${t.title}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;`;
+          const cardPad =
+            density === "maximal" ? "30px" : density === "clean" ? "20px" : "24px";
+          const cardShadow =
+            density === "maximal"
+              ? `0 22px 50px -16px color-mix(in srgb, ${t.primary} 30%, rgba(0,0,0,0.4)), ${t.shadow}`
+              : density === "clean"
+                ? "none"
+                : t.shadow;
+          const cardBorder =
+            density === "maximal"
+              ? `color-mix(in srgb, ${t.primary} 36%, ${t.border})`
+              : t.border;
+          contentBox.style = `height: 100%; padding: ${cardPad}; background-color: ${t.surface}; color: ${t.title}; border: ${t.borderWidth} solid ${cardBorder}; border-radius: ${t.radius}; box-shadow: ${cardShadow}; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;`;
           contentBox.children = buildReviewCardChildren(
             review,
             idx,
