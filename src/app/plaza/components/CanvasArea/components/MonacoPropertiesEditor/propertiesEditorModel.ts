@@ -185,7 +185,6 @@ export function updateGlobalScssFromMultiClass(
     }
   }
 
-  // Если какой-то класс был полностью очищен из текста редактора
   for (const rawCls of nodeClasses) {
     const cls = rawCls.trim().replace(/^\./, "");
     if (!cls || processedClasses.has(cls)) continue;
@@ -200,6 +199,98 @@ export function updateGlobalScssFromMultiClass(
 }
 
 /**
+ * 🔹 Извлекает из сниппета только верхнеуровневые CSS-свойства (вне вложенных блоков { ... })
+ */
+function extractTopLevelPropertyNames(snippet: string): {
+  names: string[];
+  topLevelDeclarations: string[];
+} {
+  const names: string[] = [];
+  const topLevelDeclarations: string[] = [];
+
+  let depth = 0;
+  let declStart = 0;
+  let inSingle = false;
+  let inDouble = false;
+  let inBlockComment = false;
+  let inLineComment = false;
+
+  const pushDecl = (raw: string) => {
+    const clean = raw.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+    if (!clean || clean.startsWith("//")) return;
+    const colonIdx = clean.indexOf(":");
+    if (colonIdx === -1) return;
+    const prop = clean.slice(0, colonIdx).trim().toLowerCase();
+    if (/^[a-z-][a-z0-9_-]*$/.test(prop)) {
+      names.push(prop);
+      topLevelDeclarations.push(clean);
+    }
+  };
+
+  for (let i = 0; i < snippet.length; i++) {
+    const ch = snippet[i];
+    const next = snippet[i + 1];
+
+    if (inLineComment) {
+      if (ch === "\n") inLineComment = false;
+      continue;
+    }
+    if (inBlockComment) {
+      if (ch === "*" && next === "/") {
+        inBlockComment = false;
+        i++;
+      }
+      continue;
+    }
+    if (inSingle) {
+      if (ch === "\\" && next) i++;
+      else if (ch === "'") inSingle = false;
+      continue;
+    }
+    if (inDouble) {
+      if (ch === "\\" && next) i++;
+      else if (ch === '"') inDouble = false;
+      continue;
+    }
+
+    if (ch === "/" && next === "*") {
+      inBlockComment = true;
+      i++;
+      continue;
+    }
+    if (ch === "/" && next === "/") {
+      inLineComment = true;
+      i++;
+      continue;
+    }
+    if (ch === "'") {
+      inSingle = true;
+      continue;
+    }
+    if (ch === '"') {
+      inDouble = true;
+      continue;
+    }
+
+    if (ch === "{") {
+      depth++;
+    } else if (ch === "}") {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) declStart = i + 1;
+    } else if (ch === ";" && depth === 0) {
+      pushDecl(snippet.slice(declStart, i));
+      declStart = i + 1;
+    }
+  }
+
+  if (depth === 0 && declStart < snippet.length) {
+    pushDecl(snippet.slice(declStart));
+  }
+
+  return { names, topLevelDeclarations };
+}
+
+/**
  * 🔹 Cleans mutually exclusive and conflicting CSS properties:
  * - padding vs padding-top/bottom/left/right
  * - margin vs margin-top/bottom/left/right
@@ -210,13 +301,8 @@ export function cleanConflictingProperties(
   existingCss: string,
   newSnippet: string,
 ): string {
-  const newPropertyNames: string[] = [];
-  const propRegex = /([a-zA-Z0-9_-]+)\s*:/g;
-  let match: RegExpExecArray | null;
-
-  while ((match = propRegex.exec(newSnippet)) !== null) {
-    newPropertyNames.push(match[1].toLowerCase());
-  }
+  const { names: newPropertyNames, topLevelDeclarations } =
+    extractTopLevelPropertyNames(newSnippet);
 
   if (newPropertyNames.includes("padding")) {
     newPropertyNames.push(
@@ -277,11 +363,11 @@ export function cleanConflictingProperties(
     newPropertyNames.push("gap");
   }
 
-  if (newSnippet.includes("display: grid")) {
+  if (topLevelDeclarations.some((d) => /^display\s*:\s*grid$/i.test(d))) {
     newPropertyNames.push("flex-direction", "flex-wrap");
   }
 
-  if (newSnippet.includes("display: flex")) {
+  if (topLevelDeclarations.some((d) => /^display\s*:\s*flex$/i.test(d))) {
     newPropertyNames.push(
       "grid-template-columns",
       "grid-template-rows",

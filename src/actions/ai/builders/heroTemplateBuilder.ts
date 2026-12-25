@@ -1,14 +1,7 @@
 import type { HtmlNode } from "@/types/HtmlNode";
 import type { SectionLayoutVariant } from "../../generateAiSiteAction";
-import {
-  buildDualLayerThemeProxy,
-  type ThemeConfig,
-} from "../themeTokens";
-import {
-  cloneNodes,
-  findNodeByClass,
-  findNodeByTag,
-} from "../nodeHelpers";
+import { buildDualLayerThemeProxy, type ThemeConfig } from "../themeTokens";
+import { cloneNodes, findNodeByClass, findNodeByTag } from "../nodeHelpers";
 import {
   DEMO_AVATARS,
   DEMO_POSTERS,
@@ -18,6 +11,7 @@ import {
   shouldUseActionModal,
 } from "./sections/sectionHelpers";
 import type {
+  SectionAnimPreset,
   SectionSurfaceTone,
   VisualDensity,
 } from "../../generatePageArchitectureAction";
@@ -114,7 +108,7 @@ function buildSocialProofBar(
 
   const barStyle =
     density === "maximal"
-      ? `display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: ${isCentered ? "center" : "flex-start"}; padding: 8px 16px; margin-top: 6px; border-radius: ${t.radiusBtn}; background: color-mix(in srgb, ${t.surface} 85%, ${t.primary} 15%); border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 36%, ${t.border}); box-shadow: 0 10px 28px -12px color-mix(in srgb, ${t.primary} 35%, transparent);`
+      ? `display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: ${isCentered ? "center" : "flex-start"}; padding: 8px 16px; margin-top: 6px; border-radius: ${t.radiusBtn}; background: color-mix(in srgb, ${t.surface} 85%, ${t.primary} 15%); border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 36%, ${t.border}); box-shadow: 0 4px 12px -4px color-mix(in srgb, ${t.primary} 22%, transparent);`
       : `display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: ${isCentered ? "center" : "flex-start"}; padding-top: 6px;`;
 
   return {
@@ -167,6 +161,7 @@ function buildRichShowcaseCard(
   isFloatingCard: boolean,
   density: VisualDensity,
   theme: ThemeConfig,
+  countUpStats = false,
 ): HtmlNode {
   const t = theme.css!;
   const cardTemplate = cloneNodes(cardJson).find((n) => n.tag !== "script")!;
@@ -184,7 +179,7 @@ function buildRichShowcaseCard(
     tag: "div",
     text: "",
     class: "ai-hero__metrics-grid",
-    style: `display: grid; grid-template-columns: repeat(${Math.min(metricsData.length, 3)}, minmax(0, 1fr)); gap: 10px; width: 100%; @media (max-width: 560px) { grid-template-columns: 1fr; }`,
+    style: `display: grid; grid-template-columns: repeat(${Math.min(metricsData.length, 3)}, minmax(0, 1fr)); gap: 10px; width: 100%; @media (max-width: 639px) { grid-template-columns: 1fr; }`,
     attributes: {},
     children: metricsData.map((metric) => ({
       tag: "div",
@@ -198,7 +193,10 @@ function buildRichShowcaseCard(
           text: metric.value,
           class: "ai-hero__metric-value",
           style: `font-family: ${t.fontDisplay}; font-size: ${density === "maximal" ? `calc(${t.sizeH3} * 1.15)` : t.sizeH3}; line-height: 1.1; font-weight: 800; color: ${t.primary};`,
-          attributes: {},
+          attributes:
+            countUpStats && /\d/.test(metric.value)
+              ? { "data-countup": metric.value }
+              : {},
           children: [],
         },
         {
@@ -386,7 +384,7 @@ function buildRichShowcaseCard(
       : `color-mix(in srgb, ${t.primary} 24%, ${t.border})`;
   const cardShadow =
     density === "maximal"
-      ? `0 32px 80px -20px color-mix(in srgb, ${t.primary} 38%, rgba(0,0,0,0.55)), ${t.shadow}`
+      ? `0 10px 24px -8px color-mix(in srgb, ${t.primary} 20%, rgba(0,0,0,0.22)), ${t.shadow}`
       : t.shadow;
   const cardPad = density === "maximal" ? "24px" : "20px";
   const cardGap = density === "maximal" ? "18px" : "14px";
@@ -410,6 +408,11 @@ export function buildHeroFromTemplates({
   anchorId = "hero",
   surfaceTone = "base",
   density = "rich",
+  animPreset = "none",
+  parallaxSpeed = 0,
+  hasBgImage,
+  bgOverlayOpacity,
+  countUpStats = false,
 }: {
   plan: HeroAiPlan;
   theme: ThemeConfig;
@@ -419,6 +422,11 @@ export function buildHeroFromTemplates({
   anchorId?: string;
   surfaceTone?: SectionSurfaceTone;
   density?: VisualDensity;
+  animPreset?: SectionAnimPreset;
+  parallaxSpeed?: number;
+  hasBgImage?: boolean;
+  bgOverlayOpacity?: number;
+  countUpStats?: boolean;
 }): HtmlNode[] {
   const dualTheme = theme.css ? theme : buildDualLayerThemeProxy(theme, "site");
   const t = dualTheme.css!;
@@ -433,6 +441,8 @@ export function buildHeroFromTemplates({
     layoutVariant === "split-left" || layoutVariant === "split-right";
   const isFloatingCard = layoutVariant === "floating-card";
   const isCentered = !isSplit;
+  const showHeroBg =
+    typeof hasBgImage === "boolean" ? hasBgImage : density !== "clean";
 
   const surfaceBg =
     surfaceTone === "alt"
@@ -466,32 +476,38 @@ export function buildHeroFromTemplates({
       ...imageTemplate.attributes,
       src: DEMO_POSTERS[0],
       alt: plan.backgroundImageAlt || "Hero visual",
+      ...(showHeroBg && parallaxSpeed !== 0
+        ? { "data-parallax": String(parallaxSpeed) }
+        : {}),
     };
     backgroundImage.class = "ai-hero__visual hero__bg";
-    backgroundImage.style =
-      density === "clean"
-        ? "display: none;"
-        : `height: 100%; width: 100%; object-fit: cover; object-position: center; position: absolute; top: 0; left: 0; margin: 0 !important; padding: 0 !important; display: block; opacity: ${density === "maximal" ? "0.36" : "0.22"};${density === "maximal" ? " filter: saturate(1.15);" : ""}`;
+    backgroundImage.style = !showHeroBg
+      ? "display: none;"
+      : `height: ${parallaxSpeed !== 0 ? "124%" : "100%"}; width: 100%; object-fit: cover; object-position: center; position: absolute; top: ${parallaxSpeed !== 0 ? "-12%" : "0"}; left: 0; margin: 0 !important; padding: 0 !important; display: block; opacity: ${density === "maximal" ? "0.36" : "0.24"}; will-change: transform;${density === "maximal" ? " filter: saturate(1.15);" : ""}`;
   }
 
   const overlay = findNodeByClass(root.children || [], "is");
   if (overlay) {
-    overlay.style = `position: absolute; inset: 0; z-index: 1; background: linear-gradient(120deg, color-mix(in srgb, ${t.bg} 86%, transparent), color-mix(in srgb, ${t.surfaceAlt} 72%, transparent));`;
+    const topPct =
+      typeof bgOverlayOpacity === "number"
+        ? Math.max(45, Math.min(96, Math.round(bgOverlayOpacity * 100)))
+        : 86;
+    const botPct = Math.max(40, topPct - 14);
+    overlay.style = `position: absolute; inset: 0; z-index: 1; background: linear-gradient(120deg, color-mix(in srgb, ${t.bg} ${topPct}%, transparent), color-mix(in srgb, ${t.surfaceAlt} ${botPct}%, transparent)); pointer-events: none;`;
   }
 
   const container =
     findNodeByClass(root.children || [], "container") || containerTemplate;
-  container.class = "ai-hero__container container";
+  container.class = "container";
+  container.style = containerTemplate.style || container.style;
 
   const containerLayoutCss = isSplit
     ? "display: grid; grid-template-columns: minmax(280px, 1fr) minmax(340px, 1.15fr); gap: 48px; align-items: center;"
     : "display: flex; flex-direction: column; align-items: center; gap: 36px;";
 
   const floatingCardCss = isFloatingCard
-    ? ` padding: ${density === "maximal" ? "64px 48px" : density === "clean" ? "36px 28px" : "52px 40px"}; background: ${t.surface}; border: ${t.borderWidth} solid ${density === "maximal" ? `color-mix(in srgb, ${t.primary} 46%, ${t.border})` : density === "clean" ? t.border : `color-mix(in srgb, ${t.primary} 24%, ${t.border})`}; border-radius: ${t.radius}; box-shadow: ${density === "maximal" ? `0 28px 72px -18px color-mix(in srgb, ${t.primary} 32%, rgba(0,0,0,0.45)), ${t.shadow}` : density === "clean" ? "none" : t.shadow}; ${t.backdropCss} box-sizing: border-box;`
+    ? ` padding: ${density === "maximal" ? "64px 48px" : density === "clean" ? "36px 28px" : "52px 40px"}; background: ${t.surface}; border: ${t.borderWidth} solid ${density === "maximal" ? `color-mix(in srgb, ${t.primary} 46%, ${t.border})` : density === "clean" ? t.border : `color-mix(in srgb, ${t.primary} 24%, ${t.border})`}; border-radius: ${t.radius}; box-shadow: ${density === "maximal" ? `0 10px 24px -8px color-mix(in srgb, ${t.primary} 18%, rgba(0,0,0,0.18)), ${t.shadow}` : density === "clean" ? "none" : t.shadow}; ${t.backdropCss} box-sizing: border-box;`
     : "";
-
-  container.style = `position: relative; z-index: 2; max-width: 1180px; width: 100%; margin: 0 auto; ${containerLayoutCss}${floatingCardCss} @media (max-width: 860px) { display: flex; flex-direction: column; gap: 32px;${isFloatingCard ? " padding: 32px 20px;" : ""} }`;
 
   const content = findNodeByClass(
     container.children || [],
@@ -510,7 +526,7 @@ export function buildHeroFromTemplates({
   const titleTemplate = cloneNodes(h1Json)[0];
   titleTemplate.class = "ai-hero__title hero__title";
   titleTemplate.text = plan.title;
-  titleTemplate.style = `margin: 0; max-width: 760px; font-family: ${t.fontDisplay}; font-size: ${t.sizeDisplay}; line-height: ${t.lhHeading}; font-weight: 800; color: ${t.title}; @media (max-width: 768px) { font-size: ${t.sizeH1}; }`;
+  titleTemplate.style = `margin: 0; max-width: 760px; font-family: ${t.fontDisplay}; font-size: ${t.sizeDisplay}; line-height: ${t.lhHeading}; font-weight: 800; color: ${t.title}; @media (max-width: 767px) { font-size: ${t.sizeH1}; }`;
 
   const subtitleTemplate = cloneNodes(pJson)[0];
   subtitleTemplate.class = "ai-hero__subtitle hero__subtitle";
@@ -623,7 +639,34 @@ export function buildHeroFromTemplates({
     isFloatingCard,
     density,
     dualTheme,
+    countUpStats,
   );
+
+  if (animPreset && animPreset !== "none") {
+    if (animPreset === "stagger-children") {
+      content.attributes = {
+        ...(content.attributes || {}),
+        "data-anim-stagger": "75",
+      };
+      rightVisual.attributes = {
+        ...(rightVisual.attributes || {}),
+        "data-anim": "zoom-in",
+      };
+    } else {
+      content.attributes = {
+        ...(content.attributes || {}),
+        "data-anim": animPreset,
+      };
+      rightVisual.attributes = {
+        ...(rightVisual.attributes || {}),
+        "data-anim": isSplit
+          ? layoutVariant === "split-right"
+            ? "slide-left"
+            : "slide-right"
+          : "fade-up",
+      };
+    }
+  }
 
   if (showSlider) {
     const sliderRoot =
@@ -659,6 +702,13 @@ export function buildHeroFromTemplates({
         swiper.class = "ai-hero__swiper bunner-slider__swiper swiper";
         swiper.style =
           "width: 100%; height: auto; min-height: 620px; padding: 0; overflow: hidden; position: relative;";
+        if (animPreset && animPreset !== "none") {
+          swiper.attributes = {
+            ...(swiper.attributes || {}),
+            "data-anim":
+              animPreset === "stagger-children" ? "fade-up" : animPreset,
+          };
+        }
 
         const wrapper = findNodeByClass(
           swiper.children || [],
@@ -717,9 +767,14 @@ export function buildHeroFromTemplates({
               ...(slideImage.attributes || {}),
               src: DEMO_POSTERS[index % DEMO_POSTERS.length],
               alt: `${slidePlan.title} background`,
+              ...(showHeroBg && parallaxSpeed !== 0
+                ? { "data-parallax": String(parallaxSpeed) }
+                : {}),
             };
             slideImage.style =
-              "position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; object-fit: cover; object-position: center;";
+              parallaxSpeed !== 0
+                ? "position: absolute; left: 0; top: -12%; width: 100%; height: 124%; margin: 0; object-fit: cover; object-position: center; will-change: transform;"
+                : "position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; object-fit: cover; object-position: center;";
 
             const isSlideRight = layoutVariant === "split-right";
             const scrimCss =
@@ -742,7 +797,7 @@ export function buildHeroFromTemplates({
             slideTitle.class = "ai-hero__slider-title";
             slideTitle.text = slidePlan.title;
             slideTitle.children = [];
-            slideTitle.style = `margin: 0; max-width: 620px; color: ${t.title}; font-family: ${t.fontDisplay}; font-size: ${t.sizeDisplay}; line-height: ${t.lhHeading}; font-weight: 800; @media (max-width: 768px) { font-size: ${t.sizeH1}; }`;
+            slideTitle.style = `margin: 0; max-width: 620px; color: ${t.title}; font-family: ${t.fontDisplay}; font-size: ${t.sizeDisplay}; line-height: ${t.lhHeading}; font-weight: 800; @media (max-width: 767px) { font-size: ${t.sizeH1}; }`;
 
             const slideSubtitle = cloneNodes(pJson)[0];
             slideSubtitle.class = "ai-hero__slider-subtitle";
@@ -759,7 +814,8 @@ export function buildHeroFromTemplates({
                 modalTitle: slidePlan.title,
                 modalText: slidePlan.subtitle,
                 submitLabel: slidePlan.buttonLabel,
-                className: "ai-hero__slider-button-primary ai-hero__slider-button btn",
+                className:
+                  "ai-hero__slider-button-primary ai-hero__slider-button btn",
                 variant: "primary",
                 buttonStyle: slidePrimaryStyle,
                 theme: dualTheme,
@@ -781,13 +837,19 @@ export function buildHeroFromTemplates({
             const slideSecondaryStyle = `--btn-bg: color-mix(in srgb, ${t.surface} 82%, transparent); --btn-hover: ${t.accentSubtle}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 13px 22px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; }`;
             const slideSecondaryHref = plan.secondaryButtonHref || "#features";
             let slideSecondaryNode: HtmlNode;
-            if (shouldUseActionModal(plan.secondaryButtonLabel, slideSecondaryHref)) {
+            if (
+              shouldUseActionModal(
+                plan.secondaryButtonLabel,
+                slideSecondaryHref,
+              )
+            ) {
               const modalRes = makeModalTriggerBlock({
                 label: plan.secondaryButtonLabel,
                 modalTitle: slidePlan.title,
                 modalText: slidePlan.subtitle,
                 submitLabel: plan.secondaryButtonLabel,
-                className: "ai-hero__slider-button-secondary ai-hero__slider-button btn",
+                className:
+                  "ai-hero__slider-button-secondary ai-hero__slider-button btn",
                 variant: "secondary",
                 buttonStyle: slideSecondaryStyle,
                 theme: dualTheme,
@@ -843,6 +905,7 @@ export function buildHeroFromTemplates({
               isFloatingCard,
               density,
               dualTheme,
+              countUpStats && index === 0,
             );
             slideVisual.style = `${slideVisual.style || ""} width: 100%; max-width: ${isCentered ? "680px" : "500px"}; margin: ${isCentered ? "0 auto" : "0"};`;
 
@@ -857,36 +920,59 @@ export function buildHeroFromTemplates({
 
             const innerLayoutCss = isCentered
               ? "display: flex; flex-direction: column; align-items: center; gap: 28px;"
-              : "display: grid; grid-template-columns: minmax(280px, 1.05fr) minmax(300px, 0.95fr); gap: 40px; align-items: center; @media (max-width: 860px) { grid-template-columns: 1fr; gap: 24px; }";
+              : "display: grid; grid-template-columns: minmax(280px, 1.05fr) minmax(300px, 0.95fr); gap: 40px; align-items: center; @media (max-width: 1023px) { grid-template-columns: 1fr; gap: 24px; }";
 
             const floatingFrameCss = isFloatingCard
-              ? ` padding: 36px 32px; border-radius: ${t.radius}; background: color-mix(in srgb, ${t.surface} 88%, transparent); border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 32%, ${t.border}); box-shadow: ${t.shadow}; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); @media (max-width: 768px) { padding: 24px 18px; }`
+              ? ` padding: 36px 32px; border-radius: ${t.radius}; background: color-mix(in srgb, ${t.surface} 88%, transparent); border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 32%, ${t.border}); box-shadow: ${t.shadow}; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); @media (max-width: 767px) { padding: 24px 18px; }`
               : "";
 
             const slideContainer = cloneNodes(containerJson)[0];
-            slideContainer.class = "ai-hero__slider-container container";
-            slideContainer.style = `max-width: 1180px; margin: 0 auto; width: calc(100% - 40px); position: relative; z-index: 3; box-sizing: border-box; ${innerLayoutCss}${floatingFrameCss}`;
-            slideContainer.children = gridChildren;
+            slideContainer.class = "container";
+            slideContainer.children = [
+              {
+                tag: "div",
+                text: "",
+                class: "ai-hero__slider-wrap",
+                style: `width: 100%; position: relative; z-index: 3; box-sizing: border-box; ${innerLayoutCss}${floatingFrameCss}`,
+                attributes: {},
+                children: gridChildren,
+              },
+            ];
 
             slide.class =
               "ai-hero__slider-slide bunner-slider__slide swiper-slide";
             slide.attributes = { "data-title": slidePlan.title };
             slide.style = `display: flex; align-items: center; justify-content: center; width: 100%; height: auto; min-height: 620px; padding: 56px 20px 68px; background: ${t.bg}; position: relative; overflow: hidden; box-sizing: border-box;`;
-            slide.children = [media, slideContainer];
+            slide.children = showHeroBg
+              ? [media, slideContainer]
+              : [slideContainer];
             return slide;
           });
         }
       }
     }
 
-    return [replaceBannerVarsWithSite(sliderRoot, t), ...sliderScripts, ...heroScripts];
+    return [
+      replaceBannerVarsWithSite(sliderRoot, t),
+      ...sliderScripts,
+      ...heroScripts,
+    ];
   }
 
-  container.children = isSplit
-    ? layoutVariant === "split-right"
-      ? [rightVisual, content]
-      : [content, rightVisual]
-    : [content, rightVisual];
+  container.children = [
+    {
+      tag: "div",
+      text: "",
+      class: "ai-hero__wrap",
+      style: `position: relative; z-index: 2; width: 100%; margin: 0 auto; ${containerLayoutCss}${floatingCardCss} @media (max-width: 1023px) { display: flex; flex-direction: column; gap: 32px;${isFloatingCard ? " padding: 32px 20px;" : ""} }`,
+      attributes: {},
+      children: isSplit
+        ? layoutVariant === "split-right"
+          ? [rightVisual, content]
+          : [content, rightVisual]
+        : [content, rightVisual],
+    },
+  ];
 
   if (density !== "clean") {
     root.children = [

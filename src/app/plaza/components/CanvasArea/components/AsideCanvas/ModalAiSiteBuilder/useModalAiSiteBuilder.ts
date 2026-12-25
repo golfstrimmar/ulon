@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -10,6 +10,9 @@ import { generateAiHeaderAction } from "@/actions/generateAiHeaderAction";
 import { generateAiFooterAction } from "@/actions/generateAiFooterAction";
 import {
   generatePageArchitectureAction,
+  type BgMediaMode,
+  type MotionLevel,
+  type ParallaxScope,
   type SiteBriefInput,
   type SiteLanguage,
   type SiteTone,
@@ -136,6 +139,10 @@ export function useModalAiSiteBuilder({
   const [tone, setTone] = useState<SiteTone>("saas");
   const [language, setLanguage] = useState<SiteLanguage>("en");
   const [density, setDensity] = useState<VisualDensity>("rich");
+  const [motionLevel, setMotionLevel] = useState<MotionLevel>("expressive");
+  const [parallaxScope, setParallaxScope] =
+    useState<ParallaxScope>("hero-only");
+  const [bgMediaMode, setBgMediaMode] = useState<BgMediaMode>("hero-only");
 
   const [blueprint, setBlueprint] = useState<BlueprintBlockItem[]>([]);
   const [selectedBlockUid, setSelectedBlockUid] = useState<string | null>(null);
@@ -365,6 +372,9 @@ export function useModalAiSiteBuilder({
         tone,
         language,
         density,
+        motionLevel,
+        parallaxScope,
+        bgMediaMode,
       };
 
       const architecture = await generatePageArchitectureAction({
@@ -443,6 +453,11 @@ export function useModalAiSiteBuilder({
               anchorId: slot?.anchorId,
               surfaceTone: slot?.surfaceTone,
               density,
+              animPreset: slot?.animPreset,
+              parallaxSpeed: slot?.parallaxSpeed,
+              hasBgImage: slot?.hasBgImage,
+              bgOverlayOpacity: slot?.bgOverlayOpacity,
+              countUpStats: slot?.countUpStats,
               primaryCtaLabel: architecture.primaryCtaLabel,
               primaryCtaHref: architecture.primaryCtaHref,
               secondaryCtaLabel: architecture.secondaryCtaLabel,
@@ -460,6 +475,11 @@ export function useModalAiSiteBuilder({
               anchorId: slot?.anchorId,
               surfaceTone: slot?.surfaceTone,
               density,
+              animPreset: slot?.animPreset,
+              parallaxSpeed: slot?.parallaxSpeed,
+              hasBgImage: slot?.hasBgImage,
+              bgOverlayOpacity: slot?.bgOverlayOpacity,
+              countUpStats: slot?.countUpStats,
               focusAngle: slot?.focusAngle,
               brandName: architecture.brandName,
               primaryCtaLabel: architecture.primaryCtaLabel,
@@ -540,6 +560,9 @@ export function useModalAiSiteBuilder({
     tone,
     language,
     density,
+    motionLevel,
+    parallaxScope,
+    bgMediaMode,
     blueprint,
     clearCanvasFirst,
     onClose,
@@ -560,6 +583,12 @@ export function useModalAiSiteBuilder({
     setLanguage,
     density,
     setDensity,
+    motionLevel,
+    setMotionLevel,
+    parallaxScope,
+    setParallaxScope,
+    bgMediaMode,
+    setBgMediaMode,
     applyTopicPreset,
     blueprint,
     selectedBlockUid,

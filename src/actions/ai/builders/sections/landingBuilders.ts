@@ -184,11 +184,20 @@ function makeRatingFieldset(ratingValue: number, theme: ThemeConfig): HtmlNode {
   return root;
 }
 
+function getCountUpAttrs(
+  rawValue: string,
+  enabled: boolean,
+): Record<string, string> {
+  if (!enabled || !/\d/.test(rawValue)) return {};
+  return { "data-countup": rawValue };
+}
+
 export function buildStatsContent(
   plan: SectionAiPlan,
   layoutVariant: SectionLayoutVariant,
   theme: ThemeConfig,
   displayMode: SectionDisplayMode = "default",
+  countUpStats = false,
 ): BuiltSectionContent {
   const t = theme.css!;
   const items = plan.items.slice(0, 6);
@@ -201,52 +210,55 @@ export function buildStatsContent(
       tag: "div",
       text: "",
       class: "ai-stats__strip",
-      style: `display: grid; grid-template-columns: repeat(${colsCount}, minmax(0, 1fr)); width: 100%; border-top: ${t.borderWidth} solid ${t.border}; border-bottom: ${t.borderWidth} solid ${t.border}; @media (max-width: 860px) { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 520px) { grid-template-columns: 1fr; }`,
+      style: `display: grid; grid-template-columns: repeat(${colsCount}, minmax(0, 1fr)); width: 100%; border-top: ${t.borderWidth} solid ${t.border}; border-bottom: ${t.borderWidth} solid ${t.border}; @media (max-width: 1023px) { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 639px) { grid-template-columns: 1fr; }`,
       attributes: {},
-      children: stripItems.map((item, idx) => ({
-        tag: "div",
-        text: "",
-        class: "ai-stats__strip-item",
-        style: `padding: 28px 24px; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; ${
-          idx < stripItems.length - 1
-            ? `border-right: ${t.borderWidth} solid ${t.border};`
-            : ""
-        } @media (max-width: 860px) { border-right: none; border-bottom: ${t.borderWidth} solid ${t.border}; &:last-child { border-bottom: none; } }`,
-        attributes: {},
-        children: [
-          ...(item.tag
-            ? [
-                {
-                  tag: "span",
-                  text: item.tag,
-                  class: "ai-stats__strip-tag",
-                  style: `font-family: ${t.fontMono}; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: ${t.text};`,
-                  attributes: {},
-                  children: [],
-                },
-              ]
-            : []),
-          {
-            tag: "div",
-            text: item.metricValue || item.price || item.title,
-            class: "ai-stats__strip-value",
-            style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeDisplay}; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; color: ${t.primary}; letter-spacing: -0.02em; @media (max-width: 768px) { font-size: ${t.sizeH1}; }`,
-            attributes: {},
-            children: [],
-          },
-          makeHeadingNode(
-            "h3",
-            item.metricLabel || item.title,
-            "ai-stats__label",
-            `margin: 4px 0 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeBody}; line-height: ${t.lhHeading}; font-weight: 700; color: ${t.title};`,
-          ),
-          makeParagraphNode(
-            item.description,
-            "ai-stats__desc",
-            `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; line-height: ${t.lhBody}; color: ${t.text};`,
-          ),
-        ],
-      })),
+      children: stripItems.map((item, idx) => {
+        const valText = item.metricValue || item.price || item.title;
+        return {
+          tag: "div",
+          text: "",
+          class: "ai-stats__strip-item",
+          style: `padding: 28px 24px; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; ${
+            idx < stripItems.length - 1
+              ? `border-right: ${t.borderWidth} solid ${t.border};`
+              : ""
+          } @media (max-width: 1023px) { border-right: none; border-bottom: ${t.borderWidth} solid ${t.border}; &:last-child { border-bottom: none; } }`,
+          attributes: {},
+          children: [
+            ...(item.tag
+              ? [
+                  {
+                    tag: "span",
+                    text: item.tag,
+                    class: "ai-stats__strip-tag",
+                    style: `font-family: ${t.fontMono}; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: ${t.text};`,
+                    attributes: {},
+                    children: [],
+                  },
+                ]
+              : []),
+            {
+              tag: "div",
+              text: valText,
+              class: "ai-stats__strip-value",
+              style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeDisplay}; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; color: ${t.primary}; letter-spacing: -0.02em; @media (max-width: 767px) { font-size: ${t.sizeH1}; }`,
+              attributes: getCountUpAttrs(valText, countUpStats),
+              children: [],
+            },
+            makeHeadingNode(
+              "h3",
+              item.metricLabel || item.title,
+              "ai-stats__label",
+              `margin: 4px 0 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeBody}; line-height: ${t.lhHeading}; font-weight: 700; color: ${t.title};`,
+            ),
+            makeParagraphNode(
+              item.description,
+              "ai-stats__desc",
+              `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; line-height: ${t.lhBody}; color: ${t.text};`,
+            ),
+          ],
+        };
+      }),
     };
 
     return { node: stripNode, scripts: [] };
@@ -254,6 +266,8 @@ export function buildStatsContent(
 
   if (displayMode === "spotlight" && items.length >= 2) {
     const heroItem = items[0];
+    const heroValText =
+      heroItem.metricValue || heroItem.price || heroItem.title;
     const sideItems = items.slice(1, 5);
     const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-2px); border-color: ${t.primary}; }`;
 
@@ -298,10 +312,10 @@ export function buildStatsContent(
       },
       {
         tag: "div",
-        text: heroItem.metricValue || heroItem.price || heroItem.title,
+        text: heroValText,
         class: "ai-stats__spotlight-value",
         style: `font-family: ${t.fontDisplay}; font-size: calc(${t.sizeDisplay} * 1.15); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; color: ${t.primary}; letter-spacing: -0.02em;`,
-        attributes: {},
+        attributes: getCountUpAttrs(heroValText, countUpStats),
         children: [],
       },
       {
@@ -333,6 +347,7 @@ export function buildStatsContent(
       style: "display: flex; flex-direction: column; gap: 14px; width: 100%;",
       attributes: {},
       children: sideItems.map((item) => {
+        const valText = item.metricValue || item.price || item.title;
         const card = makeCardNode(
           "ai-stats__card",
           `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 20px 24px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}`,
@@ -361,10 +376,10 @@ export function buildStatsContent(
           },
           {
             tag: "div",
-            text: item.metricValue || item.price || item.title,
+            text: valText,
             class: "ai-stats__value",
             style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeH2}; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; color: ${t.primary}; flex-shrink: 0;`,
-            attributes: {},
+            attributes: getCountUpAttrs(valText, countUpStats),
             children: [],
           },
         ];
@@ -378,7 +393,7 @@ export function buildStatsContent(
         text: "",
         class: "ai-stats__spotlight",
         style:
-          "display: grid; grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.15fr); gap: 20px; width: 100%; align-items: stretch; @media (max-width: 860px) { grid-template-columns: 1fr; }",
+          "display: grid; grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.15fr); gap: 20px; width: 100%; align-items: stretch; @media (max-width: 1023px) { grid-template-columns: 1fr; }",
         attributes: {},
         children: [mainCard, sideCol],
       },
@@ -397,16 +412,17 @@ export function buildStatsContent(
     text: "",
     class: "ai-stats__grid",
     style: isBento
-      ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; width: 100%; @media (max-width: 860px) { grid-template-columns: 1fr; }"
+      ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; width: 100%; @media (max-width: 1023px) { grid-template-columns: 1fr; }"
       : isStacked
         ? "display: flex; flex-direction: column; gap: 14px; width: 100%;"
         : "display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; width: 100%;",
     attributes: {},
     children: items.map((item, idx) => {
       const isWide = isBento && (idx === 0 || idx === 3);
+      const valText = item.metricValue || item.price || item.title;
       const card = makeCardNode(
         isWide ? "ai-stats__card--wide ai-stats__card" : "ai-stats__card",
-        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 24px; box-sizing: border-box; display: flex; flex-direction: ${isAlternating ? "row" : "column"}; ${isAlternating ? "align-items: center; justify-content: space-between; flex-wrap: wrap;" : "align-items: flex-start;"} gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}${isWide ? " grid-column: span 2; @media (max-width: 860px) { grid-column: span 1; }" : ""}`,
+        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 24px; box-sizing: border-box; display: flex; flex-direction: ${isAlternating ? "row" : "column"}; ${isAlternating ? "align-items: center; justify-content: space-between; flex-wrap: wrap;" : "align-items: flex-start;"} gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}${isWide ? " grid-column: span 2; @media (max-width: 1023px) { grid-column: span 1; }" : ""}`,
       );
 
       const topBlock: HtmlNode = {
@@ -420,10 +436,10 @@ export function buildStatsContent(
         children: [
           {
             tag: "div",
-            text: item.metricValue || item.price || item.title,
+            text: valText,
             class: "ai-stats__value",
             style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeH1}; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; color: ${t.primary};`,
-            attributes: {},
+            attributes: getCountUpAttrs(valText, countUpStats),
             children: [],
           },
           {
@@ -497,7 +513,7 @@ export function buildRatingsContent(
     text: "",
     class: "ai-ratings__grid",
     style: isBento
-      ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; width: 100%; @media (max-width: 860px) { grid-template-columns: 1fr; }"
+      ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; width: 100%; @media (max-width: 1023px) { grid-template-columns: 1fr; }"
       : isStacked
         ? "display: flex; flex-direction: column; gap: 14px; width: 100%;"
         : "display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; width: 100%;",
@@ -506,7 +522,7 @@ export function buildRatingsContent(
       const isWide = isBento && idx === 0;
       const card = makeCardNode(
         isWide ? "ai-ratings__card--wide ai-ratings__card" : "ai-ratings__card",
-        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 22px; box-sizing: border-box; display: flex; flex-direction: ${isAlternating ? "row" : "column"}; ${isAlternating ? "align-items: center; justify-content: space-between; flex-wrap: wrap;" : "align-items: flex-start;"} gap: 12px; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}${isWide ? " grid-column: span 2; @media (max-width: 860px) { grid-column: span 1; }" : ""}`,
+        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 22px; box-sizing: border-box; display: flex; flex-direction: ${isAlternating ? "row" : "column"}; ${isAlternating ? "align-items: center; justify-content: space-between; flex-wrap: wrap;" : "align-items: flex-start;"} gap: 12px; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}${isWide ? " grid-column: span 2; @media (max-width: 1023px) { grid-column: span 1; }" : ""}`,
       );
 
       const ratingScore = Number.parseFloat(item.metricValue || "5") || 5;
@@ -524,7 +540,8 @@ export function buildRatingsContent(
             tag: "div",
             text: "",
             class: "ai-ratings__brand",
-            style: "display: flex; align-items: center; gap: 10px; min-width: 0;",
+            style:
+              "display: flex; align-items: center; gap: 10px; min-width: 0;",
             attributes: {},
             children: [
               {
@@ -642,7 +659,8 @@ export function buildServicesContent(
         if (contentEl) {
           contentEl.style =
             "display: flex; flex-direction: column; gap: 8px; flex: 1;";
-          const ctaLabel = item.ctaLabel || plan.primaryButtonLabel || "Learn more";
+          const ctaLabel =
+            item.ctaLabel || plan.primaryButtonLabel || "Learn more";
           const ctaHref = item.ctaHref || "#contact";
           let cta: HtmlNode;
           if (shouldUseActionModal(ctaLabel, ctaHref)) {
@@ -889,7 +907,7 @@ export function buildServicesContent(
     text: "",
     class: "ai-services__grid",
     style: isBento
-      ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 860px) { grid-template-columns: 1fr; }"
+      ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 1023px) { grid-template-columns: 1fr; }"
       : isStacked
         ? "display: flex; flex-direction: column; gap: 16px; width: 100%;"
         : "display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; width: 100%;",
@@ -900,7 +918,7 @@ export function buildServicesContent(
         isWide
           ? "ai-services__card--wide ai-services__card"
           : "ai-services__card",
-        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 24px; box-sizing: border-box; display: flex; flex-direction: ${isAlternating ? "row" : "column"}; ${isAlternating ? "align-items: center; justify-content: space-between; flex-wrap: wrap;" : ""} gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}${isWide ? " grid-column: span 2; @media (max-width: 860px) { grid-column: span 1; }" : ""}`,
+        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 24px; box-sizing: border-box; display: flex; flex-direction: ${isAlternating ? "row" : "column"}; ${isAlternating ? "align-items: center; justify-content: space-between; flex-wrap: wrap;" : ""} gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}${isWide ? " grid-column: span 2; @media (max-width: 1023px) { grid-column: span 1; }" : ""}`,
       );
 
       const topRow: HtmlNode = {
@@ -969,7 +987,8 @@ export function buildServicesContent(
             }
           : null;
 
-      const ctaLabel = item.ctaLabel || plan.primaryButtonLabel || "Book Service";
+      const ctaLabel =
+        item.ctaLabel || plan.primaryButtonLabel || "Book Service";
       const ctaHref = item.ctaHref || "#contact";
       let cta: HtmlNode;
       if (shouldUseActionModal(ctaLabel, ctaHref)) {
@@ -984,7 +1003,6 @@ export function buildServicesContent(
           theme,
         });
         cta = modalRes.node;
-        // services grid scripts collected below
         serviceScripts.push(...modalRes.scripts);
       } else {
         cta = makeButtonLinkNode(
@@ -995,7 +1013,10 @@ export function buildServicesContent(
           theme,
         );
         if (!isAlternating) {
-          cta.style = mergeInlineStyleWithNested(cta.style, "margin-top: auto;");
+          cta.style = mergeInlineStyleWithNested(
+            cta.style,
+            "margin-top: auto;",
+          );
         }
       }
 
@@ -1052,7 +1073,7 @@ export function buildStepsContent(
     style: isTimeline
       ? "display: flex; flex-direction: column; gap: 16px; width: 100%;"
       : isBento
-        ? "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 720px) { grid-template-columns: 1fr; }"
+        ? "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 767px) { grid-template-columns: 1fr; }"
         : "display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; width: 100%;",
     attributes: {},
     children: items.map((item, idx) => {
@@ -1189,7 +1210,7 @@ export function buildTabsContent(
         text: "",
         class: "ai-tabs__pane-grid",
         style:
-          "display: grid; grid-template-columns: minmax(220px, 1.1fr) minmax(200px, 0.9fr); gap: 24px; align-items: center; @media (max-width: 760px) { grid-template-columns: 1fr; }",
+          "display: grid; grid-template-columns: minmax(220px, 1.1fr) minmax(200px, 0.9fr); gap: 24px; align-items: center; @media (max-width: 767px) { grid-template-columns: 1fr; }",
         attributes: {},
         children: [
           {
@@ -1204,7 +1225,7 @@ export function buildTabsContent(
             tag: "div",
             text: "",
             class: "ai-tabs__pane-media",
-            style: `border-radius: calc(${t.radius} * 0.75); overflow: hidden; border: ${t.borderWidth} solid ${density === "maximal" ? `color-mix(in srgb, ${t.primary} 40%, ${t.border})` : t.border}; background: ${t.surfaceAlt}; height: ${density === "maximal" ? "260px" : "210px"};${density === "maximal" ? ` box-shadow: 0 20px 48px -14px color-mix(in srgb, ${t.primary} 30%, rgba(0,0,0,0.4));` : ""}`,
+            style: `border-radius: calc(${t.radius} * 0.75); overflow: hidden; border: ${t.borderWidth} solid ${density === "maximal" ? `color-mix(in srgb, ${t.primary} 40%, ${t.border})` : t.border}; background: ${t.surfaceAlt}; height: ${density === "maximal" ? "260px" : "210px"};${density === "maximal" ? ` box-shadow: 0 8px 20px -6px color-mix(in srgb, ${t.primary} 18%, rgba(0,0,0,0.18));` : ""}`,
             attributes: {},
             children: [
               {
@@ -1744,7 +1765,7 @@ export function buildComparisonContent(
     text: "",
     class: "ai-comparison__grid",
     style:
-      "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 768px) { grid-template-columns: 1fr; }",
+      "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 767px) { grid-template-columns: 1fr; }",
     attributes: {},
     children: [proCard, conCard],
   };

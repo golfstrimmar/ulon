@@ -1,8 +1,5 @@
 import type { HtmlNode } from "@/types/HtmlNode";
-import {
-  buildDualLayerThemeProxy,
-  type ThemeConfig,
-} from "../../themeTokens";
+import { buildDualLayerThemeProxy, type ThemeConfig } from "../../themeTokens";
 import { asNodeChildren, cloneNodes, findNodeByClass } from "../../nodeHelpers";
 import {
   buildBrandLogoNode,
@@ -15,12 +12,10 @@ import {
   buildFooterMenuList,
   buildFooterNewsletterBlock,
 } from "./footerBlocks";
-import type {
-  FooterAiPlan,
-  FooterBuilderOptions,
-} from "./footerTypes";
+import type { FooterAiPlan, FooterBuilderOptions } from "./footerTypes";
 
 import footerJson from "../../../../../public/json/footer.json";
+import containerJson from "../../../../../public/json/container.json";
 import menuVerticalJson from "../../../../../public/json/features/menu-vertical.json";
 import menuHorisontalJson from "../../../../../public/json/features/menu-horisontal.json";
 
@@ -39,6 +34,12 @@ export function buildFooterFromTemplates(params: {
   const t = dualTheme.css!;
 
   const footerNode = cloneNodes(footerJson)[0];
+  const containerNode = findNodeByClass(footerNode.children, "container");
+  if (containerNode) {
+    const containerTpl = cloneNodes(containerJson)[0];
+    containerNode.class = "container";
+    containerNode.style = containerTpl.style || containerNode.style;
+  }
   const wrapNode = findNodeByClass(footerNode.children, "footer__wrap")!;
   const scripts: HtmlNode[] = [];
   const addedScriptSignatures = new Set<string>();
@@ -338,7 +339,7 @@ export function buildFooterFromTemplates(params: {
       text: "",
       class: "footer__split",
       style:
-        "display: grid; grid-template-columns: minmax(280px, 1.15fr) minmax(300px, 1.65fr); gap: 40px; align-items: start; @media screen and (max-width: 900px) { grid-template-columns: 1fr; gap: 28px; }",
+        "display: grid; grid-template-columns: minmax(280px, 1.15fr) minmax(300px, 1.65fr); gap: 40px; align-items: start; @media screen and (max-width: 1023px) { grid-template-columns: 1fr; gap: 28px; }",
       attributes: {},
       children: [
         {
@@ -516,7 +517,7 @@ export function buildFooterFromTemplates(params: {
         tag: "div",
         text: "",
         class: "footer__grid",
-        style: `display: grid; grid-template-columns: ${desktopCols}; gap: 36px; align-items: start; @media screen and (max-width: 991px) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; } @media screen and (max-width: 575px) { grid-template-columns: 1fr; gap: 24px; }`,
+        style: `display: grid; grid-template-columns: ${desktopCols}; gap: 36px; align-items: start; @media screen and (max-width: 1023px) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; } @media screen and (max-width: 639px) { grid-template-columns: 1fr; gap: 24px; }`,
         attributes: {},
         children: gridChildren,
       });

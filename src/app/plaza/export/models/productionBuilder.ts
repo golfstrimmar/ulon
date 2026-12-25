@@ -13,6 +13,14 @@ import {
 import { getColorVariables } from "@/store/figmaColorStorage";
 import { getActiveThemeMapping } from "@/store/themeMappingStorage";
 import { themeMappingToCss } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
+import {
+  buildGlobalSiteFxRenderArtifacts,
+  getGlobalSiteFx,
+} from "@/store/siteFxStorage";
+import {
+  buildUlonMotionScript,
+  ULON_MOTION_COMPONENT_NAME,
+} from "@/actions/ai/motionPresets";
 import { compileScssToCss } from "@/lib/scssCompiler";
 import { purgeUnusedCss, type PurgeResult } from "@/lib/cssPurger";
 import { deduplicateCss } from "@/lib/cssDeduper";
@@ -321,17 +329,14 @@ export function extractAndProcessSvgSprite(html: string): SvgSpriteResult {
     const tagAttrs = match.tagAttrs;
     const innerContent = match.innerContent;
 
-    // Добавляем HTML до текущего совпадения
     bodyHtml += html.slice(lastIndex, match.index);
     lastIndex = match.endIndex;
 
-    // Если этот svg уже содержит <use>, оставляем как есть
     if (/<use\b/i.test(innerContent)) {
       bodyHtml += fullMatch;
       continue;
     }
 
-    // Извлекаем viewBox или строим его из width/height
     let viewBox = "";
     const viewBoxM = tagAttrs.match(/\bviewBox=(["'])(.*?)\1/i);
     if (viewBoxM) {
@@ -346,26 +351,22 @@ export function extractAndProcessSvgSprite(html: string): SvgSpriteResult {
       }
     }
 
-    // Извлекаем fill и stroke на уровне <svg>
     const fillM = tagAttrs.match(/\bfill=(["'])(.*?)\1/i);
     const strokeM = tagAttrs.match(/\bstroke=(["'])(.*?)\1/i);
     const symbolFill = fillM ? ` fill="${fillM[2]}"` : "";
     const symbolStroke = strokeM ? ` stroke="${strokeM[2]}"` : "";
 
-    // Очищаем внутренний контент от xmlns и комментариев
     const cleanInner = innerContent
       .replace(/<!--[\s\S]*?-->/g, "")
       .replace(/\s*xmlns(:[a-z]+)?=(["'])[^"']*\2/gi, "")
       .trim();
 
-    // Хэш для дедупликации повторяющихся иконок
     const contentHash = (viewBox || "") + ":::" + cleanInner;
 
     let symbolId: string;
     if (contentToSymbolId.has(contentHash)) {
       symbolId = contentToSymbolId.get(contentHash)!;
     } else {
-      // Подбираем имя для symbol id
       const idM = tagAttrs.match(/\bid=(["'])(.*?)\1/i);
       const dataNameM = tagAttrs.match(/\bdata-name=(["'])(.*?)\1/i);
       let candidate = (idM?.[2] || dataNameM?.[2] || "").trim();
@@ -382,7 +383,6 @@ export function extractAndProcessSvgSprite(html: string): SvgSpriteResult {
         candidate = `icon-${candidate}`;
       }
 
-      // Обеспечиваем уникальность id
       let uniqueId = candidate;
       let suffix = 2;
       while (usedIds.has(uniqueId)) {
@@ -398,13 +398,11 @@ export function extractAndProcessSvgSprite(html: string): SvgSpriteResult {
       );
     }
 
-    // Сохраняем ВСЕ оригинальные атрибуты <svg>, убирая только служебные data-node-key и id
     let cleanAttrs = tagAttrs
       .replace(/\s+data-node-key=(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
       .replace(/\s+id=(["'])?[^"'\s>]+\1?/gi, "")
       .trim();
 
-    // Если viewBox не был указан в атрибутах, но был вычислен — добавляем его
     if (viewBox && !/\bviewBox=/i.test(cleanAttrs)) {
       cleanAttrs = cleanAttrs
         ? `${cleanAttrs} viewBox="${viewBox}"`
@@ -413,12 +411,10 @@ export function extractAndProcessSvgSprite(html: string): SvgSpriteResult {
 
     const attrsPrefix = cleanAttrs ? ` ${cleanAttrs}` : "";
 
-    // Формируем вызов иконки через локальный якорь спрайта
     const replacement = `<svg${attrsPrefix}>\n    <use href="#${symbolId}" xlink:href="#${symbolId}"></use>\n  </svg>`;
     bodyHtml += replacement;
   }
 
-  // Добавляем оставшуюся часть HTML
   bodyHtml += html.slice(lastIndex);
 
   if (symbols.length === 0) {
@@ -430,10 +426,8 @@ export function extractAndProcessSvgSprite(html: string): SvgSpriteResult {
     };
   }
 
-  // Контейнер спрайта для вставки в body документа (невидимый, не ломает верстку)
   const spriteContainer = `<!-- SVG Sprite (Symbol Definitions) -->\n  <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" style="position: absolute; width: 0; height: 0; overflow: hidden;">\n    <defs>\n      ${symbols.join("\n      ")}\n    </defs>\n  </svg>`;
 
-  // Отдельный standalone файл для assets/sprite.svg
   const standaloneSpriteSvg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">\n  <defs>\n    ${symbols.join("\n    ")}\n  </defs>\n</svg>`;
 
   return {
@@ -604,6 +598,7 @@ async function buildProductionCss({
   rawScss,
   colorVariables,
   themeMappingCss = "",
+  siteFxCss = "",
   fontEntries,
   defaultFont,
   bodyHtml,
@@ -613,13 +608,13 @@ async function buildProductionCss({
   rawScss: string;
   colorVariables: string[];
   themeMappingCss?: string;
+  siteFxCss?: string;
   fontEntries: string[];
   defaultFont: string;
   bodyHtml: string;
   purge: boolean;
   dedup: boolean;
 }): Promise<{ css: string; purgeResult: PurgeResult }> {
-  // 1. Reset
   const reset = `/* === Reset === */
 *, *::before, *::after { box-sizing: border-box; }
 html, body {
@@ -631,10 +626,8 @@ html, body {
   min-height: 100%;
 }`;
 
-  // 2. Figma color variables → :root { --color: value; }
   const figmaVarsBlock = buildCssColorVariables(colorVariables);
 
-  // 3. Compile SCSS → CSS (передаём только SCSS-переменные `$...`, т.к. `--...` уже в :root)
   const scssColorDefs = colorVariables
     .filter((v) => typeof v === "string" && v.trim().startsWith("$"))
     .join("\n");
@@ -643,7 +636,6 @@ html, body {
     : rawScss;
   const compiledScss = await compileScssToCss(scssWithColors);
 
-  // 4. Font helper classes (с учётом @font-face из compiledScss)
   const detectedFamilies = extractFontFamilies(fontEntries, compiledScss);
   const fontHelpers = detectedFamilies
     .map((name) => {
@@ -652,24 +644,24 @@ html, body {
     })
     .join("\n\n");
 
-  // 5. Собираем полный CSS
   let sections = [
     reset,
     figmaVarsBlock,
     themeMappingCss,
+    siteFxCss,
     fontHelpers,
     compiledScss,
   ]
     .filter(Boolean)
     .join("\n\n");
 
-  // 6. Дедупликация (только compiled SCSS — reset/figma/themeMapping не трогаем)
   if (dedup && compiledScss.trim()) {
     const dedupedScss = deduplicateCss(compiledScss);
     sections = [
       reset,
       figmaVarsBlock,
       themeMappingCss,
+      siteFxCss,
       fontHelpers,
       dedupedScss,
     ]
@@ -677,7 +669,6 @@ html, body {
       .join("\n\n");
   }
 
-  // 7. Purge
   let purgeResult: PurgeResult = { css: sections, kept: 0, removed: 0 };
 
   if (purge && bodyHtml.trim()) {
@@ -694,7 +685,6 @@ html, body {
   return { css: purgeResult.css, purgeResult };
 }
 
-/** Превращает массив SCSS-переменных ($color: val) в CSS :root { --color: val; } */
 function buildCssColorVariables(variables: string[]): string {
   if (!variables.length) return "";
   const lines = variables
@@ -736,15 +726,23 @@ function buildProductionJs(rawJs: string): string {
 export async function buildProductionBundle(
   options: BuildOptions = { purge: true, dedup: true },
 ): Promise<ProductionBundle> {
-  const [rawTree, rawScss, rawJs, fontsData, colorVars, activeThemeMapping] =
-    await Promise.all([
-      getHtmlJson(DB_KEY).catch(() => null),
-      getGlobalScss().catch(() => ""),
-      getGlobalJs().catch(() => ""),
-      getFontsSettings().catch(() => ({ fonts: [], defaultFont: "" })),
-      getColorVariables().catch(() => []),
-      getActiveThemeMapping().catch(() => null),
-    ]);
+  const [
+    rawTree,
+    rawScss,
+    rawJs,
+    fontsData,
+    colorVars,
+    activeThemeMapping,
+    siteFx,
+  ] = await Promise.all([
+    getHtmlJson(DB_KEY).catch(() => null),
+    getGlobalScss().catch(() => ""),
+    getGlobalJs().catch(() => ""),
+    getFontsSettings().catch(() => ({ fonts: [], defaultFont: "" })),
+    getColorVariables().catch(() => []),
+    getActiveThemeMapping().catch(() => null),
+    getGlobalSiteFx().catch(() => null),
+  ]);
 
   const fontEntries: string[] = fontsData?.fonts || [];
   const defaultFont: string = fontsData?.defaultFont || "";
@@ -757,15 +755,24 @@ export async function buildProductionBundle(
     ? themeMappingToCss(activeThemeMapping)
     : "";
 
-  // Body HTML из дерева нод (без служебных ключей data-node-key)
+  const siteFxArtifacts = siteFx
+    ? buildGlobalSiteFxRenderArtifacts(siteFx)
+    : { htmlPrefix: "", cssText: "", needsMotionScript: false };
+
   let rawBodyHtml = "";
   if (rawTree) {
     const nodes: HtmlNode[] = Array.isArray(rawTree) ? rawTree : [rawTree];
-    if (nodes.length > 0)
+    if (nodes.length > 0) {
       rawBodyHtml = stripEditorAttributes(renderTree(nodes));
+    }
   }
 
-  // 1. Извлекаем все <svg> в спрайт, заменяем на <use href="#id" xlink:href="#id"></use>
+  if (siteFxArtifacts.htmlPrefix) {
+    rawBodyHtml = rawBodyHtml
+      ? `${siteFxArtifacts.htmlPrefix}\n${rawBodyHtml}`
+      : siteFxArtifacts.htmlPrefix;
+  }
+
   const {
     bodyHtml: bodyHtmlWithSprite,
     spriteContainer,
@@ -773,11 +780,9 @@ export async function buildProductionBundle(
     symbolCount,
   } = extractAndProcessSvgSprite(rawBodyHtml);
 
-  // 2. Извлекаем растровые картинки (blob: и data:image/) в папку assets/
   const { productionHtml: productionBodyHtml, assets: imageAssets } =
     await extractAndProcessAssets(bodyHtmlWithSprite);
 
-  // 3. Формируем список файлов для папки assets/ (растровые изображения + sprite.svg + локальные токены и Tailwind)
   const allAssets: BundleAsset[] = [...imageAssets];
   const localVendorFiles: Array<{
     url: string;
@@ -811,7 +816,24 @@ export async function buildProductionBundle(
     },
   ];
 
-  const combinedSource = `${rawBodyHtml}\n${rawJs || ""}`;
+  const needsAutoMotion =
+    siteFxArtifacts.needsMotionScript ||
+    /\bdata-(?:anim|anim-stagger|parallax|countup|scroll-progress)\b/i.test(
+      rawBodyHtml,
+    );
+
+  let effectiveRawJs = rawJs || "";
+  if (
+    needsAutoMotion &&
+    !effectiveRawJs.includes(ULON_MOTION_COMPONENT_NAME) &&
+    !effectiveRawJs.includes("__ulonMotionReinit")
+  ) {
+    effectiveRawJs = effectiveRawJs
+      ? `${effectiveRawJs}\n\n${buildUlonMotionScript()}`
+      : buildUlonMotionScript();
+  }
+
+  const combinedSource = `${rawBodyHtml}\n${effectiveRawJs}`;
   const usesSwiper =
     combinedSource.includes("/vendor/swiper/") ||
     /\bswiper\b/i.test(rawBodyHtml);
@@ -888,11 +910,11 @@ export async function buildProductionBundle(
     });
   }
 
-  // CSS
   const { css, purgeResult } = await buildProductionCss({
     rawScss: rawScss || "",
     colorVariables,
     themeMappingCss,
+    siteFxCss: siteFxArtifacts.cssText,
     fontEntries,
     defaultFont,
     bodyHtml: productionBodyHtml,
@@ -900,7 +922,6 @@ export async function buildProductionBundle(
     dedup: options.dedup,
   });
 
-  // HTML (со встроенным спрайтом в body, чтобы иконки гарантированно работали везде)
   const html = buildProductionHtml({
     bodyHtml: productionBodyHtml,
     fontEntries,
@@ -910,13 +931,11 @@ export async function buildProductionBundle(
     usesPlyr,
   });
 
-  // JS (для ZIP переписываем /vendor/ на assets/vendor/, для previewDoc оставляем /vendor/)
-  const previewJs = buildProductionJs(rawJs || "");
+  const previewJs = buildProductionJs(effectiveRawJs);
   const js = buildProductionJs(
-    (rawJs || "").replace(/(['"])\/vendor\//g, "$1assets/vendor/"),
+    effectiveRawJs.replace(/(['"])\/vendor\//g, "$1assets/vendor/"),
   );
 
-  // Preview doc (со встроенным спрайтом для iframe и рабочими blob-ссылками)
   const previewDoc = buildPreviewDoc({
     bodyHtml: bodyHtmlWithSprite,
     fontEntries,
@@ -927,7 +946,6 @@ export async function buildProductionBundle(
     usesPlyr,
   });
 
-  // Статистика
   const enc = (s: string) => new TextEncoder().encode(s).length;
   const lines = (s: string) => (s.trim() ? s.split("\n").length : 0);
   const assetsBytes = allAssets.reduce((sum, a) => sum + a.size, 0);

@@ -2,12 +2,18 @@
 
 import React from "react";
 import type {
+  BgMediaMode,
+  MotionLevel,
+  ParallaxScope,
   SiteLanguage,
   SiteTone,
   VisualDensity,
 } from "@/actions/generatePageArchitectureAction";
 import { Globe } from "./builderIcons";
 import {
+  BG_MEDIA_MODE_OPTIONS,
+  MOTION_LEVEL_OPTIONS,
+  PARALLAX_SCOPE_OPTIONS,
   SITE_LANGUAGE_OPTIONS,
   SITE_TONE_OPTIONS,
   TOPIC_PRESET_CHIPS,
@@ -28,6 +34,12 @@ export interface SiteBriefSectionProps {
   setLanguage: (val: SiteLanguage) => void;
   density: VisualDensity;
   setDensity: (val: VisualDensity) => void;
+  motionLevel: MotionLevel;
+  setMotionLevel: (val: MotionLevel) => void;
+  parallaxScope: ParallaxScope;
+  setParallaxScope: (val: ParallaxScope) => void;
+  bgMediaMode: BgMediaMode;
+  setBgMediaMode: (val: BgMediaMode) => void;
   activeTopicChip: TopicPresetChip | null;
   hasCustomPrompt: boolean;
   loading: boolean;
@@ -48,6 +60,12 @@ export function SiteBriefSection({
   setLanguage,
   density,
   setDensity,
+  motionLevel,
+  setMotionLevel,
+  parallaxScope,
+  setParallaxScope,
+  bgMediaMode,
+  setBgMediaMode,
   activeTopicChip,
   hasCustomPrompt,
   loading,
@@ -229,6 +247,68 @@ export function SiteBriefSection({
             {tOpt.label}
           </button>
         ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-2.5 border-t border-white/10 pt-2.5 md:grid-cols-3">
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="mr-1 text-[11px] text-slate-400">Анимации:</span>
+          {MOTION_LEVEL_OPTIONS.map((mOpt) => (
+            <button
+              key={mOpt.id}
+              type="button"
+              disabled={loading}
+              title={mOpt.desc}
+              onClick={() => setMotionLevel(mOpt.id)}
+              className={`rounded-md border px-2 py-0.5 text-[10px] transition cursor-pointer ${
+                motionLevel === mOpt.id
+                  ? "border-cyan-400/80 bg-cyan-500/20 text-cyan-100 font-semibold"
+                  : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white"
+              }`}
+            >
+              {mOpt.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="mr-1 text-[11px] text-slate-400">Параллакс:</span>
+          {PARALLAX_SCOPE_OPTIONS.map((pOpt) => (
+            <button
+              key={pOpt.id}
+              type="button"
+              disabled={loading}
+              title={pOpt.desc}
+              onClick={() => setParallaxScope(pOpt.id)}
+              className={`rounded-md border px-2 py-0.5 text-[10px] transition cursor-pointer ${
+                parallaxScope === pOpt.id
+                  ? "border-violet-400/80 bg-violet-500/20 text-violet-100 font-semibold"
+                  : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white"
+              }`}
+            >
+              {pOpt.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="mr-1 text-[11px] text-slate-400">Фоны секций:</span>
+          {BG_MEDIA_MODE_OPTIONS.map((bOpt) => (
+            <button
+              key={bOpt.id}
+              type="button"
+              disabled={loading}
+              title={bOpt.desc}
+              onClick={() => setBgMediaMode(bOpt.id)}
+              className={`rounded-md border px-2 py-0.5 text-[10px] transition cursor-pointer ${
+                bgMediaMode === bOpt.id
+                  ? "border-amber-400/80 bg-amber-500/20 text-amber-100 font-semibold"
+                  : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white"
+              }`}
+            >
+              {bOpt.label}
+            </button>
+          ))}
+        </div>
       </div>
     </section>
   );

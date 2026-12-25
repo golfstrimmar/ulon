@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import React from "react";
 import { DEFAULT_HEADER_OPTIONS } from "@/actions/ai/builders/header/headerTemplateBuilder";
 import { DEFAULT_FOOTER_OPTIONS } from "@/actions/ai/builders/footer/footerTemplateBuilder";
@@ -216,7 +216,7 @@ export function ChromeSectionsPreview({
           density === "maximal"
             ? {
                 borderColor: theme.colors.primary,
-                boxShadow: `0 22px 50px -16px ${theme.colors.primary}55`,
+                boxShadow: `0 8px 20px -6px ${theme.colors.primary}33`,
               }
             : undefined
         }
@@ -422,7 +422,7 @@ export function ChromeSectionsPreview({
               isSliderFloating
                 ? {
                     borderColor: theme.colors.primary,
-                    boxShadow: `0 20px 44px -16px ${theme.colors.primary}44`,
+                    boxShadow: `0 8px 20px -6px ${theme.colors.primary}30`,
                   }
                 : undefined
             }

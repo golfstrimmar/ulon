@@ -1,8 +1,5 @@
 import type { HtmlNode } from "@/types/HtmlNode";
-import {
-  buildDualLayerThemeProxy,
-  type ThemeConfig,
-} from "../../themeTokens";
+import { buildDualLayerThemeProxy, type ThemeConfig } from "../../themeTokens";
 import { cloneNodes } from "../../nodeHelpers";
 import {
   buildBrandLogoNode,
@@ -15,10 +12,7 @@ import {
   buildHeaderMenuBlock,
   buildSearchBlock,
 } from "./headerBlocks";
-import type {
-  HeaderAiPlan,
-  HeaderBuilderOptions,
-} from "./headerTypes";
+import type { HeaderAiPlan, HeaderBuilderOptions } from "./headerTypes";
 
 import headerJson from "../../../../../public/json/header.json";
 import containerJson from "../../../../../public/json/container.json";
@@ -125,6 +119,7 @@ export function buildHeaderFromTemplates(params: {
     if (langNode) topRightNodes.push(langNode);
 
     const topContainer = cloneNodes([containerTpl])[0];
+    topContainer.class = "container";
     topContainer.children = [
       {
         tag: "div",
@@ -186,7 +181,7 @@ export function buildHeaderFromTemplates(params: {
           class: "site-header__actions",
           style: isCenteredLogo
             ? "display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; justify-self: end;"
-            : "display: flex; align-items: center; gap: 12px; flex-wrap: wrap; @media screen and (max-width: 991px) { margin-left: auto; }",
+            : "display: flex; align-items: center; gap: 12px; flex-wrap: wrap; @media screen and (max-width: 1023px) { margin-left: auto; }",
           attributes: {},
           children: mainRightNodes,
         }
@@ -214,7 +209,7 @@ export function buildHeaderFromTemplates(params: {
     ];
   } else if (isCenteredLogo) {
     mainWrapStyle =
-      "display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; padding: 14px 0; position: relative; @media screen and (max-width: 991px) { display: flex; justify-content: space-between; }";
+      "display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; padding: 14px 0; position: relative; @media screen and (max-width: 1023px) { display: flex; justify-content: space-between; }";
     if (menuNode) {
       menuNode.style = `${menuNode.style || ""} justify-self: start;`;
       mainWrapChildren.push(menuNode);
@@ -259,6 +254,7 @@ export function buildHeaderFromTemplates(params: {
   }
 
   const mainContainer = cloneNodes([containerTpl])[0];
+  mainContainer.class = "container";
   mainContainer.children = [
     {
       tag: "div",

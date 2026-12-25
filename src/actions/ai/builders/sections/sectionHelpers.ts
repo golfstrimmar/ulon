@@ -2,6 +2,7 @@ import type { HtmlNode } from "@/types/HtmlNode";
 import type { SectionLayoutVariant } from "../../../generateAiSiteAction";
 import type { ThemeConfig } from "../../themeTokens";
 import type {
+  SectionAnimPreset,
   SectionSurfaceTone,
   VisualDensity,
 } from "../../../generatePageArchitectureAction";
@@ -250,7 +251,11 @@ const NAV_SECTION_HREF_RE =
 
 export function shouldUseActionModal(label?: string, href?: string): boolean {
   const cleanHref = (href || "").trim();
-  if (/^https?:\/\//i.test(cleanHref) || /^mailto:/i.test(cleanHref) || /^tel:/i.test(cleanHref)) {
+  if (
+    /^https?:\/\//i.test(cleanHref) ||
+    /^mailto:/i.test(cleanHref) ||
+    /^tel:/i.test(cleanHref)
+  ) {
     return false;
   }
   if (NAV_SECTION_HREF_RE.test(cleanHref)) {
@@ -335,7 +340,6 @@ export function makeModalTriggerBlock(params: {
       "Leave your contact details and our team will reach out shortly.";
   }
 
-  // Strip outer card framing on form-request so it integrates cleanly inside mod__inner
   formRoot.style = mergeInlineStyleWithNested(
     formRoot.style,
     "max-width: none; background: transparent; border: none; border-radius: 0; box-shadow: none; margin: 16px 0 0;",
@@ -454,6 +458,62 @@ export function makeSectionGlowNode(
   };
 }
 
+export function makeSectionBackgroundNode(params: {
+  sectionClass: string;
+  theme: ThemeConfig;
+  bgImageSrc?: string;
+  overlayOpacity?: number;
+  parallaxSpeed?: number;
+}): HtmlNode {
+  const {
+    sectionClass,
+    theme,
+    bgImageSrc = DEMO_POSTERS[0],
+    overlayOpacity = 0.86,
+    parallaxSpeed = 0,
+  } = params;
+  const t = theme.css!;
+  const clampedOpacity = Math.max(0.35, Math.min(0.96, overlayOpacity));
+  const topPercent = Math.round(clampedOpacity * 100);
+  const bottomPercent = Math.min(97, topPercent + 4);
+
+  const imgAttrs: Record<string, string> = {
+    src: bgImageSrc,
+    alt: "",
+    "aria-hidden": "true",
+  };
+  if (parallaxSpeed !== 0) {
+    imgAttrs["data-parallax"] = String(parallaxSpeed);
+  }
+
+  return {
+    tag: "div",
+    text: "",
+    class: `${sectionClass}__bg section-bg is`,
+    style:
+      "position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;",
+    attributes: { "aria-hidden": "true" },
+    children: [
+      {
+        tag: "img",
+        text: "",
+        class: "section-bg__img",
+        style: `position: absolute; left: 0; width: 100%; height: ${parallaxSpeed !== 0 ? "124%" : "100%"}; top: ${parallaxSpeed !== 0 ? "-12%" : "0"}; object-fit: cover; object-position: center; display: block; pointer-events: none; will-change: transform;`,
+        attributes: imgAttrs,
+        children: [],
+      },
+      {
+        tag: "div",
+        text: "",
+        class: "section-bg__overlay",
+        style: `position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, ${t.bg} ${topPercent}%, transparent) 0%, color-mix(in srgb, ${t.surfaceAlt} ${bottomPercent}%, transparent) 100%); pointer-events: none;`,
+        attributes: { "aria-hidden": "true" },
+        children: [],
+      },
+    ],
+  };
+}
+
 export function buildIntroNodes(
   plan: SectionAiPlan,
   sectionClass: string,
@@ -469,7 +529,7 @@ export function buildIntroNodes(
       density === "clean"
         ? `align-self: ${alignLeft ? "flex-start" : "center"}; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: transparent; color: ${t.text}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; letter-spacing: 0.02em;`
         : density === "maximal"
-          ? `align-self: ${alignLeft ? "flex-start" : "center"}; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 55%, ${t.border}); background: linear-gradient(135deg, color-mix(in srgb, ${t.primary} 22%, ${t.surface}), color-mix(in srgb, ${t.accent} 18%, ${t.surface})); color: ${t.primary}; font-family: ${t.fontMono}; font-size: ${t.sizeSm}; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; box-shadow: 0 8px 24px -8px color-mix(in srgb, ${t.primary} 48%, transparent);`
+          ? `align-self: ${alignLeft ? "flex-start" : "center"}; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 55%, ${t.border}); background: linear-gradient(135deg, color-mix(in srgb, ${t.primary} 22%, ${t.surface}), color-mix(in srgb, ${t.accent} 18%, ${t.surface})); color: ${t.primary}; font-family: ${t.fontMono}; font-size: ${t.sizeSm}; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; box-shadow: 0 4px 12px -4px color-mix(in srgb, ${t.primary} 24%, transparent);`
           : `align-self: ${alignLeft ? "flex-start" : "center"}; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 30%, ${t.border}); background: ${t.accentSubtle}; color: ${t.primary}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 700; letter-spacing: 0.02em;`;
 
     nodes.push({
@@ -482,8 +542,7 @@ export function buildIntroNodes(
     });
   }
 
-  const h2Size =
-    density === "maximal" ? `calc(${t.sizeH2} * 1.12)` : t.sizeH2;
+  const h2Size = density === "maximal" ? `calc(${t.sizeH2} * 1.12)` : t.sizeH2;
   const h2Tracking = density === "maximal" ? " letter-spacing: -0.025em;" : "";
 
   nodes.push(
@@ -518,6 +577,11 @@ export function wrapInSectionLayout(params: {
   anchorId?: string;
   surfaceTone?: SectionSurfaceTone;
   density?: VisualDensity;
+  animPreset?: SectionAnimPreset;
+  parallaxSpeed?: number;
+  hasBgImage?: boolean;
+  bgImageSrc?: string;
+  bgOverlayOpacity?: number;
 }): HtmlNode {
   const {
     introNodes,
@@ -529,6 +593,11 @@ export function wrapInSectionLayout(params: {
     anchorId,
     surfaceTone = "base",
     density = "rich",
+    animPreset = "none",
+    parallaxSpeed = 0,
+    hasBgImage = false,
+    bgImageSrc,
+    bgOverlayOpacity,
   } = params;
   const t = theme.css!;
   const effectiveLayout: Exclude<SectionLayoutVariant, "auto"> =
@@ -538,48 +607,91 @@ export function wrapInSectionLayout(params: {
   const surfaceCss = getSectionSurfaceCss(surfaceTone, density, theme);
   const rootStyle = `${rootPrefix}${t.rootVarsDecl} width: 100%; ${surfaceCss} color: ${t.title}; font-family: ${t.fontBody}; position: relative; overflow: hidden; box-sizing: border-box;`;
 
-  const buildContainer = (style: string, children: HtmlNode[]): HtmlNode => {
+  const applyAnimToContent = (
+    node: HtmlNode,
+    targetWrapAttrs: Record<string, string>,
+  ) => {
+    if (!animPreset || animPreset === "none") return;
+    if (animPreset === "stagger-children") {
+      node.attributes = {
+        ...(node.attributes || {}),
+        "data-anim-stagger": "85",
+      };
+    } else {
+      targetWrapAttrs["data-anim"] = animPreset;
+    }
+  };
+
+  const buildContainer = (
+    wrapStyle: string,
+    children: HtmlNode[],
+    wrapAttrs: Record<string, string> = {},
+  ): HtmlNode => {
     const container = cloneNodes(containerJson)[0];
-    container.class = `${sectionClass}__container container`;
-    container.style = `position: relative; z-index: 1; ${style}`;
-    container.children = children;
+    container.class = "container";
+    container.children = [
+      {
+        tag: "div",
+        text: "",
+        class: `${sectionClass}__wrap`,
+        style: `position: relative; z-index: 1; width: 100%; ${wrapStyle}`,
+        attributes: wrapAttrs,
+        children,
+      },
+    ];
     return container;
   };
 
   let innerNode: HtmlNode;
 
   if (effectiveLayout === "split-left" || effectiveLayout === "split-right") {
+    const introAttrs: Record<string, string> = {};
+    if (animPreset === "stagger-children") {
+      introAttrs["data-anim"] = "fade-up";
+    }
     const introBlock: HtmlNode = {
       tag: "div",
       text: "",
       class: `${sectionClass}__intro`,
       style:
         "display: flex; flex-direction: column; align-items: flex-start; gap: 16px; min-width: 0;",
-      attributes: {},
+      attributes: introAttrs,
       children: introNodes,
     };
 
+    const wrapAttrs: Record<string, string> = {};
+    applyAnimToContent(contentNode, wrapAttrs);
+
     innerNode = buildContainer(
-      "max-width: 1160px; margin: 0 auto; display: grid; grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.2fr); gap: 44px; align-items: center; @media (max-width: 860px) { grid-template-columns: 1fr; gap: 28px; }",
+      "display: grid; grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.2fr); gap: 44px; align-items: center; @media (max-width: 1023px) { grid-template-columns: 1fr; gap: 28px; }",
       effectiveLayout === "split-left"
         ? [introBlock, contentNode]
         : [contentNode, introBlock],
+      wrapAttrs,
     );
   } else if (effectiveLayout === "sticky-sidebar") {
+    const stickyAttrs: Record<string, string> = {};
+    if (animPreset === "stagger-children") {
+      stickyAttrs["data-anim"] = "fade-up";
+    }
+    const wrapAttrs: Record<string, string> = {};
+    applyAnimToContent(contentNode, wrapAttrs);
+
     innerNode = buildContainer(
-      "max-width: 1160px; margin: 0 auto; display: grid; grid-template-columns: minmax(240px, 0.9fr) minmax(320px, 1.6fr); gap: 44px; align-items: start; @media (max-width: 860px) { grid-template-columns: 1fr; gap: 28px; }",
+      "display: grid; grid-template-columns: minmax(240px, 0.9fr) minmax(320px, 1.6fr); gap: 44px; align-items: start; @media (max-width: 1023px) { grid-template-columns: 1fr; gap: 28px; }",
       [
         {
           tag: "div",
           text: "",
           class: `${sectionClass}__sticky`,
           style:
-            "position: sticky; top: 28px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; @media (max-width: 860px) { position: static; }",
-          attributes: {},
+            "position: sticky; top: 28px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; @media (max-width: 1023px) { position: static; }",
+          attributes: stickyAttrs,
           children: introNodes,
         },
         contentNode,
       ],
+      wrapAttrs,
     );
   } else if (effectiveLayout === "floating-card") {
     const frameBg =
@@ -602,15 +714,24 @@ export function wrapInSectionLayout(params: {
           : `color-mix(in srgb, ${t.primary} 24%, ${t.border})`;
     const frameShadow =
       density === "maximal"
-        ? `0 28px 72px -18px color-mix(in srgb, ${t.primary} 30%, rgba(0,0,0,0.45)), ${t.shadow}`
+        ? `0 10px 24px -8px color-mix(in srgb, ${t.primary} 18%, rgba(0,0,0,0.18)), ${t.shadow}`
         : density === "clean"
           ? "none"
           : t.shadow;
-    const frameGap = density === "maximal" ? "40px" : density === "clean" ? "24px" : "32px";
+    const frameGap =
+      density === "maximal" ? "40px" : density === "clean" ? "24px" : "32px";
     const frameCard = makeCardNode(
       `${sectionClass}__frame`,
-      `position: relative; z-index: 1; max-width: 1140px; margin: 0 auto; padding: ${framePad}; background: ${frameBg}; border: ${t.borderWidth} solid ${frameBorder}; border-radius: ${t.radius}; box-shadow: ${frameShadow}; ${t.backdropCss} display: flex; flex-direction: column; gap: ${frameGap}; box-sizing: border-box; @media (max-width: 768px) { padding: 32px 20px; }`,
+      `width: 100%; padding: ${framePad}; background: ${frameBg}; border: ${t.borderWidth} solid ${frameBorder}; border-radius: ${t.radius}; box-shadow: ${frameShadow}; ${t.backdropCss} display: flex; flex-direction: column; gap: ${frameGap}; box-sizing: border-box; @media (max-width: 767px) { padding: 32px 20px; }`,
     );
+
+    const headerAttrs: Record<string, string> = {};
+    if (animPreset === "stagger-children") {
+      headerAttrs["data-anim"] = "fade-up";
+    }
+    const wrapAttrs: Record<string, string> = {};
+    applyAnimToContent(contentNode, wrapAttrs);
+
     frameCard.children = [
       {
         tag: "div",
@@ -618,17 +739,24 @@ export function wrapInSectionLayout(params: {
         class: `${sectionClass}__header`,
         style:
           "display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; max-width: 700px; margin: 0 auto;",
-        attributes: {},
+        attributes: headerAttrs,
         children: introNodes,
       },
       contentNode,
     ];
-    innerNode = frameCard;
+    innerNode = buildContainer("display: block;", [frameCard], wrapAttrs);
   } else {
     const stackGap =
       density === "maximal" ? "52px" : density === "clean" ? "28px" : "40px";
+    const headerAttrs: Record<string, string> = {};
+    if (animPreset === "stagger-children") {
+      headerAttrs["data-anim"] = "fade-up";
+    }
+    const wrapAttrs: Record<string, string> = {};
+    applyAnimToContent(contentNode, wrapAttrs);
+
     innerNode = buildContainer(
-      `max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: ${stackGap};`,
+      `display: flex; flex-direction: column; gap: ${stackGap};`,
       [
         {
           tag: "div",
@@ -636,18 +764,31 @@ export function wrapInSectionLayout(params: {
           class: `${sectionClass}__header`,
           style:
             "display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; max-width: 700px; margin: 0 auto;",
-          attributes: {},
+          attributes: headerAttrs,
           children: introNodes,
         },
         contentNode,
       ],
+      wrapAttrs,
     );
   }
 
-  const children: HtmlNode[] =
-    density !== "clean"
-      ? [makeSectionGlowNode(sectionClass, theme, density), innerNode]
-      : [innerNode];
+  const children: HtmlNode[] = [];
+  if (hasBgImage) {
+    children.push(
+      makeSectionBackgroundNode({
+        sectionClass,
+        theme,
+        bgImageSrc,
+        overlayOpacity: bgOverlayOpacity,
+        parallaxSpeed,
+      }),
+    );
+  }
+  if (density !== "clean") {
+    children.push(makeSectionGlowNode(sectionClass, theme, density));
+  }
+  children.push(innerNode);
 
   return {
     tag: "section",

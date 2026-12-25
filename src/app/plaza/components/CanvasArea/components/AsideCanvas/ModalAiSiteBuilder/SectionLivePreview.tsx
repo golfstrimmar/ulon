@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useEffect, useMemo, useState } from "react";
 import type { VisualDensity } from "@/actions/generatePageArchitectureAction";
@@ -38,6 +38,41 @@ export interface FullPageLivePreviewProps {
   onRemoveBlock?: (uid: string) => void;
 }
 
+const CHROME_TYPES = new Set(["header", "hero", "logos", "footer"]);
+const MARKETING_TYPES = new Set([
+  "stats",
+  "ratings",
+  "story",
+  "features",
+  "integrations",
+  "services",
+  "steps",
+  "roadmap",
+]);
+const INTERACTIVE_TYPES = new Set([
+  "tabs",
+  "cases",
+  "video",
+  "blog",
+  "pricing",
+  "calculator",
+  "comparison",
+]);
+
+function renderSectionComponent(fullProps: SectionPreviewRenderProps) {
+  const { type } = fullProps.block;
+  if (CHROME_TYPES.has(type)) {
+    return <ChromeSectionsPreview {...fullProps} />;
+  }
+  if (MARKETING_TYPES.has(type)) {
+    return <MarketingSectionsPreview {...fullProps} />;
+  }
+  if (INTERACTIVE_TYPES.has(type)) {
+    return <InteractiveSectionsPreview {...fullProps} />;
+  }
+  return <SocialProofSectionsPreview {...fullProps} />;
+}
+
 function SectionMarkupPreview(
   props: Omit<SectionPreviewRenderProps, "pillBox" | "inputBox">,
 ) {
@@ -56,11 +91,7 @@ function SectionMarkupPreview(
   const fullProps: SectionPreviewRenderProps = { ...props, pillBox, inputBox };
   const density = props.density ?? "rich";
 
-  const content =
-    ChromeSectionsPreview(fullProps) ??
-    MarketingSectionsPreview(fullProps) ??
-    InteractiveSectionsPreview(fullProps) ??
-    SocialProofSectionsPreview(fullProps);
+  const content = renderSectionComponent(fullProps);
 
   if (props.block.type === "header" || props.block.type === "footer") {
     return content;
@@ -70,8 +101,10 @@ function SectionMarkupPreview(
     <div
       className="relative overflow-hidden"
       style={{
-        paddingTop: density === "maximal" ? "14px" : density === "clean" ? "0px" : "4px",
-        paddingBottom: density === "maximal" ? "14px" : density === "clean" ? "0px" : "4px",
+        paddingTop:
+          density === "maximal" ? "14px" : density === "clean" ? "0px" : "4px",
+        paddingBottom:
+          density === "maximal" ? "14px" : density === "clean" ? "0px" : "4px",
         background:
           density === "maximal"
             ? `radial-gradient(460px circle at 85% 15%, ${theme.colors.primary}26, transparent 70%), radial-gradient(400px circle at 15% 85%, ${theme.colors.accent}20, transparent 70%)`
@@ -121,6 +154,7 @@ export function SectionLivePreview({
   const stage = (
     <ScaledStageFrame device={device} theme={theme} watchKey={block}>
       <SectionMarkupPreview
+        key={block.uid}
         block={block}
         theme={theme}
         density={density}

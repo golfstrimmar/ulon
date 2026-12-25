@@ -12,6 +12,18 @@ export type SiteTone = "saas" | "editorial" | "luxury" | "bold" | "friendly";
 export type VisualDensity = "clean" | "rich" | "maximal";
 export type SectionSurfaceTone = "base" | "alt" | "accent" | "contrast";
 
+export type MotionLevel = "none" | "subtle" | "expressive" | "showcase";
+export type ParallaxScope = "none" | "hero-only" | "ambient" | "sections";
+export type BgMediaMode = "none" | "hero-only" | "alternating" | "rich";
+export type SectionAnimPreset =
+  | "none"
+  | "fade-up"
+  | "fade-in"
+  | "slide-left"
+  | "slide-right"
+  | "zoom-in"
+  | "stagger-children";
+
 export interface SiteBriefInput {
   prompt: string;
   usp?: string;
@@ -19,6 +31,9 @@ export interface SiteBriefInput {
   tone?: SiteTone;
   language?: SiteLanguage;
   density?: VisualDensity;
+  motionLevel?: MotionLevel;
+  parallaxScope?: ParallaxScope;
+  bgMediaMode?: BgMediaMode;
 }
 
 export interface ArchitectureSectionInput {
@@ -34,6 +49,11 @@ export interface SectionBlueprintSlot {
   navLabel: string;
   surfaceTone: SectionSurfaceTone;
   focusAngle: string;
+  animPreset: SectionAnimPreset;
+  parallaxSpeed: number;
+  hasBgImage: boolean;
+  bgOverlayOpacity: number;
+  countUpStats: boolean;
 }
 
 export interface PageArchitecturePlan {
@@ -41,6 +61,10 @@ export interface PageArchitecturePlan {
   tagline: string;
   language: SiteLanguage;
   tone: SiteTone;
+  motionLevel: MotionLevel;
+  parallaxScope: ParallaxScope;
+  bgMediaMode: BgMediaMode;
+  enableScrollProgress: boolean;
   primaryCtaLabel: string;
   primaryCtaHref: string;
   secondaryCtaLabel: string;
@@ -48,6 +72,50 @@ export interface PageArchitecturePlan {
   sections: SectionBlueprintSlot[];
   navLinks: Array<{ label: string; href: string }>;
 }
+
+const VALID_SURFACE_TONES: readonly SectionSurfaceTone[] = [
+  "base",
+  "alt",
+  "accent",
+  "contrast",
+];
+
+const VALID_ANIM_PRESETS: readonly SectionAnimPreset[] = [
+  "none",
+  "fade-up",
+  "fade-in",
+  "slide-left",
+  "slide-right",
+  "zoom-in",
+  "stagger-children",
+];
+
+const STAGGER_FRIENDLY_TYPES = new Set([
+  "features",
+  "services",
+  "stats",
+  "ratings",
+  "steps",
+  "integrations",
+  "pricing",
+  "testimonials",
+  "team",
+  "blog",
+  "cases",
+  "roadmap",
+  "logos",
+]);
+
+const BG_MEDIA_FRIENDLY_TYPES = new Set([
+  "hero",
+  "cta",
+  "story",
+  "video",
+  "countdown",
+  "lead-magnet",
+  "testimonials",
+  "contact",
+]);
 
 const DEFAULT_LABELS: Record<
   string,
@@ -211,6 +279,40 @@ const DEFAULT_LABELS: Record<
   },
 };
 
+function resolveMotionDefaults(brief: SiteBriefInput): {
+  motionLevel: MotionLevel;
+  parallaxScope: ParallaxScope;
+  bgMediaMode: BgMediaMode;
+} {
+  const density: VisualDensity = brief.density ?? "rich";
+
+  const motionLevel: MotionLevel =
+    brief.motionLevel ??
+    (density === "clean"
+      ? "subtle"
+      : density === "maximal"
+        ? "showcase"
+        : "expressive");
+
+  const parallaxScope: ParallaxScope =
+    brief.parallaxScope ??
+    (density === "clean"
+      ? "none"
+      : density === "maximal"
+        ? "sections"
+        : "hero-only");
+
+  const bgMediaMode: BgMediaMode =
+    brief.bgMediaMode ??
+    (density === "clean"
+      ? "none"
+      : density === "maximal"
+        ? "alternating"
+        : "hero-only");
+
+  return { motionLevel, parallaxScope, bgMediaMode };
+}
+
 function assignSurfaceRhythm(
   sections: ArchitectureSectionInput[],
 ): SectionSurfaceTone[] {
@@ -248,6 +350,109 @@ function assignSurfaceRhythm(
   return tones;
 }
 
+function resolveSectionFxDefaults(params: {
+  type: string;
+  index: number;
+  surfaceTone: SectionSurfaceTone;
+  motionLevel: MotionLevel;
+  parallaxScope: ParallaxScope;
+  bgMediaMode: BgMediaMode;
+}): {
+  animPreset: SectionAnimPreset;
+  parallaxSpeed: number;
+  hasBgImage: boolean;
+  bgOverlayOpacity: number;
+  countUpStats: boolean;
+} {
+  const { type, index, surfaceTone, motionLevel, parallaxScope, bgMediaMode } =
+    params;
+
+  if (type === "header" || type === "footer") {
+    return {
+      animPreset: "none",
+      parallaxSpeed: 0,
+      hasBgImage: false,
+      bgOverlayOpacity: 0.85,
+      countUpStats: false,
+    };
+  }
+
+  let animPreset: SectionAnimPreset = "none";
+  if (motionLevel === "subtle") {
+    animPreset = type === "hero" ? "fade-in" : "fade-up";
+  } else if (motionLevel === "expressive") {
+    if (type === "hero") {
+      animPreset = "fade-up";
+    } else if (STAGGER_FRIENDLY_TYPES.has(type)) {
+      animPreset = "stagger-children";
+    } else if (type === "cta" || type === "video") {
+      animPreset = "zoom-in";
+    } else {
+      animPreset = "fade-up";
+    }
+  } else if (motionLevel === "showcase") {
+    if (type === "hero") {
+      animPreset = "zoom-in";
+    } else if (STAGGER_FRIENDLY_TYPES.has(type)) {
+      animPreset = "stagger-children";
+    } else if (type === "comparison" || type === "contact" || type === "tabs") {
+      animPreset = index % 2 === 0 ? "slide-left" : "slide-right";
+    } else if (type === "cta" || type === "countdown" || type === "video") {
+      animPreset = "zoom-in";
+    } else {
+      animPreset = "fade-up";
+    }
+  }
+
+  let parallaxSpeed = 0;
+  if (parallaxScope === "hero-only") {
+    parallaxSpeed = type === "hero" ? 0.22 : 0;
+  } else if (parallaxScope === "ambient") {
+    if (type === "hero") parallaxSpeed = 0.25;
+    else if (surfaceTone === "accent" || type === "cta") parallaxSpeed = 0.14;
+  } else if (parallaxScope === "sections") {
+    if (type === "hero") parallaxSpeed = 0.28;
+    else if (index % 2 === 1) parallaxSpeed = 0.16;
+    else parallaxSpeed = -0.1;
+  }
+
+  let hasBgImage = false;
+  if (bgMediaMode === "hero-only") {
+    hasBgImage = type === "hero";
+  } else if (bgMediaMode === "alternating") {
+    hasBgImage =
+      type === "hero" ||
+      surfaceTone === "accent" ||
+      (BG_MEDIA_FRIENDLY_TYPES.has(type) && index % 2 === 0);
+  } else if (bgMediaMode === "rich") {
+    hasBgImage =
+      type === "hero" ||
+      surfaceTone === "accent" ||
+      BG_MEDIA_FRIENDLY_TYPES.has(type) ||
+      index % 2 === 1;
+  }
+
+  const bgOverlayOpacity =
+    type === "hero" ? 0.82 : surfaceTone === "accent" ? 0.86 : 0.9;
+
+  const countUpStats =
+    motionLevel !== "none" &&
+    (type === "stats" || type === "ratings" || type === "hero");
+
+  return {
+    animPreset,
+    parallaxSpeed,
+    hasBgImage,
+    bgOverlayOpacity,
+    countUpStats,
+  };
+}
+
+function clampParallaxSpeed(raw: unknown, fallback: number): number {
+  if (typeof raw !== "number" || !Number.isFinite(raw)) return fallback;
+  return Math.round(Math.max(-0.5, Math.min(0.5, raw)) * 100) / 100;
+}
+
 function slugifyAnchor(raw: string, fallback: string): string {
   const clean = raw
     .toLowerCase()
@@ -263,6 +468,9 @@ function buildFallbackArchitecture(
 ): PageArchitecturePlan {
   const language: SiteLanguage = brief.language === "ru" ? "ru" : "en";
   const tone: SiteTone = brief.tone ?? "saas";
+  const { motionLevel, parallaxScope, bgMediaMode } =
+    resolveMotionDefaults(brief);
+
   const brandName = extractEnglishBrandName(
     brief.prompt,
     language === "ru" ? "PulseFlow" : "PulseGrid",
@@ -285,13 +493,24 @@ function buildFallbackArchitecture(
     }
     usedAnchors.add(anchorId);
 
+    const surfaceTone = rhythm[idx] ?? "base";
+    const fx = resolveSectionFxDefaults({
+      type: sec.type,
+      index: idx,
+      surfaceTone,
+      motionLevel,
+      parallaxScope,
+      bgMediaMode,
+    });
+
     return {
       uid: sec.uid,
       type: sec.type,
       anchorId,
       navLabel: language === "ru" ? meta.ru : meta.en,
-      surfaceTone: rhythm[idx] ?? "base",
+      surfaceTone,
       focusAngle: sec.customNote?.trim() || meta.focus,
+      ...fx,
     };
   });
 
@@ -325,6 +544,11 @@ function buildFallbackArchitecture(
           )),
     language,
     tone,
+    motionLevel,
+    parallaxScope,
+    bgMediaMode,
+    enableScrollProgress:
+      motionLevel === "expressive" || motionLevel === "showcase",
     primaryCtaLabel: language === "ru" ? "Начать сейчас" : "Get Started",
     primaryCtaHref: contactSlot ? `#${contactSlot.anchorId}` : "#contact",
     secondaryCtaLabel: language === "ru" ? "Подробнее" : "Explore Features",
@@ -334,8 +558,8 @@ function buildFallbackArchitecture(
   };
 }
 
-const ARCHITECT_SYSTEM_PROMPT = `You are a Principal Product Strategist & Conversion Architect.
-Given a project brief and a list of page sections in order, output a unified PageArchitecturePlan JSON so every block on the landing page forms one cohesive story with matching navigation anchors and alternating visual contrast.
+const ARCHITECT_SYSTEM_PROMPT = `You are a Principal Product Strategist, Motion Director & Conversion Architect.
+Given a project brief and a list of page sections in order, output a unified PageArchitecturePlan JSON so every block on the landing page forms one cohesive story with matching navigation anchors, alternating visual contrast, and purposeful scroll choreography.
 
 RULES:
 1. Language:
@@ -344,7 +568,7 @@ RULES:
 2. Brand & Positioning:
    - Pick a sharp, memorable brandName (use the one from prompt if provided).
    - Write a crisp positioning tagline reflecting the prompt, USP, and target audience.
-3. Sections alignment:
+3. Sections alignment & Motion/Background Choreography:
    - Return one entry in "sections" for EACH input section preserving its exact "uid" and "type".
    - "anchorId": clean lowercase ASCII slug (e.g. "hero", "features", "pricing", "reviews", "faq", "contact"). Must be unique across sections.
    - "navLabel": short 1-2 word menu label (e.g. "Features", "Pricing", "Возможности", "Тарифы").
@@ -355,6 +579,12 @@ RULES:
      * "footer" -> "contrast"
      * Avoid placing two identical non-hero tones back-to-back when possible ("alt" -> "base" -> "alt").
    - "focusAngle": specific strategic angle this section must cover so sections don't repeat the same generic claims.
+   - "animPreset": choose scroll-reveal animation respecting MOTION_LEVEL:
+     * If MOTION_LEVEL is "none" or section is "header"/"footer": MUST be "none".
+     * If "subtle": use "fade-in" (hero) or "fade-up".
+     * If "expressive"/"showcase": use "stagger-children" for card/grid/list sections (features, services, stats, pricing, testimonials, steps, team), "zoom-in" for cta/video/hero, "slide-left"/"slide-right" for split/comparison sections, and "fade-up" otherwise.
+   - "parallaxSpeed": number in [-0.35, 0.35]. MUST be 0 when PARALLAX_SCOPE is "none" or for "header"/"footer".
+   - "hasBgImage": boolean. MUST be false when BG_MEDIA_MODE is "none" or for "header"/"footer". When "hero-only", true only for "hero". When "alternating" or "rich", enable selectively on hero, cta, and atmospheric sections.
 4. "navLinks": pick 4-5 best anchor links from the middle sections (excluding header/footer/hero) with href="#<anchorId>".
 5. Output ONLY valid JSON matching the schema.`;
 
@@ -375,6 +605,9 @@ export async function generatePageArchitectureAction(params: {
     `LANGUAGE: ${language === "ru" ? "Russian (Русский)" : "English ONLY"}`,
     `TONE: ${brief.tone ?? "saas"}`,
     `VISUAL DENSITY: ${brief.density ?? "rich"}`,
+    `MOTION_LEVEL: ${fallback.motionLevel}`,
+    `PARALLAX_SCOPE: ${fallback.parallaxScope}`,
+    `BG_MEDIA_MODE: ${fallback.bgMediaMode}`,
     `PROJECT PROMPT: ${brief.prompt}`,
     brief.usp?.trim() ? `KEY OFFER / USP: ${brief.usp.trim()}` : "",
     brief.audience?.trim() ? `TARGET AUDIENCE: ${brief.audience.trim()}` : "",
@@ -410,6 +643,20 @@ export async function generatePageArchitectureAction(params: {
                   enum: ["base", "alt", "accent", "contrast"],
                 },
                 focusAngle: { type: "STRING" },
+                animPreset: {
+                  type: "STRING",
+                  enum: [
+                    "none",
+                    "fade-up",
+                    "fade-in",
+                    "slide-left",
+                    "slide-right",
+                    "zoom-in",
+                    "stagger-children",
+                  ],
+                },
+                parallaxSpeed: { type: "NUMBER" },
+                hasBgImage: { type: "BOOLEAN" },
               },
               required: [
                 "uid",
@@ -418,6 +665,9 @@ export async function generatePageArchitectureAction(params: {
                 "navLabel",
                 "surfaceTone",
                 "focusAngle",
+                "animPreset",
+                "parallaxSpeed",
+                "hasBgImage",
               ],
             },
           },
@@ -438,7 +688,7 @@ export async function generatePageArchitectureAction(params: {
     tagline?: string;
     primaryCtaLabel?: string;
     secondaryCtaLabel?: string;
-    sections?: SectionBlueprintSlot[];
+    sections?: Array<Partial<SectionBlueprintSlot>>;
   };
 
   const { data: parsed } = await callGeminiJson<RawArchitectureResponse>({
@@ -451,7 +701,13 @@ export async function generatePageArchitectureAction(params: {
   });
 
   if (parsed && Array.isArray(parsed.sections)) {
-    const byUid = new Map(parsed.sections.map((s) => [s.uid, s]));
+    const byUid = new Map(
+      parsed.sections
+        .filter((s): s is Partial<SectionBlueprintSlot> & { uid: string } =>
+          Boolean(s.uid),
+        )
+        .map((s) => [s.uid, s]),
+    );
     const usedAnchors = new Set<string>();
 
     const mergedSections: SectionBlueprintSlot[] = fallback.sections.map(
@@ -465,14 +721,36 @@ export async function generatePageArchitectureAction(params: {
         }
         usedAnchors.add(anchorId);
 
-        const validTone: SectionSurfaceTone = [
-          "base",
-          "alt",
-          "accent",
-          "contrast",
-        ].includes(aiSlot.surfaceTone)
-          ? aiSlot.surfaceTone
-          : fbSlot.surfaceTone;
+        const validTone: SectionSurfaceTone =
+          aiSlot.surfaceTone && VALID_SURFACE_TONES.includes(aiSlot.surfaceTone)
+            ? aiSlot.surfaceTone
+            : fbSlot.surfaceTone;
+
+        const isChrome = fbSlot.type === "header" || fbSlot.type === "footer";
+
+        const animPreset: SectionAnimPreset =
+          isChrome || fallback.motionLevel === "none"
+            ? "none"
+            : aiSlot.animPreset &&
+                VALID_ANIM_PRESETS.includes(aiSlot.animPreset)
+              ? aiSlot.animPreset
+              : fbSlot.animPreset;
+
+        const parallaxSpeed =
+          isChrome || fallback.parallaxScope === "none"
+            ? 0
+            : fallback.parallaxScope === "hero-only" && fbSlot.type !== "hero"
+              ? 0
+              : clampParallaxSpeed(aiSlot.parallaxSpeed, fbSlot.parallaxSpeed);
+
+        const hasBgImage =
+          isChrome || fallback.bgMediaMode === "none"
+            ? false
+            : fallback.bgMediaMode === "hero-only"
+              ? fbSlot.type === "hero"
+              : typeof aiSlot.hasBgImage === "boolean"
+                ? aiSlot.hasBgImage
+                : fbSlot.hasBgImage;
 
         return {
           uid: fbSlot.uid,
@@ -481,6 +759,11 @@ export async function generatePageArchitectureAction(params: {
           navLabel: aiSlot.navLabel?.trim() || fbSlot.navLabel,
           surfaceTone: fbSlot.type === "cta" ? validTone : fbSlot.surfaceTone,
           focusAngle: aiSlot.focusAngle?.trim() || fbSlot.focusAngle,
+          animPreset,
+          parallaxSpeed,
+          hasBgImage,
+          bgOverlayOpacity: fbSlot.bgOverlayOpacity,
+          countUpStats: fbSlot.countUpStats,
         };
       },
     );
@@ -508,14 +791,16 @@ export async function generatePageArchitectureAction(params: {
       tagline: parsed.tagline?.trim() || fallback.tagline,
       language,
       tone: brief.tone ?? "saas",
+      motionLevel: fallback.motionLevel,
+      parallaxScope: fallback.parallaxScope,
+      bgMediaMode: fallback.bgMediaMode,
+      enableScrollProgress: fallback.enableScrollProgress,
       primaryCtaLabel:
         parsed.primaryCtaLabel?.trim() || fallback.primaryCtaLabel,
       primaryCtaHref: contactSlot ? `#${contactSlot.anchorId}` : "#contact",
       secondaryCtaLabel:
         parsed.secondaryCtaLabel?.trim() || fallback.secondaryCtaLabel,
-      secondaryCtaHref: featureSlot
-        ? `#${featureSlot.anchorId}`
-        : "#features",
+      secondaryCtaHref: featureSlot ? `#${featureSlot.anchorId}` : "#features",
       sections: mergedSections,
       navLinks: navLinks.length > 0 ? navLinks : fallback.navLinks,
     };

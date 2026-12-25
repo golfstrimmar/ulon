@@ -37,14 +37,18 @@ REQUIREMENTS:
    - Convert all imperative DOM logic into idiomatic, declarative React "useState", "useCallback", and "useEffect" hooks.
    - Replace "onclick" or event listeners with React event handlers (e.g. onClick, onChange).
 
-3. Styling & Attributes:
+3. Motion, Parallax & Global Backgrounds:
+   - Preserve any "data-anim", "data-anim-stagger", "data-anim-duration", "data-anim-delay", "data-anim-once", "data-parallax", "data-parallax-mode", "data-parallax-mobile", "data-countup", and "data-scroll-progress" attributes on JSX elements, as well as "#ulon-global-site-bg" and ".section-bg" background layers.
+   - If the HTML or JS uses scroll-reveal, count-up, parallax, or scroll-progress attributes, implement a clean, self-contained "useEffect" in "src/App.tsx" (with IntersectionObserver, requestAnimationFrame scroll listener, prefers-reduced-motion check, and full cleanup on unmount) that sets "data-ulon-motion='ready'" on document.documentElement and drives reveal ("data-anim-state='in'"), parallax (via "el.style.translate" / "el.style.scale"), count-up, and progress scaleX.
+
+4. Styling & Attributes:
    - Use Tailwind CSS classes (convert HTML "class" to "className", "for" to "htmlFor").
    - Preserve all Tailwind utility classes from the original HTML.
    - For inline styles, convert them to React style objects (e.g. style={{ width: "100%" }}).
    - For SVG icons, use "<svg className='...' viewBox='...'><use href='#icon-name' xlinkHref='#icon-name' /></svg>".
    - For images, keep paths like "assets/image-name.webp".
 
-4. Code Quality:
+5. Code Quality:
    - Modern React with functional components and named/default exports.
    - Strict TypeScript syntax, clean formatting, no placeholders or ellipsis (...).
 `;
@@ -58,14 +62,6 @@ function prepareCssForPrompt(rawCss?: string): string {
     "data:image/inline;base64,[omitted]",
   );
   return withoutBase64.slice(0, 60000);
-}
-
-function stripMarkdownFences(raw: string): string {
-  return raw
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/, "")
-    .trim();
 }
 
 export async function generateReactProjectAction(

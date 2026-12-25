@@ -8,6 +8,7 @@ import {
 } from "../../themeTokens";
 import {
   DEMO_AVATARS,
+  DEMO_POSTERS,
   buildIntroNodes,
   cloneChevronIcon,
   cloneNodes,
@@ -21,6 +22,7 @@ import {
   makeIconNode,
   makeModalTriggerBlock,
   makeParagraphNode,
+  makeSectionBackgroundNode,
   makeUid,
   mergeInlineStyleWithNested,
   normalizeLegacyTemplateVars,
@@ -53,10 +55,12 @@ import {
   buildStoryContent,
 } from "./extraBuilders";
 import type {
+  SectionAnimPreset,
   SectionSurfaceTone,
   VisualDensity,
 } from "../../../generatePageArchitectureAction";
 
+import containerJson from "../../../../../public/json/container.json";
 import sliderJson from "../../../../../public/json/sliders/slider.json";
 import carouselJson from "../../../../../public/json/sliders/carousel.json";
 import centerScaleJson from "../../../../../public/json/sliders/swiper-center-scale.json";
@@ -97,6 +101,14 @@ export type TemplateSectionType =
   | "blog"
   | "story"
   | "countdown";
+
+function pickSectionPoster(sectionType: string): string {
+  let hash = 0;
+  for (let i = 0; i < sectionType.length; i += 1) {
+    hash = (hash * 31 + sectionType.charCodeAt(i)) >>> 0;
+  }
+  return DEMO_POSTERS[hash % DEMO_POSTERS.length];
+}
 
 function setHeaderTitleSafely(
   headerNode: HtmlNode,
@@ -142,7 +154,7 @@ function buildFeaturesContent(
     density === "maximal" ? "32px" : density === "clean" ? "20px" : "26px";
   const cardShadow =
     density === "maximal"
-      ? `0 20px 44px -16px color-mix(in srgb, ${t.primary} 26%, rgba(0,0,0,0.35)), ${t.shadow}`
+      ? `0 8px 20px -6px color-mix(in srgb, ${t.primary} 16%, rgba(0,0,0,0.16)), ${t.shadow}`
       : density === "clean"
         ? "none"
         : t.shadow;
@@ -163,7 +175,7 @@ function buildFeaturesContent(
     text: "",
     class: "ai-features__grid",
     style: isBento
-      ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 860px) { grid-template-columns: 1fr; }"
+      ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 1023px) { grid-template-columns: 1fr; }"
       : isRow
         ? "display: flex; flex-direction: column; gap: 16px; width: 100%;"
         : "display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; width: 100%;",
@@ -176,7 +188,7 @@ function buildFeaturesContent(
           : "ai-features__card",
         `${cardStyle}${
           isWide
-            ? " grid-column: span 2; @media (max-width: 860px) { grid-column: span 1; }"
+            ? " grid-column: span 2; @media (max-width: 1023px) { grid-column: span 1; }"
             : ""
         }${
           layoutVariant === "alternating"
@@ -191,7 +203,7 @@ function buildFeaturesContent(
         tag: "div",
         text: "",
         class: "ai-features__icon-box",
-        style: `display: inline-flex; align-items: center; justify-content: center; width: ${iconSizeBox}; height: ${iconSizeBox}; border-radius: ${t.radiusBtn}; background: ${density === "maximal" ? `linear-gradient(135deg, color-mix(in srgb, ${t.primary} 26%, ${t.surface}), color-mix(in srgb, ${t.accent} 22%, ${t.surface}))` : density === "clean" ? t.surfaceAlt : t.accentSubtle}; border: ${t.borderWidth} solid ${density === "maximal" ? `color-mix(in srgb, ${t.primary} 50%, transparent)` : density === "clean" ? t.border : `color-mix(in srgb, ${t.primary} 26%, transparent)`}; color: ${t.primary};${density === "maximal" ? ` box-shadow: 0 10px 24px -8px color-mix(in srgb, ${t.primary} 45%, transparent);` : ""} flex-shrink: 0;`,
+        style: `display: inline-flex; align-items: center; justify-content: center; width: ${iconSizeBox}; height: ${iconSizeBox}; border-radius: ${t.radiusBtn}; background: ${density === "maximal" ? `linear-gradient(135deg, color-mix(in srgb, ${t.primary} 26%, ${t.surface}), color-mix(in srgb, ${t.accent} 22%, ${t.surface}))` : density === "clean" ? t.surfaceAlt : t.accentSubtle}; border: ${t.borderWidth} solid ${density === "maximal" ? `color-mix(in srgb, ${t.primary} 50%, transparent)` : density === "clean" ? t.border : `color-mix(in srgb, ${t.primary} 26%, transparent)`}; color: ${t.primary};${density === "maximal" ? ` box-shadow: 0 4px 12px -4px color-mix(in srgb, ${t.primary} 22%, transparent);` : ""} flex-shrink: 0;`,
         attributes: {},
         children: [
           makeIconNode(
@@ -213,7 +225,7 @@ function buildFeaturesContent(
         class: "ai-features__num",
         style:
           density === "maximal"
-            ? `padding: 5px 11px; border-radius: ${t.radiusBtn}; background: ${t.primary}; border: ${t.borderWidth} solid ${t.primary}; font-family: ${t.fontMono}; font-size: 12px; font-weight: 700; color: ${t.onPrimary}; white-space: nowrap; box-shadow: 0 6px 16px -6px color-mix(in srgb, ${t.primary} 55%, transparent);`
+            ? `padding: 5px 11px; border-radius: ${t.radiusBtn}; background: ${t.primary}; border: ${t.borderWidth} solid ${t.primary}; font-family: ${t.fontMono}; font-size: 12px; font-weight: 700; color: ${t.onPrimary}; white-space: nowrap; box-shadow: 0 2px 8px -2px color-mix(in srgb, ${t.primary} 28%, transparent);`
             : `padding: 4px 9px; border-radius: ${t.radiusBtn}; background: ${t.surfaceAlt}; border: ${t.borderWidth} solid ${t.border}; font-family: ${t.fontMono}; font-size: 12px; font-weight: 700; color: ${t.primary}; white-space: nowrap;`,
         attributes: {},
         children: [],
@@ -266,9 +278,12 @@ function buildPricingContent(
   const isAlternating = layoutVariant === "alternating";
   const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
   const pricingPad =
-    density === "maximal" ? "36px 30px" : density === "clean" ? "24px 20px" : "30px 26px";
-  const pricingShadow =
-    density === "clean" ? "none" : t.shadow;
+    density === "maximal"
+      ? "36px 30px"
+      : density === "clean"
+        ? "24px 20px"
+        : "30px 26px";
+  const pricingShadow = density === "clean" ? "none" : t.shadow;
   const cardStyle = `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: ${pricingPad}; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; box-shadow: ${pricingShadow}; ${t.backdropCss} ${hoverCss}`;
   const scripts: HtmlNode[] = [];
 
@@ -277,161 +292,163 @@ function buildPricingContent(
       tag: "div",
       text: "",
       class: "ai-pricing__grid",
-    style: isAlternating
-      ? "display: flex; flex-direction: column; gap: 16px; width: 100%;"
-      : "display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; width: 100%; align-items: stretch;",
-    attributes: {},
-    children: plan.items.slice(0, 4).map((tier) => {
-      const card = makeCardNode(
-        tier.featured
-          ? "ai-pricing__card--featured ai-pricing__card"
-          : "ai-pricing__card",
-        `${cardStyle}${
-          isAlternating
-            ? " flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;"
-            : ""
-        }${
+      style: isAlternating
+        ? "display: flex; flex-direction: column; gap: 16px; width: 100%;"
+        : "display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; width: 100%; align-items: stretch;",
+      attributes: {},
+      children: plan.items.slice(0, 4).map((tier) => {
+        const card = makeCardNode(
           tier.featured
-            ? density === "maximal"
-              ? ` border-color: ${t.primary}; background: linear-gradient(160deg, color-mix(in srgb, ${t.primary} 15%, ${t.surface}), ${t.surface}); box-shadow: 0 28px 64px -16px color-mix(in srgb, ${t.primary} 38%, rgba(0,0,0,0.45)), ${t.shadow};`
-              : ` border-color: ${t.primary}; background: linear-gradient(180deg, color-mix(in srgb, ${t.primary} 6%, ${t.surface}), ${t.surface});`
-            : ""
-        }`,
-      );
+            ? "ai-pricing__card--featured ai-pricing__card"
+            : "ai-pricing__card",
+          `${cardStyle}${
+            isAlternating
+              ? " flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;"
+              : ""
+          }${
+            tier.featured
+              ? density === "maximal"
+                ? ` border-color: ${t.primary}; background: linear-gradient(160deg, color-mix(in srgb, ${t.primary} 15%, ${t.surface}), ${t.surface}); box-shadow: 0 10px 24px -8px color-mix(in srgb, ${t.primary} 22%, rgba(0,0,0,0.2)), ${t.shadow};`
+                : ` border-color: ${t.primary}; background: linear-gradient(180deg, color-mix(in srgb, ${t.primary} 6%, ${t.surface}), ${t.surface});`
+              : ""
+          }`,
+        );
 
-      const headerRow: HtmlNode = {
-        tag: "div",
-        text: "",
-        class: "ai-pricing__head",
-        style:
-          "display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;",
-        attributes: {},
-        children: [
-          makeHeadingNode(
-            "h3",
-            tier.title,
-            "ai-pricing__name",
-            `margin: 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeH3}; line-height: ${t.lhHeading}; font-weight: 700; color: ${t.title};`,
+        const headerRow: HtmlNode = {
+          tag: "div",
+          text: "",
+          class: "ai-pricing__head",
+          style:
+            "display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;",
+          attributes: {},
+          children: [
+            makeHeadingNode(
+              "h3",
+              tier.title,
+              "ai-pricing__name",
+              `margin: 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeH3}; line-height: ${t.lhHeading}; font-weight: 700; color: ${t.title};`,
+            ),
+            ...(density !== "clean" && (tier.tag || tier.featured)
+              ? [
+                  {
+                    tag: "span",
+                    text: tier.tag || (tier.featured ? "Popular" : ""),
+                    class: "ai-pricing__tag",
+                    style: `padding: 3px 9px; border-radius: ${t.radiusBtn}; background: ${
+                      tier.featured ? t.primary : t.accentSubtle
+                    }; color: ${tier.featured ? t.onPrimary : t.primary}; font-family: ${t.fontMono}; font-size: 11px; font-weight: 700; white-space: nowrap;`,
+                    attributes: {},
+                    children: [],
+                  },
+                ]
+              : []),
+          ],
+        };
+
+        const cardChildren: HtmlNode[] = [
+          headerRow,
+          {
+            tag: "div",
+            text: tier.price || "",
+            class: "ai-pricing__price",
+            style: `font-family: ${t.fontDisplay}; font-size: ${density === "maximal" ? `calc(${t.sizeH1} * 1.12)` : t.sizeH1}; line-height: 1.1; font-weight: 800; color: ${t.primary};`,
+            attributes: {},
+            children: [],
+          },
+          makeParagraphNode(
+            tier.description,
+            "ai-pricing__desc",
+            `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; line-height: ${t.lhBody}; color: ${t.text};`,
           ),
-          ...(density !== "clean" && (tier.tag || tier.featured)
-            ? [
+        ];
+
+        if (
+          Array.isArray(tier.bullets) &&
+          tier.bullets.length > 0 &&
+          !isAlternating
+        ) {
+          cardChildren.push({
+            tag: "ul",
+            text: "",
+            class: "ai-pricing__list",
+            style:
+              "list-style: none; margin: 6px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 9px;",
+            attributes: {},
+            children: tier.bullets.slice(0, 5).map((b) => ({
+              tag: "li",
+              text: "",
+              class: "ai-pricing__list-item",
+              style: `display: flex; align-items: center; gap: 10px; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; color: ${t.text};`,
+              attributes: {},
+              children: [
                 {
                   tag: "span",
-                  text: tier.tag || (tier.featured ? "Popular" : ""),
-                  class: "ai-pricing__tag",
-                  style: `padding: 3px 9px; border-radius: ${t.radiusBtn}; background: ${
-                    tier.featured ? t.primary : t.accentSubtle
-                  }; color: ${tier.featured ? t.onPrimary : t.primary}; font-family: ${t.fontMono}; font-size: 11px; font-weight: 700; white-space: nowrap;`,
+                  text: "✓",
+                  class: "ai-pricing__check",
+                  style: `display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: ${t.accentSubtle}; color: ${t.primary}; font-size: 11px; font-weight: 800; flex-shrink: 0;`,
                   attributes: {},
                   children: [],
                 },
-              ]
-            : []),
-        ],
-      };
-
-      const cardChildren: HtmlNode[] = [
-        headerRow,
-        {
-          tag: "div",
-          text: tier.price || "",
-          class: "ai-pricing__price",
-          style: `font-family: ${t.fontDisplay}; font-size: ${density === "maximal" ? `calc(${t.sizeH1} * 1.12)` : t.sizeH1}; line-height: 1.1; font-weight: 800; color: ${t.primary};`,
-          attributes: {},
-          children: [],
-        },
-        makeParagraphNode(
-          tier.description,
-          "ai-pricing__desc",
-          `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; line-height: ${t.lhBody}; color: ${t.text};`,
-        ),
-      ];
-
-      if (
-        Array.isArray(tier.bullets) &&
-        tier.bullets.length > 0 &&
-        !isAlternating
-      ) {
-        cardChildren.push({
-          tag: "ul",
-          text: "",
-          class: "ai-pricing__list",
-          style:
-            "list-style: none; margin: 6px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 9px;",
-          attributes: {},
-          children: tier.bullets.slice(0, 5).map((b) => ({
-            tag: "li",
-            text: "",
-            class: "ai-pricing__list-item",
-            style: `display: flex; align-items: center; gap: 10px; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; color: ${t.text};`,
-            attributes: {},
-            children: [
-              {
-                tag: "span",
-                text: "✓",
-                class: "ai-pricing__check",
-                style: `display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: ${t.accentSubtle}; color: ${t.primary}; font-size: 11px; font-weight: 800; flex-shrink: 0;`,
-                attributes: {},
-                children: [],
-              },
-              {
-                tag: "span",
-                text: b,
-                class: "ai-pricing__list-text",
-                style: "",
-                attributes: {},
-                children: [],
-              },
-            ],
-          })),
-        });
-      }
-
-      const tierLabel = tier.ctaLabel || plan.primaryButtonLabel || "Select";
-      const tierHref = tier.ctaHref || "#contact";
-      const tierClass = tier.featured
-        ? "ai-pricing__cta--featured ai-pricing__cta"
-        : "ai-pricing__cta";
-      const tierVariant: "primary" | "secondary" = tier.featured
-        ? "primary"
-        : "secondary";
-
-      let ctaBtn: HtmlNode;
-      if (shouldUseActionModal(tierLabel, tierHref)) {
-        const modalRes = makeModalTriggerBlock({
-          label: tierLabel,
-          modalTitle: tier.price ? `${tier.title} · ${tier.price}` : tier.title,
-          modalText: tier.description,
-          submitLabel: tierLabel,
-          className: tierClass,
-          variant: tierVariant,
-          buttonStyle: !isAlternating
-            ? `--btn-bg: ${tierVariant === "primary" ? t.primary : t.surface}; --btn-hover: ${tierVariant === "primary" ? t.primaryHover : t.surfaceAlt}; --btn-color: ${tierVariant === "primary" ? t.onPrimary : t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; width: 100%; padding: 12px 24px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; box-sizing: border-box; box-shadow: ${t.shadow}; transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; transform: translateY(-1px); }`
-            : undefined,
-          containerStyle: !isAlternating
-            ? "margin-top: auto; width: 100%; display: block;"
-            : undefined,
-          theme,
-        });
-        ctaBtn = modalRes.node;
-        scripts.push(...modalRes.scripts);
-      } else {
-        ctaBtn = makeButtonLinkNode(
-          tierLabel,
-          tierHref,
-          tierClass,
-          tierVariant,
-          theme,
-        );
-        if (!isAlternating) {
-          ctaBtn.style = `${ctaBtn.style} margin-top: auto; width: 100%; box-sizing: border-box;`;
+                {
+                  tag: "span",
+                  text: b,
+                  class: "ai-pricing__list-text",
+                  style: "",
+                  attributes: {},
+                  children: [],
+                },
+              ],
+            })),
+          });
         }
-      }
-      cardChildren.push(ctaBtn);
 
-      card.children = cardChildren;
-      return card;
-    }),
+        const tierLabel = tier.ctaLabel || plan.primaryButtonLabel || "Select";
+        const tierHref = tier.ctaHref || "#contact";
+        const tierClass = tier.featured
+          ? "ai-pricing__cta--featured ai-pricing__cta"
+          : "ai-pricing__cta";
+        const tierVariant: "primary" | "secondary" = tier.featured
+          ? "primary"
+          : "secondary";
+
+        let ctaBtn: HtmlNode;
+        if (shouldUseActionModal(tierLabel, tierHref)) {
+          const modalRes = makeModalTriggerBlock({
+            label: tierLabel,
+            modalTitle: tier.price
+              ? `${tier.title} · ${tier.price}`
+              : tier.title,
+            modalText: tier.description,
+            submitLabel: tierLabel,
+            className: tierClass,
+            variant: tierVariant,
+            buttonStyle: !isAlternating
+              ? `--btn-bg: ${tierVariant === "primary" ? t.primary : t.surface}; --btn-hover: ${tierVariant === "primary" ? t.primaryHover : t.surfaceAlt}; --btn-color: ${tierVariant === "primary" ? t.onPrimary : t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; width: 100%; padding: 12px 24px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; box-sizing: border-box; box-shadow: ${t.shadow}; transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; transform: translateY(-1px); }`
+              : undefined,
+            containerStyle: !isAlternating
+              ? "margin-top: auto; width: 100%; display: block;"
+              : undefined,
+            theme,
+          });
+          ctaBtn = modalRes.node;
+          scripts.push(...modalRes.scripts);
+        } else {
+          ctaBtn = makeButtonLinkNode(
+            tierLabel,
+            tierHref,
+            tierClass,
+            tierVariant,
+            theme,
+          );
+          if (!isAlternating) {
+            ctaBtn.style = `${ctaBtn.style} margin-top: auto; width: 100%; box-sizing: border-box;`;
+          }
+        }
+        cardChildren.push(ctaBtn);
+
+        card.children = cardChildren;
+        return card;
+      }),
     },
     scripts,
   };
@@ -744,10 +761,14 @@ function buildTestimonialsContent(
           findNodeByClass(slide.children || [], "slide-content");
         if (contentBox) {
           const cardPad =
-            density === "maximal" ? "30px" : density === "clean" ? "20px" : "24px";
+            density === "maximal"
+              ? "30px"
+              : density === "clean"
+                ? "20px"
+                : "24px";
           const cardShadow =
             density === "maximal"
-              ? `0 22px 50px -16px color-mix(in srgb, ${t.primary} 30%, rgba(0,0,0,0.4)), ${t.shadow}`
+              ? `0 8px 20px -6px color-mix(in srgb, ${t.primary} 18%, rgba(0,0,0,0.16)), ${t.shadow}`
               : density === "clean"
                 ? "none"
                 : t.shadow;
@@ -866,10 +887,14 @@ function buildTestimonialsContent(
           findNodeByClass(slide.children || [], "slide-content");
         if (contentBox) {
           const cardPad =
-            density === "maximal" ? "30px" : density === "clean" ? "20px" : "24px";
+            density === "maximal"
+              ? "30px"
+              : density === "clean"
+                ? "20px"
+                : "24px";
           const cardShadow =
             density === "maximal"
-              ? `0 22px 50px -16px color-mix(in srgb, ${t.primary} 30%, rgba(0,0,0,0.4)), ${t.shadow}`
+              ? `0 8px 20px -6px color-mix(in srgb, ${t.primary} 18%, rgba(0,0,0,0.16)), ${t.shadow}`
               : density === "clean"
                 ? "none"
                 : t.shadow;
@@ -904,7 +929,7 @@ function buildTestimonialsContent(
       text: "",
       class: "ai-reviews__grid",
       style: isBento
-        ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 860px) { grid-template-columns: 1fr; }"
+        ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 1023px) { grid-template-columns: 1fr; }"
         : isRow
           ? "display: flex; flex-direction: column; gap: 16px; width: 100%;"
           : "display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; width: 100%;",
@@ -917,7 +942,7 @@ function buildTestimonialsContent(
             : "ai-reviews__card",
           `${cardStyle}${
             isWide
-              ? " grid-column: span 2; @media (max-width: 860px) { grid-column: span 1; }"
+              ? " grid-column: span 2; @media (max-width: 1023px) { grid-column: span 1; }"
               : ""
           }`,
         );
@@ -1113,16 +1138,6 @@ function buildContactContent(
     contactSection.class = "contact-section";
     contactSection.style = `${t.rootVarsDecl} --contact-bg: ${t.bg}; --contact-card-bg: ${t.surface}; --contact-title: ${t.title}; --contact-text: ${t.text}; --contact-accent: ${t.primary}; --contact-accent-hover: ${t.primaryHover}; --contact-on-accent: ${t.onPrimary}; --contact-border: ${t.border}; width: 100%; padding: 72px 20px; background-color: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; position: relative; box-sizing: border-box;`;
 
-    const containerEl = findNodeByClass(
-      contactSection.children || [],
-      "container",
-    );
-    if (containerEl) {
-      containerEl.class = "ai-contact__container container";
-      containerEl.style =
-        "width: 100%; max-width: 640px; margin: 0 auto; padding: 0; box-sizing: border-box; text-align: center;";
-    }
-
     const titleEl = findNodeByClass(
       contactSection.children || [],
       "contact-section__title",
@@ -1148,6 +1163,29 @@ function buildContactContent(
     );
     if (innerForm) {
       hydrateContactFormNode(innerForm, plan, theme, { fullWidth: true });
+    }
+
+    const containerEl = findNodeByClass(
+      contactSection.children || [],
+      "container",
+    );
+    if (containerEl) {
+      const containerTpl = cloneNodes(containerJson)[0];
+      containerEl.class = "container";
+      containerEl.style = containerTpl.style || containerEl.style;
+      containerEl.children = [
+        {
+          tag: "div",
+          text: "",
+          class: "ai-contact__wrap",
+          style:
+            "width: 100%; max-width: 640px; margin: 0 auto; padding: 0; box-sizing: border-box; text-align: center;",
+          attributes: {},
+          children: Array.isArray(containerEl.children)
+            ? containerEl.children
+            : [],
+        },
+      ];
     }
 
     return { node: contactSection, scripts, isStandaloneSection: true };
@@ -1202,7 +1240,7 @@ function buildContactContent(
         text: "",
         class: "ai-contact__split",
         style:
-          "display: grid; grid-template-columns: minmax(260px, 0.85fr) minmax(320px, 1.15fr); gap: 28px; width: 100%; align-items: stretch; @media (max-width: 860px) { grid-template-columns: 1fr; }",
+          "display: grid; grid-template-columns: minmax(260px, 0.85fr) minmax(320px, 1.15fr); gap: 28px; width: 100%; align-items: stretch; @media (max-width: 1023px) { grid-template-columns: 1fr; }",
         attributes: {},
         children: [infoCard, templateForm],
       },
@@ -1335,6 +1373,11 @@ export function buildSectionFromTemplates(params: {
   anchorId?: string;
   surfaceTone?: SectionSurfaceTone;
   density?: VisualDensity;
+  animPreset?: SectionAnimPreset;
+  parallaxSpeed?: number;
+  hasBgImage?: boolean;
+  bgOverlayOpacity?: number;
+  countUpStats?: boolean;
 }): HtmlNode[] {
   const {
     plan,
@@ -1346,6 +1389,11 @@ export function buildSectionFromTemplates(params: {
     anchorId,
     surfaceTone = "base",
     density = "rich",
+    animPreset = "none",
+    parallaxSpeed = 0,
+    hasBgImage = false,
+    bgOverlayOpacity = 0.88,
+    countUpStats = false,
   } = params;
   const prefix = `ai-${sectionType}`;
   const dualTheme = theme.css ? theme : buildDualLayerThemeProxy(theme, prefix);
@@ -1462,6 +1510,7 @@ export function buildSectionFromTemplates(params: {
       effectiveLayoutVariant,
       dualTheme,
       displayMode,
+      countUpStats,
     );
     contentNode = res.node;
     pushUniqueScripts(res.scripts);
@@ -1551,16 +1600,58 @@ export function buildSectionFromTemplates(params: {
     );
   }
 
+  const bgImageSrc = pickSectionPoster(sectionType);
+
   let sectionNode: HtmlNode;
   if (isStandaloneSection) {
     const surfaceCss = getSectionSurfaceCss(surfaceTone, density, dualTheme);
+    const innerContainer = findNodeByClass(
+      contentNode.children || [],
+      "container",
+    );
+    if (innerContainer) {
+      innerContainer.style = mergeInlineStyleWithNested(
+        innerContainer.style,
+        "position: relative; z-index: 1;",
+      );
+      if (animPreset && animPreset !== "none") {
+        innerContainer.attributes = {
+          ...(innerContainer.attributes || {}),
+          "data-anim":
+            animPreset === "stagger-children" ? "fade-up" : animPreset,
+        };
+      }
+    } else if (animPreset && animPreset !== "none") {
+      contentNode.attributes = {
+        ...(contentNode.attributes || {}),
+        "data-anim": animPreset === "stagger-children" ? "fade-up" : animPreset,
+      };
+    }
+
+    const standaloneChildren = hasBgImage
+      ? [
+          makeSectionBackgroundNode({
+            sectionClass,
+            theme: dualTheme,
+            bgImageSrc,
+            overlayOpacity: bgOverlayOpacity,
+            parallaxSpeed,
+          }),
+          ...(Array.isArray(contentNode.children) ? contentNode.children : []),
+        ]
+      : contentNode.children;
+
     sectionNode = {
       ...contentNode,
       attributes: {
         ...(contentNode.attributes || {}),
         ...(anchorId ? { id: anchorId } : {}),
       },
-      style: mergeInlineStyleWithNested(contentNode.style, surfaceCss),
+      style: mergeInlineStyleWithNested(
+        contentNode.style,
+        `${surfaceCss} position: relative; overflow: hidden;`,
+      ),
+      children: standaloneChildren,
     };
   } else {
     sectionNode = wrapInSectionLayout({
@@ -1573,6 +1664,11 @@ export function buildSectionFromTemplates(params: {
       anchorId,
       surfaceTone,
       density,
+      animPreset,
+      parallaxSpeed,
+      hasBgImage,
+      bgImageSrc,
+      bgOverlayOpacity,
     });
   }
 

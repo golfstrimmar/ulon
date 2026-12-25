@@ -20,6 +20,7 @@ import {
   type HeroAiPlan,
 } from "./ai/builders/heroTemplateBuilder";
 import type {
+  SectionAnimPreset,
   SectionSurfaceTone,
   SiteBriefInput,
   SiteLanguage,
@@ -38,6 +39,11 @@ export interface GenerateAiHeroParams {
   anchorId?: string;
   surfaceTone?: SectionSurfaceTone;
   density?: VisualDensity;
+  animPreset?: SectionAnimPreset;
+  parallaxSpeed?: number;
+  hasBgImage?: boolean;
+  bgOverlayOpacity?: number;
+  countUpStats?: boolean;
   primaryCtaLabel?: string;
   primaryCtaHref?: string;
   secondaryCtaLabel?: string;
@@ -179,6 +185,11 @@ export async function generateAiHeroAction(
     anchorId = "hero",
     surfaceTone = "base",
     density = "rich",
+    animPreset,
+    parallaxSpeed,
+    hasBgImage,
+    bgOverlayOpacity,
+    countUpStats,
     primaryCtaLabel,
     primaryCtaHref,
     secondaryCtaLabel,
@@ -314,6 +325,29 @@ export async function generateAiHeroAction(
       ? heroAsSlider
       : /slider|слайдер|bunner|banner|баннер/i.test(prompt);
 
+  const resolvedAnimPreset: SectionAnimPreset =
+    animPreset ??
+    (brief?.motionLevel && brief.motionLevel !== "none" ? "fade-up" : "none");
+
+  const resolvedParallaxSpeed =
+    typeof parallaxSpeed === "number"
+      ? parallaxSpeed
+      : brief?.parallaxScope && brief.parallaxScope !== "none"
+        ? 0.22
+        : 0;
+
+  const resolvedHasBgImage =
+    typeof hasBgImage === "boolean"
+      ? hasBgImage
+      : brief?.bgMediaMode
+        ? brief.bgMediaMode !== "none"
+        : undefined;
+
+  const resolvedCountUp =
+    typeof countUpStats === "boolean"
+      ? countUpStats
+      : Boolean(brief?.motionLevel && brief.motionLevel !== "none");
+
   const rawNodes: HtmlNode[] = buildHeroFromTemplates({
     plan,
     theme: renderTheme,
@@ -323,6 +357,11 @@ export async function generateAiHeroAction(
     anchorId,
     surfaceTone,
     density,
+    animPreset: resolvedAnimPreset,
+    parallaxSpeed: resolvedParallaxSpeed,
+    hasBgImage: resolvedHasBgImage,
+    bgOverlayOpacity,
+    countUpStats: resolvedCountUp,
   });
 
   const nodes = applySectionScopeModifiers(rawNodes, makeShortUid());

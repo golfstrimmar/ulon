@@ -86,8 +86,20 @@ export function usePreviewHeight({
       const scrollY = win.scrollY || doc.documentElement.scrollTop || 0;
 
       children.forEach((child) => {
+        if (
+          child.id === "ulon-global-site-bg" ||
+          child.hasAttribute("data-scroll-progress")
+        ) {
+          return;
+        }
         const style = win.getComputedStyle(child);
-        if (style.display === "none" || style.visibility === "hidden") return;
+        if (
+          style.display === "none" ||
+          style.visibility === "hidden" ||
+          style.position === "fixed"
+        ) {
+          return;
+        }
 
         const rect = child.getBoundingClientRect();
         const marginBottom = parseFloat(style.marginBottom) || 0;
@@ -115,9 +127,34 @@ export function usePreviewHeight({
       requestAnimationFrame(update);
     });
     resizeObserver.observe(doc.body);
-    resizeObserver.observe(doc.documentElement);
 
-    const mutationObserver = new MutationObserver(() => {
+    const isMotionOnlyMutation = (mutation: MutationRecord): boolean => {
+      if (mutation.type !== "attributes") return false;
+      const target = mutation.target;
+      if (target.nodeType !== 1) return false;
+      const el = target as Element;
+      const attr = mutation.attributeName;
+      if (
+        attr === "data-anim-state" ||
+        attr === "data-scrolled" ||
+        attr === "data-countup-done" ||
+        attr === "data-ulon-motion"
+      ) {
+        return true;
+      }
+      if (
+        attr === "style" &&
+        (el.hasAttribute("data-parallax") ||
+          el.hasAttribute("data-scroll-progress") ||
+          el.closest("#ulon-global-site-bg") !== null)
+      ) {
+        return true;
+      }
+      return false;
+    };
+
+    const mutationObserver = new MutationObserver((mutations) => {
+      if (mutations.every(isMotionOnlyMutation)) return;
       requestAnimationFrame(update);
     });
     mutationObserver.observe(doc.body, {

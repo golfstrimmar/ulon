@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   SectionDisplayMode,
   SectionLayoutVariant,
   SectionType,
@@ -12,6 +12,9 @@ import {
   type FooterBuilderOptions,
 } from "@/actions/ai/builders/footer/footerTemplateBuilder";
 import type {
+  BgMediaMode,
+  MotionLevel,
+  ParallaxScope,
   SiteLanguage,
   SiteTone,
   VisualDensity,
@@ -820,6 +823,55 @@ export const VISUAL_DENSITY_OPTIONS: Array<{
     id: "maximal",
     label: "Maximal",
     desc: "Крупные превью, свечения и акценты",
+  },
+];
+
+export const MOTION_LEVEL_OPTIONS: Array<{
+  id: MotionLevel;
+  label: string;
+  desc: string;
+}> = [
+  { id: "none", label: "Off", desc: "Без анимаций при скролле" },
+  { id: "subtle", label: "Subtle", desc: "Мягкое появление секций" },
+  {
+    id: "expressive",
+    label: "Expressive",
+    desc: "Каскад карточек, счётчики и прогресс-бар",
+  },
+  {
+    id: "showcase",
+    label: "Showcase",
+    desc: "Максимум динамики: слайды, зум, каскады",
+  },
+];
+
+export const PARALLAX_SCOPE_OPTIONS: Array<{
+  id: ParallaxScope;
+  label: string;
+  desc: string;
+}> = [
+  { id: "none", label: "Off", desc: "Без параллакса" },
+  { id: "hero-only", label: "Hero", desc: "Лёгкий параллакс только в Hero" },
+  { id: "ambient", label: "Ambient", desc: "Hero и акцентные секции" },
+  { id: "sections", label: "All", desc: "Параллакс фонов по всей странице" },
+];
+
+export const BG_MEDIA_MODE_OPTIONS: Array<{
+  id: BgMediaMode;
+  label: string;
+  desc: string;
+}> = [
+  { id: "none", label: "Off", desc: "Только чистые цветовые фоны" },
+  { id: "hero-only", label: "Hero", desc: "Фоновое фото только в Hero" },
+  {
+    id: "alternating",
+    label: "Rhythm",
+    desc: "Чередование секций с фоновыми фото",
+  },
+  {
+    id: "rich",
+    label: "Rich",
+    desc: "Атмосферные фоновые слои почти везде",
   },
 ];
 

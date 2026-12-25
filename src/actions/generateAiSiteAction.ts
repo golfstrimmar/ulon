@@ -1,4 +1,4 @@
-﻿"use server";
+"use server";
 
 import type { HtmlNode } from "@/types/HtmlNode";
 import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
@@ -17,6 +17,7 @@ import {
 import { detectSectionType } from "./ai/fallbacks/sectionTypeDetector";
 import { buildFallbackSectionPlan } from "./ai/fallbacks/sectionFallbacks";
 import type {
+  SectionAnimPreset,
   SectionSurfaceTone,
   SiteBriefInput,
   SiteLanguage,
@@ -84,6 +85,11 @@ export interface GenerateSectionParams {
   anchorId?: string;
   surfaceTone?: SectionSurfaceTone;
   density?: VisualDensity;
+  animPreset?: SectionAnimPreset;
+  parallaxSpeed?: number;
+  hasBgImage?: boolean;
+  bgOverlayOpacity?: number;
+  countUpStats?: boolean;
   focusAngle?: string;
   brandName?: string;
   primaryCtaLabel?: string;
@@ -154,6 +160,11 @@ export async function generateAiSectionAction({
   anchorId,
   surfaceTone = "base",
   density = "rich",
+  animPreset,
+  parallaxSpeed = 0,
+  hasBgImage = false,
+  bgOverlayOpacity,
+  countUpStats,
   focusAngle,
   brandName,
   primaryCtaLabel,
@@ -215,6 +226,11 @@ export async function generateAiSectionAction({
       anchorId,
       surfaceTone,
       density,
+      animPreset,
+      parallaxSpeed,
+      hasBgImage,
+      bgOverlayOpacity,
+      countUpStats,
       primaryCtaLabel,
       primaryCtaHref,
     });
@@ -355,7 +371,12 @@ export async function generateAiSectionAction({
   }
 
   if (!plan) {
-    plan = buildFallbackSectionPlan(prompt, templateType, language, displayMode);
+    plan = buildFallbackSectionPlan(
+      prompt,
+      templateType,
+      language,
+      displayMode,
+    );
   }
 
   if (primaryCtaLabel && templateType === "cta") {
@@ -364,6 +385,19 @@ export async function generateAiSectionAction({
   if (primaryCtaHref && templateType === "cta") {
     plan.primaryButtonHref = primaryCtaHref;
   }
+
+  const resolvedAnimPreset: SectionAnimPreset =
+    animPreset ??
+    (brief?.motionLevel && brief.motionLevel !== "none" ? "fade-up" : "none");
+
+  const resolvedCountUp =
+    typeof countUpStats === "boolean"
+      ? countUpStats
+      : Boolean(
+          templateType === "stats" &&
+          brief?.motionLevel &&
+          brief.motionLevel !== "none",
+        );
 
   const nodes: HtmlNode[] = buildSectionFromTemplates({
     plan,
@@ -375,6 +409,11 @@ export async function generateAiSectionAction({
     anchorId: anchorId || templateType,
     surfaceTone,
     density,
+    animPreset: resolvedAnimPreset,
+    parallaxSpeed,
+    hasBgImage,
+    bgOverlayOpacity,
+    countUpStats: resolvedCountUp,
   });
 
   return {

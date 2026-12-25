@@ -29,6 +29,7 @@ import {
 } from "@/store/figmaColorStorage";
 import {
   DB_KEY,
+  SITE_FX_STYLE_ID,
   renderTree,
   extractFontFamilies,
   buildDocument,
@@ -52,6 +53,17 @@ import {
   type ThemeMapping,
 } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import { useThemeMappingStore } from "@/app/plaza/components/ThemeMapping/store/useThemeMappingStore";
+import {
+  DEFAULT_GLOBAL_SITE_BG,
+  buildUlonMotionScript,
+  ULON_MOTION_COMPONENT_NAME,
+  type GlobalSiteBackgroundConfig,
+} from "@/actions/ai/motionPresets";
+import {
+  buildGlobalSiteFxRenderArtifacts,
+  getGlobalSiteFx,
+  SITE_FX_UPDATED_EVENT,
+} from "@/store/siteFxStorage";
 
 function restoreMissingFontFacesInScss(
   scss: string,
@@ -117,6 +129,59 @@ function mergeColorVariablesWithScss(
   return extra.length > 0 ? [...baseColors, ...extra] : baseColors;
 }
 
+function resolveScriptsWithAutoMotion(
+  scripts: Record<string, string>,
+  bodyHtml: string,
+  needsMotionFromSiteFx: boolean,
+): Record<string, string> {
+  const combined = Object.values(scripts).join("\n");
+  const hasMotion =
+    combined.includes(ULON_MOTION_COMPONENT_NAME) ||
+    combined.includes("__ulonMotionReinit");
+
+  const needsMotion =
+    needsMotionFromSiteFx ||
+    /\bdata-(?:anim|anim-stagger|parallax|countup|scroll-progress)\b/i.test(
+      bodyHtml,
+    );
+
+  if (!needsMotion || hasMotion) return scripts;
+  return {
+    ...scripts,
+    __ulon_auto_motion: buildUlonMotionScript(),
+  };
+}
+
+function reinitMotionInIframe(doc: Document): void {
+  const win = doc.defaultView as
+    (Window & { __ulonMotionReinit?: () => void }) | null;
+  if (win && typeof win.__ulonMotionReinit === "function") {
+    win.__ulonMotionReinit();
+  }
+}
+
+function patchSiteFxNodesInIframe(
+  doc: Document,
+  siteFx: GlobalSiteBackgroundConfig,
+): boolean {
+  const artifacts = buildGlobalSiteFxRenderArtifacts(siteFx);
+
+  if (doc.head) {
+    injectStyleTag(doc, SITE_FX_STYLE_ID, artifacts.cssText);
+  }
+
+  if (doc.body) {
+    doc.getElementById("ulon-global-site-bg")?.remove();
+    doc.querySelectorAll(".ulon-reading-progress").forEach((el) => el.remove());
+
+    if (artifacts.htmlPrefix) {
+      doc.body.insertAdjacentHTML("afterbegin", artifacts.htmlPrefix);
+    }
+  }
+
+  return artifacts.needsMotionScript;
+}
+
 export function usePreviewAreaProviderState() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const currentBodyHtmlRef = useRef<string>("");
@@ -165,6 +230,9 @@ export function usePreviewAreaProviderState() {
   const [currentBodyHtml, setCurrentBodyHtml] = useState<string>("");
   const colorVariablesRef = useRef<string[]>([]);
   const themeMappingCssRef = useRef<string>("");
+  const siteFxRef = useRef<GlobalSiteBackgroundConfig>({
+    ...DEFAULT_GLOBAL_SITE_BG,
+  });
 
   const rebuildEntireIframe = useCallback(
     (
@@ -175,6 +243,7 @@ export function usePreviewAreaProviderState() {
       scripts = scriptsJsRef.current,
       colors = colorVariablesRef.current,
       themeCss = themeMappingCssRef.current,
+      siteFx = siteFxRef.current,
     ) => {
       currentBodyHtmlRef.current = bodyHtml;
       setCurrentBodyHtml(bodyHtml);
@@ -206,6 +275,7 @@ export function usePreviewAreaProviderState() {
         scriptsJs: scripts,
         colorVariables: colors,
         themeMappingCss: themeCss,
+        siteFx,
       });
 
       const docWithId = rawDoc.replace(
@@ -245,6 +315,7 @@ export function usePreviewAreaProviderState() {
     }
 
     isIframeDocReadyRef.current = true;
+    const siteFxArtifacts = buildGlobalSiteFxRenderArtifacts(siteFxRef.current);
 
     if (doc.head) {
       const latestColorsCss = buildRootColorTokensText(
@@ -262,6 +333,12 @@ export function usePreviewAreaProviderState() {
         injectStyleTag(doc, THEME_MAPPING_STYLE_ID, themeMappingCssRef.current);
       }
 
+      const existingSiteFxCss =
+        doc.getElementById(SITE_FX_STYLE_ID)?.textContent || "";
+      if (siteFxArtifacts.cssText !== existingSiteFxCss) {
+        injectStyleTag(doc, SITE_FX_STYLE_ID, siteFxArtifacts.cssText);
+      }
+
       const existingStylesCss =
         doc.getElementById("compiled-classes-styles")?.textContent || "";
       if (compiledCssRef.current !== existingStylesCss) {
@@ -273,7 +350,9 @@ export function usePreviewAreaProviderState() {
     let bodyChanged = false;
     if (doc.body && currentBodyHtmlRef.current.trim()) {
       if (renderedBodyHtmlInDocRef.current !== currentBodyHtmlRef.current) {
-        doc.body.innerHTML = currentBodyHtmlRef.current;
+        doc.body.innerHTML = siteFxArtifacts.htmlPrefix
+          ? `${siteFxArtifacts.htmlPrefix}\n${currentBodyHtmlRef.current}`
+          : currentBodyHtmlRef.current;
         renderedBodyHtmlInDocRef.current = currentBodyHtmlRef.current;
         bodyChanged = true;
 
@@ -287,13 +366,19 @@ export function usePreviewAreaProviderState() {
         }
       }
 
-      const currentScriptsSig = getScriptsSignature(scriptsJsRef.current);
+      const effectiveScripts = resolveScriptsWithAutoMotion(
+        scriptsJsRef.current,
+        currentBodyHtmlRef.current,
+        siteFxArtifacts.needsMotionScript,
+      );
+      const currentScriptsSig = getScriptsSignature(effectiveScripts);
       if (
         bodyChanged ||
         renderedScriptsSigInDocRef.current !== currentScriptsSig
       ) {
-        injectBundleScripts(doc, scriptsJsRef.current);
+        injectBundleScripts(doc, effectiveScripts);
         renderedScriptsSigInDocRef.current = currentScriptsSig;
+        reinitMotionInIframe(doc);
       }
     }
 
@@ -395,6 +480,9 @@ export function usePreviewAreaProviderState() {
 
         const iframeDoc = canPatchIframeDom();
         if (iframeDoc && nextHtml.trim()) {
+          const siteFxArtifacts = buildGlobalSiteFxRenderArtifacts(
+            siteFxRef.current,
+          );
           currentBodyHtmlRef.current = nextHtml;
           setCurrentBodyHtml(nextHtml);
           setIsEmpty(false);
@@ -408,7 +496,9 @@ export function usePreviewAreaProviderState() {
             renderedCssInDocRef.current = compiledCssRef.current;
           }
 
-          iframeDoc.body.innerHTML = nextHtml;
+          iframeDoc.body.innerHTML = siteFxArtifacts.htmlPrefix
+            ? `${siteFxArtifacts.htmlPrefix}\n${nextHtml}`
+            : nextHtml;
           renderedBodyHtmlInDocRef.current = nextHtml;
 
           const clickedKey = useCanvasStore.getState().clickedKey;
@@ -420,10 +510,15 @@ export function usePreviewAreaProviderState() {
             } catch {}
           }
 
-          injectBundleScripts(iframeDoc, scriptsJsRef.current);
-          renderedScriptsSigInDocRef.current = getScriptsSignature(
+          const effectiveScripts = resolveScriptsWithAutoMotion(
             scriptsJsRef.current,
+            nextHtml,
+            siteFxArtifacts.needsMotionScript,
           );
+          injectBundleScripts(iframeDoc, effectiveScripts);
+          renderedScriptsSigInDocRef.current =
+            getScriptsSignature(effectiveScripts);
+          reinitMotionInIframe(iframeDoc);
           return;
         }
 
@@ -465,18 +560,27 @@ export function usePreviewAreaProviderState() {
       pendingCompileRef.current = initGate;
 
       try {
-        const [rawTree, dbScss, dbScripts, dbFonts, dbColors, activeMapping] =
-          await Promise.all([
-            getHtmlJson(DB_KEY).catch(() => null),
-            getGlobalScss().catch(() => ""),
-            getScriptsJs().catch(() => ({})),
-            getFontsSettings().catch(() => ({ fonts: [], defaultFont: "" })),
-            getColorVariables().catch(() => []),
-            useThemeMappingStore.getState().init(),
-          ]);
+        const [
+          rawTree,
+          dbScss,
+          dbScripts,
+          dbFonts,
+          dbColors,
+          activeMapping,
+          loadedSiteFx,
+        ] = await Promise.all([
+          getHtmlJson(DB_KEY).catch(() => null),
+          getGlobalScss().catch(() => ""),
+          getScriptsJs().catch(() => ({})),
+          getFontsSettings().catch(() => ({ fonts: [], defaultFont: "" })),
+          getColorVariables().catch(() => []),
+          useThemeMappingStore.getState().init(),
+          getGlobalSiteFx().catch(() => ({ ...DEFAULT_GLOBAL_SITE_BG })),
+        ]);
 
         if (cancelled) return;
 
+        siteFxRef.current = loadedSiteFx;
         const loadedThemeCss = themeMappingToCss(activeMapping);
         themeMappingCssRef.current = loadedThemeCss;
 
@@ -572,6 +676,7 @@ export function usePreviewAreaProviderState() {
           loadedScripts,
           loadedColors,
           loadedThemeCss,
+          loadedSiteFx,
         );
       } catch (err) {
         console.error("[usePreviewArea] IndexedDB init preview error:", err);
@@ -731,6 +836,48 @@ export function usePreviewAreaProviderState() {
       }
     };
 
+    const handleSiteFxUpdate = (e: Event) => {
+      const nextSiteFx = (e as CustomEvent<GlobalSiteBackgroundConfig>).detail;
+      if (!nextSiteFx) return;
+      siteFxRef.current = nextSiteFx;
+
+      const iframeDoc = canPatchIframeDom();
+      if (iframeDoc) {
+        const needsScript = patchSiteFxNodesInIframe(iframeDoc, nextSiteFx);
+        if (needsScript) {
+          const effectiveScripts = resolveScriptsWithAutoMotion(
+            scriptsJsRef.current,
+            currentBodyHtmlRef.current,
+            true,
+          );
+          const sig = getScriptsSignature(effectiveScripts);
+          if (sig !== renderedScriptsSigInDocRef.current) {
+            injectBundleScripts(iframeDoc, effectiveScripts);
+            renderedScriptsSigInDocRef.current = sig;
+          }
+          reinitMotionInIframe(iframeDoc);
+        }
+        return;
+      }
+
+      if (
+        !isCollapsedRef.current &&
+        currentBodyHtmlRef.current.trim() &&
+        pendingTreeApplyCountRef.current === 0
+      ) {
+        rebuildEntireIframe(
+          currentBodyHtmlRef.current,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          nextSiteFx,
+        );
+      }
+    };
+
     const handleScriptsUpdate = (e: Event) => {
       const detail = (e as CustomEvent<string | Record<string, string>>).detail;
       const nextScripts: Record<string, string> =
@@ -747,8 +894,17 @@ export function usePreviewAreaProviderState() {
 
       const iframeDoc = canPatchIframeDom();
       if (iframeDoc) {
-        injectBundleScripts(iframeDoc, nextScripts);
-        renderedScriptsSigInDocRef.current = getScriptsSignature(nextScripts);
+        const effectiveScripts = resolveScriptsWithAutoMotion(
+          nextScripts,
+          currentBodyHtmlRef.current,
+          Boolean(
+            siteFxRef.current.imageSrc && siteFxRef.current.parallaxSpeed !== 0,
+          ) || siteFxRef.current.readingProgress,
+        );
+        injectBundleScripts(iframeDoc, effectiveScripts);
+        renderedScriptsSigInDocRef.current =
+          getScriptsSignature(effectiveScripts);
+        reinitMotionInIframe(iframeDoc);
         return;
       }
 
@@ -790,6 +946,7 @@ export function usePreviewAreaProviderState() {
       THEME_MAPPING_UPDATED_EVENT,
       handleThemeMappingUpdate,
     );
+    window.addEventListener(SITE_FX_UPDATED_EVENT, handleSiteFxUpdate);
     window.addEventListener("plaza-scripts-updated", handleScriptsUpdate);
     window.addEventListener("plaza-fonts-updated", handleFontsSync);
 
@@ -800,6 +957,7 @@ export function usePreviewAreaProviderState() {
         THEME_MAPPING_UPDATED_EVENT,
         handleThemeMappingUpdate,
       );
+      window.removeEventListener(SITE_FX_UPDATED_EVENT, handleSiteFxUpdate);
       window.removeEventListener("plaza-scripts-updated", handleScriptsUpdate);
       window.removeEventListener("plaza-fonts-updated", handleFontsSync);
     };
@@ -973,6 +1131,7 @@ export function usePreviewAreaProviderState() {
       scriptsJs: scriptsJsRef.current,
       colorVariables: colorVariablesRef.current,
       themeMappingCss: themeMappingCssRef.current,
+      siteFx: siteFxRef.current,
     });
   }, []);
 

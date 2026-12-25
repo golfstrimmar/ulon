@@ -249,10 +249,7 @@ function scopeCalculatorInstance(params: {
         /\/\*\s*@component:\s*[^\s*]+\s*\*\//g,
         `/* @component: ${componentTag} */`,
       )
-      .replace(
-        /\/\*\s*@end:\s*[^\s*]+\s*\*\//g,
-        `/* @end: ${componentTag} */`,
-      )
+      .replace(/\/\*\s*@end:\s*[^\s*]+\s*\*\//g, `/* @end: ${componentTag} */`)
       .replace(
         `document.querySelectorAll('.${gridSelectorClass}')`,
         `document.querySelectorAll('.${scopeClass}, [data-calc-uid="${calcUid}"]')`,
@@ -347,7 +344,9 @@ export function buildCalculatorContent(
     hydrateStandaloneHeader(root, "ai-estimator", plan);
 
     const grid = findNodeByClass(root.children, "ai-est__grid");
-    const fields = grid ? findAllNodesByClass(grid.children, "ai-est__field") : [];
+    const fields = grid
+      ? findAllNodesByClass(grid.children, "ai-est__field")
+      : [];
     if (grid) {
       grid.attributes = {
         ...(grid.attributes || {}),
@@ -425,7 +424,9 @@ export function buildCalculatorContent(
     hydrateStandaloneHeader(root, "ai-adscalc", plan);
 
     const grid = findNodeByClass(root.children, "ai-ads__grid");
-    const fields = grid ? findAllNodesByClass(grid.children, "ai-ads__field") : [];
+    const fields = grid
+      ? findAllNodesByClass(grid.children, "ai-ads__field")
+      : [];
     if (grid) {
       grid.attributes = {
         ...(grid.attributes || {}),
@@ -448,7 +449,7 @@ export function buildCalculatorContent(
             item.unit ??
             (rangeEl.attributes?.["data-unit"] === "$"
               ? currency
-              : rangeEl.attributes?.["data-unit"] ?? "");
+              : (rangeEl.attributes?.["data-unit"] ?? ""));
           rangeEl.attributes = {
             ...(rangeEl.attributes || {}),
             min: String(min),
@@ -490,7 +491,6 @@ export function buildCalculatorContent(
     };
   }
 
-  // Default: calculator.json template as standalone section (same non-destructive hydration as estimator/adscalc)
   const rawNodes = cloneNodes(calculatorJson);
   const root = normalizeLegacyTemplateVars(rawNodes[0], theme);
   const scripts = rawNodes.filter((n) => n.tag === "script");
@@ -511,10 +511,7 @@ export function buildCalculatorContent(
     };
 
     const controlsCol = findNodeByClass(grid.children, "ai-calc__controls");
-    fields = findAllNodesByClass(
-      controlsCol?.children ?? [],
-      "ai-calc__field",
-    );
+    fields = findAllNodesByClass(controlsCol?.children ?? [], "ai-calc__field");
 
     fields.slice(0, 3).forEach((field, idx) => {
       const item = sliders[idx];
@@ -527,13 +524,17 @@ export function buildCalculatorContent(
 
       if (labelEl) labelEl.text = item.title;
       if (rangeEl) {
-        const isDropoff = idx === 2 || rangeEl.attributes?.["data-role"] === "dropoff";
+        const isDropoff =
+          idx === 2 || rangeEl.attributes?.["data-role"] === "dropoff";
         const normalizedItem = isDropoff
           ? {
               ...item,
               minVal: Math.max(0, Math.min(90, item.minVal ?? 0)),
               maxVal: Math.max(10, Math.min(100, item.maxVal ?? 100)),
-              stepVal: item.stepVal && item.stepVal > 0 && item.stepVal <= 25 ? item.stepVal : 1,
+              stepVal:
+                item.stepVal && item.stepVal > 0 && item.stepVal <= 25
+                  ? item.stepVal
+                  : 1,
               defaultVal: Math.max(0, Math.min(95, item.defaultVal ?? 25)),
               unit: "%",
             }
@@ -545,7 +546,7 @@ export function buildCalculatorContent(
         );
         const unit = isDropoff
           ? "%"
-          : normalizedItem.unit ?? rangeEl.attributes?.["data-unit"] ?? "";
+          : (normalizedItem.unit ?? rangeEl.attributes?.["data-unit"] ?? "");
 
         rangeEl.attributes = {
           ...(rangeEl.attributes || {}),
@@ -614,7 +615,7 @@ export function buildIntegrationsContent(
     text: "",
     class: "ai-integrations__grid",
     style: isBento
-      ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; @media (max-width: 860px) { grid-template-columns: 1fr; }"
+      ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; @media (max-width: 1023px) { grid-template-columns: 1fr; }"
       : "display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; width: 100%;",
     attributes: {},
     children: items.map((item, idx) => {
@@ -782,7 +783,7 @@ export function buildLeadMagnetContent(
 
   const mainCard = makeCardNode(
     "ai-lead__card",
-    `width: 100%; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 32px; box-sizing: border-box; display: grid; grid-template-columns: minmax(240px, 1fr) minmax(260px, 1fr); gap: 28px; align-items: center; box-shadow: ${t.shadow}; ${t.backdropCss} @media (max-width: 820px) { grid-template-columns: 1fr; padding: 24px; }`,
+    `width: 100%; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 32px; box-sizing: border-box; display: grid; grid-template-columns: minmax(240px, 1fr) minmax(260px, 1fr); gap: 28px; align-items: center; box-shadow: ${t.shadow}; ${t.backdropCss} @media (max-width: 1023px) { grid-template-columns: 1fr; padding: 24px; }`,
   );
   mainCard.children = [
     previewCard,
@@ -961,7 +962,7 @@ export function buildBlogContent(
       children: items.map((article, idx) => {
         const card = makeCardNode(
           "ai-blog__card",
-          `background: ${t.surface}; border: ${t.borderWidth} solid ${density === "maximal" ? `color-mix(in srgb, ${t.primary} 30%, ${t.border})` : t.border}; border-radius: ${t.radius}; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; box-shadow: ${density === "maximal" ? `0 22px 48px -16px color-mix(in srgb, ${t.primary} 28%, rgba(0,0,0,0.4)), ${t.shadow}` : density === "clean" ? "none" : t.shadow}; ${t.backdropCss} ${hoverCss}`,
+          `background: ${t.surface}; border: ${t.borderWidth} solid ${density === "maximal" ? `color-mix(in srgb, ${t.primary} 30%, ${t.border})` : t.border}; border-radius: ${t.radius}; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; box-shadow: ${density === "maximal" ? `0 8px 20px -6px color-mix(in srgb, ${t.primary} 18%, rgba(0,0,0,0.16)), ${t.shadow}` : density === "clean" ? "none" : t.shadow}; ${t.backdropCss} ${hoverCss}`,
         );
 
         const mediaNode: HtmlNode | null =

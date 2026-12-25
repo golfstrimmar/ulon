@@ -44,7 +44,7 @@ function buildSubmenuLeafItem(
         tag: "a",
         text: label,
         class: "menu-dropdown__link",
-        style: `display: block; padding: 8px 12px; border-radius: ${t.radiusBtn}; color: ${t.title}; font-family: ${t.fontBody}; text-decoration: none; font-size: ${t.sizeSm}; font-weight: 500; white-space: nowrap; transition: background 0.15s ease, color 0.15s ease; &:hover { background: ${t.accentSubtle}; color: ${t.primary}; } @media screen and (max-width: 991px) { color: #f8fafc; text-align: center; }`,
+        style: `display: block; padding: 8px 12px; border-radius: ${t.radiusBtn}; color: ${t.title}; font-family: ${t.fontBody}; text-decoration: none; font-size: ${t.sizeSm}; font-weight: 500; white-space: nowrap; transition: background 0.15s ease, color 0.15s ease; &:hover { background: ${t.accentSubtle}; color: ${t.primary}; } @media screen and (max-width: 1023px) { color: #f8fafc; text-align: center; }`,
         attributes: { href: href || "#!" },
         children: [],
       },
@@ -86,7 +86,7 @@ function buildCascadeSubdropdown(
                 tag: "button",
                 text: child.label,
                 class: "menu-subdropdown__btn tab-uno__btn",
-                style: `width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border: none; border-radius: ${t.radiusBtn}; background: transparent; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 500; cursor: pointer; text-align: left; transition: background 0.15s ease, color 0.15s ease; &:hover { background: ${t.accentSubtle}; color: ${t.primary}; } &._is-active { color: ${t.primary}; background: ${t.accentSubtle}; .svg-wrapper { transform: rotate(180deg); } } @media screen and (max-width: 991px) { justify-content: center; color: #f8fafc; }`,
+                style: `width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border: none; border-radius: ${t.radiusBtn}; background: transparent; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 500; cursor: pointer; text-align: left; transition: background 0.15s ease, color 0.15s ease; &:hover { background: ${t.accentSubtle}; color: ${t.primary}; } &._is-active { color: ${t.primary}; background: ${t.accentSubtle}; .svg-wrapper { transform: rotate(180deg); } } @media screen and (max-width: 1023px) { justify-content: center; color: #f8fafc; }`,
                 attributes: { type: "button" },
                 children: [
                   cloneChevronIcon(14, "menu-dropdown__arrow svg-wrapper"),
@@ -150,7 +150,7 @@ function buildDropdownMenuItem(
         text: "",
         class: "menu-dropdown tabs tab-uno",
         style:
-          "position: relative; display: inline-block; @media screen and (max-width: 991px) { display: block; width: 100%; }",
+          "position: relative; display: inline-block; @media screen and (max-width: 1023px) { display: block; width: 100%; }",
         attributes: {},
         children: [
           {
@@ -158,14 +158,14 @@ function buildDropdownMenuItem(
             text: "",
             class: "menu-dropdown__nav tab-uno__nav",
             style:
-              "display: inline-flex; align-items: center; @media screen and (max-width: 991px) { display: flex; justify-content: center; }",
+              "display: inline-flex; align-items: center; @media screen and (max-width: 1023px) { display: flex; justify-content: center; }",
             attributes: {},
             children: [
               {
                 tag: "button",
                 text: item.label,
                 class: "menu-dropdown__btn tab-uno__btn",
-                style: `display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: none; border-radius: ${t.radiusBtn}; background: transparent; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; font-weight: 500; line-height: 1.3; cursor: pointer; white-space: nowrap; transition: color 0.2s ease, background-color 0.2s ease; &:hover { color: ${t.primaryHover}; background: ${t.accentSubtle}; } &._is-active { color: ${t.primary}; background: ${t.accentSubtle}; .svg-wrapper { transform: rotate(180deg); } } @media screen and (max-width: 991px) { color: #ffffff; font-size: 17px; }`,
+                style: `display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: none; border-radius: ${t.radiusBtn}; background: transparent; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; font-weight: 500; line-height: 1.3; cursor: pointer; white-space: nowrap; transition: color 0.2s ease, background-color 0.2s ease; &:hover { color: ${t.primaryHover}; background: ${t.accentSubtle}; } &._is-active { color: ${t.primary}; background: ${t.accentSubtle}; .svg-wrapper { transform: rotate(180deg); } } @media screen and (max-width: 1023px) { color: #ffffff; font-size: 17px; }`,
                 attributes: { type: "button" },
                 children: [
                   cloneChevronIcon(14, "menu-dropdown__arrow svg-wrapper"),
@@ -178,14 +178,14 @@ function buildDropdownMenuItem(
             text: "",
             class: "menu-dropdown__content tab-uno__content",
             style:
-              "position: absolute; top: calc(100% + 10px); left: 0; min-width: 220px; z-index: 120; pointer-events: none; @media screen and (max-width: 991px) { position: static; min-width: 0; }",
+              "position: absolute; top: calc(100% + 10px); left: 0; min-width: 220px; z-index: 120; pointer-events: none; @media screen and (max-width: 1023px) { position: static; min-width: 0; }",
             attributes: {},
             children: [
               {
                 tag: "div",
                 text: "",
                 class: "menu-dropdown__pane tab-uno__pane",
-                style: `overflow: hidden; height: 0; background: ${t.surface}; border-radius: ${t.radius}; ${t.backdropCss} border: 0 solid transparent; box-shadow: none; pointer-events: none; transition: height 0.3s ease, box-shadow 0.2s ease; &._is-active { height: auto; border: ${t.borderWidth} solid ${t.border}; box-shadow: ${t.shadow}; pointer-events: auto; } @media screen and (max-width: 991px) { background: rgba(255, 255, 255, 0.06); &._is-active { margin-top: 8px; border-color: rgba(255, 255, 255, 0.14); box-shadow: none; } }`,
+                style: `overflow: hidden; height: 0; background: ${t.surface}; border-radius: ${t.radius}; ${t.backdropCss} border: 0 solid transparent; box-shadow: none; pointer-events: none; transition: height 0.3s ease, box-shadow 0.2s ease; &._is-active { height: auto; border: ${t.borderWidth} solid ${t.border}; box-shadow: ${t.shadow}; pointer-events: auto; } @media screen and (max-width: 1023px) { background: rgba(255, 255, 255, 0.06); &._is-active { margin-top: 8px; border-color: rgba(255, 255, 255, 0.14); box-shadow: none; } }`,
                 attributes: {},
                 children: [
                   {
@@ -220,7 +220,7 @@ export function buildHeaderMenuBlock(
   const isAlwaysDrawer = options.arrangement === "minimal-drawer";
   const desktopHideBurger = isAlwaysDrawer
     ? ""
-    : "@media screen and (min-width: 992px) { display: none; } ";
+    : "@media screen and (min-width: 1024px) { display: none; } ";
 
   const burgerNode = findNodeByClass(rootMenu.children, "burger");
   if (burgerNode) {
@@ -229,10 +229,15 @@ export function buildHeaderMenuBlock(
       if (isAlwaysDrawer) {
         burgerStyle = burgerStyle
           .replace(
-            /@media\s+screen\s+and\s+\(min-width:\s*992px\)\s*\{\s*display:\s*none;\s*\}\s*/i,
+            /@media\s+screen\s+and\s+\(min-width:\s*(?:992|1024)px\)\s*\{\s*display:\s*none;\s*\}\s*/i,
             "",
           )
           .trim();
+      } else {
+        burgerStyle = burgerStyle.replace(
+          /min-width:\s*992px/gi,
+          "min-width: 1024px",
+        );
       }
       burgerNode.style = burgerStyle
         .replace(/var\(--color-white\)/gi, "#ffffff")
@@ -261,7 +266,7 @@ export function buildHeaderMenuBlock(
   if (drawerNode) {
     drawerNode.style = isAlwaysDrawer
       ? "display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 64px 24px 24px; position: fixed; top: 0; right: 0; height: 100vh; width: min(420px, 100vw); background: rgba(9, 13, 22, 0.96); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #ffffff; z-index: 5000; transform: translateX(100%); transition: transform 0.22s ease-in-out; overflow-y: auto; &._active { transform: translateX(0); }"
-      : `display: flex; align-items: center; @media screen and (max-width: 991px) { flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 64px 24px 24px; position: fixed; top: 0; right: 0; height: 100vh; width: 100vw; background: rgba(9, 13, 22, 0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #ffffff; z-index: 5000; transform: translateX(100%); transition: transform 0.22s ease-in-out; overflow-y: auto; &._active { transform: translateX(0); } }`;
+      : `display: flex; align-items: center; @media screen and (max-width: 1023px) { flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 64px 24px 24px; position: fixed; top: 0; right: 0; height: 100vh; width: 100vw; background: rgba(9, 13, 22, 0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #ffffff; z-index: 5000; transform: translateX(100%); transition: transform 0.22s ease-in-out; overflow-y: auto; &._active { transform: translateX(0); } }`;
   }
 
   const listNode = findNodeByClass(rootMenu.children, "header-menu__list");
@@ -273,11 +278,11 @@ export function buildHeaderMenuBlock(
   if (listNode) {
     listNode.style = isAlwaysDrawer
       ? "list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%;"
-      : `list-style: none; margin: 0; padding: 0; display: flex; flex-direction: row; align-items: center; gap: ${gapPx}px; @media screen and (max-width: 991px) { flex-direction: column; align-items: center; gap: 14px; width: 100%; }`;
+      : `list-style: none; margin: 0; padding: 0; display: flex; flex-direction: row; align-items: center; gap: ${gapPx}px; @media screen and (max-width: 1023px) { flex-direction: column; align-items: center; gap: 14px; width: 100%; }`;
 
     const tplItem = cloneNodes(asNodeChildren(listNode.children))[0];
     const tplLink = asNodeChildren(tplItem?.children)[0];
-    const linkBaseStyle = `display: inline-flex; align-items: center; position: relative; padding: 6px 12px; border-radius: ${t.radiusBtn}; color: ${t.title}; font-family: ${t.fontBody}; text-decoration: none; font-size: ${t.sizeBody}; font-weight: 500; line-height: 1.3; white-space: nowrap; transition: color 0.2s ease, background-color 0.2s ease; &:hover { color: ${t.primaryHover}; background: ${t.accentSubtle}; } &._is-active { color: ${t.primary}; background: ${t.accentSubtle}; } @media screen and (max-width: 991px) { color: #ffffff; font-size: 17px; }`;
+    const linkBaseStyle = `display: inline-flex; align-items: center; position: relative; padding: 6px 12px; border-radius: ${t.radiusBtn}; color: ${t.title}; font-family: ${t.fontBody}; text-decoration: none; font-size: ${t.sizeBody}; font-weight: 500; line-height: 1.3; white-space: nowrap; transition: color 0.2s ease, background-color 0.2s ease; &:hover { color: ${t.primaryHover}; background: ${t.accentSubtle}; } &._is-active { color: ${t.primary}; background: ${t.accentSubtle}; } @media screen and (max-width: 1023px) { color: #ffffff; font-size: 17px; }`;
 
     listNode.children = (plan.menuItems || []).map((item) => {
       if (
@@ -354,7 +359,8 @@ export function buildButtonsNodes(
       const modalRes = makeModalTriggerBlock({
         label: btn.label,
         modalTitle: btn.label,
-        modalText: "Fill in the form below and we will get back to you shortly.",
+        modalText:
+          "Fill in the form below and we will get back to you shortly.",
         submitLabel: btn.label,
         className: `${modifier} ${tplButton.class || "btn"}`.trim(),
         variant: isPrimary ? "primary" : "secondary",

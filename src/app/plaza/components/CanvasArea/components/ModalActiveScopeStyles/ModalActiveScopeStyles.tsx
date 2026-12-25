@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import type { ModalActiveScopeStylesProps } from "./types/modalActiveScopeStyles.types";
 import { useFloatingModalWindow } from "@/app/plaza/components/CanvasArea/hooks/useFloatingModalWindow";
@@ -13,7 +13,73 @@ import { ShadowControl } from "./components/ShadowControl";
 import { TypographyControl } from "./components/TypographyControl";
 import { PositionControl } from "./components/PositionControl";
 import { TransformControl } from "./components/TransformControl";
+import { BackgroundMediaControl } from "./components/BackgroundMediaControl";
+import { MotionControl } from "./components/MotionControl";
 import { PresetsList } from "./components/PresetsList";
+
+type SectionId =
+  | "display"
+  | "box"
+  | "colors"
+  | "motion"
+  | "border"
+  | "shadow"
+  | "typography"
+  | "position"
+  | "transform"
+  | "presets";
+
+interface CollapsibleSectionProps {
+  title: string;
+  isExpanded: boolean;
+  isActive?: boolean;
+  hideInnerTitle?: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}
+
+function CollapsibleSection({
+  title,
+  isExpanded,
+  isActive = false,
+  hideInnerTitle = true,
+  onToggle,
+  children,
+}: CollapsibleSectionProps) {
+  return (
+    <div className="bg-zinc-950/80 border border-zinc-800 rounded-md p-2 flex flex-col gap-2 shadow-inner select-none shrink-0">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="w-full flex items-center justify-between gap-1.5 text-[12px] font-mono text-indigo-300 font-semibold tracking-wider cursor-pointer hover:text-indigo-200"
+      >
+        <span className="flex items-center gap-1.5">
+          <span>{title}</span>
+          <span className="text-[10px] text-zinc-500">
+            {isExpanded ? "▾" : "▸"}
+          </span>
+          {isActive && (
+            <span className="px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-[9px]">
+              active
+            </span>
+          )}
+        </span>
+      </button>
+
+      {isExpanded && (
+        <div
+          className={`pt-1.5 border-t border-zinc-900 [&>div]:!border-0 [&>div]:!bg-transparent [&>div]:!p-0 [&>div]:!shadow-none ${
+            hideInnerTitle
+              ? "[&>div>div:first-of-type>span:first-child]:hidden [&>div>div:first-of-type>div:first-child>span:first-child]:hidden"
+              : ""
+          }`}
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function ModalActiveScopeStyles({
   isOpen,
@@ -38,6 +104,16 @@ export default function ModalActiveScopeStyles({
     onClose,
     onSelectScope,
   });
+
+  const [expandedMap, setExpandedMap] = useState<
+    Partial<Record<SectionId, boolean>>
+  >({
+    box: true,
+  });
+
+  const toggleSection = useCallback((id: SectionId) => {
+    setExpandedMap((prev) => ({ ...prev, [id]: !prev[id] }));
+  }, []);
 
   const isModalVisible = Boolean(isOpen && currentClass);
 
@@ -73,6 +149,33 @@ export default function ModalActiveScopeStyles({
   });
 
   if (!isModalVisible || !mounted) return null;
+
+  const hasDisplay =
+    /(?:^|\s|;)(?:display|flex|flex-direction|flex-wrap|justify-content|align-items|grid-template-[a-z-]+)\s*:/i.test(
+      effectiveScssText,
+    );
+  const hasBox =
+    /(?:^|\s|;)(?:margin|padding|gap|row-gap|column-gap|border-radius|width|height|opacity)(?:-[a-z]+)?\s*:/i.test(
+      effectiveScssText,
+    );
+  const hasColors =
+    /(?:^|\s|;)(?:color|background(?:-color)?|backdrop-filter|-webkit-backdrop-filter|filter|scale)\s*:/i.test(
+      effectiveScssText,
+    );
+  const hasBorder =
+    /(?:^|\s|;)border(?:-(?:top|right|bottom|left|width|style|color))?\s*:/i.test(
+      effectiveScssText,
+    );
+  const hasShadow = /(?:^|\s|;)box-shadow\s*:/i.test(effectiveScssText);
+  const hasTypography =
+    /(?:^|\s|;)(?:font-(?:size|weight|family)|line-height|letter-spacing)\s*:/i.test(
+      effectiveScssText,
+    );
+  const hasPosition =
+    /(?:^|\s|;)(?:position|top|left|bottom|right|z-index)\s*:/i.test(
+      effectiveScssText,
+    );
+  const hasTransform = /(?:^|\s|;)transform\s*:/i.test(effectiveScssText);
 
   return createPortal(
     <div
@@ -155,48 +258,130 @@ export default function ModalActiveScopeStyles({
       </div>
 
       {/* Контейнер с подкомпонентами стилей */}
-      <div className="overflow-y-auto custom-scrollbar flex flex-col gap-2.5 ">
-        <DisplayControl
-          currentClass={currentClass}
-          currentScssText={effectiveScssText}
-          onApplySnippet={handleScopedApplySnippet}
-        />
-        <UnifiedBoxControl
-          currentClass={currentClass}
-          currentScssText={effectiveScssText}
-          onApplySnippet={handleScopedApplySnippet}
-        />
-        <ColorControl
-          currentClass={currentClass}
-          currentScssText={effectiveScssText}
-          onApplySnippet={handleScopedApplySnippet}
-        />
-        <BorderControl
-          currentClass={currentClass}
-          currentScssText={effectiveScssText}
-          onApplySnippet={handleScopedApplySnippet}
-        />
-        <ShadowControl
-          currentClass={currentClass}
-          currentScssText={effectiveScssText}
-          onApplySnippet={handleScopedApplySnippet}
-        />
-        <TypographyControl
-          currentClass={currentClass}
-          currentScssText={effectiveScssText}
-          onApplySnippet={handleScopedApplySnippet}
-        />
-        <PositionControl
-          currentClass={currentClass}
-          currentScssText={effectiveScssText}
-          onApplySnippet={handleScopedApplySnippet}
-        />
-        <TransformControl
-          currentClass={currentClass}
-          currentScssText={effectiveScssText}
-          onApplySnippet={handleScopedApplySnippet}
-        />
-        <PresetsList onApplySnippet={handleScopedApplySnippet} />
+      <div className="overflow-y-auto custom-scrollbar flex flex-col gap-1.5 pr-0.5">
+        <CollapsibleSection
+          title="Spacing & Size"
+          isExpanded={Boolean(expandedMap.box)}
+          isActive={hasBox}
+          hideInnerTitle={false}
+          onToggle={() => toggleSection("box")}
+        >
+          <UnifiedBoxControl
+            currentClass={currentClass}
+            currentScssText={effectiveScssText}
+            onApplySnippet={handleScopedApplySnippet}
+          />
+        </CollapsibleSection>
+
+        <CollapsibleSection
+          title="Display"
+          isExpanded={Boolean(expandedMap.display)}
+          isActive={hasDisplay}
+          onToggle={() => toggleSection("display")}
+        >
+          <DisplayControl
+            currentClass={currentClass}
+            currentScssText={effectiveScssText}
+            onApplySnippet={handleScopedApplySnippet}
+          />
+        </CollapsibleSection>
+
+        <CollapsibleSection
+          title="Colors & Blur"
+          isExpanded={Boolean(expandedMap.colors)}
+          isActive={hasColors}
+          onToggle={() => toggleSection("colors")}
+        >
+          <ColorControl
+            currentClass={currentClass}
+            currentScssText={effectiveScssText}
+            onApplySnippet={handleScopedApplySnippet}
+          />
+        </CollapsibleSection>
+
+        <BackgroundMediaControl />
+
+        <CollapsibleSection
+          title="Motion"
+          isExpanded={Boolean(expandedMap.motion)}
+          onToggle={() => toggleSection("motion")}
+        >
+          <MotionControl onApplySnippet={handleScopedApplySnippet} />
+        </CollapsibleSection>
+
+        <CollapsibleSection
+          title="Border"
+          isExpanded={Boolean(expandedMap.border)}
+          isActive={hasBorder}
+          onToggle={() => toggleSection("border")}
+        >
+          <BorderControl
+            currentClass={currentClass}
+            currentScssText={effectiveScssText}
+            onApplySnippet={handleScopedApplySnippet}
+          />
+        </CollapsibleSection>
+
+        <CollapsibleSection
+          title="Shadow"
+          isExpanded={Boolean(expandedMap.shadow)}
+          isActive={hasShadow}
+          onToggle={() => toggleSection("shadow")}
+        >
+          <ShadowControl
+            currentClass={currentClass}
+            currentScssText={effectiveScssText}
+            onApplySnippet={handleScopedApplySnippet}
+          />
+        </CollapsibleSection>
+
+        <CollapsibleSection
+          title="Typography"
+          isExpanded={Boolean(expandedMap.typography)}
+          isActive={hasTypography}
+          onToggle={() => toggleSection("typography")}
+        >
+          <TypographyControl
+            currentClass={currentClass}
+            currentScssText={effectiveScssText}
+            onApplySnippet={handleScopedApplySnippet}
+          />
+        </CollapsibleSection>
+
+        <CollapsibleSection
+          title="Position"
+          isExpanded={Boolean(expandedMap.position)}
+          isActive={hasPosition}
+          onToggle={() => toggleSection("position")}
+        >
+          <PositionControl
+            currentClass={currentClass}
+            currentScssText={effectiveScssText}
+            onApplySnippet={handleScopedApplySnippet}
+          />
+        </CollapsibleSection>
+
+        <CollapsibleSection
+          title="Transform"
+          isExpanded={Boolean(expandedMap.transform)}
+          isActive={hasTransform}
+          onToggle={() => toggleSection("transform")}
+        >
+          <TransformControl
+            currentClass={currentClass}
+            currentScssText={effectiveScssText}
+            onApplySnippet={handleScopedApplySnippet}
+          />
+        </CollapsibleSection>
+
+        <CollapsibleSection
+          title="Presets"
+          isExpanded={Boolean(expandedMap.presets)}
+          hideInnerTitle={false}
+          onToggle={() => toggleSection("presets")}
+        >
+          <PresetsList onApplySnippet={handleScopedApplySnippet} />
+        </CollapsibleSection>
       </div>
 
       {/* Ручка изменения размера */}

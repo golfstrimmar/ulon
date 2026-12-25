@@ -62,6 +62,12 @@ export function ModalAiSiteBuilder({
     setLanguage,
     density,
     setDensity,
+    motionLevel,
+    setMotionLevel,
+    parallaxScope,
+    setParallaxScope,
+    bgMediaMode,
+    setBgMediaMode,
     applyTopicPreset,
     blueprint,
     selectedBlockUid,
@@ -334,6 +340,12 @@ export function ModalAiSiteBuilder({
               setLanguage={setLanguage}
               density={density}
               setDensity={setDensity}
+              motionLevel={motionLevel}
+              setMotionLevel={setMotionLevel}
+              parallaxScope={parallaxScope}
+              setParallaxScope={setParallaxScope}
+              bgMediaMode={bgMediaMode}
+              setBgMediaMode={setBgMediaMode}
               activeTopicChip={activeTopicChip}
               hasCustomPrompt={hasCustomPrompt}
               loading={loading}
