@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import React from "react";
-import type { HeaderBuilderOptions } from "@/actions/headerTemplateBuilder";
+import type { HeaderBuilderOptions } from "@/actions/ai/builders/header/headerTemplateBuilder";
 import { HeaderArrangementDiagram } from "./LayoutMiniDiagrams";
 
 interface HeaderBuilderControlsProps {

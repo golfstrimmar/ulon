@@ -3,14 +3,14 @@
     "tag": "div",
     "text": "",
     "class": "tab-hover",
-    "style": "--tab-bg: var(--site-surface, #ffffff); --tab-hover-bg: var(--site-surface-alt, #f8fafc); --tab-text: var(--site-text, #0f172a); --tab-muted: var(--site-text-muted, #475569); --tab-accent: var(--site-primary, #2563eb); --tab-border: var(--site-border, #cbd5e1); width: 100%; position: relative; background-color: var(--tab-bg); color: var(--tab-text); border: var(--site-border-width, 1px) solid var(--tab-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); font-family: var(--site-font-body, sans-serif); overflow: hidden; box-sizing: border-box; transition: border-color 0.2s ease, box-shadow 0.2s ease; &:hover { border-color: var(--tab-accent); & > .tab-hover__top { color: var(--tab-accent); background-color: var(--tab-hover-bg); .tab-hover__icon { transform: rotate(180deg); } } & > .tab-hover__bottom { grid-template-rows: 1fr; opacity: 1; visibility: visible; } }",
+    "style": "--tab-hover-bg: var(--site-surface, #ffffff); --tab-hover-active-bg: var(--site-surface-alt, #f8fafc); --tab-hover-text: var(--site-text, #0f172a); --tab-hover-muted: var(--site-text-muted, #475569); --tab-hover-accent: var(--site-primary, #2563eb); --tab-hover-border: var(--site-border, #cbd5e1); width: 100%; position: relative; background-color: var(--tab-hover-bg); color: var(--tab-hover-text); border: var(--site-border-width, 1px) solid var(--tab-hover-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, none); font-family: var(--site-font-body, sans-serif); overflow: hidden; box-sizing: border-box; transition: border-color 0.2s ease, box-shadow 0.2s ease; &:hover { border-color: var(--tab-hover-accent); & > .tab-hover__top { color: var(--tab-hover-accent); background-color: var(--tab-hover-active-bg); .tab-hover__icon { transform: rotate(180deg); } } & > .tab-hover__bottom { grid-template-rows: 1fr; opacity: 1; visibility: visible; } }",
     "attributes": {},
     "children": [
       {
         "tag": "div",
         "text": "Tab Hover",
         "class": "tab-hover__top",
-        "style": "display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-body, 1rem); font-weight: 600; line-height: var(--site-line-height-heading, 1.25); color: var(--tab-text); text-align: left; cursor: pointer; user-select: none; box-sizing: border-box; transition: color 0.2s ease, background-color 0.2s ease;",
+        "style": "display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-body, 1rem); font-weight: 600; line-height: var(--site-line-height-heading, 1.25); color: var(--tab-hover-text); text-align: left; cursor: pointer; user-select: none; box-sizing: border-box; transition: color 0.2s ease, background-color 0.2s ease;",
         "attributes": {},
         "children": [
           {
@@ -67,16 +67,16 @@
                   {
                     "tag": "p",
                     "text": "Lorem ipsum dolor sit amet, consectetur adipisicing elit. Iusto consequatur minus quam, nisi perferendis, vel quaerat commodi deleniti molestias laboriosam saepe, eius quisquam dignissimos laborum vero repellat dolorem. Autem, ab!",
-                    "class": "p-custom",
-                    "style": "margin: 0; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); line-height: var(--site-line-height-body, 1.6); color: var(--tab-muted);",
+                    "class": "tab-hover__text",
+                    "style": "margin: 0; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); line-height: var(--site-line-height-body, 1.6); color: var(--tab-hover-muted);",
                     "attributes": {},
                     "children": []
                   },
                   {
                     "tag": "p",
                     "text": "Lorem ipsum dolor sit amet, consectetur adipisicing elit. Iusto consequatur minus quam, nisi perferendis, vel quaerat commodi deleniti molestias laboriosam saepe, eius quisquam dignissimos laborum vero repellat dolorem. Autem, ab!",
-                    "class": "p-custom",
-                    "style": "margin: 0; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); line-height: var(--site-line-height-body, 1.6); color: var(--tab-muted);",
+                    "class": "tab-hover__text",
+                    "style": "margin: 0; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); line-height: var(--site-line-height-body, 1.6); color: var(--tab-hover-muted);",
                     "attributes": {},
                     "children": []
                   }

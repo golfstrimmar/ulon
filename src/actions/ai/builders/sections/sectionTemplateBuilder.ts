@@ -1,18 +1,20 @@
 import type { HtmlNode } from "@/types/HtmlNode";
-import type { SectionLayoutVariant } from "./generateAiSiteAction";
+import type { SectionLayoutVariant } from "../../../generateAiSiteAction";
 import {
   applySectionScopeModifiers,
   buildDualLayerThemeProxy,
   makeShortUid,
   type ThemeConfig,
-} from "./aiSectionTokenUtils";
+} from "../../themeTokens";
 import {
+  DEMO_AVATARS,
   buildIntroNodes,
   cloneChevronIcon,
   cloneNodes,
   findAllNodesByClass,
   findNodeByClass,
   findNodeByTag,
+  getSectionSurfaceCss,
   makeButtonLinkNode,
   makeCardNode,
   makeHeadingNode,
@@ -24,7 +26,7 @@ import {
   wrapInSectionLayout,
   type SectionAiPlan,
   type SectionDisplayMode,
-} from "./sectionTemplateHelpers";
+} from "./sectionHelpers";
 import {
   buildCasesContent,
   buildComparisonContent,
@@ -36,23 +38,38 @@ import {
   buildTeamContent,
   buildVideoContent,
   styleSliderNavArrows,
-} from "./sectionLandingBuilders";
+} from "./landingBuilders";
+import {
+  buildBlogContent,
+  buildCalculatorContent,
+  buildCountdownContent,
+  buildIntegrationsContent,
+  buildLeadMagnetContent,
+  buildLogosContent,
+  buildPricingMatrixContent,
+  buildRoadmapContent,
+  buildStoryContent,
+} from "./extraBuilders";
+import type {
+  SectionSurfaceTone,
+  VisualDensity,
+} from "../../../generatePageArchitectureAction";
 
-import sliderJson from "../../public/json/sliders/slider.json";
-import carouselJson from "../../public/json/sliders/carousel.json";
-import centerScaleJson from "../../public/json/sliders/swiper-center-scale.json";
-import accordionJson from "../../public/json/sections/accordion.json";
-import tabUnoJson from "../../public/json/sections/tab-uno.json";
-import tabHoverJson from "../../public/json/sections/tab-hover.json";
-import modalJson from "../../public/json/sections/modal.json";
-import formRequestJson from "../../public/json/forms/form-request.json";
-import contactFormJson from "../../public/json/forms/contact-form.json";
+import sliderJson from "../../../../../public/json/sliders/slider.json";
+import carouselJson from "../../../../../public/json/sliders/carousel.json";
+import centerScaleJson from "../../../../../public/json/sliders/swiper-center-scale.json";
+import accordionJson from "../../../../../public/json/sections/accordion.json";
+import tabUnoJson from "../../../../../public/json/sections/tab-uno.json";
+import tabHoverJson from "../../../../../public/json/sections/tab-hover.json";
+import modalJson from "../../../../../public/json/sections/modal.json";
+import formRequestJson from "../../../../../public/json/forms/form-request.json";
+import contactFormJson from "../../../../../public/json/forms/contact-form.json";
 
 export type {
   SectionAiPlan,
   SectionDisplayMode,
   SectionItemPlan,
-} from "./sectionTemplateHelpers";
+} from "./sectionHelpers";
 
 export type TemplateSectionType =
   | "features"
@@ -69,7 +86,15 @@ export type TemplateSectionType =
   | "team"
   | "faq"
   | "contact"
-  | "cta";
+  | "cta"
+  | "logos"
+  | "calculator"
+  | "integrations"
+  | "lead-magnet"
+  | "roadmap"
+  | "blog"
+  | "story"
+  | "countdown";
 
 function setHeaderTitleSafely(
   headerNode: HtmlNode,
@@ -103,13 +128,15 @@ function setHeaderTitleSafely(
 function buildFeaturesContent(
   plan: SectionAiPlan,
   layoutVariant: SectionLayoutVariant,
+  density: VisualDensity,
   theme: ThemeConfig,
 ): HtmlNode {
   const t = theme.css!;
   const isBento = layoutVariant === "bento";
   const isRow =
     layoutVariant === "alternating" || layoutVariant === "sticky-sidebar";
-  const cardStyle = `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; box-shadow: ${t.shadow}; ${t.backdropCss}`;
+  const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
+  const cardStyle = `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 26px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}`;
 
   const items = plan.items.slice(0, 6);
 
@@ -121,7 +148,7 @@ function buildFeaturesContent(
       ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 860px) { grid-template-columns: 1fr; }"
       : isRow
         ? "display: flex; flex-direction: column; gap: 16px; width: 100%;"
-        : "display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; width: 100%;",
+        : "display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; width: 100%;",
     attributes: {},
     children: items.map((item, idx) => {
       const isWide = isBento && (idx === 0 || idx === 3);
@@ -144,7 +171,7 @@ function buildFeaturesContent(
         tag: "div",
         text: "",
         class: "ai-features__icon-box",
-        style: `display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: ${t.radiusBtn}; background: ${t.accentSubtle}; color: ${t.primary}; flex-shrink: 0;`,
+        style: `display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: ${t.radiusBtn}; background: ${t.accentSubtle}; border: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 26%, transparent); color: ${t.primary}; flex-shrink: 0;`,
         attributes: {},
         children: [
           makeIconNode(
@@ -155,11 +182,16 @@ function buildFeaturesContent(
         ],
       };
 
+      const statText =
+        density !== "clean" && (item.highlightStat || item.tag)
+          ? item.highlightStat || item.tag
+          : item.badge || String(idx + 1).padStart(2, "0");
+
       const numBadge: HtmlNode = {
         tag: "span",
-        text: item.badge || String(idx + 1).padStart(2, "0"),
+        text: statText || String(idx + 1).padStart(2, "0"),
         class: "ai-features__num",
-        style: `font-family: ${t.fontMono}; font-size: ${t.sizeSm}; font-weight: 700; color: ${t.primary};`,
+        style: `padding: 4px 9px; border-radius: ${t.radiusBtn}; background: ${t.surfaceAlt}; border: ${t.borderWidth} solid ${t.border}; font-family: ${t.fontMono}; font-size: 12px; font-weight: 700; color: ${t.primary}; white-space: nowrap;`,
         attributes: {},
         children: [],
       };
@@ -178,7 +210,7 @@ function buildFeaturesContent(
           tag: "div",
           text: "",
           class: "ai-features__card-body",
-          style: "display: flex; flex-direction: column; gap: 6px;",
+          style: "display: flex; flex-direction: column; gap: 8px;",
           attributes: {},
           children: [
             makeHeadingNode(
@@ -204,11 +236,13 @@ function buildFeaturesContent(
 function buildPricingContent(
   plan: SectionAiPlan,
   layoutVariant: SectionLayoutVariant,
+  density: VisualDensity,
   theme: ThemeConfig,
 ): HtmlNode {
   const t = theme.css!;
   const isAlternating = layoutVariant === "alternating";
-  const cardStyle = `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 28px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss}`;
+  const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
+  const cardStyle = `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 30px 26px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}`;
 
   return {
     tag: "div",
@@ -216,7 +250,7 @@ function buildPricingContent(
     class: "ai-pricing__grid",
     style: isAlternating
       ? "display: flex; flex-direction: column; gap: 16px; width: 100%;"
-      : "display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; width: 100%; align-items: stretch;",
+      : "display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; width: 100%; align-items: stretch;",
     attributes: {},
     children: plan.items.slice(0, 4).map((tier) => {
       const card = makeCardNode(
@@ -227,16 +261,46 @@ function buildPricingContent(
           isAlternating
             ? " flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;"
             : ""
-        }${tier.featured ? ` border-color: ${t.primary};` : ""}`,
+        }${
+          tier.featured
+            ? ` border-color: ${t.primary}; background: linear-gradient(180deg, color-mix(in srgb, ${t.primary} 6%, ${t.surface}), ${t.surface});`
+            : ""
+        }`,
       );
 
+      const headerRow: HtmlNode = {
+        tag: "div",
+        text: "",
+        class: "ai-pricing__head",
+        style:
+          "display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;",
+        attributes: {},
+        children: [
+          makeHeadingNode(
+            "h3",
+            tier.title,
+            "ai-pricing__name",
+            `margin: 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeH3}; line-height: ${t.lhHeading}; font-weight: 700; color: ${t.title};`,
+          ),
+          ...(density !== "clean" && (tier.tag || tier.featured)
+            ? [
+                {
+                  tag: "span",
+                  text: tier.tag || (tier.featured ? "Popular" : ""),
+                  class: "ai-pricing__tag",
+                  style: `padding: 3px 9px; border-radius: ${t.radiusBtn}; background: ${
+                    tier.featured ? t.primary : t.accentSubtle
+                  }; color: ${tier.featured ? t.onPrimary : t.primary}; font-family: ${t.fontMono}; font-size: 11px; font-weight: 700; white-space: nowrap;`,
+                  attributes: {},
+                  children: [],
+                },
+              ]
+            : []),
+        ],
+      };
+
       const cardChildren: HtmlNode[] = [
-        makeHeadingNode(
-          "h3",
-          tier.title,
-          "ai-pricing__name",
-          `margin: 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeH3}; line-height: ${t.lhHeading}; font-weight: 700; color: ${t.title};`,
-        ),
+        headerRow,
         {
           tag: "div",
           text: tier.price || "",
@@ -262,20 +326,20 @@ function buildPricingContent(
           text: "",
           class: "ai-pricing__list",
           style:
-            "list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px;",
+            "list-style: none; margin: 6px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 9px;",
           attributes: {},
           children: tier.bullets.slice(0, 5).map((b) => ({
             tag: "li",
             text: "",
             class: "ai-pricing__list-item",
-            style: `display: flex; align-items: center; gap: 8px; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; color: ${t.text};`,
+            style: `display: flex; align-items: center; gap: 10px; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; color: ${t.text};`,
             attributes: {},
             children: [
               {
                 tag: "span",
                 text: "✓",
                 class: "ai-pricing__check",
-                style: `color: ${t.primary}; font-weight: 700;`,
+                style: `display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: ${t.accentSubtle}; color: ${t.primary}; font-size: 11px; font-weight: 800; flex-shrink: 0;`,
                 attributes: {},
                 children: [],
               },
@@ -345,7 +409,7 @@ function buildFaqContent(
         text: "",
         class: "ai-faq__hover-list",
         style:
-          "display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 780px; margin: 0 auto;",
+          "display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 820px; margin: 0 auto;",
         attributes: {},
         children: itemsNodes,
       },
@@ -428,7 +492,7 @@ function buildFaqContent(
         text: "",
         class: "ai-faq__list",
         style:
-          "display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 780px; margin: 0 auto;",
+          "display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 820px; margin: 0 auto;",
         attributes: {},
         children: itemsNodes,
       },
@@ -477,52 +541,106 @@ function buildFaqContent(
 
 function buildReviewCardChildren(
   review: SectionAiPlan["items"][number],
+  index: number,
+  density: VisualDensity,
   theme: ThemeConfig,
 ): HtmlNode[] {
   const t = theme.css!;
+  const roleLine = [review.role, review.company].filter(Boolean).join(" · ");
+
+  const topRow: HtmlNode = {
+    tag: "div",
+    text: "",
+    class: "ai-reviews__card-top",
+    style:
+      "display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;",
+    attributes: {},
+    children: [
+      {
+        tag: "div",
+        text: "★★★★★",
+        class: "ai-reviews__stars",
+        style: `color: var(--site-warning, ${t.primary}); font-size: 14px; letter-spacing: 2px;`,
+        attributes: {},
+        children: [],
+      },
+      ...(density !== "clean" && review.tag
+        ? [
+            {
+              tag: "span",
+              text: review.tag,
+              class: "ai-reviews__verified",
+              style: `padding: 2px 8px; border-radius: ${t.radiusBtn}; background: ${t.accentSubtle}; color: ${t.primary}; font-family: ${t.fontMono}; font-size: 11px; font-weight: 700;`,
+              attributes: {},
+              children: [],
+            },
+          ]
+        : []),
+    ],
+  };
+
+  const authorRow: HtmlNode = {
+    tag: "div",
+    text: "",
+    class: "ai-reviews__author",
+    style: `margin-top: auto; padding-top: 12px; border-top: ${t.borderWidth} solid ${t.border}; display: flex; align-items: center; gap: 12px; width: 100%;`,
+    attributes: {},
+    children: [
+      ...(density !== "clean"
+        ? [
+            {
+              tag: "img",
+              text: "",
+              class: "ai-reviews__avatar",
+              style: `width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: ${t.borderWidth} solid ${t.border}; flex-shrink: 0;`,
+              attributes: {
+                src: DEMO_AVATARS[index % DEMO_AVATARS.length],
+                alt: review.author || review.title,
+              },
+              children: [],
+            },
+          ]
+        : []),
+      {
+        tag: "div",
+        text: "",
+        class: "ai-reviews__author-meta",
+        style: "display: flex; flex-direction: column; gap: 2px; min-width: 0;",
+        attributes: {},
+        children: [
+          {
+            tag: "div",
+            text: review.author || review.title,
+            class: "ai-reviews__name",
+            style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeSm}; font-weight: 700; color: ${t.title};`,
+            attributes: {},
+            children: [],
+          },
+          ...(roleLine
+            ? [
+                {
+                  tag: "div",
+                  text: roleLine,
+                  class: "ai-reviews__role",
+                  style: `font-family: ${t.fontBody}; font-size: 12px; color: ${t.text};`,
+                  attributes: {},
+                  children: [],
+                },
+              ]
+            : []),
+        ],
+      },
+    ],
+  };
+
   return [
-    {
-      tag: "div",
-      text: "★★★★★",
-      class: "ai-reviews__stars",
-      style: `color: var(--site-warning, ${t.primary}); font-size: 14px; letter-spacing: 2px;`,
-      attributes: {},
-      children: [],
-    },
+    topRow,
     makeParagraphNode(
       `“${review.description}”`,
       "ai-reviews__quote",
       `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; line-height: ${t.lhBody}; color: ${t.title};`,
     ),
-    {
-      tag: "div",
-      text: "",
-      class: "ai-reviews__author",
-      style: "margin-top: auto; padding-top: 8px;",
-      attributes: {},
-      children: [
-        {
-          tag: "div",
-          text: review.author || review.title,
-          class: "ai-reviews__name",
-          style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeSm}; font-weight: 700; color: ${t.title};`,
-          attributes: {},
-          children: [],
-        },
-        ...(review.role
-          ? [
-              {
-                tag: "div",
-                text: review.role,
-                class: "ai-reviews__role",
-                style: `font-family: ${t.fontBody}; font-size: ${t.sizeSm}; color: ${t.text};`,
-                attributes: {},
-                children: [],
-              },
-            ]
-          : []),
-      ],
-    },
+    authorRow,
   ];
 }
 
@@ -530,6 +648,7 @@ function buildTestimonialsContent(
   plan: SectionAiPlan,
   layoutVariant: SectionLayoutVariant,
   displayMode: SectionDisplayMode,
+  density: VisualDensity,
   theme: ThemeConfig,
 ): { node: HtmlNode; scripts: HtmlNode[]; isStandaloneSection?: boolean } {
   const t = theme.css!;
@@ -547,7 +666,7 @@ function buildTestimonialsContent(
     const wrapper = findNodeByClass(root.children || [], "swiper-wrapper");
     if (wrapper) {
       const tplSlide = wrapper.children?.[0];
-      wrapper.children = items.map((review) => {
+      wrapper.children = items.map((review, idx) => {
         const slide = tplSlide
           ? cloneNodes([tplSlide])[0]
           : {
@@ -564,15 +683,19 @@ function buildTestimonialsContent(
           "slide-content",
         );
         if (contentBox) {
-          contentBox.style = `height: 100%; padding: 24px; background-color: ${t.surface}; color: ${t.title}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; gap: 12px;`;
-          contentBox.children = buildReviewCardChildren(review, theme);
+          contentBox.style = `height: 100%; padding: 24px; background-color: ${t.surface}; color: ${t.title}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;`;
+          contentBox.children = buildReviewCardChildren(
+            review,
+            idx,
+            density,
+            theme,
+          );
         }
         return slide;
       });
     }
 
     styleSliderNavArrows(root, theme, "ai-reviews-slider");
-
     return { node: root, scripts };
   }
 
@@ -593,7 +716,7 @@ function buildTestimonialsContent(
     const wrapper = findNodeByClass(root.children || [], "swiper-wrapper");
     if (wrapper) {
       const tplSlide = wrapper.children?.[0];
-      wrapper.children = items.map((review) => {
+      wrapper.children = items.map((review, idx) => {
         const slide = tplSlide
           ? cloneNodes([tplSlide])[0]
           : {
@@ -609,15 +732,14 @@ function buildTestimonialsContent(
           "center-scale-slider__card",
         );
         if (card) {
-          card.style = `min-height: 240px; height: auto; padding: 24px; border: ${t.borderWidth} solid var(--slider-border, ${t.border}); margin: 0 auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 12px; background: var(--slider-surface, ${t.surface}); color: var(--slider-text, ${t.title}); border-radius: ${t.radius}; box-shadow: ${t.shadow}; box-sizing: border-box; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);`;
-          card.children = buildReviewCardChildren(review, theme);
+          card.style = `min-height: 240px; height: auto; padding: 24px; border: ${t.borderWidth} solid var(--slider-border, ${t.border}); margin: 0 auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 14px; background: var(--slider-surface, ${t.surface}); color: var(--slider-text, ${t.title}); border-radius: ${t.radius}; box-shadow: ${t.shadow}; box-sizing: border-box; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);`;
+          card.children = buildReviewCardChildren(review, idx, density, theme);
         }
         return slide;
       });
     }
 
     styleSliderNavArrows(root, theme, "ai-reviews-center");
-
     return { node: root, scripts, isStandaloneSection: true };
   }
 
@@ -655,7 +777,7 @@ function buildTestimonialsContent(
     const wrapper = findNodeByClass(root.children || [], "swiper-wrapper");
     if (wrapper) {
       const tplSlide = wrapper.children?.[0];
-      wrapper.children = items.map((review) => {
+      wrapper.children = items.map((review, idx) => {
         const slide = tplSlide
           ? cloneNodes([tplSlide])[0]
           : {
@@ -672,22 +794,26 @@ function buildTestimonialsContent(
           "slide-content",
         );
         if (contentBox) {
-          contentBox.style = `height: 100%; padding: 24px; background-color: ${t.surface}; color: ${t.title}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; gap: 12px;`;
-          contentBox.children = buildReviewCardChildren(review, theme);
+          contentBox.style = `height: 100%; padding: 24px; background-color: ${t.surface}; color: ${t.title}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;`;
+          contentBox.children = buildReviewCardChildren(
+            review,
+            idx,
+            density,
+            theme,
+          );
         }
         return slide;
       });
     }
 
     styleSliderNavArrows(root, theme, "ai-reviews-carousel");
-
     return { node: root, scripts, isStandaloneSection: true };
   }
 
   const isBento = layoutVariant === "bento";
   const isRow =
     layoutVariant === "alternating" || layoutVariant === "sticky-sidebar";
-  const cardStyle = `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; box-shadow: ${t.shadow}; ${t.backdropCss}`;
+  const cardStyle = `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss}`;
 
   return {
     node: {
@@ -712,7 +838,7 @@ function buildTestimonialsContent(
               : ""
           }`,
         );
-        card.children = buildReviewCardChildren(review, theme);
+        card.children = buildReviewCardChildren(review, idx, density, theme);
         return card;
       }),
     },
@@ -766,14 +892,11 @@ function hydrateContactFormNode(
     if (!cfg) return;
 
     fs.style = mergeInlineStyleWithNested(fs.style, "min-width: 0;");
-
     const fieldId = makeUid(`cf-${cfg.name}`);
     const legendSpan =
       findNodeByClass(fs.children || [], "field-t-span") ||
       findNodeByClass(fs.children || [], "field-textarea-span");
-    if (legendSpan) {
-      legendSpan.text = cfg.label;
-    }
+    if (legendSpan) legendSpan.text = cfg.label;
 
     const inputEl =
       findNodeByClass(fs.children || [], "field-t-input") ||
@@ -795,10 +918,7 @@ function hydrateContactFormNode(
       findNodeByTag(fs.children || [], "label");
     if (labelEl) {
       labelEl.text = cfg.label;
-      labelEl.attributes = {
-        ...(labelEl.attributes || {}),
-        for: fieldId,
-      };
+      labelEl.attributes = { ...(labelEl.attributes || {}), for: fieldId };
     }
   });
 
@@ -856,7 +976,6 @@ function buildContactContent(
     scripts.push(...rawReq.filter((n) => n.tag === "script"));
 
     reqForm.style = mergeInlineStyleWithNested(reqForm.style, "min-width: 0;");
-
     const titleEl = findNodeByClass(
       reqForm.children || [],
       "form-header__title",
@@ -869,30 +988,26 @@ function buildContactContent(
         (unit) =>
           findNodeByTag([unit], "input") || findNodeByTag([unit], "textarea"),
       );
-      if (inputs[0]) {
+      if (inputs[0])
         inputs[0].attributes = {
           ...(inputs[0].attributes || {}),
           placeholder: plan.formNameLabel || "Your name",
         };
-      }
-      if (inputs[2]) {
+      if (inputs[2])
         inputs[2].attributes = {
           ...(inputs[2].attributes || {}),
           placeholder: plan.formPhoneLabel || "+1 (800) 555-0199",
         };
-      }
-      if (inputs[3]) {
+      if (inputs[3])
         inputs[3].attributes = {
           ...(inputs[3].attributes || {}),
           placeholder: plan.formEmailLabel || "Email",
         };
-      }
-      if (inputs[4]) {
+      if (inputs[4])
         inputs[4].attributes = {
           ...(inputs[4].attributes || {}),
           placeholder: plan.formMessageLabel || "Message",
         };
-      }
     }
 
     const submitBtn = findNodeByClass(reqForm.children || [], "btn-primary");
@@ -967,7 +1082,7 @@ function buildContactContent(
   if (isSplitContacts) {
     const infoCard = makeCardNode(
       "ai-contact__info-card",
-      `background: ${t.surfaceAlt}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 32px; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; gap: 16px;`,
+      `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 32px; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; gap: 16px; box-shadow: ${t.shadow};`,
     );
     infoCard.children = [
       makeHeadingNode(
@@ -1019,8 +1134,10 @@ function buildCtaContent(
   plan: SectionAiPlan,
   alignLeft: boolean,
   displayMode: SectionDisplayMode,
+  density: VisualDensity,
   theme: ThemeConfig,
 ): { node: HtmlNode; scripts: HtmlNode[] } {
+  const t = theme.css!;
   const buttons: HtmlNode[] = [
     makeButtonLinkNode(
       plan.primaryButtonLabel,
@@ -1048,9 +1165,7 @@ function buildCtaContent(
       openBtn.attributes = { type: "button", "data-target": modalId };
     }
     const dialog = findNodeByClass(modalRoot.children || [], "mod-popup");
-    if (dialog) {
-      dialog.attributes = { id: modalId };
-    }
+    if (dialog) dialog.attributes = { id: modalId };
     const modTitle = findNodeByClass(modalRoot.children || [], "mod__title");
     if (modTitle) modTitle.text = plan.title;
     const modText = findNodeByClass(modalRoot.children || [], "mod__text");
@@ -1071,14 +1186,43 @@ function buildCtaContent(
     );
   }
 
+  const actionsRow: HtmlNode = {
+    tag: "div",
+    text: "",
+    class: "ai-cta__actions",
+    style: `display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: ${alignLeft ? "flex-start" : "center"};`,
+    attributes: {},
+    children: buttons,
+  };
+
+  if (density === "clean" || !plan.proofBullets?.length) {
+    return { node: actionsRow, scripts };
+  }
+
+  const proofRow: HtmlNode = {
+    tag: "div",
+    text: "",
+    class: "ai-cta__proof",
+    style: `display: flex; flex-wrap: wrap; gap: 16px; justify-content: ${alignLeft ? "flex-start" : "center"};`,
+    attributes: {},
+    children: plan.proofBullets.slice(0, 3).map((b) => ({
+      tag: "span",
+      text: `✓ ${b}`,
+      class: "ai-cta__proof-item",
+      style: `font-family: ${t.fontBody}; font-size: ${t.sizeSm}; color: ${t.text}; font-weight: 500;`,
+      attributes: {},
+      children: [],
+    })),
+  };
+
   return {
     node: {
       tag: "div",
       text: "",
-      class: "ai-cta__actions",
-      style: `display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: ${alignLeft ? "flex-start" : "center"};`,
+      class: "ai-cta__stack",
+      style: `display: flex; flex-direction: column; gap: 18px; align-items: ${alignLeft ? "flex-start" : "center"};`,
       attributes: {},
-      children: buttons,
+      children: [actionsRow, proofRow],
     },
     scripts,
   };
@@ -1091,6 +1235,9 @@ export function buildSectionFromTemplates(params: {
   displayMode?: SectionDisplayMode;
   theme: ThemeConfig;
   rootCssVars?: string;
+  anchorId?: string;
+  surfaceTone?: SectionSurfaceTone;
+  density?: VisualDensity;
 }): HtmlNode[] {
   const {
     plan,
@@ -1099,6 +1246,9 @@ export function buildSectionFromTemplates(params: {
     displayMode = "default",
     theme,
     rootCssVars,
+    anchorId,
+    surfaceTone = "base",
+    density = "rich",
   } = params;
   const prefix = `ai-${sectionType}`;
   const dualTheme = theme.css ? theme : buildDualLayerThemeProxy(theme, prefix);
@@ -1146,7 +1296,10 @@ export function buildSectionFromTemplates(params: {
   let isStandaloneSection = false;
 
   if (sectionType === "pricing") {
-    contentNode = buildPricingContent(plan, effectiveLayoutVariant, dualTheme);
+    contentNode =
+      displayMode === "feature-matrix"
+        ? buildPricingMatrixContent(plan, dualTheme)
+        : buildPricingContent(plan, effectiveLayoutVariant, density, dualTheme);
   } else if (sectionType === "faq") {
     const faqRes = buildFaqContent(plan, displayMode, dualTheme);
     contentNode = faqRes.node;
@@ -1156,6 +1309,7 @@ export function buildSectionFromTemplates(params: {
       plan,
       effectiveLayoutVariant,
       displayMode,
+      density,
       dualTheme,
     );
     contentNode = revRes.node;
@@ -1167,11 +1321,22 @@ export function buildSectionFromTemplates(params: {
     isStandaloneSection = Boolean(contactRes.isStandaloneSection);
     pushUniqueScripts(contactRes.scripts);
   } else if (sectionType === "cta") {
-    const ctaRes = buildCtaContent(plan, alignLeft, displayMode, dualTheme);
+    const ctaRes = buildCtaContent(
+      plan,
+      alignLeft,
+      displayMode,
+      density,
+      dualTheme,
+    );
     contentNode = ctaRes.node;
     pushUniqueScripts(ctaRes.scripts);
   } else if (sectionType === "stats") {
-    const res = buildStatsContent(plan, effectiveLayoutVariant, dualTheme);
+    const res = buildStatsContent(
+      plan,
+      effectiveLayoutVariant,
+      dualTheme,
+      displayMode,
+    );
     contentNode = res.node;
     pushUniqueScripts(res.scripts);
   } else if (sectionType === "ratings") {
@@ -1193,7 +1358,7 @@ export function buildSectionFromTemplates(params: {
     contentNode = res.node;
     pushUniqueScripts(res.scripts);
   } else if (sectionType === "tabs") {
-    const res = buildTabsContent(plan, displayMode, dualTheme);
+    const res = buildTabsContent(plan, displayMode, density, dualTheme);
     contentNode = res.node;
     pushUniqueScripts(res.scripts);
   } else if (sectionType === "cases") {
@@ -1214,20 +1379,76 @@ export function buildSectionFromTemplates(params: {
     const res = buildTeamContent(plan, dualTheme);
     contentNode = res.node;
     pushUniqueScripts(res.scripts);
+  } else if (sectionType === "logos") {
+    const res = buildLogosContent(plan, displayMode, dualTheme);
+    contentNode = res.node;
+    pushUniqueScripts(res.scripts);
+  } else if (sectionType === "calculator") {
+    const res = buildCalculatorContent(plan, displayMode, dualTheme);
+    contentNode = res.node;
+    isStandaloneSection = Boolean(res.isStandaloneSection);
+    pushUniqueScripts(res.scripts);
+  } else if (sectionType === "integrations") {
+    const res = buildIntegrationsContent(
+      plan,
+      effectiveLayoutVariant,
+      dualTheme,
+    );
+    contentNode = res.node;
+    pushUniqueScripts(res.scripts);
+  } else if (sectionType === "lead-magnet") {
+    const res = buildLeadMagnetContent(plan, dualTheme);
+    contentNode = res.node;
+    pushUniqueScripts(res.scripts);
+  } else if (sectionType === "roadmap") {
+    const res = buildRoadmapContent(plan, displayMode, dualTheme);
+    contentNode = res.node;
+    pushUniqueScripts(res.scripts);
+  } else if (sectionType === "blog") {
+    const res = buildBlogContent(plan, density, dualTheme);
+    contentNode = res.node;
+    pushUniqueScripts(res.scripts);
+  } else if (sectionType === "story") {
+    const res = buildStoryContent(plan, displayMode, dualTheme);
+    contentNode = res.node;
+    pushUniqueScripts(res.scripts);
+  } else if (sectionType === "countdown") {
+    const res = buildCountdownContent(plan, displayMode, dualTheme);
+    contentNode = res.node;
+    pushUniqueScripts(res.scripts);
   } else {
-    contentNode = buildFeaturesContent(plan, effectiveLayoutVariant, dualTheme);
+    contentNode = buildFeaturesContent(
+      plan,
+      effectiveLayoutVariant,
+      density,
+      dualTheme,
+    );
   }
 
-  const sectionNode = isStandaloneSection
-    ? contentNode
-    : wrapInSectionLayout({
-        introNodes,
-        contentNode,
-        sectionClass,
-        layoutVariant: effectiveLayoutVariant,
-        theme: dualTheme,
-        rootCssVars,
-      });
+  let sectionNode: HtmlNode;
+  if (isStandaloneSection) {
+    const surfaceCss = getSectionSurfaceCss(surfaceTone, density, dualTheme);
+    sectionNode = {
+      ...contentNode,
+      attributes: {
+        ...(contentNode.attributes || {}),
+        ...(anchorId ? { id: anchorId } : {}),
+      },
+      style: mergeInlineStyleWithNested(contentNode.style, surfaceCss),
+    };
+  } else {
+    sectionNode = wrapInSectionLayout({
+      introNodes,
+      contentNode,
+      sectionClass,
+      layoutVariant: effectiveLayoutVariant,
+      theme: dualTheme,
+      rootCssVars,
+      anchorId,
+      surfaceTone,
+      density,
+    });
+  }
 
   const scopeUid = makeShortUid();
   return applySectionScopeModifiers([sectionNode, ...scripts], scopeUid);

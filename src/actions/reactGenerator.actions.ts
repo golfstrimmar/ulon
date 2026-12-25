@@ -1,6 +1,6 @@
 "use server";
 
-import { CANDIDATE_MODELS } from "./aiSectionTokenUtils";
+import { callGeminiJson } from "./ai/geminiClient";
 
 export interface GeneratedComponent {
   name: string;
@@ -145,52 +145,21 @@ Please decompose this layout into logical React TypeScript components and provid
     },
   };
 
-  let lastError = "Gemini did not return any content in response";
+  const { data: parsed, lastError } = await callGeminiJson<{
+    appCode?: string;
+    components?: GeneratedComponent[];
+  }>({
+    apiKey,
+    body,
+    timeoutMs: 45000,
+  });
 
-  for (const model of CANDIDATE_MODELS) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 45000);
-
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        const errText = await response.text();
-        lastError = `Gemini API error (${response.status}): ${errText.slice(0, 300)}`;
-        continue;
-      }
-
-      const data = await response.json();
-      const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-
-      if (!rawJson) {
-        lastError = "Gemini did not return any content in response";
-        continue;
-      }
-
-      const parsed = JSON.parse(stripMarkdownFences(rawJson));
-
-      return {
-        success: true,
-        appCode: parsed.appCode || "",
-        components: Array.isArray(parsed.components) ? parsed.components : [],
-      };
-    } catch (err: any) {
-      lastError =
-        err?.name === "AbortError"
-          ? "React generation timed out"
-          : err?.message || String(err);
-    }
+  if (parsed) {
+    return {
+      success: true,
+      appCode: parsed.appCode || "",
+      components: Array.isArray(parsed.components) ? parsed.components : [],
+    };
   }
 
   return {

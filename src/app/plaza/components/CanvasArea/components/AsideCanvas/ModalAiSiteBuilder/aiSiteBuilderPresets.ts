@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   SectionDisplayMode,
   SectionLayoutVariant,
   SectionType,
@@ -6,11 +6,16 @@ import type {
 import {
   DEFAULT_HEADER_OPTIONS,
   type HeaderBuilderOptions,
-} from "@/actions/headerTemplateBuilder";
+} from "@/actions/ai/builders/header/headerTemplateBuilder";
 import {
   DEFAULT_FOOTER_OPTIONS,
   type FooterBuilderOptions,
-} from "@/actions/footerTemplateBuilder";
+} from "@/actions/ai/builders/footer/footerTemplateBuilder";
+import type {
+  SiteLanguage,
+  SiteTone,
+  VisualDensity,
+} from "@/actions/generatePageArchitectureAction";
 
 export type ArchetypeId =
   | "landing"
@@ -100,19 +105,27 @@ export const ARCHETYPE_OPTIONS: ArchetypeOption[] = [
 export type LandingBlockType =
   | "header"
   | "hero"
+  | "logos"
   | "stats"
   | "ratings"
+  | "story"
   | "features"
   | "services"
+  | "integrations"
   | "steps"
+  | "roadmap"
   | "tabs"
   | "cases"
   | "video"
+  | "blog"
   | "pricing"
+  | "calculator"
   | "comparison"
   | "testimonials"
   | "team"
   | "faq"
+  | "lead-magnet"
+  | "countdown"
   | "cta"
   | "contact"
   | "footer";
@@ -128,7 +141,7 @@ export const LANDING_BLOCK_CATEGORIES: LandingBlockCategoryMeta[] = [
   { id: "chrome", label: "Header, Hero & Footer" },
   { id: "trust", label: "Trust, Numbers & Reviews" },
   { id: "offer", label: "Offer, Services & Media" },
-  { id: "conversion", label: "Pricing, FAQ & Conversion" },
+  { id: "conversion", label: "Pricing, Tools & Conversion" },
 ];
 
 export interface DisplayModeOption {
@@ -143,6 +156,60 @@ export interface DisplayModeOption {
 export const BLOCK_DISPLAY_MODES: Partial<
   Record<LandingBlockType, DisplayModeOption[]>
 > = {
+  logos: [
+    {
+      id: "logos-grid",
+      label: "Partners Grid",
+      desc: "Balanced responsive grid of client logos",
+      templateHint: "i.json",
+      hideLayoutPicker: true,
+    },
+    {
+      id: "logos-marquee",
+      label: "Ticker Marquee",
+      desc: "Smooth infinite horizontal logo ticker",
+      templateHint: "css marquee",
+      hideLayoutPicker: true,
+    },
+  ],
+  stats: [
+    {
+      id: "cards",
+      label: "KPI Cards",
+      desc: "Structured metric cards with icons",
+      templateHint: "card.json",
+    },
+    {
+      id: "kpi-strip",
+      label: "Big Numbers Row",
+      desc: "Editorial full-width numbers with hairlines",
+      templateHint: "kpi-strip",
+      hideLayoutPicker: true,
+    },
+    {
+      id: "spotlight",
+      label: "Spotlight Split",
+      desc: "Hero KPI left + stacked metrics right",
+      templateHint: "card.json",
+      hideLayoutPicker: true,
+    },
+  ],
+  story: [
+    {
+      id: "story-expand",
+      label: "Expandable Story",
+      desc: "Founder note with Read More toggle",
+      templateHint: "more-text",
+      hideLayoutPicker: true,
+    },
+    {
+      id: "story-quote",
+      label: "Editorial Quote",
+      desc: "High-contrast quote frame with author",
+      templateHint: "card.json",
+      hideLayoutPicker: true,
+    },
+  ],
   services: [
     {
       id: "grid",
@@ -165,6 +232,21 @@ export const BLOCK_DISPLAY_MODES: Partial<
       templateHint: "carousel.json",
       standalone: true,
       hideLayoutPicker: true,
+    },
+  ],
+  roadmap: [
+    {
+      id: "timeline-vertical",
+      label: "Vertical Timeline",
+      desc: "Chronological milestones with spine",
+      templateHint: "card.json",
+      hideLayoutPicker: true,
+    },
+    {
+      id: "timeline-horizontal",
+      label: "Quarterly Row",
+      desc: "Side-by-side release & phase cards",
+      templateHint: "card.json",
     },
   ],
   tabs: [
@@ -247,6 +329,21 @@ export const BLOCK_DISPLAY_MODES: Partial<
       hideLayoutPicker: true,
     },
   ],
+  pricing: [
+    {
+      id: "cards",
+      label: "Pricing Cards",
+      desc: "3-tier cards with featured middle plan",
+      templateHint: "card.json",
+    },
+    {
+      id: "feature-matrix",
+      label: "Comparison Matrix",
+      desc: "Detailed feature-by-feature table",
+      templateHint: "table",
+      hideLayoutPicker: true,
+    },
+  ],
   testimonials: [
     {
       id: "grid",
@@ -298,6 +395,22 @@ export const BLOCK_DISPLAY_MODES: Partial<
       templateHint: "tab-hover.json",
     },
   ],
+  countdown: [
+    {
+      id: "countdown-strip",
+      label: "Horizontal Strip",
+      desc: "Inline launch/event timer with CTA",
+      templateHint: "countdown js",
+      hideLayoutPicker: true,
+    },
+    {
+      id: "countdown-card",
+      label: "Centered Card",
+      desc: "Focused milestone card with live clock",
+      templateHint: "countdown js",
+      hideLayoutPicker: true,
+    },
+  ],
   contact: [
     {
       id: "contact-form",
@@ -341,6 +454,26 @@ export const BLOCK_DISPLAY_MODES: Partial<
       templateHint: "modal.json",
     },
   ],
+  calculator: [
+    {
+      id: "default",
+      label: "Выручка / ROI",
+      desc: "Слайдеры параметров + итоговая выручка и выгода",
+      templateHint: "calculator.json",
+    },
+    {
+      id: "calculator-estimator",
+      label: "Смета проекта",
+      desc: "Стоимость и сроки с чекбоксами доп. опций (веб-студия, услуги, ремонт)",
+      templateHint: "estimator.json",
+    },
+    {
+      id: "calculator-ads",
+      label: "Окупаемость рекламы (ROAS)",
+      desc: "Бюджет, CPL, конверсия в сделку → лиды, сделки и ROAS",
+      templateHint: "adscalc.json",
+    },
+  ],
 };
 
 export interface LandingBlockCatalogItem {
@@ -354,7 +487,6 @@ export interface LandingBlockCatalogItem {
 }
 
 export const LANDING_BLOCK_CATALOG: LandingBlockCatalogItem[] = [
-  // Chrome & Hero
   {
     type: "header",
     label: "Header",
@@ -366,7 +498,7 @@ export const LANDING_BLOCK_CATALOG: LandingBlockCatalogItem[] = [
   {
     type: "hero",
     label: "Hero",
-    shortDesc: "Headline, CTAs, metrics / slider",
+    shortDesc: "Headline, CTAs, UI mockup / slider",
     category: "chrome",
     repeatable: true,
     defaultLayout: "split-left",
@@ -379,15 +511,23 @@ export const LANDING_BLOCK_CATALOG: LandingBlockCatalogItem[] = [
     repeatable: false,
     defaultLayout: "auto",
   },
-
-  // Trust, Numbers & Reviews
   {
-    type: "stats",
-    label: "Counters & Stats",
-    shortDesc: "Big KPI numbers & proof icons",
+    type: "logos",
+    label: "Partner Logos",
+    shortDesc: "Client brand strip or marquee",
     category: "trust",
     repeatable: true,
     defaultLayout: "centered",
+    defaultDisplayMode: "logos-grid",
+  },
+  {
+    type: "stats",
+    label: "Counters & Stats",
+    shortDesc: "KPI cards or big numbers strip",
+    category: "trust",
+    repeatable: true,
+    defaultLayout: "centered",
+    defaultDisplayMode: "kpi-strip",
   },
   {
     type: "ratings",
@@ -400,11 +540,20 @@ export const LANDING_BLOCK_CATALOG: LandingBlockCatalogItem[] = [
   {
     type: "testimonials",
     label: "Reviews",
-    shortDesc: "Grid, Swiper slider or spotlight",
+    shortDesc: "Avatars, Swiper slider or spotlight",
     category: "trust",
     repeatable: true,
     defaultLayout: "centered",
     defaultDisplayMode: "slider",
+  },
+  {
+    type: "story",
+    label: "Founder Story",
+    shortDesc: "Manifesto, quote or Read More",
+    category: "trust",
+    repeatable: true,
+    defaultLayout: "centered",
+    defaultDisplayMode: "story-expand",
   },
   {
     type: "team",
@@ -414,8 +563,6 @@ export const LANDING_BLOCK_CATALOG: LandingBlockCatalogItem[] = [
     repeatable: true,
     defaultLayout: "centered",
   },
-
-  // Offer, Services & Media
   {
     type: "features",
     label: "Features",
@@ -434,12 +581,29 @@ export const LANDING_BLOCK_CATALOG: LandingBlockCatalogItem[] = [
     defaultDisplayMode: "grid",
   },
   {
+    type: "integrations",
+    label: "Integrations",
+    shortDesc: "Connected tools, API & webhooks",
+    category: "offer",
+    repeatable: true,
+    defaultLayout: "centered",
+  },
+  {
     type: "steps",
     label: "How It Works",
     shortDesc: "Numbered 01–04 workflow steps",
     category: "offer",
     repeatable: true,
     defaultLayout: "centered",
+  },
+  {
+    type: "roadmap",
+    label: "Roadmap",
+    shortDesc: "Timeline milestones & releases",
+    category: "offer",
+    repeatable: true,
+    defaultLayout: "centered",
+    defaultDisplayMode: "timeline-vertical",
   },
   {
     type: "tabs",
@@ -468,12 +632,27 @@ export const LANDING_BLOCK_CATALOG: LandingBlockCatalogItem[] = [
     defaultLayout: "centered",
     defaultDisplayMode: "video-youtube",
   },
-
-  // Pricing, FAQ & Conversion
+  {
+    type: "blog",
+    label: "Blog & Guides",
+    shortDesc: "Articles with cover, tag & read time",
+    category: "offer",
+    repeatable: true,
+    defaultLayout: "centered",
+  },
   {
     type: "pricing",
     label: "Pricing",
-    shortDesc: "3-tier plans & feature bullets",
+    shortDesc: "3-tier cards or comparison matrix",
+    category: "conversion",
+    repeatable: true,
+    defaultLayout: "centered",
+    defaultDisplayMode: "cards",
+  },
+  {
+    type: "calculator",
+    label: "ROI Calculator",
+    shortDesc: "Live range sliders & cost estimate",
     category: "conversion",
     repeatable: true,
     defaultLayout: "centered",
@@ -494,6 +673,23 @@ export const LANDING_BLOCK_CATALOG: LandingBlockCatalogItem[] = [
     repeatable: true,
     defaultLayout: "centered",
     defaultDisplayMode: "accordion",
+  },
+  {
+    type: "lead-magnet",
+    label: "Lead Magnet",
+    shortDesc: "Free PDF playbook email capture",
+    category: "conversion",
+    repeatable: true,
+    defaultLayout: "centered",
+  },
+  {
+    type: "countdown",
+    label: "Launch Timer",
+    shortDesc: "Clean D/H/M/S countdown window",
+    category: "conversion",
+    repeatable: true,
+    defaultLayout: "centered",
+    defaultDisplayMode: "countdown-strip",
   },
   {
     type: "cta",
@@ -559,6 +755,9 @@ export function createBlueprintBlock(
 export interface TopicPresetChip {
   label: string;
   prompt: string;
+  usp?: string;
+  audience?: string;
+  tone?: SiteTone;
 }
 
 export const TOPIC_PRESET_CHIPS: TopicPresetChip[] = [
@@ -566,27 +765,70 @@ export const TOPIC_PRESET_CHIPS: TopicPresetChip[] = [
     label: "🤖 AI Analytics SaaS",
     prompt:
       "Modern AI product analytics SaaS platform 'PulseGrid' for growth teams — automated funnels, real-time alerts, and collaborative dashboards.",
+    usp: "Find onboarding drop-offs in 5 minutes without writing SQL",
+    audience: "Product Managers, Growth & RevOps Teams",
+    tone: "saas",
   },
   {
     label: "🦷 Dental Clinic",
     prompt:
       "Boutique dental clinic 'VitaSmile' in Berlin — cosmetic dentistry, implants, transparent treatment plans, and online appointment booking.",
+    usp: "Pain-free aesthetic dentistry with fixed upfront treatment pricing",
+    audience: "Adults & families seeking modern aesthetic care",
+    tone: "friendly",
   },
   {
     label: "🎨 Design Studio",
     prompt:
       "Digital product & brand design studio 'NorthCraft' specializing in SaaS UX, design systems, web development, and motion.",
+    usp: "Senior product design & frontend team shipping in 2-week sprints",
+    audience: "Series A–B founders and marketing leads",
+    tone: "editorial",
   },
   {
     label: "💳 Fintech Startup",
     prompt:
       "B2B corporate spend & treasury platform 'LedgerFlow' — virtual cards, automated approvals, and multi-currency payouts.",
+    usp: "Close monthly books 3x faster with smart corporate cards & auto-receipts",
+    audience: "CFOs, Finance Controllers & Global Ops Teams",
+    tone: "bold",
   },
   {
     label: "🏋️ Fitness Club",
     prompt:
       "Urban boutique fitness & recovery club 'ApexLab' — personal coaching, group strength classes, and monthly memberships.",
+    usp: "Science-backed strength training + recovery lounge under one roof",
+    audience: "Busy professionals focused on longevity & performance",
+    tone: "luxury",
   },
+];
+
+export const SITE_LANGUAGE_OPTIONS: Array<{ id: SiteLanguage; label: string }> =
+  [
+    { id: "en", label: "🇬🇧 EN" },
+    { id: "ru", label: "🇷🇺 RU" },
+  ];
+
+export const VISUAL_DENSITY_OPTIONS: Array<{
+  id: VisualDensity;
+  label: string;
+  desc: string;
+}> = [
+  { id: "clean", label: "Clean", desc: "Минимализм без лишних деталей" },
+  { id: "rich", label: "Rich UI", desc: "Дашборд, аватары, ритм фонов и теги" },
+  {
+    id: "maximal",
+    label: "Maximal",
+    desc: "Крупные превью, свечения и акценты",
+  },
+];
+
+export const SITE_TONE_OPTIONS: Array<{ id: SiteTone; label: string }> = [
+  { id: "saas", label: "SaaS / Tech" },
+  { id: "bold", label: "Bold / Conversion" },
+  { id: "editorial", label: "Editorial" },
+  { id: "luxury", label: "Luxury" },
+  { id: "friendly", label: "Friendly / Trust" },
 ];
 
 export interface PresetChip {
@@ -612,19 +854,27 @@ export interface SectionLayoutOption {
 export const SECTION_TYPE_OPTIONS: SectionTypeOption[] = [
   { id: "auto", label: "✨ Auto" },
   { id: "hero", label: "🎯 Hero" },
+  { id: "logos", label: "🏢 Logos" },
   { id: "stats", label: "🔢 Stats" },
   { id: "ratings", label: "⭐ Ratings" },
+  { id: "story", label: "✒️ Story" },
   { id: "features", label: "🧩 Features" },
   { id: "services", label: "🛠️ Services" },
+  { id: "integrations", label: "🔌 Integrations" },
   { id: "steps", label: "🪜 Steps" },
+  { id: "roadmap", label: "🗺️ Roadmap" },
   { id: "tabs", label: "📑 Tabs" },
   { id: "cases", label: "🖼️ Cases" },
   { id: "video", label: "🎬 Video" },
+  { id: "blog", label: "📰 Blog" },
   { id: "pricing", label: "💳 Pricing" },
+  { id: "calculator", label: "🧮 Calculator" },
   { id: "comparison", label: "⚖️ Comparison" },
   { id: "testimonials", label: "💬 Reviews" },
   { id: "team", label: "👥 Team" },
   { id: "faq", label: "❓ FAQ" },
+  { id: "lead-magnet", label: "📥 Lead Magnet" },
+  { id: "countdown", label: "⏳ Countdown" },
   { id: "contact", label: "📩 Contact Form" },
   { id: "cta", label: "🚀 CTA Banner" },
   { id: "header", label: "🧭 Header" },
@@ -632,12 +882,7 @@ export const SECTION_TYPE_OPTIONS: SectionTypeOption[] = [
 ];
 
 export const SECTION_LAYOUT_OPTIONS: SectionLayoutOption[] = [
-  {
-    id: "auto",
-    icon: "✨",
-    name: "Auto",
-    desc: "AI picks optimal structure",
-  },
+  { id: "auto", icon: "✨", name: "Auto", desc: "AI picks optimal structure" },
   {
     id: "centered",
     icon: "🎯",
@@ -689,77 +934,4 @@ export const HERO_LAYOUT_OPTIONS: SectionLayoutOption[] =
     ),
   );
 
-export const PRESET_CHIPS: PresetChip[] = [
-  {
-    label: "🧭 Header",
-    sectionType: "header",
-    prompt:
-      "Header for a modern AI analytics SaaS platform with dropdown product menu, search bar, and Start Free Trial button.",
-  },
-  {
-    label: "📌 Footer",
-    sectionType: "footer",
-    prompt:
-      "Footer for a modern AI analytics SaaS platform with 3 link columns, newsletter email form, contact details, social links, and legal links.",
-  },
-  {
-    label: "🎯 Hero + image",
-    sectionType: "hero",
-    layoutVariant: "split-left",
-    prompt:
-      "SaaS hero with bold headline, 2 CTA buttons, and 3 compact performance metrics.",
-  },
-  {
-    label: "🔢 Counters & Stats",
-    sectionType: "stats",
-    prompt:
-      "4 bold KPI counters showcasing active teams, uptime SLA, delivery speed, and client satisfaction.",
-  },
-  {
-    label: "⭐ Trust Ratings",
-    sectionType: "ratings",
-    prompt:
-      "3 verified 5-star platform rating cards for G2 Crowd, Trustpilot, and Capterra.",
-  },
-  {
-    label: "🛠️ Services Grid",
-    sectionType: "services",
-    displayMode: "load-more",
-    prompt:
-      "8 digital agency services with starting prices, deliverables bullets, and booking CTA buttons.",
-  },
-  {
-    label: "💬 Reviews Slider",
-    sectionType: "testimonials",
-    displayMode: "center-slider",
-    prompt:
-      "Spotlight slider of 5 customer reviews with quotes, client names, and company roles.",
-  },
-  {
-    label: "🖼️ Filterable Cases",
-    sectionType: "cases",
-    displayMode: "gallery-filter",
-    prompt:
-      "Filterable portfolio gallery with 6 case studies across SaaS, Web, and Branding categories.",
-  },
-  {
-    label: "💳 Pricing 3-tier",
-    sectionType: "pricing",
-    prompt:
-      "3-column pricing section (Starter $19/mo, Pro $49/mo highlighted as Most Popular, Enterprise Custom) with 4 bullet features per plan and action buttons.",
-  },
-  {
-    label: "❓ FAQ Accordion",
-    sectionType: "faq",
-    displayMode: "accordion",
-    prompt:
-      "Interactive FAQ accordion section with 5 common questions and clear answers about onboarding, billing, refunds, and support.",
-  },
-  {
-    label: "📩 Booking Form",
-    sectionType: "contact",
-    displayMode: "split-contacts",
-    prompt:
-      "Clean consultation booking section with direct contact card beside a Name, Email, Message form.",
-  },
-];
+export const PRESET_CHIPS: PresetChip[] = [];

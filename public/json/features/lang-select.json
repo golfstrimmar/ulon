@@ -3,14 +3,14 @@
     "tag": "div",
     "text": "",
     "class": "lang-select custom-select",
-    "style": "--lang-select-radius: var(--site-radius, 6px); --select-bg: var(--site-surface, #ffffff); --select-border: var(--site-border, #e6e9f0); --select-accent: var(--site-primary, #294985); --select-text: var(--site-text, #171825); --select-hover: color-mix(in srgb, var(--site-primary, #294985) 14%, transparent); position: relative; width: auto; min-width: 74px; flex-shrink: 0; box-sizing: border-box; &._is-active .dropdown-button { border-color: var(--site-primary, #294985); } &._is-active .svg-select { transform: rotate(180deg); }",
+    "style": "--lang-select-radius: var(--site-radius, 6px); --lang-select-btn-radius: var(--site-radius-btn, 6px); --select-bg: var(--site-surface, #ffffff); --select-border: var(--site-border, #e6e9f0); --select-accent: var(--site-primary, #294985); --select-text: var(--site-text, #171825); --select-hover: color-mix(in srgb, var(--site-primary, #294985) 14%, transparent); position: relative; width: auto; min-width: 74px; flex-shrink: 0; box-sizing: border-box; &._is-active .dropdown-button { border-color: var(--select-accent); } &._is-active .svg-select { transform: rotate(180deg); }",
     "attributes": {},
     "children": [
       {
         "tag": "button",
         "text": "",
         "class": "lang-select__btn dropdown-button",
-        "style": "--btn-radius: var(--site-radius-btn, 6px); width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border: var(--site-border-width, 1px) solid var(--site-border, #e6e9f0); border-radius: 6px; background: var(--site-surface, #ffffff); color: var(--site-text, #171825); cursor: pointer; font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 13px); font-weight: 600; transition: border-color 0.2s ease; &:hover { border-color: var(--site-primary, #294985); }",
+        "style": "--btn-radius: var(--lang-select-btn-radius); width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border: var(--site-border-width, 1px) solid var(--select-border); border-radius: var(--btn-radius); background: var(--select-bg); color: var(--select-text); cursor: pointer; font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 13px); font-weight: 600; transition: border-color 0.2s ease; &:hover { border-color: var(--select-accent); }",
         "attributes": {
           "type": "button"
         },
@@ -79,14 +79,14 @@
         "tag": "ul",
         "text": "",
         "class": "lang-select__list dropdown-list",
-        "style": "position: absolute; left: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; border: var(--site-border-width, 1px) solid var(--site-border, #e6e9f0); border-radius: 6px; box-shadow: var(--site-shadow, 0 4px 20px rgba(10, 25, 47, 0.08)); background: var(--site-surface, #ffffff); width: 100%; min-width: 74px; box-sizing: border-box; height: 0; opacity: 0; display: none; z-index: 120; overflow: hidden;",
+        "style": "position: absolute; left: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; border: var(--site-border-width, 1px) solid var(--select-border); border-radius: var(--lang-select-radius); box-shadow: var(--site-shadow, 0 4px 20px rgba(10, 25, 47, 0.08)); background: var(--select-bg); width: 100%; min-width: 74px; box-sizing: border-box; height: 0; opacity: 0; display: none; z-index: 120; overflow: hidden;",
         "attributes": {},
         "children": [
           {
             "tag": "li",
             "text": "EN",
             "class": "lang-select__item dropdown-list__item _is-selected",
-            "style": "padding: 6px; cursor: pointer; font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 13px); font-weight: 500; color: var(--site-text, #171825); transition: background 0.15s ease, color 0.15s ease; user-select: none; &:hover, &._is-selected { background: color-mix(in srgb, var(--site-primary, #294985) 14%, transparent); color: var(--site-primary, #294985); }",
+            "style": "padding: 6px; cursor: pointer; font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 13px); font-weight: 500; color: var(--select-text); transition: background 0.15s ease, color 0.15s ease; user-select: none; &:hover, &._is-selected { background: var(--select-hover); color: var(--select-accent); }",
             "attributes": {
               "data-value": "EN"
             },
@@ -96,7 +96,7 @@
             "tag": "li",
             "text": "ES",
             "class": "lang-select__item dropdown-list__item",
-            "style": "padding: 6px; cursor: pointer; font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 13px); font-weight: 500; color: var(--site-text, #171825); transition: background 0.15s ease, color 0.15s ease; user-select: none; &:hover, &._is-selected { background: color-mix(in srgb, var(--site-primary, #294985) 14%, transparent); color: var(--site-primary, #294985); }",
+            "style": "padding: 6px; cursor: pointer; font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 13px); font-weight: 500; color: var(--select-text); transition: background 0.15s ease, color 0.15s ease; user-select: none; &:hover, &._is-selected { background: var(--select-hover); color: var(--select-accent); }",
             "attributes": {
               "data-value": "ES"
             },
@@ -106,7 +106,7 @@
             "tag": "li",
             "text": "FR",
             "class": "lang-select__item dropdown-list__item",
-            "style": "padding: 6px; cursor: pointer; font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 13px); font-weight: 500; color: var(--site-text, #171825); transition: background 0.15s ease, color 0.15s ease; user-select: none; &:hover, &._is-selected { background: color-mix(in srgb, var(--site-primary, #294985) 14%, transparent); color: var(--site-primary, #294985); }",
+            "style": "padding: 6px; cursor: pointer; font-family: var(--site-font-body, \"Inter\", sans-serif); font-size: var(--site-size-sm, 13px); font-weight: 500; color: var(--select-text); transition: background 0.15s ease, color 0.15s ease; user-select: none; &:hover, &._is-selected { background: var(--select-hover); color: var(--select-accent); }",
             "attributes": {
               "data-value": "FR"
             },

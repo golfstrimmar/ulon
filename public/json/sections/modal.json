@@ -3,7 +3,7 @@
     "tag": "div",
     "text": "",
     "class": "modal-container",
-    "style": "--modal-bg: var(--site-surface, #ffffff); --modal-surface-alt: var(--site-surface-alt, #f1f5f9); --modal-text: var(--site-text, #0f172a); --modal-muted: var(--site-text-muted, #64748b); --modal-border: var(--site-border, #e2e8f0); --modal-accent: var(--site-primary, #2563eb); --modal-accent-hover: var(--site-primary-hover, #1d4ed8); --modal-on-accent: var(--site-on-primary, #ffffff); --modal-backdrop: rgba(0, 0, 0, 0.92); --modal-radius: var(--site-radius, 12px); display: inline-block; position: relative; font-family: var(--site-font-body, sans-serif);",
+    "style": "--modal-bg: var(--site-surface, #ffffff); --modal-surface-alt: var(--site-surface-alt, #f1f5f9); --modal-text: var(--site-text, #0f172a); --modal-muted: var(--site-text-muted, #64748b); --modal-border: var(--site-border, #e2e8f0); --modal-accent: var(--site-primary, #2563eb); --modal-accent-hover: var(--site-primary-hover, #1d4ed8); --modal-on-accent: var(--site-on-primary, #ffffff); --modal-backdrop: var(--site-overlay, rgba(0, 0, 0, 0.92)); --modal-radius: var(--site-radius, 12px); display: inline-block; position: relative; font-family: var(--site-font-body, sans-serif);",
     "attributes": {},
     "children": [
       {
@@ -21,7 +21,7 @@
         "tag": "dialog",
         "text": "",
         "class": "mod-popup",
-        "style": "position: fixed; inset: 0; margin: auto; max-height: 90vh; width: min(92vw, 440px); max-width: 440px; padding: 0; background-color: var(--modal-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: var(--modal-text); border: var(--site-border-width, 1px) solid var(--modal-border); border-radius: var(--modal-radius); box-shadow: var(--site-shadow, 0 24px 60px rgba(0, 0, 0, 0.5)); overflow: hidden; box-sizing: border-box; transform-origin: center center; opacity: 0; transform: scale(0.2); transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease; &._is-visible { opacity: 1; transform: scale(1); } &::backdrop { background-color: rgba(0, 0, 0, 0); backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); transition: background-color 0.3s ease, backdrop-filter 0.3s ease, -webkit-backdrop-filter 0.3s ease; } &._is-visible::backdrop { background-color: rgba(0, 0, 0, 0.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }",
+        "style": "position: fixed; inset: 0; margin: auto; max-height: 90vh; width: min(92vw, 440px); max-width: 440px; padding: 0; background-color: var(--modal-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: var(--modal-text); border: var(--site-border-width, 1px) solid var(--modal-border); border-radius: var(--modal-radius); box-shadow: var(--site-shadow, 0 24px 60px rgba(0, 0, 0, 0.5)); overflow: hidden; box-sizing: border-box; transform-origin: center center; opacity: 0; transform: scale(0.2); transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease; &._is-visible { opacity: 1; transform: scale(1); } &::backdrop { background-color: rgba(0, 0, 0, 0); backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); transition: background-color 0.3s ease, backdrop-filter 0.3s ease, -webkit-backdrop-filter 0.3s ease; } &._is-visible::backdrop { background-color: var(--modal-backdrop); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }",
         "attributes": {
           "id": "cssDialog"
         },

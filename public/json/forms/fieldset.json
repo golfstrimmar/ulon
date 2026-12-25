@@ -2,9 +2,9 @@
   {
     "tag": "fieldset",
     "text": "",
-    "class": "",
-    "style": "",
-    "children": [],
-    "attributes": {}
+    "class": "fieldset-base",
+    "style": "margin: 0; padding: 0; border: none; box-sizing: border-box;",
+    "attributes": {},
+    "children": []
   }
 ]

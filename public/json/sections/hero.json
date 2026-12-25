@@ -37,7 +37,7 @@
             "tag": "div",
             "text": "",
             "class": "hero__content",
-            "style": "text-align: center; max-width: 800px; margin: 0 auto; color: var(--hero-text);",
+            "style": "text-align: center; max-width: 800px; margin: 0 auto; color: var(--hero-text);z-index: 5; position: relative;",
             "attributes": {},
             "children": [
               {

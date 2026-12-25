@@ -1,27 +1,23 @@
 "use server";
 
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import type { HtmlNode } from "@/types/HtmlNode";
-import type {
-  ThemeMapping,
-  ThemeMappingPresetInput,
-} from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
+import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import {
   applySectionScopeModifiers,
   type CanvasTokens,
-  CANDIDATE_MODELS,
   containsCyrillic,
   extractEnglishBrandName,
   makeShortUid,
   resolveThemeProxy,
-} from "./aiSectionTokenUtils";
+} from "./ai/themeTokens";
+import { callGeminiJson, loadServerThemeMapping } from "./ai/geminiClient";
 import {
   buildHeaderFromTemplates,
   type HeaderAiPlan,
   type HeaderBuilderOptions,
-} from "./headerTemplateBuilder";
+} from "./ai/builders/header/headerTemplateBuilder";
 import type { GenerateSiteResult } from "./generateAiSiteAction";
+import type { SiteLanguage, SiteTone } from "./generatePageArchitectureAction";
 
 export interface GenerateAiHeaderParams {
   prompt: string;
@@ -30,106 +26,125 @@ export interface GenerateAiHeaderParams {
   canvasTokens?: CanvasTokens;
   headerOptions: HeaderBuilderOptions;
   isolatePalette?: boolean;
+  language?: SiteLanguage;
+  tone?: SiteTone;
+  brandName?: string;
+  navLinks?: Array<{ label: string; href: string }>;
+  primaryCtaLabel?: string;
+  primaryCtaHref?: string;
+  anchorId?: string;
 }
 
-const HEADER_PLAN_SYSTEM_PROMPT = `You are a Senior UI Designer & Content Strategist.
+function buildSystemPrompt(language: SiteLanguage): string {
+  const langRule =
+    language === "ru"
+      ? `1. Language: Write ALL visible fields (summary, menu items, submenu items, button labels, searchPlaceholder, address) in natural, concise Russian (brandName can stay Latin if appropriate).`
+      : `1. Language: ALWAYS write summary, brandName, menu items, submenu items, button labels, searchPlaceholder, and contact info strictly in English ONLY, regardless of the language of the user's prompt. Never output Cyrillic.`;
+
+  return `You are a Senior UI Designer & Content Strategist.
 Your job is to output ONLY a clean JSON object describing the content and visual style tweaks for a website <header>, tailored to the user's business/topic.
 
 RULES:
-1. Language: ALWAYS write summary, brandName, menu items, submenu items, button labels, searchPlaceholder, and contact info strictly in English ONLY, regardless of the language of the user's prompt. If the prompt is in another language (e.g. Russian), translate and transliterate/adapt everything into natural English. Never output Cyrillic or non-English words.
-2. Logo SVG: Provide 1-3 simple, clean SVG path "d" strings for a 24x24 viewBox stroke icon matching the topic (e.g. shield, leaf, bolt, cube, sparkles).
+${langRule}
+2. Logo SVG: Provide 1-3 simple, clean SVG path "d" strings for a 24x24 viewBox stroke icon matching the topic.
 3. Menu items:
-   - Provide 4 to 6 realistic English navigation items with anchor links like "#features", "#services", "#pricing", "#about", "#contact".
-   - If "cascadingMenu" is true, make 1 or 2 menu items dropdowns by populating their "children" array (2-4 subitems, and optionally 1 subitem with nested 2nd-level "children" for cascading submenu!).
+   - If PROVIDED_NAV_LINKS are supplied, use those EXACT labels and hrefs as your primary menu items so navigation matches actual sections on the page!
+   - Otherwise provide 4 to 6 realistic navigation items with anchor links.
+   - If "cascadingMenu" is true, make 1 or 2 menu items dropdowns by populating their "children" array (2-4 subitems, and optionally 1 subitem with nested 2nd-level "children").
    - Mark the first plain item with isActive: true.
-4. Buttons: Provide realistic English CTA button labels matching requested "buttonsCount" (e.g. primary "Get Started", secondary outline "Log in").
-5. Search, Contacts & Languages: Set "searchPlaceholder" to a single short English word with no ellipsis (e.g. "Search"). Provide realistic domain-appropriate phone, email, English address, and 2-3 short language codes (e.g. ["EN", "DE", "FR"]).
+4. Buttons: Provide realistic CTA button labels matching requested "buttonsCount".
+5. Search, Contacts & Languages: Set "searchPlaceholder" to a single short word with no ellipsis (e.g. "Search" or "Поиск"). Provide realistic phone, email, address, and 2-3 language codes (e.g. ["EN", "DE", "FR"]).
 6. Do NOT write HTML, CSS, or JS. Output ONLY JSON matching the schema.`;
-
-async function loadServerThemeMapping(
-  themeStyle?: string,
-  themeMapping?: ThemeMapping,
-): Promise<ThemeMapping | ThemeMappingPresetInput | undefined> {
-  if (themeMapping) return themeMapping;
-  if (!themeStyle || !themeStyle.trim()) return undefined;
-
-  const safeId = themeStyle
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]/g, "");
-  if (!safeId) return undefined;
-
-  try {
-    const filePath = path.join(
-      process.cwd(),
-      "public",
-      "themes",
-      `${safeId}.json`,
-    );
-    const raw = await readFile(filePath, "utf8");
-    return JSON.parse(raw) as ThemeMappingPresetInput;
-  } catch {
-    return undefined;
-  }
 }
 
-function extractGeminiJsonText(responseJson: unknown): string | null {
-  const candidates = (
-    responseJson as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ thought?: boolean; text?: string }> };
-      }>;
-    }
-  )?.candidates;
-  const parts = candidates?.[0]?.content?.parts;
-  if (!Array.isArray(parts)) return null;
+function buildFallbackHeaderPlan(params: GenerateAiHeaderParams): HeaderAiPlan {
+  const {
+    prompt,
+    headerOptions: options,
+    language = "en",
+    brandName: forcedBrand,
+    navLinks,
+    primaryCtaLabel,
+    primaryCtaHref,
+  } = params;
+  const brandName = forcedBrand || extractEnglishBrandName(prompt, "Studio");
+  const isRu = language === "ru";
 
-  const textPart =
-    parts.find((p) => !p?.thought && typeof p?.text === "string")?.text ??
-    parts[0]?.text;
-  if (typeof textPart !== "string") return null;
-
-  return textPart
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/, "")
-    .trim();
-}
-
-function buildFallbackHeaderPlan(
-  prompt: string,
-  options: HeaderBuilderOptions,
-): HeaderAiPlan {
-  const brandName = extractEnglishBrandName(prompt, "Studio");
-
-  const menuItems = [
-    { label: "Home", href: "#top", isActive: true },
-    {
-      label: "Solutions",
-      href: "#solutions",
-      children: options.cascadingMenu
-        ? [
-            {
-              label: "Platform",
-              href: "#platform",
-              children: [
-                { label: "Analytics", href: "#analytics" },
-                { label: "Automation", href: "#automation" },
-              ],
-            },
-            { label: "Integrations", href: "#integrations" },
-            { label: "Enterprise", href: "#enterprise" },
-          ]
-        : undefined,
-    },
-    { label: "Pricing", href: "#pricing" },
-    { label: "Reviews", href: "#testimonials" },
-    { label: "Contact", href: "#contact" },
-  ];
+  const baseMenu =
+    navLinks && navLinks.length > 0
+      ? navLinks.map((lnk, idx) => ({
+          label: lnk.label,
+          href: lnk.href,
+          isActive: idx === 0,
+          ...(idx === 1 && options.cascadingMenu
+            ? {
+                children: [
+                  {
+                    label: isRu ? "Модули" : "Platform",
+                    href: lnk.href,
+                    children: [
+                      {
+                        label: isRu ? "Аналитика" : "Analytics",
+                        href: lnk.href,
+                      },
+                      {
+                        label: isRu ? "Автоматизация" : "Automation",
+                        href: lnk.href,
+                      },
+                    ],
+                  },
+                  {
+                    label: isRu ? "Интеграции" : "Integrations",
+                    href: lnk.href,
+                  },
+                ],
+              }
+            : {}),
+        }))
+      : [
+          { label: isRu ? "Главная" : "Home", href: "#top", isActive: true },
+          {
+            label: isRu ? "Решения" : "Solutions",
+            href: "#features",
+            children: options.cascadingMenu
+              ? [
+                  {
+                    label: isRu ? "Платформа" : "Platform",
+                    href: "#platform",
+                    children: [
+                      {
+                        label: isRu ? "Аналитика" : "Analytics",
+                        href: "#stats",
+                      },
+                      {
+                        label: isRu ? "Автоматизация" : "Automation",
+                        href: "#features",
+                      },
+                    ],
+                  },
+                  {
+                    label: isRu ? "Интеграции" : "Integrations",
+                    href: "#features",
+                  },
+                ]
+              : undefined,
+          },
+          { label: isRu ? "Тарифы" : "Pricing", href: "#pricing" },
+          { label: isRu ? "Отзывы" : "Reviews", href: "#reviews" },
+          { label: isRu ? "Контакты" : "Contact", href: "#contact" },
+        ];
 
   const buttons = [
-    { label: "Get Started", variant: "primary" as const, href: "#contact" },
-    { label: "Sign In", variant: "outline" as const, href: "#login" },
+    {
+      label: primaryCtaLabel || (isRu ? "Начать" : "Get Started"),
+      variant: "primary" as const,
+      href: primaryCtaHref || "#contact",
+    },
+    {
+      label: isRu ? "Войти" : "Sign In",
+      variant: "outline" as const,
+      href: "#login",
+    },
   ];
 
   return {
@@ -139,27 +154,36 @@ function buildFallbackHeaderPlan(
       "M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z",
       "M12 12l8-4.5M12 12v9M12 12 4 7.5",
     ],
-    menuItems,
+    menuItems: baseMenu,
     buttons: buttons.slice(0, options.buttonsCount),
-    searchPlaceholder: "Search",
+    searchPlaceholder: isRu ? "Поиск" : "Search",
     phone: "+1 (800) 555-0199",
     email: "hello@example.com",
-    address: "120 Market St, Suite 400",
-    languages: ["EN", "DE", "FR"],
-    styleTweaks: {
-      menuGapPx: 22,
-    },
+    address: isRu ? "Москва, ул. Тверская 12" : "120 Market St, Suite 400",
+    languages: isRu ? ["RU", "EN", "DE"] : ["EN", "DE", "FR"],
+    styleTweaks: { menuGapPx: 22 },
   };
 }
 
-export async function generateAiHeaderAction({
-  prompt,
-  themeStyle,
-  themeMapping,
-  canvasTokens,
-  headerOptions,
-  isolatePalette = false,
-}: GenerateAiHeaderParams): Promise<GenerateSiteResult> {
+export async function generateAiHeaderAction(
+  params: GenerateAiHeaderParams,
+): Promise<GenerateSiteResult> {
+  const {
+    prompt,
+    themeStyle,
+    themeMapping,
+    canvasTokens,
+    headerOptions,
+    isolatePalette = false,
+    language = "en",
+    tone = "saas",
+    brandName,
+    navLinks,
+    primaryCtaLabel,
+    primaryCtaHref,
+    anchorId = "top",
+  } = params;
+
   const apiKey = process.env.GEMINI_API_KEY?.replace(/^["']|["']$/g, "").trim();
   const resolvedMapping = await loadServerThemeMapping(
     themeStyle,
@@ -175,8 +199,14 @@ export async function generateAiHeaderAction({
 
   if (apiKey) {
     const userInstruction = [
-      `OUTPUT LANGUAGE: English ONLY (translate/transliterate non-English prompt concepts into natural English; never output Cyrillic or non-English text).`,
+      `OUTPUT LANGUAGE: ${language === "ru" ? "Russian (Русский)" : "English ONLY"}`,
+      `TONE: ${tone}`,
       `USER PROMPT: ${prompt}`,
+      brandName ? `FIXED BRAND NAME: ${brandName}` : "",
+      navLinks?.length ? `PROVIDED_NAV_LINKS: ${JSON.stringify(navLinks)}` : "",
+      primaryCtaLabel
+        ? `PRIMARY CTA: "${primaryCtaLabel}" -> ${primaryCtaHref || "#contact"}`
+        : "",
       `HEADER OPTIONS: ${JSON.stringify({
         includeLogo: headerOptions.includeLogo,
         includeMenu: headerOptions.includeMenu,
@@ -189,11 +219,13 @@ export async function generateAiHeaderAction({
         includeLanguageSwitcher: headerOptions.includeLanguageSwitcher,
         arrangement: headerOptions.arrangement,
       })}`,
-    ].join("\n");
+    ]
+      .filter(Boolean)
+      .join("\n");
 
     const body = {
       contents: [{ role: "user", parts: [{ text: userInstruction }] }],
-      systemInstruction: { parts: [{ text: HEADER_PLAN_SYSTEM_PROMPT }] },
+      systemInstruction: { parts: [{ text: buildSystemPrompt(language) }] },
       generationConfig: {
         responseMimeType: "application/json",
         temperature: 0.45,
@@ -202,10 +234,7 @@ export async function generateAiHeaderAction({
           properties: {
             summary: { type: "STRING" },
             brandName: { type: "STRING" },
-            logoSvgPaths: {
-              type: "ARRAY",
-              items: { type: "STRING" },
-            },
+            logoSvgPaths: { type: "ARRAY", items: { type: "STRING" } },
             menuItems: {
               type: "ARRAY",
               items: {
@@ -259,10 +288,7 @@ export async function generateAiHeaderAction({
             phone: { type: "STRING" },
             email: { type: "STRING" },
             address: { type: "STRING" },
-            languages: {
-              type: "ARRAY",
-              items: { type: "STRING" },
-            },
+            languages: { type: "ARRAY", items: { type: "STRING" } },
             styleTweaks: {
               type: "OBJECT",
               properties: {
@@ -287,43 +313,23 @@ export async function generateAiHeaderAction({
       },
     };
 
-    for (const model of CANDIDATE_MODELS) {
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 20000);
-
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-        const response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-          signal: controller.signal,
-        });
-        clearTimeout(timeoutId);
-
-        if (!response.ok) continue;
-
-        const resJson = await response.json();
-        const rawText = extractGeminiJsonText(resJson);
-        if (!rawText) continue;
-
-        const parsed = JSON.parse(rawText) as HeaderAiPlan;
-        if (
-          parsed &&
-          Array.isArray(parsed.menuItems) &&
-          !containsCyrillic(parsed)
-        ) {
-          plan = parsed;
-          break;
-        }
-      } catch {
-        // try next model or fallback
-      }
-    }
+    const { data } = await callGeminiJson<HeaderAiPlan>({
+      apiKey,
+      body,
+      timeoutMs: 20000,
+      validate: (parsed) =>
+        Array.isArray(parsed.menuItems) &&
+        (language === "ru" || !containsCyrillic(parsed)),
+    });
+    plan = data;
   }
 
   if (!plan) {
-    plan = buildFallbackHeaderPlan(prompt, headerOptions);
+    plan = buildFallbackHeaderPlan(params);
+  }
+
+  if (brandName) {
+    plan.brandName = brandName;
   }
 
   const singleSearchWord = (plan.searchPlaceholder || "")
@@ -331,9 +337,7 @@ export async function generateAiHeaderAction({
     .trim()
     .split(/\s+/)[0];
   plan.searchPlaceholder =
-    singleSearchWord && /^[A-Za-z0-9-]+$/.test(singleSearchWord)
-      ? singleSearchWord
-      : "Search";
+    singleSearchWord || (language === "ru" ? "Поиск" : "Search");
 
   const rawNodes: HtmlNode[] = buildHeaderFromTemplates({
     plan,
@@ -341,6 +345,13 @@ export async function generateAiHeaderAction({
     theme: renderTheme,
     rootCssVars: "",
   });
+
+  if (rawNodes[0] && anchorId) {
+    rawNodes[0].attributes = {
+      ...(rawNodes[0].attributes || {}),
+      id: anchorId,
+    };
+  }
 
   const nodes = applySectionScopeModifiers(rawNodes, makeShortUid());
 

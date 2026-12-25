@@ -3,7 +3,7 @@
     "tag": "section",
     "text": "",
     "class": "gallery-section",
-    "style": "--gallery-bg: var(--color-white, #ffffff); --gallery-title-color: var(--navy-900, #0f172a); --gallery-accent: var(--accent, #2563eb); --gallery-accent-hover: var(--accent-hover, #1d4ed8); --gallery-accent-color: var(--color-white, #ffffff); --gallery-card-bg: var(--purple-100, #f3e8ff); --gallery-card-radius: 12px; --gallery-gap: 16px; width: 100%; position: relative; padding: 60px 0; background-color: var(--gallery-bg);",
+    "style": "--gallery-bg: var(--site-bg, #ffffff); --gallery-surface: var(--site-surface, #ffffff); --gallery-title-color: var(--site-text, #0f172a); --gallery-muted: var(--site-text-muted, #64748b); --gallery-border: var(--site-border, #cbd5e1); --gallery-accent: var(--site-primary, #2563eb); --gallery-accent-hover: var(--site-primary-hover, #1d4ed8); --gallery-accent-color: var(--site-on-primary, #ffffff); --gallery-card-bg: var(--site-surface, #ffffff); --gallery-card-radius: var(--site-radius, 12px); --gallery-gap: 16px; width: 100%; position: relative; padding: 60px 0; background-color: var(--gallery-bg); color: var(--gallery-title-color); font-family: var(--site-font-body, sans-serif); box-sizing: border-box;",
     "attributes": {},
     "children": [
       {
@@ -17,7 +17,7 @@
             "tag": "h2",
             "text": "Our Portfolio",
             "class": "gallery-title",
-            "style": "text-align: center; margin-bottom: 2.5rem; font-size: 2rem; font-weight: 700; color: var(--gallery-title-color); line-height: 1.25;",
+            "style": "text-align: center; margin: 0 0 2.5rem 0; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h2, 2rem); font-weight: 700; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.25);",
             "attributes": {},
             "children": []
           },
@@ -32,7 +32,7 @@
                 "tag": "button",
                 "text": "All",
                 "class": "filter-btn active",
-                "style": "padding: 10px 20px; border: 2px solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: 6px; cursor: pointer; font-size: 0.875rem; font-weight: 600; line-height: 1.25rem; transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
                 "attributes": {
                   "data-filter": "all",
                   "type": "button"
@@ -43,7 +43,7 @@
                 "tag": "button",
                 "text": "Branding",
                 "class": "filter-btn",
-                "style": "padding: 10px 20px; border: 2px solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: 6px; cursor: pointer; font-size: 0.875rem; font-weight: 600; line-height: 1.25rem; transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
                 "attributes": {
                   "data-filter": "branding",
                   "type": "button"
@@ -54,7 +54,7 @@
                 "tag": "button",
                 "text": "Web",
                 "class": "filter-btn",
-                "style": "padding: 10px 20px; border: 2px solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: 6px; cursor: pointer; font-size: 0.875rem; font-weight: 600; line-height: 1.25rem; transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
                 "attributes": {
                   "data-filter": "web",
                   "type": "button"
@@ -65,7 +65,7 @@
                 "tag": "button",
                 "text": "UI/UX",
                 "class": "filter-btn",
-                "style": "padding: 10px 20px; border: 2px solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: 6px; cursor: pointer; font-size: 0.875rem; font-weight: 600; line-height: 1.25rem; transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
                 "attributes": {
                   "data-filter": "uiux",
                   "type": "button"
@@ -76,7 +76,7 @@
                 "tag": "button",
                 "text": "Marketing",
                 "class": "filter-btn",
-                "style": "padding: 10px 20px; border: 2px solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: 6px; cursor: pointer; font-size: 0.875rem; font-weight: 600; line-height: 1.25rem; transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
                 "attributes": {
                   "data-filter": "marketing",
                   "type": "button"
@@ -87,7 +87,7 @@
                 "tag": "button",
                 "text": "Motion",
                 "class": "filter-btn",
-                "style": "padding: 10px 20px; border: 2px solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: 6px; cursor: pointer; font-size: 0.875rem; font-weight: 600; line-height: 1.25rem; transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
+                "style": "padding: 10px 20px; border: var(--site-border-width, 2px) solid var(--gallery-accent); background-color: transparent; color: var(--gallery-accent); border-radius: var(--site-radius-btn, 6px); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-body, 1.25rem); transition: all 0.25s ease-in-out; &:hover, &.active { background-color: var(--gallery-accent); color: var(--gallery-accent-color); }",
                 "attributes": {
                   "data-filter": "motion",
                   "type": "button"
@@ -107,7 +107,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1); }",
+                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "web"
                 },
@@ -132,7 +132,7 @@
                             "class": "gallery-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
-                              "alt": "slider1.png",
+                              "alt": "E-commerce Platform",
                               "src": "/demo/poster-1.jpg"
                             },
                             "children": []
@@ -152,7 +152,7 @@
                         "tag": "h3",
                         "text": "E-commerce Platform",
                         "class": "gallery-item-title",
-                        "style": "margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--gallery-title-color); line-height: 1.5rem;",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -164,7 +164,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1); }",
+                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "branding"
                 },
@@ -189,7 +189,7 @@
                             "class": "gallery-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
-                              "alt": "slider1.png",
+                              "alt": "Corporate Identity",
                               "src": "/demo/poster-2.jpg"
                             },
                             "children": []
@@ -209,7 +209,7 @@
                         "tag": "h3",
                         "text": "Corporate Identity",
                         "class": "gallery-item-title",
-                        "style": "margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--gallery-title-color); line-height: 1.5rem;",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -221,7 +221,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1); }",
+                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "uiux"
                 },
@@ -246,7 +246,7 @@
                             "class": "gallery-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
-                              "alt": "slider1.png",
+                              "alt": "Mobile App UI",
                               "src": "/demo/poster-3.jpg"
                             },
                             "children": []
@@ -266,7 +266,7 @@
                         "tag": "h3",
                         "text": "Mobile App UI",
                         "class": "gallery-item-title",
-                        "style": "margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--gallery-title-color); line-height: 1.5rem;",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -278,7 +278,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1); }",
+                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "web"
                 },
@@ -303,7 +303,7 @@
                             "class": "gallery-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
-                              "alt": "slider1.png",
+                              "alt": "Web Dashboard",
                               "src": "/demo/poster-4.jpg"
                             },
                             "children": []
@@ -323,7 +323,7 @@
                         "tag": "h3",
                         "text": "Web Dashboard",
                         "class": "gallery-item-title",
-                        "style": "margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--gallery-title-color); line-height: 1.5rem;",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -335,7 +335,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1); }",
+                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "branding"
                 },
@@ -360,7 +360,7 @@
                             "class": "gallery-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
-                              "alt": "slider1.png",
+                              "alt": "Minimalistic Logo",
                               "src": "/demo/demo.png"
                             },
                             "children": []
@@ -380,7 +380,7 @@
                         "tag": "h3",
                         "text": "Minimalistic Logo",
                         "class": "gallery-item-title",
-                        "style": "margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--gallery-title-color); line-height: 1.5rem;",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -392,7 +392,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1); }",
+                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "uiux"
                 },
@@ -417,7 +417,7 @@
                             "class": "gallery-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
-                              "alt": "slider1.png",
+                              "alt": "UX Research Project",
                               "src": "/demo/demo-1.png"
                             },
                             "children": []
@@ -437,7 +437,7 @@
                         "tag": "h3",
                         "text": "UX Research Project",
                         "class": "gallery-item-title",
-                        "style": "margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--gallery-title-color); line-height: 1.5rem;",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -449,7 +449,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1); }",
+                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "marketing"
                 },
@@ -474,7 +474,7 @@
                             "class": "gallery-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
-                              "alt": "slider1.png",
+                              "alt": "Social Media Campaign",
                               "src": "/demo/demo.png"
                             },
                             "children": []
@@ -494,7 +494,7 @@
                         "tag": "h3",
                         "text": "Social Media Campaign",
                         "class": "gallery-item-title",
-                        "style": "margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--gallery-title-color); line-height: 1.5rem;",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -506,7 +506,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1); }",
+                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "motion"
                 },
@@ -531,7 +531,7 @@
                             "class": "gallery-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
-                              "alt": "slider1.png",
+                              "alt": "Animated Brand Film",
                               "src": "/demo/demo-1.png"
                             },
                             "children": []
@@ -551,7 +551,7 @@
                         "tag": "h3",
                         "text": "Animated Brand Film",
                         "class": "gallery-item-title",
-                        "style": "margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--gallery-title-color); line-height: 1.5rem;",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }
@@ -563,7 +563,7 @@
                 "tag": "div",
                 "text": "",
                 "class": "gallery-item",
-                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1); }",
+                "style": "cursor: pointer; border-radius: var(--gallery-card-radius); border: var(--site-border-width, 1px) solid var(--gallery-border); box-shadow: var(--site-shadow, none); overflow: hidden; background-color: var(--gallery-card-bg); display: flex; flex-direction: column; width: 320px; box-sizing: border-box; transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.3s ease; &:hover { transform: translateY(-5px); border-color: var(--gallery-accent); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); }",
                 "attributes": {
                   "data-category": "web"
                 },
@@ -588,7 +588,7 @@
                             "class": "gallery-image",
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
-                              "alt": "slider1.png",
+                              "alt": "SaaS Landing Page",
                               "src": "/demo/poster-1.jpg"
                             },
                             "children": []
@@ -608,7 +608,7 @@
                         "tag": "h3",
                         "text": "SaaS Landing Page",
                         "class": "gallery-item-title",
-                        "style": "margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--gallery-title-color); line-height: 1.5rem;",
+                        "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-body, 1rem) * 1.125); font-weight: 600; color: var(--gallery-title-color); line-height: var(--site-line-height-heading, 1.5rem);",
                         "attributes": {},
                         "children": []
                       }

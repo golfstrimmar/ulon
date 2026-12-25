@@ -3,21 +3,21 @@
     "tag": "div",
     "text": "",
     "class": "tab-hover-horisontal-wrapper",
-    "style": "--tab-bg: var(--site-surface, #ffffff); --tab-text: var(--site-text, #0f172a); --tab-muted: var(--site-text-muted, #64748b); --tab-border: var(--site-border, #cbd5e1); --tab-accent: var(--site-primary, #2563eb); --tab-accent-hover: var(--site-primary-hover, #1d4ed8); --tab-on-accent: var(--site-on-primary, #ffffff); min-height: 160px; position: relative; padding: 10px; font-family: var(--site-font-body, sans-serif); box-sizing: border-box;",
+    "style": "--tab-hover-h-bg: var(--site-surface, #ffffff); --tab-hover-h-text: var(--site-text, #0f172a); --tab-hover-h-muted: var(--site-text-muted, #64748b); --tab-hover-h-border: var(--site-border, #cbd5e1); --tab-hover-h-accent: var(--site-primary, #2563eb); --tab-hover-h-accent-hover: var(--site-primary-hover, #1d4ed8); --tab-hover-h-on-accent: var(--site-on-primary, #ffffff); min-height: 160px; position: relative; padding: 10px; font-family: var(--site-font-body, sans-serif); box-sizing: border-box;",
     "attributes": {},
     "children": [
       {
         "tag": "section",
         "text": "",
         "class": "tab-hover-horisontal",
-        "style": "display: inline-block; position: relative;",
+        "style": "display: inline-block; position: relative; &.tab-hover-horisontal--nested { display: block; width: 100%; }",
         "attributes": {},
         "children": [
           {
             "tag": "button",
             "text": "Tab 1",
             "class": "btn-tab-hover",
-            "style": "display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; border: var(--site-border-width, 1px) solid var(--tab-border); border-radius: var(--site-radius-btn, 6px); background-color: var(--tab-bg); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: 1.25; color: var(--tab-text); box-sizing: border-box; transition: all 0.25s ease-in-out; &:hover, &._is-active { color: var(--tab-accent); background-color: color-mix(in srgb, var(--tab-accent) 12%, var(--tab-bg)); border-color: var(--tab-accent); } &._is-active .svg-tab-hover { transform: rotate(180deg); }",
+            "style": "display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; border: var(--site-border-width, 1px) solid var(--tab-hover-h-border); border-radius: var(--site-radius-btn, 6px); background-color: var(--tab-hover-h-bg); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: 1.25; color: var(--tab-hover-h-text); box-sizing: border-box; transition: all 0.25s ease-in-out; &:hover, &._is-active { color: var(--tab-hover-h-accent); background-color: color-mix(in srgb, var(--tab-hover-h-accent) 12%, var(--tab-hover-h-bg)); border-color: var(--tab-hover-h-accent); } &._is-active .svg-tab-hover { transform: rotate(180deg); } &.btn-tab-hover--nested { display: flex; gap: 8px; padding: 7px 10px; background-color: transparent; box-shadow: none; font-size: calc(var(--site-size-sm, 0.875rem) * 0.92); width: 100%; &:hover, &._is-active { background-color: color-mix(in srgb, var(--tab-hover-h-accent) 12%, transparent); } }",
             "attributes": {
               "type": "button"
             },
@@ -26,7 +26,7 @@
                 "tag": "i",
                 "text": "",
                 "class": "svg-tab-hover",
-                "style": "transition: transform 0.25s ease-in-out; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; width: 15px; height: 15px; transform: rotate(0deg); svg { width: 100%; height: 100%; display: block; }",
+                "style": "transition: transform 0.25s ease-in-out; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; width: 15px; height: 15px; transform: rotate(0deg); svg { width: 100%; height: 100%; display: block; } &.svg-tab-hover--nested { width: 14px; height: 14px; }",
                 "attributes": {
                   "aria-hidden": "true"
                 },
@@ -66,44 +66,44 @@
             "tag": "div",
             "text": "",
             "class": "tab-hover-content-horisontal",
-            "style": "position: absolute; top: 0; left: calc(100% + 6px); box-sizing: border-box; background-color: var(--tab-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: var(--site-border-width, 1px) solid var(--tab-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, 0 8px 24px rgba(15, 23, 42, 0.12)); width: 0; overflow: hidden; opacity: 0; pointer-events: none; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease; z-index: 20; &::before { content: ''; position: absolute; top: -10px; bottom: -10px; right: 100%; width: 10px; background: transparent; } &._is-active { opacity: 1; pointer-events: auto; }",
+            "style": "position: absolute; top: 0; left: calc(100% + 6px); box-sizing: border-box; background-color: var(--tab-hover-h-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: var(--site-border-width, 1px) solid var(--tab-hover-h-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, 0 8px 24px rgba(15, 23, 42, 0.12)); width: 0; overflow: hidden; opacity: 0; pointer-events: none; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease; z-index: 20; &::before { content: ''; position: absolute; top: -10px; bottom: -10px; right: 100%; width: 10px; background: transparent; } &._is-active { opacity: 1; pointer-events: auto; } &.tab-hover-content-horisontal--nested { z-index: 25; }",
             "attributes": {},
             "children": [
               {
                 "tag": "div",
                 "text": "",
                 "class": "tab-hover-content-inner",
-                "style": "padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; width: max-content; min-width: 200px; box-sizing: border-box;",
+                "style": "padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; width: max-content; min-width: 200px; box-sizing: border-box; &.tab-hover-content-inner--nested { gap: 4px; min-width: 180px; }",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "p",
                     "text": "Parent Tab Content",
-                    "class": "",
-                    "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--tab-text); font-weight: 600; line-height: var(--site-line-height-heading, 1.25);",
+                    "class": "tab-hover-horisontal__title",
+                    "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--tab-hover-h-text); font-weight: 600; line-height: var(--site-line-height-heading, 1.25);",
                     "attributes": {},
                     "children": []
                   },
                   {
                     "tag": "p",
                     "text": "Hover over nested tab below:",
-                    "class": "",
-                    "style": "margin: 0; font-family: var(--site-font-body, sans-serif); font-size: calc(var(--site-size-sm, 0.875rem) * 0.875); color: var(--tab-muted); line-height: var(--site-line-height-body, 1.5);",
+                    "class": "tab-hover-horisontal__desc",
+                    "style": "margin: 0; font-family: var(--site-font-body, sans-serif); font-size: calc(var(--site-size-sm, 0.875rem) * 0.875); color: var(--tab-hover-h-muted); line-height: var(--site-line-height-body, 1.5);",
                     "attributes": {},
                     "children": []
                   },
                   {
                     "tag": "section",
                     "text": "",
-                    "class": "tab-hover-horisontal",
-                    "style": "display: block; width: 100%; position: relative;",
+                    "class": "tab-hover-horisontal tab-hover-horisontal--nested",
+                    "style": "display: inline-block; position: relative; &.tab-hover-horisontal--nested { display: block; width: 100%; }",
                     "attributes": {},
                     "children": [
                       {
                         "tag": "button",
                         "text": "Nested Tab 1",
-                        "class": "btn-tab-hover",
-                        "style": "display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border: var(--site-border-width, 1px) solid var(--tab-border); border-radius: var(--site-radius-btn, 6px); background-color: transparent; cursor: pointer; font-family: var(--site-font-display, sans-serif); font-size: calc(var(--site-size-sm, 0.875rem) * 0.92); font-weight: 600; line-height: 1.25; color: var(--tab-text); box-sizing: border-box; transition: all 0.25s ease; width: 100%; &:hover, &._is-active { color: var(--tab-accent); background-color: color-mix(in srgb, var(--tab-accent) 12%, transparent); border-color: var(--tab-accent); } &._is-active .svg-tab-hover { transform: rotate(180deg); }",
+                        "class": "btn-tab-hover btn-tab-hover--nested",
+                        "style": "display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; border: var(--site-border-width, 1px) solid var(--tab-hover-h-border); border-radius: var(--site-radius-btn, 6px); background-color: var(--tab-hover-h-bg); box-shadow: var(--site-shadow, none); cursor: pointer; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: 1.25; color: var(--tab-hover-h-text); box-sizing: border-box; transition: all 0.25s ease-in-out; &:hover, &._is-active { color: var(--tab-hover-h-accent); background-color: color-mix(in srgb, var(--tab-hover-h-accent) 12%, var(--tab-hover-h-bg)); border-color: var(--tab-hover-h-accent); } &._is-active .svg-tab-hover { transform: rotate(180deg); } &.btn-tab-hover--nested { display: flex; gap: 8px; padding: 7px 10px; background-color: transparent; box-shadow: none; font-size: calc(var(--site-size-sm, 0.875rem) * 0.92); width: 100%; &:hover, &._is-active { background-color: color-mix(in srgb, var(--tab-hover-h-accent) 12%, transparent); } }",
                         "attributes": {
                           "type": "button"
                         },
@@ -111,8 +111,8 @@
                           {
                             "tag": "i",
                             "text": "",
-                            "class": "svg-tab-hover",
-                            "style": "transition: transform 0.25s ease-in-out; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; width: 14px; height: 14px; transform: rotate(0deg); svg { width: 100%; height: 100%; display: block; }",
+                            "class": "svg-tab-hover svg-tab-hover--nested",
+                            "style": "transition: transform 0.25s ease-in-out; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; width: 15px; height: 15px; transform: rotate(0deg); svg { width: 100%; height: 100%; display: block; } &.svg-tab-hover--nested { width: 14px; height: 14px; }",
                             "attributes": {
                               "aria-hidden": "true"
                             },
@@ -151,30 +151,30 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "tab-hover-content-horisontal",
-                        "style": "position: absolute; top: 0; left: calc(100% + 6px); box-sizing: border-box; background-color: var(--tab-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: var(--site-border-width, 1px) solid var(--tab-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, 0 8px 24px rgba(15, 23, 42, 0.12)); width: 0; overflow: hidden; opacity: 0; pointer-events: none; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease; z-index: 25; &::before { content: ''; position: absolute; top: -10px; bottom: -10px; right: 100%; width: 10px; background: transparent; } &._is-active { opacity: 1; pointer-events: auto; }",
+                        "class": "tab-hover-content-horisontal tab-hover-content-horisontal--nested",
+                        "style": "position: absolute; top: 0; left: calc(100% + 6px); box-sizing: border-box; background-color: var(--tab-hover-h-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: var(--site-border-width, 1px) solid var(--tab-hover-h-border); border-radius: var(--site-radius, 8px); box-shadow: var(--site-shadow, 0 8px 24px rgba(15, 23, 42, 0.12)); width: 0; overflow: hidden; opacity: 0; pointer-events: none; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease; z-index: 20; &::before { content: ''; position: absolute; top: -10px; bottom: -10px; right: 100%; width: 10px; background: transparent; } &._is-active { opacity: 1; pointer-events: auto; } &.tab-hover-content-horisontal--nested { z-index: 25; }",
                         "attributes": {},
                         "children": [
                           {
                             "tag": "div",
                             "text": "",
-                            "class": "tab-hover-content-inner",
-                            "style": "padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; width: max-content; min-width: 180px; box-sizing: border-box;",
+                            "class": "tab-hover-content-inner tab-hover-content-inner--nested",
+                            "style": "padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; width: max-content; min-width: 200px; box-sizing: border-box; &.tab-hover-content-inner--nested { gap: 4px; min-width: 180px; }",
                             "attributes": {},
                             "children": [
                               {
                                 "tag": "p",
                                 "text": "Autonomous Nested Content",
-                                "class": "",
-                                "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-heading, 1.25); color: var(--tab-text);",
+                                "class": "tab-hover-horisontal__title",
+                                "style": "margin: 0; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; line-height: var(--site-line-height-heading, 1.25); color: var(--tab-hover-h-text);",
                                 "attributes": {},
                                 "children": []
                               },
                               {
                                 "tag": "p",
                                 "text": "Operates independently on hover.",
-                                "class": "",
-                                "style": "margin: 0; font-family: var(--site-font-body, sans-serif); font-size: calc(var(--site-size-sm, 0.875rem) * 0.875); line-height: var(--site-line-height-body, 1.5); color: var(--tab-muted);",
+                                "class": "tab-hover-horisontal__desc",
+                                "style": "margin: 0; font-family: var(--site-font-body, sans-serif); font-size: calc(var(--site-size-sm, 0.875rem) * 0.875); line-height: var(--site-line-height-body, 1.5); color: var(--tab-hover-h-muted);",
                                 "attributes": {},
                                 "children": []
                               }

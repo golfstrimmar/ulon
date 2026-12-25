@@ -2,22 +2,22 @@
   {
     "tag": "section",
     "text": "",
-    "class": "tabs tab-uno",
-    "style": "--tab-bg: var(--site-surface, #ffffff); --tab-nav-bg: var(--site-surface-alt, #f8fafc); --tab-border: var(--site-border, #e2e8f0); --tab-text: var(--site-text, #0f172a); --tab-muted: var(--site-text-muted, #64748b); --tab-accent: var(--site-primary, #2563eb); --tab-accent-hover: var(--site-primary-hover, #1d4ed8); width: 100%; position: relative; background-color: var(--tab-bg); color: var(--tab-text); border: var(--site-border-width, 1px) solid var(--tab-border); border-radius: var(--site-radius, 12px); box-shadow: var(--site-shadow, none); font-family: var(--site-font-body, sans-serif); overflow: hidden; box-sizing: border-box;",
+    "class": "tab-uno",
+    "style": "--tab-uno-bg: var(--site-surface, #ffffff); --tab-uno-nav-bg: var(--site-surface-alt, #f8fafc); --tab-uno-border: var(--site-border, #e2e8f0); --tab-uno-text: var(--site-text, #0f172a); --tab-uno-muted: var(--site-text-muted, #64748b); --tab-uno-accent: var(--site-primary, #2563eb); --tab-uno-accent-hover: var(--site-primary-hover, #1d4ed8); width: 100%; position: relative; background-color: var(--tab-uno-bg); color: var(--tab-uno-text); border: var(--site-border-width, 1px) solid var(--tab-uno-border); border-radius: var(--site-radius, 12px); box-shadow: var(--site-shadow, none); font-family: var(--site-font-body, sans-serif); overflow: hidden; box-sizing: border-box;",
     "attributes": {},
     "children": [
       {
         "tag": "div",
         "text": "",
-        "class": "tabs__nav",
+        "class": "tab-uno__nav",
         "style": "display: block; width: 100%; box-sizing: border-box;",
         "attributes": {},
         "children": [
           {
             "tag": "button",
             "text": "Tab 1",
-            "class": "tabs__btn",
-            "style": "display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 18px; border: none; background-color: transparent; color: var(--tab-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-body, 1rem); font-weight: 600; line-height: var(--site-line-height-heading, 1.25); text-align: left; cursor: pointer; box-sizing: border-box; transition: color 0.2s ease, background-color 0.2s ease; &:hover { color: var(--tab-accent-hover); background-color: var(--tab-nav-bg); } &._is-active { color: var(--tab-accent); background-color: var(--tab-nav-bg); .svg-wrapper { transform: rotate(180deg); } }",
+            "class": "tab-uno__btn",
+            "style": "display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 18px; border: none; background-color: transparent; color: var(--tab-uno-text); font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-body, 1rem); font-weight: 600; line-height: var(--site-line-height-heading, 1.25); text-align: left; cursor: pointer; box-sizing: border-box; transition: color 0.2s ease, background-color 0.2s ease; &:hover { color: var(--tab-uno-accent-hover); background-color: var(--tab-uno-nav-bg); } &._is-active { color: var(--tab-uno-accent); background-color: var(--tab-uno-nav-bg); .tab-uno__icon { transform: rotate(180deg); } }",
             "attributes": {
               "type": "button"
             },
@@ -25,7 +25,7 @@
               {
                 "tag": "i",
                 "text": "",
-                "class": "svg-wrapper",
+                "class": "tab-uno__icon",
                 "style": "transition: transform 0.25s ease-in-out; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; width: 18px; height: 18px; svg { width: 100%; height: 100%; display: block; }",
                 "attributes": {
                   "aria-hidden": "true"
@@ -67,22 +67,22 @@
       {
         "tag": "div",
         "text": "",
-        "class": "tabs__content",
+        "class": "tab-uno__content",
         "style": "width: 100%; box-sizing: border-box;",
         "attributes": {},
         "children": [
           {
             "tag": "div",
             "text": "",
-            "class": "tabs__pane",
+            "class": "tab-uno__pane",
             "style": "overflow: hidden; height: 0; transition: height 0.3s ease; box-sizing: border-box; &._is-active { height: auto; }",
             "attributes": {},
             "children": [
               {
                 "tag": "div",
                 "text": "You can place any text, descriptions, or nested blocks inside this collapsible tab panel.",
-                "class": "tabs__pane-inner",
-                "style": "padding: 16px 18px; border-top: var(--site-border-width, 1px) solid var(--tab-border); font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); line-height: var(--site-line-height-body, 1.625); color: var(--tab-muted); box-sizing: border-box;",
+                "class": "tab-uno__pane-inner",
+                "style": "padding: 16px 18px; border-top: var(--site-border-width, 1px) solid var(--tab-uno-border); font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); line-height: var(--site-line-height-body, 1.625); color: var(--tab-uno-muted); box-sizing: border-box;",
                 "attributes": {},
                 "children": []
               }
@@ -94,7 +94,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: tab-uno */\n(function () {\n  if (window.__tabUnoInit) return;\n  window.__tabUnoInit = true;\n\n  function prepPane(pane) {\n    pane.style.display = 'block';\n    pane.style.overflow = 'hidden';\n    pane.style.transition = 'height 0.3s ease';\n  }\n\n  function initPanes() {\n    document.querySelectorAll('.tab-uno .tabs__pane').forEach(function (pane) {\n      if (pane.dataset.tabsInit === 'true') return;\n      pane.dataset.tabsInit = 'true';\n      prepPane(pane);\n      pane.style.height = pane.classList.contains('_is-active') ? 'auto' : '0px';\n    });\n  }\n\n  function openPane(pane) {\n    prepPane(pane);\n    const start = pane.offsetHeight;\n    pane.style.height = start + 'px';\n    pane.classList.add('_is-active');\n    pane.offsetHeight;\n    const target = pane.scrollHeight;\n    pane.style.height = start === target ? 'auto' : target + 'px';\n  }\n\n  function closePane(pane) {\n    prepPane(pane);\n    const start = pane.offsetHeight;\n    pane.style.height = start + 'px';\n    pane.classList.remove('_is-active');\n    pane.offsetHeight;\n    pane.style.height = '0px';\n  }\n\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initPanes);\n  } else {\n    initPanes();\n  }\n  setTimeout(initPanes, 300);\n\n  document.addEventListener('transitionend', function (e) {\n    if (e.propertyName === 'height' && e.target.classList.contains('tabs__pane') && e.target.closest('.tab-uno')) {\n      if (e.target.classList.contains('_is-active')) {\n        e.target.style.height = 'auto';\n      }\n    }\n  });\n\n  document.addEventListener('click', function (e) {\n    document.querySelectorAll('.tab-uno').forEach(function (root) {\n      if (!root.contains(e.target)) {\n        root.querySelectorAll('.tabs__btn._is-active').forEach(function (b) {\n          if (b.closest('.tabs') === root) b.classList.remove('_is-active');\n        });\n        root.querySelectorAll('.tabs__pane._is-active').forEach(function (p) {\n          if (p.closest('.tabs') === root) closePane(p);\n        });\n      }\n    });\n\n    const btn = e.target.closest('.tabs__btn');\n    if (!btn || !btn.closest('.tab-uno')) return;\n    const directTabs = btn.closest('.tabs');\n    if (!directTabs) return;\n\n    e.preventDefault();\n\n    const btns = Array.from(directTabs.querySelectorAll('.tabs__btn'))\n      .filter(function (b) { return b.closest('.tabs') === directTabs; });\n    const panes = Array.from(directTabs.querySelectorAll('.tabs__pane'))\n      .filter(function (p) { return p.closest('.tabs') === directTabs; });\n\n    const idx = btns.indexOf(btn);\n    const isActive = btn.classList.contains('_is-active');\n\n    btns.forEach(function (b, i) {\n      b.classList.remove('_is-active');\n      if (panes[i] && panes[i].classList.contains('_is-active')) {\n        closePane(panes[i]);\n      }\n    });\n\n    if (!isActive) {\n      btn.classList.add('_is-active');\n      if (panes[idx]) openPane(panes[idx]);\n    }\n  });\n})();\n/* @end: tab-uno */",
+    "text": "/* @component: tab-uno */\n(function () {\n  if (window.__tabUnoInit) return;\n  window.__tabUnoInit = true;\n\n  function prepPane(pane) {\n    pane.style.display = 'block';\n    pane.style.overflow = 'hidden';\n    pane.style.transition = 'height 0.3s ease';\n  }\n\n  function initPanes() {\n    document.querySelectorAll('.tab-uno .tab-uno__pane').forEach(function (pane) {\n      if (pane.dataset.tabsInit === 'true') return;\n      pane.dataset.tabsInit = 'true';\n      prepPane(pane);\n      pane.style.height = pane.classList.contains('_is-active') ? 'auto' : '0px';\n    });\n  }\n\n  function openPane(pane) {\n    prepPane(pane);\n    const start = pane.offsetHeight;\n    pane.style.height = start + 'px';\n    pane.classList.add('_is-active');\n    pane.offsetHeight;\n    const target = pane.scrollHeight;\n    pane.style.height = start === target ? 'auto' : target + 'px';\n  }\n\n  function closePane(pane) {\n    prepPane(pane);\n    const start = pane.offsetHeight;\n    pane.style.height = start + 'px';\n    pane.classList.remove('_is-active');\n    pane.offsetHeight;\n    pane.style.height = '0px';\n  }\n\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initPanes);\n  } else {\n    initPanes();\n  }\n  setTimeout(initPanes, 300);\n\n  document.addEventListener('transitionend', function (e) {\n    if (e.propertyName === 'height' && e.target.classList.contains('tab-uno__pane') && e.target.closest('.tab-uno')) {\n      if (e.target.classList.contains('_is-active')) {\n        e.target.style.height = 'auto';\n      }\n    }\n  });\n\n  document.addEventListener('click', function (e) {\n    document.querySelectorAll('.tab-uno').forEach(function (root) {\n      if (!root.contains(e.target)) {\n        root.querySelectorAll('.tab-uno__btn._is-active').forEach(function (b) {\n          if (b.closest('.tab-uno') === root) b.classList.remove('_is-active');\n        });\n        root.querySelectorAll('.tab-uno__pane._is-active').forEach(function (p) {\n          if (p.closest('.tab-uno') === root) closePane(p);\n        });\n      }\n    });\n\n    const btn = e.target.closest('.tab-uno__btn');\n    if (!btn) return;\n    const directTabs = btn.closest('.tab-uno');\n    if (!directTabs) return;\n\n    e.preventDefault();\n\n    const btns = Array.from(directTabs.querySelectorAll('.tab-uno__btn'))\n      .filter(function (b) { return b.closest('.tab-uno') === directTabs; });\n    const panes = Array.from(directTabs.querySelectorAll('.tab-uno__pane'))\n      .filter(function (p) { return p.closest('.tab-uno') === directTabs; });\n\n    const idx = btns.indexOf(btn);\n    const isActive = btn.classList.contains('_is-active');\n\n    btns.forEach(function (b, i) {\n      b.classList.remove('_is-active');\n      if (panes[i] && panes[i].classList.contains('_is-active')) {\n        closePane(panes[i]);\n      }\n    });\n\n    if (!isActive) {\n      btn.classList.add('_is-active');\n      if (panes[idx]) openPane(panes[idx]);\n    }\n  });\n})();\n/* @end: tab-uno */",
     "class": "",
     "style": "",
     "attributes": {},

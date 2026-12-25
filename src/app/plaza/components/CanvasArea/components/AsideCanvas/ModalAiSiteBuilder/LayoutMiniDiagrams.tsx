@@ -1,9 +1,9 @@
-"use client";
+﻿"use client";
 
 import React from "react";
 import type { SectionLayoutVariant } from "@/actions/generateAiSiteAction";
-import type { HeaderBuilderOptions } from "@/actions/headerTemplateBuilder";
-import type { FooterLayoutMode } from "@/actions/footerTemplateBuilder";
+import type { HeaderBuilderOptions } from "@/actions/ai/builders/header/headerTemplateBuilder";
+import type { FooterLayoutMode } from "@/actions/ai/builders/footer/footerTemplateBuilder";
 
 export function LayoutVariantDiagram({
   variant,

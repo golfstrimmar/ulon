@@ -1,10 +1,10 @@
-"use client";
+﻿"use client";
 
 import React from "react";
 import type {
   FooterBuilderOptions,
   FooterLayoutMode,
-} from "@/actions/footerTemplateBuilder";
+} from "@/actions/ai/builders/footer/footerTemplateBuilder";
 import { FooterLayoutDiagram } from "./LayoutMiniDiagrams";
 
 interface FooterBuilderControlsProps {

@@ -1,7 +1,10 @@
 import type { HtmlNode } from "@/types/HtmlNode";
-import type { SectionLayoutVariant } from "./generateAiSiteAction";
-import type { ThemeConfig } from "./aiSectionTokenUtils";
+import type { SectionLayoutVariant } from "../../../generateAiSiteAction";
+import type { ThemeConfig } from "../../themeTokens";
 import {
+  DEMO_AVATARS,
+  DEMO_POSTERS,
+  DEMO_SCREENSHOTS,
   cloneNodes,
   findNodeByClass,
   findNodeByTag,
@@ -15,30 +18,26 @@ import {
   normalizeLegacyTemplateVars,
   type SectionAiPlan,
   type SectionDisplayMode,
-} from "./sectionTemplateHelpers";
+} from "./sectionHelpers";
+import type { VisualDensity } from "../../../generatePageArchitectureAction";
 
-import imgJson from "../../public/json/img.json";
-import socJson from "../../public/json/soc.json";
-import fildsetRatingJson from "../../public/json/inputs/fildset-rating.json";
-import cardsMoreJson from "../../public/json/cards/cards-more.json";
-import carouselJson from "../../public/json/sliders/carousel.json";
-import doubleSliderJson from "../../public/json/sliders/double-slider.json";
-import tabsJson from "../../public/json/sections/tabs.json";
-import tabsHorisontalJson from "../../public/json/sections/tabs-horisontal.json";
-import videoJson from "../../public/json/sections/video.json";
-import lookJson from "../../public/json/sections/look.json";
-import galleryJson from "../../public/json/galleryes/gallery.json";
-import galleryPopupJson from "../../public/json/galleryes/gallery-popup.json";
-import gallerySliderJson from "../../public/json/galleryes/gallery-slider.json";
-import gallerySliderPopupJson from "../../public/json/galleryes/gallery-slider-popup.json";
-import videoGallerySliderJson from "../../public/json/galleryes/video-gallery-slider.json";
+import imgJson from "../../../../../public/json/img.json";
+import socJson from "../../../../../public/json/soc.json";
+import fildsetRatingJson from "../../../../../public/json/inputs/fildset-rating.json";
+import cardsMoreJson from "../../../../../public/json/cards/cards-more.json";
+import carouselJson from "../../../../../public/json/sliders/carousel.json";
+import doubleSliderJson from "../../../../../public/json/sliders/double-slider.json";
+import tabsJson from "../../../../../public/json/sections/tabs.json";
+import tabsHorisontalJson from "../../../../../public/json/sections/tabs-horisontal.json";
+import videoJson from "../../../../../public/json/sections/video.json";
+import lookJson from "../../../../../public/json/sections/look.json";
+import galleryJson from "../../../../../public/json/galleryes/gallery.json";
+import galleryPopupJson from "../../../../../public/json/galleryes/gallery-popup.json";
+import gallerySliderJson from "../../../../../public/json/galleryes/gallery-slider.json";
+import gallerySliderPopupJson from "../../../../../public/json/galleryes/gallery-slider-popup.json";
+import videoGallerySliderJson from "../../../../../public/json/galleryes/video-gallery-slider.json";
 
-const DEMO_IMAGES = [
-  "/demo/poster-1.jpg",
-  "/demo/poster-2.jpg",
-  "/demo/poster-3.jpg",
-  "/demo/poster-4.jpg",
-];
+const PORTFOLIO_IMAGES = [...DEMO_SCREENSHOTS, ...DEMO_POSTERS];
 
 export interface BuiltSectionContent {
   node: HtmlNode;
@@ -186,12 +185,208 @@ export function buildStatsContent(
   plan: SectionAiPlan,
   layoutVariant: SectionLayoutVariant,
   theme: ThemeConfig,
+  displayMode: SectionDisplayMode = "default",
 ): BuiltSectionContent {
   const t = theme.css!;
+  const items = plan.items.slice(0, 6);
+
+  if (displayMode === "kpi-strip") {
+    const stripItems = items.slice(0, 4);
+    const colsCount = Math.max(2, stripItems.length);
+
+    const stripNode: HtmlNode = {
+      tag: "div",
+      text: "",
+      class: "ai-stats__strip",
+      style: `display: grid; grid-template-columns: repeat(${colsCount}, minmax(0, 1fr)); width: 100%; border-top: ${t.borderWidth} solid ${t.border}; border-bottom: ${t.borderWidth} solid ${t.border}; @media (max-width: 860px) { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 520px) { grid-template-columns: 1fr; }`,
+      attributes: {},
+      children: stripItems.map((item, idx) => ({
+        tag: "div",
+        text: "",
+        class: "ai-stats__strip-item",
+        style: `padding: 28px 24px; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; ${
+          idx < stripItems.length - 1
+            ? `border-right: ${t.borderWidth} solid ${t.border};`
+            : ""
+        } @media (max-width: 860px) { border-right: none; border-bottom: ${t.borderWidth} solid ${t.border}; &:last-child { border-bottom: none; } }`,
+        attributes: {},
+        children: [
+          ...(item.tag
+            ? [
+                {
+                  tag: "span",
+                  text: item.tag,
+                  class: "ai-stats__strip-tag",
+                  style: `font-family: ${t.fontMono}; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: ${t.text};`,
+                  attributes: {},
+                  children: [],
+                },
+              ]
+            : []),
+          {
+            tag: "div",
+            text: item.metricValue || item.price || item.title,
+            class: "ai-stats__strip-value",
+            style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeDisplay}; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; color: ${t.primary}; letter-spacing: -0.02em; @media (max-width: 768px) { font-size: ${t.sizeH1}; }`,
+            attributes: {},
+            children: [],
+          },
+          makeHeadingNode(
+            "h3",
+            item.metricLabel || item.title,
+            "ai-stats__label",
+            `margin: 4px 0 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeBody}; line-height: ${t.lhHeading}; font-weight: 700; color: ${t.title};`,
+          ),
+          makeParagraphNode(
+            item.description,
+            "ai-stats__desc",
+            `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; line-height: ${t.lhBody}; color: ${t.text};`,
+          ),
+        ],
+      })),
+    };
+
+    return { node: stripNode, scripts: [] };
+  }
+
+  if (displayMode === "spotlight" && items.length >= 2) {
+    const heroItem = items[0];
+    const sideItems = items.slice(1, 5);
+    const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-2px); border-color: ${t.primary}; }`;
+
+    const mainCard = makeCardNode(
+      "ai-stats__spotlight-main",
+      `background: linear-gradient(155deg, color-mix(in srgb, ${t.primary} 9%, ${t.surface}), ${t.surface}); border: ${t.borderWidth} solid ${t.primary}; border-radius: ${t.radius}; padding: 34px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; box-shadow: ${t.shadow}; ${t.backdropCss}`,
+    );
+    mainCard.children = [
+      {
+        tag: "div",
+        text: "",
+        class: "ai-stats__top",
+        style:
+          "display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px;",
+        attributes: {},
+        children: [
+          {
+            tag: "span",
+            text: heroItem.tag || "Key Metric",
+            class: "ai-stats__strip-tag",
+            style: `padding: 4px 10px; border-radius: ${t.radiusBtn}; background: ${t.accentSubtle}; color: ${t.primary}; font-family: ${t.fontMono}; font-size: 11px; font-weight: 700;`,
+            attributes: {},
+            children: [],
+          },
+          {
+            tag: "div",
+            text: "",
+            class: "ai-stats__icon-box",
+            style: `display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: ${t.radiusBtn}; background: ${t.primary}; color: ${t.onPrimary}; flex-shrink: 0;`,
+            attributes: {},
+            children: [
+              makeIconNode(
+                heroItem.svgPaths || [
+                  "M2.25 18 9 11.25l4.306 4.306a11.95 11.95 0 0 1 5.814-5.518l2.74-1.22m0 0-5.94-2.281m5.94 2.28-2.28 5.941",
+                ],
+                20,
+                "ai-stats__icon svg-wrapper",
+              ),
+            ],
+          },
+        ],
+      },
+      {
+        tag: "div",
+        text: heroItem.metricValue || heroItem.price || heroItem.title,
+        class: "ai-stats__spotlight-value",
+        style: `font-family: ${t.fontDisplay}; font-size: calc(${t.sizeDisplay} * 1.15); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; color: ${t.primary}; letter-spacing: -0.02em;`,
+        attributes: {},
+        children: [],
+      },
+      {
+        tag: "div",
+        text: "",
+        class: "ai-stats__body",
+        style: "display: flex; flex-direction: column; gap: 6px;",
+        attributes: {},
+        children: [
+          makeHeadingNode(
+            "h3",
+            heroItem.metricLabel || heroItem.title,
+            "ai-stats__label",
+            `margin: 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeH3}; line-height: ${t.lhHeading}; font-weight: 700; color: ${t.title};`,
+          ),
+          makeParagraphNode(
+            heroItem.description,
+            "ai-stats__desc",
+            `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; line-height: ${t.lhBody}; color: ${t.text};`,
+          ),
+        ],
+      },
+    ];
+
+    const sideCol: HtmlNode = {
+      tag: "div",
+      text: "",
+      class: "ai-stats__spotlight-side",
+      style: "display: flex; flex-direction: column; gap: 14px; width: 100%;",
+      attributes: {},
+      children: sideItems.map((item) => {
+        const card = makeCardNode(
+          "ai-stats__card",
+          `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 20px 24px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}`,
+        );
+        card.children = [
+          {
+            tag: "div",
+            text: "",
+            class: "ai-stats__body",
+            style:
+              "display: flex; flex-direction: column; gap: 4px; flex: 1 1 200px;",
+            attributes: {},
+            children: [
+              makeHeadingNode(
+                "h3",
+                item.metricLabel || item.title,
+                "ai-stats__label",
+                `margin: 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeBody}; line-height: ${t.lhHeading}; font-weight: 700; color: ${t.title};`,
+              ),
+              makeParagraphNode(
+                item.description,
+                "ai-stats__desc",
+                `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; line-height: ${t.lhBody}; color: ${t.text};`,
+              ),
+            ],
+          },
+          {
+            tag: "div",
+            text: item.metricValue || item.price || item.title,
+            class: "ai-stats__value",
+            style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeH2}; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; color: ${t.primary}; flex-shrink: 0;`,
+            attributes: {},
+            children: [],
+          },
+        ];
+        return card;
+      }),
+    };
+
+    return {
+      node: {
+        tag: "div",
+        text: "",
+        class: "ai-stats__spotlight",
+        style:
+          "display: grid; grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.15fr); gap: 20px; width: 100%; align-items: stretch; @media (max-width: 860px) { grid-template-columns: 1fr; }",
+        attributes: {},
+        children: [mainCard, sideCol],
+      },
+      scripts: [],
+    };
+  }
+
   const isBento = layoutVariant === "bento";
   const isAlternating = layoutVariant === "alternating";
   const isStacked = isAlternating || layoutVariant === "sticky-sidebar";
-  const items = plan.items.slice(0, 6);
+  const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
 
   const grid: HtmlNode = {
     tag: "div",
@@ -207,7 +402,7 @@ export function buildStatsContent(
       const isWide = isBento && (idx === 0 || idx === 3);
       const card = makeCardNode(
         isWide ? "ai-stats__card--wide ai-stats__card" : "ai-stats__card",
-        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 24px; box-sizing: border-box; display: flex; flex-direction: ${isAlternating ? "row" : "column"}; ${isAlternating ? "align-items: center; justify-content: space-between; flex-wrap: wrap;" : "align-items: flex-start;"} gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss}${isWide ? " grid-column: span 2; @media (max-width: 860px) { grid-column: span 1; }" : ""}`,
+        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 24px; box-sizing: border-box; display: flex; flex-direction: ${isAlternating ? "row" : "column"}; ${isAlternating ? "align-items: center; justify-content: space-between; flex-wrap: wrap;" : "align-items: flex-start;"} gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}${isWide ? " grid-column: span 2; @media (max-width: 860px) { grid-column: span 1; }" : ""}`,
       );
 
       const topBlock: HtmlNode = {
@@ -223,7 +418,7 @@ export function buildStatsContent(
             tag: "div",
             text: item.metricValue || item.price || item.title,
             class: "ai-stats__value",
-            style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeH1}; line-height: 1.05; font-weight: 800; color: ${t.primary};`,
+            style: `font-family: ${t.fontDisplay}; font-size: ${t.sizeH1}; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; color: ${t.primary};`,
             attributes: {},
             children: [],
           },
@@ -290,6 +485,7 @@ export function buildRatingsContent(
   const isAlternating = layoutVariant === "alternating";
   const isStacked = isAlternating || layoutVariant === "sticky-sidebar";
   const items = plan.items.slice(0, 6);
+  const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
 
   const grid: HtmlNode = {
     tag: "div",
@@ -305,7 +501,7 @@ export function buildRatingsContent(
       const isWide = isBento && idx === 0;
       const card = makeCardNode(
         isWide ? "ai-ratings__card--wide ai-ratings__card" : "ai-ratings__card",
-        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 22px; box-sizing: border-box; display: flex; flex-direction: ${isAlternating ? "row" : "column"}; ${isAlternating ? "align-items: center; justify-content: space-between; flex-wrap: wrap;" : "align-items: flex-start;"} gap: 12px; box-shadow: ${t.shadow}; ${t.backdropCss}${isWide ? " grid-column: span 2; @media (max-width: 860px) { grid-column: span 1; }" : ""}`,
+        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 22px; box-sizing: border-box; display: flex; flex-direction: ${isAlternating ? "row" : "column"}; ${isAlternating ? "align-items: center; justify-content: space-between; flex-wrap: wrap;" : "align-items: flex-start;"} gap: 12px; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}${isWide ? " grid-column: span 2; @media (max-width: 860px) { grid-column: span 1; }" : ""}`,
       );
 
       const ratingScore = Number.parseFloat(item.metricValue || "5") || 5;
@@ -402,7 +598,7 @@ export function buildServicesContent(
         const imgEl = findNodeByTag(card.children || [], "img");
         if (imgEl) {
           imgEl.attributes = {
-            src: DEMO_IMAGES[idx % DEMO_IMAGES.length],
+            src: PORTFOLIO_IMAGES[idx % PORTFOLIO_IMAGES.length],
             alt: item.title,
           };
         }
@@ -435,7 +631,9 @@ export function buildServicesContent(
                 {
                   tag: "span",
                   text:
-                    item.badge || `Service ${String(idx + 1).padStart(2, "0")}`,
+                    item.tag ||
+                    item.badge ||
+                    `Service ${String(idx + 1).padStart(2, "0")}`,
                   class: "ai-services__badge",
                   style: `font-family: ${t.fontMono}; font-size: 12px; font-weight: 700; color: ${t.primary};`,
                   attributes: {},
@@ -604,13 +802,14 @@ export function buildServicesContent(
     }
 
     styleSliderNavArrows(root, theme, "ai-services-carousel");
-
     return { node: root, scripts, isStandaloneSection: true };
   }
 
   const isBento = layoutVariant === "bento";
   const isAlternating = layoutVariant === "alternating";
   const isStacked = isAlternating || layoutVariant === "sticky-sidebar";
+  const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
+
   const grid: HtmlNode = {
     tag: "div",
     text: "",
@@ -627,7 +826,7 @@ export function buildServicesContent(
         isWide
           ? "ai-services__card--wide ai-services__card"
           : "ai-services__card",
-        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 24px; box-sizing: border-box; display: flex; flex-direction: ${isAlternating ? "row" : "column"}; ${isAlternating ? "align-items: center; justify-content: space-between; flex-wrap: wrap;" : ""} gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss}${isWide ? " grid-column: span 2; @media (max-width: 860px) { grid-column: span 1; }" : ""}`,
+        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 24px; box-sizing: border-box; display: flex; flex-direction: ${isAlternating ? "row" : "column"}; ${isAlternating ? "align-items: center; justify-content: space-between; flex-wrap: wrap;" : ""} gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}${isWide ? " grid-column: span 2; @media (max-width: 860px) { grid-column: span 1; }" : ""}`,
       );
 
       const topRow: HtmlNode = {
@@ -707,33 +906,31 @@ export function buildServicesContent(
         cta.style = mergeInlineStyleWithNested(cta.style, "margin-top: auto;");
       }
 
-      if (isAlternating) {
-        card.children = [
-          topRow,
-          {
-            tag: "div",
-            text: "",
-            class: "ai-services__card-body",
-            style:
-              "display: flex; flex-direction: column; gap: 6px; flex: 1 1 260px;",
-            attributes: {},
-            children: [
-              titleNode,
-              descNode,
-              ...(bulletsNode ? [bulletsNode] : []),
-            ],
-          },
-          cta,
-        ];
-      } else {
-        card.children = [
-          topRow,
-          titleNode,
-          descNode,
-          ...(bulletsNode ? [bulletsNode] : []),
-          cta,
-        ];
-      }
+      card.children = isAlternating
+        ? [
+            topRow,
+            {
+              tag: "div",
+              text: "",
+              class: "ai-services__card-body",
+              style:
+                "display: flex; flex-direction: column; gap: 6px; flex: 1 1 260px;",
+              attributes: {},
+              children: [
+                titleNode,
+                descNode,
+                ...(bulletsNode ? [bulletsNode] : []),
+              ],
+            },
+            cta,
+          ]
+        : [
+            topRow,
+            titleNode,
+            descNode,
+            ...(bulletsNode ? [bulletsNode] : []),
+            cta,
+          ];
 
       return card;
     }),
@@ -752,6 +949,7 @@ export function buildStepsContent(
     layoutVariant === "alternating" || layoutVariant === "sticky-sidebar";
   const isBento = layoutVariant === "bento";
   const items = plan.items.slice(0, 6);
+  const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
 
   const grid: HtmlNode = {
     tag: "div",
@@ -766,16 +964,39 @@ export function buildStepsContent(
     children: items.map((item, idx) => {
       const card = makeCardNode(
         "ai-steps__card",
-        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 24px; box-sizing: border-box; display: flex; flex-direction: ${isTimeline ? "row" : "column"}; ${isTimeline ? "align-items: flex-start; gap: 18px;" : "gap: 12px;"} box-shadow: ${t.shadow}; ${t.backdropCss}`,
+        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 24px; box-sizing: border-box; display: flex; flex-direction: ${isTimeline ? "row" : "column"}; ${isTimeline ? "align-items: flex-start; gap: 18px;" : "gap: 14px;"} box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}`,
       );
 
-      const stepBadge: HtmlNode = {
+      const stepHeader: HtmlNode = {
         tag: "div",
-        text: item.badge || String(idx + 1).padStart(2, "0"),
-        class: "ai-steps__num",
-        style: `display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: ${t.radiusBtn}; background: ${t.primary}; color: ${t.onPrimary}; font-family: ${t.fontMono}; font-size: ${t.sizeBody}; font-weight: 800; flex-shrink: 0;`,
+        text: "",
+        class: "ai-steps__top",
+        style: isTimeline
+          ? "display: flex; align-items: center; gap: 8px; flex-shrink: 0;"
+          : "display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px;",
         attributes: {},
-        children: [],
+        children: [
+          {
+            tag: "div",
+            text: item.badge || String(idx + 1).padStart(2, "0"),
+            class: "ai-steps__num",
+            style: `display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: ${t.radiusBtn}; background: ${t.primary}; color: ${t.onPrimary}; font-family: ${t.fontMono}; font-size: ${t.sizeBody}; font-weight: 800; flex-shrink: 0;`,
+            attributes: {},
+            children: [],
+          },
+          ...(item.tag && !isTimeline
+            ? [
+                {
+                  tag: "span",
+                  text: item.tag,
+                  class: "ai-steps__tag",
+                  style: `padding: 3px 9px; border-radius: ${t.radiusBtn}; background: ${t.surfaceAlt}; border: ${t.borderWidth} solid ${t.border}; font-family: ${t.fontMono}; font-size: 11px; font-weight: 700; color: ${t.primary};`,
+                  attributes: {},
+                  children: [],
+                },
+              ]
+            : []),
+        ],
       };
 
       const body: HtmlNode = {
@@ -799,7 +1020,7 @@ export function buildStepsContent(
         ],
       };
 
-      card.children = [stepBadge, body];
+      card.children = [stepHeader, body];
       return card;
     }),
   };
@@ -810,10 +1031,106 @@ export function buildStepsContent(
 export function buildTabsContent(
   plan: SectionAiPlan,
   displayMode: SectionDisplayMode,
+  density: VisualDensity,
   theme: ThemeConfig,
 ): BuiltSectionContent {
   const t = theme.css!;
   const items = plan.items.slice(0, 5);
+
+  const buildPaneBody = (
+    item: SectionAiPlan["items"][number],
+    idx: number,
+  ): HtmlNode[] => {
+    const copyNodes: HtmlNode[] = [
+      ...(item.tag || item.highlightStat
+        ? [
+            {
+              tag: "span",
+              text: item.highlightStat || item.tag || "",
+              class: "ai-tabs__pane-tag",
+              style: `align-self: flex-start; padding: 4px 10px; border-radius: ${t.radiusBtn}; background: ${t.accentSubtle}; color: ${t.primary}; font-family: ${t.fontMono}; font-size: 12px; font-weight: 700;`,
+              attributes: {},
+              children: [],
+            },
+          ]
+        : []),
+      makeHeadingNode(
+        "h3",
+        item.title,
+        "ai-tabs__pane-title",
+        `margin: 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeH3}; line-height: ${t.lhHeading}; font-weight: 700; color: ${t.title};`,
+      ),
+      makeParagraphNode(
+        item.description,
+        "ai-tabs__pane-desc",
+        `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; line-height: ${t.lhBody}; color: ${t.text};`,
+      ),
+      ...(Array.isArray(item.bullets) && item.bullets.length > 0
+        ? [
+            {
+              tag: "ul",
+              text: "",
+              class: "ai-tabs__bullets",
+              style:
+                "list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px;",
+              attributes: {},
+              children: item.bullets.slice(0, 4).map((b) => ({
+                tag: "li",
+                text: `✓ ${b}`,
+                class: "ai-tabs__bullet",
+                style: `font-family: ${t.fontBody}; font-size: ${t.sizeSm}; color: ${t.title}; font-weight: 500;`,
+                attributes: {},
+                children: [],
+              })),
+            },
+          ]
+        : []),
+    ];
+
+    if (density === "clean") return copyNodes;
+
+    return [
+      {
+        tag: "div",
+        text: "",
+        class: "ai-tabs__pane-grid",
+        style:
+          "display: grid; grid-template-columns: minmax(220px, 1.1fr) minmax(200px, 0.9fr); gap: 24px; align-items: center; @media (max-width: 760px) { grid-template-columns: 1fr; }",
+        attributes: {},
+        children: [
+          {
+            tag: "div",
+            text: "",
+            class: "ai-tabs__pane-copy",
+            style: "display: flex; flex-direction: column; gap: 10px;",
+            attributes: {},
+            children: copyNodes,
+          },
+          {
+            tag: "div",
+            text: "",
+            class: "ai-tabs__pane-media",
+            style: `border-radius: calc(${t.radius} * 0.75); overflow: hidden; border: ${t.borderWidth} solid ${t.border}; background: ${t.surfaceAlt}; height: 210px;`,
+            attributes: {},
+            children: [
+              {
+                tag: "img",
+                text: "",
+                class: "ai-tabs__pane-img",
+                style:
+                  "width: 100%; height: 100%; object-fit: cover; display: block;",
+                attributes: {
+                  src: DEMO_SCREENSHOTS[idx % DEMO_SCREENSHOTS.length],
+                  alt: item.title,
+                },
+                children: [],
+              },
+            ],
+          },
+        ],
+      },
+    ];
+  };
 
   if (displayMode === "tabs-side") {
     const rawNodes = cloneNodes(tabsHorisontalJson);
@@ -862,13 +1179,9 @@ export function buildTabsContent(
         btn.style,
         `${hasIcon ? "display: flex; align-items: center; justify-content: space-between; gap: 10px; " : ""}font-family: ${t.fontBody}; color: ${t.title}; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radiusBtn}; &._is-active { background: ${t.primary}; color: ${t.onPrimary}; border-color: ${t.primary}; }`,
       );
-      if (item.svgPaths?.length) {
-        btn.children = [
-          makeIconNode(item.svgPaths, 18, "ai-tabs-side__icon svg-wrapper"),
-        ];
-      } else {
-        btn.children = [];
-      }
+      btn.children = item.svgPaths?.length
+        ? [makeIconNode(item.svgPaths, 18, "ai-tabs-side__icon svg-wrapper")]
+        : [];
       return btn;
     });
 
@@ -881,19 +1194,7 @@ export function buildTabsContent(
           : "ai-tabs-side__pane tabsG__pane",
       style: "",
       attributes: {},
-      children: [
-        makeHeadingNode(
-          "h3",
-          item.title,
-          "ai-tabs__pane-title",
-          `margin: 0 0 8px 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeH3}; line-height: ${t.lhHeading}; font-weight: 700; color: ${t.title};`,
-        ),
-        makeParagraphNode(
-          item.description,
-          "ai-tabs__pane-desc",
-          `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; line-height: ${t.lhBody}; color: ${t.text};`,
-        ),
-      ],
+      children: buildPaneBody(item, idx),
     }));
 
     return { node: rootWrapper, scripts };
@@ -967,19 +1268,7 @@ export function buildTabsContent(
     const inner = findNodeByClass(pane.children || [], "tabs__pane-inner");
     if (inner) {
       inner.text = "";
-      inner.children = [
-        makeHeadingNode(
-          "h3",
-          item.title,
-          "ai-tabs__pane-title",
-          `margin: 0 0 8px 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeH3}; line-height: ${t.lhHeading}; font-weight: 700; color: ${t.title};`,
-        ),
-        makeParagraphNode(
-          item.description,
-          "ai-tabs__pane-desc",
-          `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; line-height: ${t.lhBody}; color: ${t.text};`,
-        ),
-      ];
+      inner.children = buildPaneBody(item, idx);
     }
     return pane;
   });
@@ -1038,7 +1327,7 @@ export function buildCasesContent(
         const img = findNodeByTag(slide.children || [], "img");
         if (img) {
           img.attributes = {
-            src: DEMO_IMAGES[idx % DEMO_IMAGES.length],
+            src: PORTFOLIO_IMAGES[idx % PORTFOLIO_IMAGES.length],
             alt: item.title,
           };
         }
@@ -1052,7 +1341,7 @@ export function buildCasesContent(
         const img = findNodeByTag(slide.children || [], "img");
         if (img) {
           img.attributes = {
-            src: DEMO_IMAGES[idx % DEMO_IMAGES.length],
+            src: PORTFOLIO_IMAGES[idx % PORTFOLIO_IMAGES.length],
             alt: `${item.title} preview`,
           };
         }
@@ -1155,7 +1444,7 @@ export function buildCasesContent(
       if (img) {
         img.attributes = {
           ...(img.attributes || {}),
-          src: DEMO_IMAGES[idx % DEMO_IMAGES.length],
+          src: PORTFOLIO_IMAGES[idx % PORTFOLIO_IMAGES.length],
           alt: item.title,
         };
       }
@@ -1263,7 +1552,7 @@ export function buildComparisonContent(
 
   const proCard = makeCardNode(
     "ai-comparison__card--pro ai-comparison__card",
-    `background: ${t.surface}; border: ${t.borderWidth} solid ${t.primary}; border-radius: ${t.radius}; padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss}`,
+    `background: linear-gradient(180deg, color-mix(in srgb, ${t.primary} 6%, ${t.surface}), ${t.surface}); border: ${t.borderWidth} solid ${t.primary}; border-radius: ${t.radius}; padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; box-shadow: ${t.shadow}; ${t.backdropCss}`,
   );
   proCard.children = [
     makeHeadingNode(
@@ -1372,6 +1661,8 @@ export function buildTeamContent(
 ): BuiltSectionContent {
   const t = theme.css!;
   const items = plan.items.slice(0, 6);
+  const portraitPool = [...DEMO_AVATARS, ...DEMO_POSTERS];
+  const hoverCss = `transition: transform 0.2s ease, border-color 0.2s ease; &:hover { transform: translateY(-3px); border-color: ${t.primary}; }`;
 
   const grid: HtmlNode = {
     tag: "div",
@@ -1383,16 +1674,16 @@ export function buildTeamContent(
     children: items.map((member, idx) => {
       const card = makeCardNode(
         "ai-team__card",
-        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; box-shadow: ${t.shadow}; ${t.backdropCss}`,
+        `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; box-shadow: ${t.shadow}; ${t.backdropCss} ${hoverCss}`,
       );
 
       const imgNode = cloneNodes(imgJson)[0];
       imgNode.class = "ai-team__avatar";
       imgNode.attributes = {
-        src: DEMO_IMAGES[idx % DEMO_IMAGES.length],
+        src: portraitPool[idx % portraitPool.length],
         alt: member.author || member.title,
       };
-      imgNode.style = `width: 100%; height: 200px; object-fit: cover; border-radius: calc(${t.radius} * 0.7); display: block;`;
+      imgNode.style = `width: 100%; height: 210px; object-fit: cover; object-position: top center; border-radius: calc(${t.radius} * 0.7); display: block;`;
 
       const socNode = cloneNodes(socJson)[0];
       socNode.class = "ai-team__soc soc";

@@ -1,0 +1,347 @@
+[
+  {
+    "tag": "section",
+    "text": "",
+    "class": "ai-calculator",
+    "style": "--calc-bg: var(--site-surface-alt, #eef2ff); --calc-surface: var(--site-surface, #ffffff); --calc-border: var(--site-border, #e0e7ff); --calc-text: var(--site-text, #1e1b4b); --calc-muted: var(--site-text-muted, #5b557a); --calc-accent: var(--site-primary, #6366f1); --calc-accent-hover: var(--site-primary-hover, #4f46e5); --calc-on-accent: var(--site-on-primary, #ffffff); --calc-glow: var(--site-accent, #f472b6); width: 100%; background: var(--calc-bg); border-top: var(--site-border-width, 1px) solid var(--calc-border); border-bottom: var(--site-border-width, 1px) solid var(--calc-border); padding: 84px 20px; color: var(--calc-text); font-family: var(--site-font-body, 'Open Sans', sans-serif); position: relative; overflow: hidden; box-sizing: border-box;",
+    "attributes": {
+      "id": "calculator"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "text": "",
+        "class": "ai-calculator__glow",
+        "style": "position: absolute; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(620px circle at 85% 15%, color-mix(in srgb, var(--calc-accent) 11%, transparent), transparent 70%), radial-gradient(520px circle at 10% 85%, color-mix(in srgb, var(--calc-glow) 8%, transparent), transparent 70%);",
+        "attributes": {
+          "aria-hidden": "true"
+        },
+        "children": []
+      },
+      {
+        "tag": "div",
+        "text": "",
+        "class": "ai-calculator__container container",
+        "style": "position: relative; z-index: 1; max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px;",
+        "attributes": {},
+        "children": [
+          {
+            "tag": "div",
+            "text": "",
+            "class": "ai-calculator__header",
+            "style": "display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; max-width: 700px; margin: 0 auto;",
+            "attributes": {},
+            "children": [
+              {
+                "tag": "span",
+                "text": "Revenue Calculator",
+                "class": "ai-calculator__badge",
+                "style": "align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid color-mix(in srgb, var(--calc-accent) 30%, var(--calc-border)); background: color-mix(in srgb, var(--calc-accent) 14%, transparent); color: var(--calc-accent); font-family: var(--site-font-body, 'Open Sans', sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 700; letter-spacing: 0.02em;",
+                "attributes": {},
+                "children": []
+              },
+              {
+                "tag": "h2",
+                "text": "Forecast Your Net Funnel Revenue",
+                "class": "ai-calculator__title",
+                "style": "margin: 0; font-family: var(--site-font-display, 'Montserrat', sans-serif); font-size: var(--site-size-h2, 1.875rem); line-height: var(--site-line-height-heading, 1.375); font-weight: 800; color: var(--calc-text);",
+                "attributes": {},
+                "children": []
+              },
+              {
+                "tag": "p",
+                "text": "Adjust traffic, average order value, and funnel drop-off to see how conversion losses impact your annual revenue.",
+                "class": "ai-calculator__subtitle",
+                "style": "margin: 0; font-family: var(--site-font-body, 'Open Sans', sans-serif); font-size: var(--site-size-body, 1rem); line-height: var(--site-line-height-body, 1.625); color: var(--calc-muted);",
+                "attributes": {},
+                "children": []
+              }
+            ]
+          },
+          {
+            "tag": "div",
+            "text": "",
+            "class": "ai-calc__grid",
+            "style": "display: grid; grid-template-columns: minmax(280px, 1.25fr) minmax(260px, 0.85fr); gap: 24px; width: 100%; align-items: stretch; @media (max-width: 860px) { grid-template-columns: 1fr; }",
+            "attributes": {
+              "data-formula": "net",
+              "data-currency": "$",
+              "data-months": "12",
+              "data-base-cost": "0"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "text": "",
+                "class": "ai-calc__controls",
+                "style": "background: var(--calc-surface); border: var(--site-border-width, 1px) solid var(--calc-border); border-radius: var(--site-radius, 22px); padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px; box-shadow: var(--site-shadow, 0 10px 24px rgba(99, 102, 241, 0.16));",
+                "attributes": {},
+                "children": [
+                  {
+                    "tag": "div",
+                    "text": "",
+                    "class": "ai-calc__field",
+                    "style": "display: flex; flex-direction: column; gap: 8px;",
+                    "attributes": {},
+                    "children": [
+                      {
+                        "tag": "div",
+                        "text": "",
+                        "class": "ai-calc__field-head",
+                        "style": "display: flex; align-items: center; justify-content: space-between; gap: 12px;",
+                        "attributes": {},
+                        "children": [
+                          {
+                            "tag": "label",
+                            "text": "Monthly Active Users",
+                            "class": "ai-calc__label",
+                            "style": "font-family: var(--site-font-display, 'Montserrat', sans-serif); font-size: var(--site-size-body, 1rem); font-weight: 700; color: var(--calc-text); cursor: pointer;",
+                            "attributes": {
+                              "for": "calc-range-0"
+                            },
+                            "children": []
+                          },
+                          {
+                            "tag": "span",
+                            "text": "0 users",
+                            "class": "ai-calc__val",
+                            "style": "padding: 3px 10px; border-radius: var(--site-radius-btn, 9999px); background: color-mix(in srgb, var(--calc-accent) 14%, transparent); color: var(--calc-accent); font-family: var(--site-font-mono, monospace); font-size: var(--site-size-sm, 0.875rem); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;",
+                            "attributes": {},
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "input",
+                        "text": "",
+                        "class": "ai-calc__range",
+                        "style": "-webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: var(--calc-border); outline: none; cursor: pointer; margin: 6px 0; &::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--calc-accent); border: 2px solid var(--calc-surface); box-shadow: var(--site-shadow, 0 4px 10px rgba(0, 0, 0, 0.15)); cursor: ew-resize; transition: transform 0.15s ease; } &::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--calc-accent); border: 2px solid var(--calc-surface); cursor: ew-resize; } &:active::-webkit-slider-thumb { transform: scale(1.15); }",
+                        "attributes": {
+                          "id": "calc-range-0",
+                          "type": "range",
+                          "min": "0",
+                          "max": "10000",
+                          "step": "100",
+                          "value": "0",
+                          "data-role": "users",
+                          "data-unit": "users"
+                        },
+                        "children": []
+                      },
+                      {
+                        "tag": "p",
+                        "text": "Total unique users entering your product funnel each month.",
+                        "class": "ai-calc__hint",
+                        "style": "margin: 0; font-family: var(--site-font-body, 'Open Sans', sans-serif); font-size: 12px; color: var(--calc-muted);",
+                        "attributes": {},
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "text": "",
+                    "class": "ai-calc__field",
+                    "style": "display: flex; flex-direction: column; gap: 8px;",
+                    "attributes": {},
+                    "children": [
+                      {
+                        "tag": "div",
+                        "text": "",
+                        "class": "ai-calc__field-head",
+                        "style": "display: flex; align-items: center; justify-content: space-between; gap: 12px;",
+                        "attributes": {},
+                        "children": [
+                          {
+                            "tag": "label",
+                            "text": "Average Order Value",
+                            "class": "ai-calc__label",
+                            "style": "font-family: var(--site-font-display, 'Montserrat', sans-serif); font-size: var(--site-size-body, 1rem); font-weight: 700; color: var(--calc-text); cursor: pointer;",
+                            "attributes": {
+                              "for": "calc-range-1"
+                            },
+                            "children": []
+                          },
+                          {
+                            "tag": "span",
+                            "text": "120 $USD",
+                            "class": "ai-calc__val",
+                            "style": "padding: 3px 10px; border-radius: var(--site-radius-btn, 9999px); background: color-mix(in srgb, var(--calc-accent) 14%, transparent); color: var(--calc-accent); font-family: var(--site-font-mono, monospace); font-size: var(--site-size-sm, 0.875rem); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;",
+                            "attributes": {},
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "input",
+                        "text": "",
+                        "class": "ai-calc__range",
+                        "style": "-webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: var(--calc-border); outline: none; cursor: pointer; margin: 6px 0; &::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--calc-accent); border: 2px solid var(--calc-surface); box-shadow: var(--site-shadow, 0 4px 10px rgba(0, 0, 0, 0.15)); cursor: ew-resize; transition: transform 0.15s ease; } &::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--calc-accent); border: 2px solid var(--calc-surface); cursor: ew-resize; } &:active::-webkit-slider-thumb { transform: scale(1.15); }",
+                        "attributes": {
+                          "id": "calc-range-1",
+                          "type": "range",
+                          "min": "10",
+                          "max": "1000",
+                          "step": "10",
+                          "value": "120",
+                          "data-role": "aov",
+                          "data-unit": "$USD"
+                        },
+                        "children": []
+                      },
+                      {
+                        "tag": "p",
+                        "text": "The average lifetime value or initial transaction size per completed order.",
+                        "class": "ai-calc__hint",
+                        "style": "margin: 0; font-family: var(--site-font-body, 'Open Sans', sans-serif); font-size: 12px; color: var(--calc-muted);",
+                        "attributes": {},
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "text": "",
+                    "class": "ai-calc__field",
+                    "style": "display: flex; flex-direction: column; gap: 8px;",
+                    "attributes": {},
+                    "children": [
+                      {
+                        "tag": "div",
+                        "text": "",
+                        "class": "ai-calc__field-head",
+                        "style": "display: flex; align-items: center; justify-content: space-between; gap: 12px;",
+                        "attributes": {},
+                        "children": [
+                          {
+                            "tag": "label",
+                            "text": "Current Funnel Drop-off",
+                            "class": "ai-calc__label",
+                            "style": "font-family: var(--site-font-display, 'Montserrat', sans-serif); font-size: var(--site-size-body, 1rem); font-weight: 700; color: var(--calc-text); cursor: pointer;",
+                            "attributes": {
+                              "for": "calc-range-2"
+                            },
+                            "children": []
+                          },
+                          {
+                            "tag": "span",
+                            "text": "25 %",
+                            "class": "ai-calc__val",
+                            "style": "padding: 3px 10px; border-radius: var(--site-radius-btn, 9999px); background: color-mix(in srgb, var(--calc-accent) 14%, transparent); color: var(--calc-accent); font-family: var(--site-font-mono, monospace); font-size: var(--site-size-sm, 0.875rem); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;",
+                            "attributes": {},
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "input",
+                        "text": "",
+                        "class": "ai-calc__range",
+                        "style": "-webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: var(--calc-border); outline: none; cursor: pointer; margin: 6px 0; &::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--calc-accent); border: 2px solid var(--calc-surface); box-shadow: var(--site-shadow, 0 4px 10px rgba(0, 0, 0, 0.15)); cursor: ew-resize; transition: transform 0.15s ease; } &::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--calc-accent); border: 2px solid var(--calc-surface); cursor: ew-resize; } &:active::-webkit-slider-thumb { transform: scale(1.15); }",
+                        "attributes": {
+                          "id": "calc-range-2",
+                          "type": "range",
+                          "min": "0",
+                          "max": "100",
+                          "step": "1",
+                          "value": "25",
+                          "data-role": "dropoff",
+                          "data-unit": "%"
+                        },
+                        "children": []
+                      },
+                      {
+                        "tag": "p",
+                        "text": "Percentage of users who leave before completing checkout (reduces total revenue).",
+                        "class": "ai-calc__hint",
+                        "style": "margin: 0; font-family: var(--site-font-body, 'Open Sans', sans-serif); font-size: 12px; color: var(--calc-muted);",
+                        "attributes": {},
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "text": "",
+                "class": "ai-calc__summary",
+                "style": "background: linear-gradient(160deg, color-mix(in srgb, var(--calc-accent) 9%, var(--calc-surface)), var(--calc-surface)); border: var(--site-border-width, 1px) solid var(--calc-accent); border-radius: var(--site-radius, 22px); padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; box-shadow: var(--site-shadow, 0 10px 24px rgba(99, 102, 241, 0.16));",
+                "attributes": {},
+                "children": [
+                  {
+                    "tag": "span",
+                    "text": "Estimated Annual Net Revenue",
+                    "class": "ai-calc__summary-label",
+                    "style": "font-family: var(--site-font-mono, monospace); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--calc-muted);",
+                    "attributes": {},
+                    "children": []
+                  },
+                  {
+                    "tag": "div",
+                    "text": "$0",
+                    "class": "ai-calc__total",
+                    "style": "font-family: var(--site-font-display, 'Montserrat', sans-serif); font-size: var(--site-size-display, 3rem); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--calc-accent);",
+                    "attributes": {},
+                    "children": []
+                  },
+                  {
+                    "tag": "ul",
+                    "text": "",
+                    "class": "ai-calc__bullets",
+                    "style": "list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;",
+                    "attributes": {},
+                    "children": [
+                      {
+                        "tag": "li",
+                        "text": "✓ Paying users = (100% − Drop-off) × Monthly Users",
+                        "class": "ai-calc__bullet",
+                        "style": "font-family: var(--site-font-body, 'Open Sans', sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--calc-text); font-weight: 500;",
+                        "attributes": {},
+                        "children": []
+                      },
+                      {
+                        "tag": "li",
+                        "text": "✓ Projected across 12 months at your Average Order Value",
+                        "class": "ai-calc__bullet",
+                        "style": "font-family: var(--site-font-body, 'Open Sans', sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--calc-text); font-weight: 500;",
+                        "attributes": {},
+                        "children": []
+                      },
+                      {
+                        "tag": "li",
+                        "text": "✓ Zero-code tracking setup in under 5 minutes",
+                        "class": "ai-calc__bullet",
+                        "style": "font-family: var(--site-font-body, 'Open Sans', sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--calc-text); font-weight: 500;",
+                        "attributes": {},
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "a",
+                    "text": "Start Free 14-Day Trial",
+                    "class": "ai-calc__cta",
+                    "style": "display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: var(--site-radius-btn, 9999px); border: var(--site-border-width, 1px) solid var(--calc-accent); background: var(--calc-accent); color: var(--calc-on-accent); font-family: var(--site-font-body, 'Open Sans', sans-serif); font-size: var(--site-size-sm, 0.875rem); font-weight: 600; cursor: pointer; text-decoration: none; box-shadow: var(--site-shadow, 0 10px 24px rgba(99, 102, 241, 0.16)); transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: var(--calc-accent-hover); border-color: var(--calc-accent-hover); transform: translateY(-1px); }",
+                    "attributes": {
+                      "href": "#contact"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "tag": "script",
+    "text": "/* @component: ai-calculator */\n(function () {\n  function formatNumber(num) {\n    return String(num).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ' ');\n  }\n\n  function recalcGrid(grid) {\n    if (!grid) return;\n    var totalEl = grid.querySelector('.ai-calc__total');\n    var ranges = grid.querySelectorAll('input[type=\"range\"]');\n    var formula = grid.dataset.formula || 'net';\n    var baseCost = parseFloat(grid.dataset.baseCost || '0') || 0;\n    var months = parseFloat(grid.dataset.months || '12') || 12;\n    var currency = grid.dataset.currency || '$';\n    var values = {};\n    var sum = baseCost;\n\n    ranges.forEach(function (r) {\n      var val = parseFloat(r.value || '0') || 0;\n      var mult = parseFloat(r.dataset.mult || '1') || 0;\n      var role = r.dataset.role || '';\n      var min = parseFloat(r.min || '0') || 0;\n      var max = parseFloat(r.max || '100') || 100;\n      var unit = r.dataset.unit || '';\n      var pct = max <= min ? 0 : Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));\n      r.style.background = 'linear-gradient(to right, var(--calc-accent, var(--site-primary, #6366f1)) ' + pct + '%, var(--calc-border, var(--site-border, #e0e7ff)) ' + pct + '%)';\n      var field = r.closest('.ai-calc__field');\n      var valEl = field ? field.querySelector('.ai-calc__val') : null;\n      if (valEl) {\n        valEl.textContent = formatNumber(val) + (unit ? ' ' + unit : '');\n      }\n      if (role) values[role] = val;\n      sum += val * mult;\n    });\n\n    var total = sum;\n    if (formula === 'net') {\n      var users = values.users || 0;\n      var aov = values.aov || 0;\n      var dropoff = values.dropoff || 0;\n      var conversionRate = Math.max(0, 1 - dropoff / 100);\n      total = users * conversionRate * aov * months;\n    }\n\n    if (totalEl) {\n      totalEl.textContent = currency + formatNumber(Math.round(total));\n    }\n  }\n\n  function initAll() {\n    document.querySelectorAll('.ai-calc__grid').forEach(recalcGrid);\n  }\n\n  if (!window.__aiCalcDelegated) {\n    window.__aiCalcDelegated = true;\n    document.addEventListener('input', function (e) {\n      var target = e.target;\n      if (!target || !target.closest) return;\n      var grid = target.closest('.ai-calc__grid');\n      if (grid) recalcGrid(grid);\n    });\n    document.addEventListener('change', function (e) {\n      var target = e.target;\n      if (!target || !target.closest) return;\n      var grid = target.closest('.ai-calc__grid');\n      if (grid) recalcGrid(grid);\n    });\n  }\n\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initAll);\n  } else {\n    initAll();\n  }\n  setTimeout(initAll, 150);\n  setTimeout(initAll, 450);\n})();\n/* @end: ai-calculator */",
+    "class": "",
+    "style": "",
+    "attributes": {},
+    "children": []
+  }
+]

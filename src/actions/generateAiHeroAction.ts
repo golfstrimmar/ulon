@@ -1,26 +1,30 @@
 "use server";
 
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import type { HtmlNode } from "@/types/HtmlNode";
-import type {
-  ThemeMapping,
-  ThemeMappingPresetInput,
-} from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
+import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import type {
   GenerateSiteResult,
   SectionLayoutVariant,
 } from "./generateAiSiteAction";
 import {
   applySectionScopeModifiers,
-  CANDIDATE_MODELS,
   containsCyrillic,
   extractEnglishTopic,
   makeShortUid,
   resolveThemeProxy,
   type CanvasTokens,
-} from "./aiSectionTokenUtils";
-import { buildHeroFromTemplates, type HeroAiPlan } from "./heroTemplateBuilder";
+} from "./ai/themeTokens";
+import { callGeminiJson, loadServerThemeMapping } from "./ai/geminiClient";
+import {
+  buildHeroFromTemplates,
+  type HeroAiPlan,
+} from "./ai/builders/heroTemplateBuilder";
+import type {
+  SectionSurfaceTone,
+  SiteBriefInput,
+  SiteLanguage,
+  VisualDensity,
+} from "./generatePageArchitectureAction";
 
 export interface GenerateAiHeroParams {
   prompt: string;
@@ -30,134 +34,158 @@ export interface GenerateAiHeroParams {
   heroAsSlider?: boolean;
   canvasTokens?: CanvasTokens;
   isolatePalette?: boolean;
+  brief?: SiteBriefInput;
+  anchorId?: string;
+  surfaceTone?: SectionSurfaceTone;
+  density?: VisualDensity;
+  primaryCtaLabel?: string;
+  primaryCtaHref?: string;
+  secondaryCtaLabel?: string;
+  secondaryCtaHref?: string;
 }
 
-const HERO_PLAN_SYSTEM_PROMPT = `You are a senior UI designer and content strategist.
-Create a concise JSON plan for a production hero section.
-Output ONLY valid JSON matching this schema:
-{
-  "summary": "Short description",
-  "badge": "Short badge or eyebrow",
-  "title": "Specific headline",
-  "subtitle": "Specific supporting copy",
-  "primaryButtonLabel": "CTA label",
-  "primaryButtonHref": "#contact",
-  "secondaryButtonLabel": "Secondary CTA label",
-  "secondaryButtonHref": "#features",
-  "backgroundImageAlt": "Descriptive image alternative",
-  "slides": [{ "title": "Slide headline", "subtitle": "Slide copy", "buttonLabel": "Slide CTA" }],
-  "metrics": [{ "value": "99.9%", "label": "Short metric label" }]
+export interface ExtendedHeroAiPlan extends HeroAiPlan {
+  proofText?: string;
+  mockupTitle?: string;
+  mockupStatus?: string;
+  mockupRows?: Array<{ label: string; value: string; delta?: string }>;
 }
+
+function buildSystemPrompt(language: SiteLanguage): string {
+  const langRule =
+    language === "ru"
+      ? `1. Language: Write ALL visible fields (summary, badge, title, subtitle, primaryButtonLabel, secondaryButtonLabel, proofText, mockupTitle, mockupStatus, mockupRows, slides, metrics) strictly in natural, persuasive Russian.`
+      : `1. Language: ALWAYS write every visible field strictly in English ONLY, regardless of the language of the prompt. Never output Cyrillic.`;
+
+  return `You are a senior UI designer and conversion copywriter.
+Create a concise JSON plan for a rich, high-converting hero section.
+Output ONLY valid JSON matching the schema.
 Rules:
-1. ALWAYS write every visible field (summary, badge, title, subtitle, primaryButtonLabel, secondaryButtonLabel, backgroundImageAlt, slides, metrics) strictly in English ONLY, regardless of the language of the prompt. If the prompt is in another language, translate and adapt the meaning into natural English. Never output Cyrillic or non-English words.
-2. Keep the headline strong and specific to the topic.
-3. Provide 2 or 3 realistic metrics.
-4. For slider prompts, provide exactly 3 distinct slides.
-5. Do not write HTML or CSS.
-6. Do not invent external image URLs.`;
-
-async function loadServerThemeMapping(
-  themeStyle?: string,
-  themeMapping?: ThemeMapping,
-): Promise<ThemeMapping | ThemeMappingPresetInput | undefined> {
-  if (themeMapping) return themeMapping;
-  if (!themeStyle || !themeStyle.trim()) return undefined;
-
-  const safeId = themeStyle
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]/g, "");
-  if (!safeId) return undefined;
-
-  try {
-    const filePath = path.join(
-      process.cwd(),
-      "public",
-      "themes",
-      `${safeId}.json`,
-    );
-    const raw = await readFile(filePath, "utf8");
-    return JSON.parse(raw) as ThemeMappingPresetInput;
-  } catch {
-    return undefined;
-  }
+${langRule}
+2. Keep the headline strong, outcome-driven, and specific to the USP and target audience.
+3. Provide 3 realistic KPI metrics (value + short label).
+4. Provide "proofText" (short trust line like "Trusted by 2,400+ teams · 4.9/5 rating").
+5. Provide "mockupTitle", "mockupStatus" (e.g. "Live" or "Active"), and 3 "mockupRows" (realistic product/service dashboard items with label, value, and positive delta like "+24%").
+6. Provide 3 distinct slides for slider mode.
+7. Do not write HTML, CSS, or external image URLs.`;
 }
 
-function extractGeminiJsonText(responseJson: unknown): string | null {
-  const candidates = (
-    responseJson as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ thought?: boolean; text?: string }> };
-      }>;
-    }
-  )?.candidates;
-  const parts = candidates?.[0]?.content?.parts;
-  if (!Array.isArray(parts)) return null;
-
-  const textPart =
-    parts.find((p) => !p?.thought && typeof p?.text === "string")?.text ??
-    parts[0]?.text;
-  if (typeof textPart !== "string") return null;
-
-  return textPart
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/, "")
-    .trim();
-}
-
-function buildFallbackHeroPlan(prompt: string): HeroAiPlan {
-  const topic = extractEnglishTopic(
-    prompt,
-    80,
-    "Modern solution for your business",
-  );
+function buildFallbackHeroPlan(
+  params: GenerateAiHeroParams,
+): ExtendedHeroAiPlan {
+  const language: SiteLanguage = params.brief?.language === "ru" ? "ru" : "en";
+  const isRu = language === "ru";
+  const topic = isRu
+    ? params.brief?.usp?.trim() || "Современная платформа для роста бизнеса"
+    : params.brief?.usp?.trim() ||
+      extractEnglishTopic(
+        params.prompt,
+        80,
+        "Modern solution for your business",
+      );
 
   return {
     summary: "Hero section built from ULON templates",
-    badge: "Next Generation",
+    badge: isRu ? "Новое поколение" : "Next Generation",
     title: topic,
-    subtitle:
-      "Fast launch, clean structure, and measurable results built to help your product grow.",
-    primaryButtonLabel: "Get Started",
-    primaryButtonHref: "#contact",
-    secondaryButtonLabel: "Learn More",
-    secondaryButtonHref: "#features",
+    subtitle: isRu
+      ? "Быстрый запуск, прозрачные процессы и измеримый рост конверсии с первого дня работы."
+      : "Fast launch, clean structure, and measurable results built to help your product grow.",
+    primaryButtonLabel:
+      params.primaryCtaLabel || (isRu ? "Начать бесплатно" : "Get Started"),
+    primaryButtonHref: params.primaryCtaHref || "#contact",
+    secondaryButtonLabel:
+      params.secondaryCtaLabel ||
+      (isRu ? "Смотреть возможности" : "Learn More"),
+    secondaryButtonHref: params.secondaryCtaHref || "#features",
     backgroundImageAlt: "Product visualization",
-    slides: [
-      {
-        title: "Launch faster",
-        subtitle: "A production-ready structure for your digital product.",
-        buttonLabel: "Get Started",
-      },
-      {
-        title: "Grow with clarity",
-        subtitle: "Clear metrics and focused calls to action.",
-        buttonLabel: "View Results",
-      },
-      {
-        title: "Scale confidently",
-        subtitle: "A thoughtful experience for teams and customers.",
-        buttonLabel: "Learn More",
-      },
-    ],
-    metrics: [
-      { value: "99.9%", label: "Uptime" },
-      { value: "2.4x", label: "Conversion lift" },
-      { value: "<15m", label: "Setup time" },
-    ],
+    proofText: isRu
+      ? "Нам доверяют 2 400+ команд · Оценка 4.9/5"
+      : "Trusted by 2,400+ teams · 4.9/5 average rating",
+    mockupTitle: isRu ? "Обзор показателей" : "Live Performance",
+    mockupStatus: isRu ? "В реальном времени" : "Live Sync",
+    mockupRows: isRu
+      ? [
+          { label: "Конверсия воронки", value: "38.4%", delta: "+14%" },
+          { label: "Скорость отклика", value: "42 мс", delta: "-31%" },
+          { label: "Удержание клиентов", value: "94.2%", delta: "+8.5%" },
+        ]
+      : [
+          { label: "Funnel Conversion", value: "38.4%", delta: "+14%" },
+          { label: "Response Time", value: "42 ms", delta: "-31%" },
+          { label: "Net Retention", value: "94.2%", delta: "+8.5%" },
+        ],
+    slides: isRu
+      ? [
+          {
+            title: "Запускайтесь быстрее",
+            subtitle: "Готовая архитектура и чёткий фокус на результате.",
+            buttonLabel: "Начать",
+          },
+          {
+            title: "Управляйте метриками",
+            subtitle: "Прозрачная аналитика по каждому этапу воронки.",
+            buttonLabel: "Смотреть",
+          },
+          {
+            title: "Масштабируйтесь уверенно",
+            subtitle: "Надёжная инфраструктура для роста команды.",
+            buttonLabel: "Подробнее",
+          },
+        ]
+      : [
+          {
+            title: "Launch faster",
+            subtitle: "A production-ready structure for your digital product.",
+            buttonLabel: "Get Started",
+          },
+          {
+            title: "Grow with clarity",
+            subtitle: "Clear metrics and focused calls to action.",
+            buttonLabel: "View Results",
+          },
+          {
+            title: "Scale confidently",
+            subtitle: "A thoughtful experience for teams and customers.",
+            buttonLabel: "Learn More",
+          },
+        ],
+    metrics: isRu
+      ? [
+          { value: "99.9%", label: "Надёжность" },
+          { value: "2.4x", label: "Рост заявок" },
+          { value: "<15м", label: "Запуск" },
+        ]
+      : [
+          { value: "99.9%", label: "Uptime" },
+          { value: "2.4x", label: "Conversion lift" },
+          { value: "<15m", label: "Setup time" },
+        ],
   };
 }
 
-export async function generateAiHeroAction({
-  prompt,
-  themeStyle,
-  themeMapping,
-  layoutVariant = "auto",
-  heroAsSlider,
-  canvasTokens,
-  isolatePalette = false,
-}: GenerateAiHeroParams): Promise<GenerateSiteResult> {
+export async function generateAiHeroAction(
+  params: GenerateAiHeroParams,
+): Promise<GenerateSiteResult> {
+  const {
+    prompt,
+    themeStyle,
+    themeMapping,
+    layoutVariant = "auto",
+    heroAsSlider,
+    canvasTokens,
+    isolatePalette = false,
+    brief,
+    anchorId = "hero",
+    surfaceTone = "base",
+    density = "rich",
+    primaryCtaLabel,
+    primaryCtaHref,
+    secondaryCtaLabel,
+    secondaryCtaHref,
+  } = params;
+
+  const language: SiteLanguage = brief?.language === "ru" ? "ru" : "en";
   const apiKey = process.env.GEMINI_API_KEY?.replace(/^["']|["']$/g, "").trim();
   const resolvedMapping = await loadServerThemeMapping(
     themeStyle,
@@ -169,18 +197,25 @@ export async function generateAiHeroAction({
     isolatePalette,
   });
 
-  let plan: HeroAiPlan | null = null;
+  let plan: ExtendedHeroAiPlan | null = null;
 
   if (apiKey) {
     const userInstruction = [
-      `OUTPUT LANGUAGE: English ONLY (translate non-English prompt concepts into natural English; never output Cyrillic or non-English text).`,
+      `OUTPUT LANGUAGE: ${language === "ru" ? "Russian (Русский)" : "English ONLY"}`,
+      `TONE: ${brief?.tone ?? "saas"}`,
       `USER PROMPT: ${prompt}`,
+      brief?.usp?.trim() ? `KEY OFFER / USP: ${brief.usp.trim()}` : "",
+      brief?.audience?.trim()
+        ? `TARGET AUDIENCE: ${brief.audience.trim()}`
+        : "",
       `LAYOUT VARIANT: ${layoutVariant}`,
-    ].join("\n");
+    ]
+      .filter(Boolean)
+      .join("\n");
 
     const body = {
       contents: [{ role: "user", parts: [{ text: userInstruction }] }],
-      systemInstruction: { parts: [{ text: HERO_PLAN_SYSTEM_PROMPT }] },
+      systemInstruction: { parts: [{ text: buildSystemPrompt(language) }] },
       generationConfig: {
         responseMimeType: "application/json",
         temperature: 0.45,
@@ -196,6 +231,21 @@ export async function generateAiHeroAction({
             secondaryButtonLabel: { type: "STRING" },
             secondaryButtonHref: { type: "STRING" },
             backgroundImageAlt: { type: "STRING" },
+            proofText: { type: "STRING" },
+            mockupTitle: { type: "STRING" },
+            mockupStatus: { type: "STRING" },
+            mockupRows: {
+              type: "ARRAY",
+              items: {
+                type: "OBJECT",
+                properties: {
+                  label: { type: "STRING" },
+                  value: { type: "STRING" },
+                  delta: { type: "STRING" },
+                },
+                required: ["label", "value"],
+              },
+            },
             slides: {
               type: "ARRAY",
               items: {
@@ -230,6 +280,10 @@ export async function generateAiHeroAction({
             "secondaryButtonLabel",
             "secondaryButtonHref",
             "backgroundImageAlt",
+            "proofText",
+            "mockupTitle",
+            "mockupStatus",
+            "mockupRows",
             "slides",
             "metrics",
           ],
@@ -237,43 +291,23 @@ export async function generateAiHeroAction({
       },
     };
 
-    for (const model of CANDIDATE_MODELS) {
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 20000);
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-            signal: controller.signal,
-          },
-        );
-        clearTimeout(timeoutId);
-
-        if (!response.ok) continue;
-
-        const responseJson = await response.json();
-        const rawText = extractGeminiJsonText(responseJson);
-        if (!rawText) continue;
-
-        const parsed = JSON.parse(rawText) as HeroAiPlan;
-        if (
-          parsed &&
-          typeof parsed.title === "string" &&
-          !containsCyrillic(parsed)
-        ) {
-          plan = parsed;
-          break;
-        }
-      } catch {
-        // Try the next candidate model or the local template fallback.
-      }
-    }
+    const { data } = await callGeminiJson<ExtendedHeroAiPlan>({
+      apiKey,
+      body,
+      timeoutMs: 20000,
+      validate: (parsed) =>
+        typeof parsed.title === "string" &&
+        (language === "ru" || !containsCyrillic(parsed)),
+    });
+    plan = data;
   }
 
-  if (!plan) plan = buildFallbackHeroPlan(prompt);
+  if (!plan) plan = buildFallbackHeroPlan(params);
+
+  if (primaryCtaLabel) plan.primaryButtonLabel = primaryCtaLabel;
+  if (primaryCtaHref) plan.primaryButtonHref = primaryCtaHref;
+  if (secondaryCtaLabel) plan.secondaryButtonLabel = secondaryCtaLabel;
+  if (secondaryCtaHref) plan.secondaryButtonHref = secondaryCtaHref;
 
   const showSlider =
     typeof heroAsSlider === "boolean"
@@ -286,6 +320,9 @@ export async function generateAiHeroAction({
     layoutVariant,
     rootCssVars: "",
     showSlider,
+    anchorId,
+    surfaceTone,
+    density,
   });
 
   const nodes = applySectionScopeModifiers(rawNodes, makeShortUid());

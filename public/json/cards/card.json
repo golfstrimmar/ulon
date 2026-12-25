@@ -3,14 +3,14 @@
     "tag": "li",
     "text": "",
     "class": "card",
-    "style": "position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--site-surface, #ffffff); border: var(--site-border-width, 1px) solid var(--site-border, #e2e8f0); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; box-sizing: border-box; cursor: pointer; &:hover { transform: translateY(-4px); border-color: var(--site-primary, #2563eb); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); } align-items: center;",
+    "style": "--card-bg: var(--site-surface, #ffffff); --card-media-bg: var(--site-surface-alt, #f1f5f9); --card-border: var(--site-border, #e2e8f0); --card-accent: var(--site-primary, #2563eb); --card-text: var(--site-text, #0f172a); --card-muted: var(--site-text-muted, #64748b); position: relative; padding: 14px; border-radius: var(--site-radius, 10px); background: var(--card-bg); border: var(--site-border-width, 1px) solid var(--card-border); box-shadow: var(--site-shadow, 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 6px rgba(15, 23, 42, 0.04)); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; cursor: pointer; &:hover { transform: translateY(-4px); border-color: var(--card-accent); box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.12); }",
     "attributes": {},
     "children": [
       {
         "tag": "div",
         "text": "",
         "class": "card__img",
-        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--site-surface-alt, #f1f5f9); flex-shrink: 0;",
+        "style": "width: 100%; height: 180px; overflow: hidden; border-radius: calc(var(--site-radius, 10px) * 0.6); margin-bottom: 14px; background: var(--card-media-bg); flex-shrink: 0;",
         "attributes": {},
         "children": [
           {
@@ -37,7 +37,7 @@
             "tag": "h3",
             "text": "AI & Robotics",
             "class": "card__title",
-            "style": "text-align: center; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--site-text, #0f172a); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
+            "style": "text-align: center; font-family: var(--site-font-display, sans-serif); font-size: var(--site-size-h3, 1.125rem); font-weight: 700; color: var(--card-text); margin: 0 0 8px 0; line-height: var(--site-line-height-heading, 1.25);",
             "attributes": {},
             "children": []
           },
@@ -45,20 +45,12 @@
             "tag": "p",
             "text": "Smart automation and neural network training.",
             "class": "card__text",
-            "style": "text-align: center; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--site-text-muted, #64748b); margin: 0; line-height: var(--site-line-height-body, 1.5);",
+            "style": "text-align: center; font-family: var(--site-font-body, sans-serif); font-size: var(--site-size-sm, 0.875rem); color: var(--card-muted); margin: 0; line-height: var(--site-line-height-body, 1.5);",
             "attributes": {},
             "children": []
           }
         ]
       }
     ]
-  },
-  {
-    "tag": "script",
-    "text": "/* @component: cards-more */\n(function () {\r\n  if (window.__cardsMoreInit) return;\r\n  window.__cardsMoreInit = true;\r\n\r\n  var INITIAL_COUNT = 6;\r\n  var BATCH_SIZE = 3;\r\n\r\n  document.addEventListener('click', function (e) {\r\n    var btn = e.target.closest('.cards-more__btn');\r\n    if (!btn) return;\r\n    var section = btn.closest('.cards-more');\r\n    if (!section) return;\r\n\r\n    e.preventDefault();\r\n    if (section.dataset.animating === 'true') return;\r\n\r\n    if (!btn.dataset.moreText) {\r\n      btn.dataset.moreText = btn.textContent.trim() || 'LOAD MORE';\r\n    }\r\n\r\n    var hiddenCards = section.querySelectorAll('.card-more._is-hidden');\r\n\r\n    if (hiddenCards.length > 0) {\r\n      var toReveal = Array.prototype.slice.call(hiddenCards, 0, BATCH_SIZE);\r\n      section.dataset.animating = 'true';\r\n\r\n      toReveal.forEach(function (card, i) {\r\n        card.classList.remove('_is-hidden');\r\n        card.style.opacity = '0';\r\n        card.style.transform = 'translateY(16px)';\r\n        card.offsetHeight;\r\n        card.style.transition = 'opacity 0.35s ease ' + (i * 0.06) + 's, transform 0.35s ease ' + (i * 0.06) + 's';\r\n        card.style.opacity = '1';\r\n        card.style.transform = 'translateY(0)';\r\n\r\n        setTimeout(function () {\r\n          card.style.opacity = '';\r\n          card.style.transform = '';\r\n          card.style.transition = '';\r\n        }, 400 + i * 60);\r\n      });\r\n\r\n      setTimeout(function () {\r\n        section.dataset.animating = 'false';\r\n      }, 400 + toReveal.length * 60);\r\n\r\n      if (section.querySelectorAll('.card-more._is-hidden').length === 0) {\r\n        btn.textContent = 'SHOW LESS';\r\n        btn.classList.add('_is-expanded');\r\n      }\r\n    } else {\r\n      var allCards = section.querySelectorAll('.card-more');\r\n      var toHide = Array.prototype.slice.call(allCards, INITIAL_COUNT);\r\n      if (!toHide.length) return;\r\n\r\n      section.dataset.animating = 'true';\r\n      toHide.forEach(function (card) {\r\n        card.style.transition = 'opacity 0.25s ease, transform 0.25s ease';\r\n        card.style.opacity = '0';\r\n        card.style.transform = 'translateY(12px)';\r\n      });\r\n\r\n      setTimeout(function () {\r\n        toHide.forEach(function (card) {\r\n          card.classList.add('_is-hidden');\r\n          card.style.opacity = '';\r\n          card.style.transform = '';\r\n          card.style.transition = '';\r\n        });\r\n        btn.textContent = btn.dataset.moreText;\r\n        btn.classList.remove('_is-expanded');\r\n        section.dataset.animating = 'false';\r\n      }, 260);\r\n    }\r\n  });\r\n})();\n/* @end: cards-more */",
-    "class": "",
-    "style": "",
-    "attributes": {},
-    "children": []
   }
 ]

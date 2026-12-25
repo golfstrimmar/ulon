@@ -1,6 +1,6 @@
 "use server";
 
-import { CANDIDATE_MODELS } from "./aiSectionTokenUtils";
+import { callGeminiJson } from "./ai/geminiClient";
 
 export interface AiLayoutInputNode {
   id: string;
@@ -277,61 +277,23 @@ ${JSON.stringify(params.nodes)}
     },
   };
 
-  let lastError = "Gemini did not return any layout groups";
+  const { data: parsed, lastError } = await callGeminiJson<{
+    groups?: AiLayoutGroup[];
+  }>({
+    apiKey,
+    body,
+    timeoutMs: 30000,
+  });
 
-  for (const model of CANDIDATE_MODELS) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000);
-
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        const errText = await response.text();
-        lastError = `Gemini API error (${response.status}): ${errText.slice(0, 300)}`;
-        continue;
-      }
-
-      const data = await response.json();
-      const partsList = data?.candidates?.[0]?.content?.parts;
-      const rawJson = Array.isArray(partsList)
-        ? (partsList.find(
-            (p: any) => !p?.thought && typeof p?.text === "string",
-          )?.text ?? partsList[0]?.text)
-        : undefined;
-
-      if (!rawJson) {
-        lastError = "Gemini did not return any layout groups";
-        continue;
-      }
-
-      const parsed = JSON.parse(stripMarkdownFences(rawJson));
-      const groups = Array.isArray(parsed?.groups) ? parsed.groups : [];
-
-      return {
-        success: true,
-        groups,
-      };
-    } catch (err: any) {
-      lastError =
-        err?.name === "AbortError"
-          ? "Gemini layout request timed out"
-          : err?.message || String(err);
-    }
+  if (parsed) {
+    return {
+      success: true,
+      groups: Array.isArray(parsed.groups) ? parsed.groups : [],
+    };
   }
 
   return {
     success: false,
-    error: lastError,
+    error: lastError || "Gemini did not return any layout groups",
   };
 }

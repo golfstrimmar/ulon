@@ -1,16 +1,13 @@
-"use client";
+﻿"use client";
 
 import React, { useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { DEFAULT_HEADER_OPTIONS } from "@/actions/headerTemplateBuilder";
-import { DEFAULT_FOOTER_OPTIONS } from "@/actions/footerTemplateBuilder";
 import {
   ButtonThemeMapping,
   useThemeMappingController,
 } from "@/app/plaza/components/ThemeMapping";
 import {
   AlertCircle,
-  Globe,
   Loader2,
   SlidersHorizontal,
   Sparkles,
@@ -18,19 +15,14 @@ import {
 } from "./builderIcons";
 import {
   ARCHETYPE_OPTIONS,
-  BLOCK_DISPLAY_MODES,
-  HERO_LAYOUT_OPTIONS,
   LANDING_BLOCK_CATALOG,
-  SECTION_LAYOUT_OPTIONS,
   TOPIC_PRESET_CHIPS,
-  type BlueprintBlockItem,
 } from "./aiSiteBuilderPresets";
-import { HeaderBuilderControls } from "./HeaderBuilderControls";
-import { FooterBuilderControls } from "./FooterBuilderControls";
+import { BlockInspectorPanel } from "./BlockInspectorPanel";
 import { LandingBlockPalette } from "./LandingBlockPalette";
 import { LandingBlueprintMap } from "./LandingBlueprintMap";
-import { LayoutVariantDiagram } from "./LayoutMiniDiagrams";
 import { FullPageLivePreview, SectionLivePreview } from "./SectionLivePreview";
+import { SiteBriefSection } from "./SiteBriefSection";
 import { useModalAiSiteBuilder } from "./useModalAiSiteBuilder";
 
 export interface ModalAiSiteBuilderProps {
@@ -49,11 +41,8 @@ export function ModalAiSiteBuilder({
   const resolvedOpen = open ?? isOpen ?? false;
 
   const handleClose = useCallback(() => {
-    if (onClose) {
-      onClose();
-    } else if (setIsOpen) {
-      setIsOpen(false);
-    }
+    if (onClose) onClose();
+    else if (setIsOpen) setIsOpen(false);
   }, [onClose, setIsOpen]);
 
   const { mapping: themeMapping } = useThemeMappingController();
@@ -63,6 +52,17 @@ export function ModalAiSiteBuilder({
     setArchetype,
     prompt,
     setPrompt,
+    usp,
+    setUsp,
+    audience,
+    setAudience,
+    tone,
+    setTone,
+    language,
+    setLanguage,
+    density,
+    setDensity,
+    applyTopicPreset,
     blueprint,
     selectedBlockUid,
     setSelectedBlockUid,
@@ -109,9 +109,7 @@ export function ModalAiSiteBuilder({
   if (!resolvedOpen || typeof document === "undefined") return null;
 
   const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget && !loading) {
-      handleClose();
-    }
+    if (event.target === event.currentTarget && !loading) handleClose();
   };
 
   const handlePromptKeyDown = (
@@ -121,229 +119,6 @@ export function ModalAiSiteBuilder({
       event.preventDefault();
       void handleGenerate();
     }
-  };
-
-  const renderInspector = (block: BlueprintBlockItem) => {
-    if (block.type === "header") {
-      return (
-        <HeaderBuilderControls
-          options={block.headerOptions ?? DEFAULT_HEADER_OPTIONS}
-          disabled={loading}
-          onChange={(nextOptions) =>
-            handleUpdateBlock(block.uid, { headerOptions: nextOptions })
-          }
-        />
-      );
-    }
-
-    if (block.type === "footer") {
-      return (
-        <FooterBuilderControls
-          options={block.footerOptions ?? DEFAULT_FOOTER_OPTIONS}
-          disabled={loading}
-          onChange={(nextOptions) =>
-            handleUpdateBlock(block.uid, { footerOptions: nextOptions })
-          }
-        />
-      );
-    }
-
-    if (block.type === "hero") {
-      return (
-        <div className="space-y-3">
-          {/* Hero mode toggle */}
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-medium text-slate-300">
-              Режим Hero
-            </span>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() =>
-                  handleUpdateBlock(block.uid, { heroAsSlider: false })
-                }
-                className={[
-                  "rounded-lg border px-3 py-2 text-left transition-colors disabled:pointer-events-none disabled:opacity-50",
-                  !block.heroAsSlider
-                    ? "border-indigo-400/80 bg-indigo-500/20 text-white"
-                    : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white",
-                ].join(" ")}
-              >
-                <div className="text-[11px] font-medium">
-                  Standard + Metrics
-                </div>
-                <div className="text-[10px] text-slate-400">
-                  Классический первый экран с метриками
-                </div>
-              </button>
-
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() =>
-                  handleUpdateBlock(block.uid, { heroAsSlider: true })
-                }
-                className={[
-                  "rounded-lg border px-3 py-2 text-left transition-colors disabled:pointer-events-none disabled:opacity-50",
-                  block.heroAsSlider
-                    ? "border-indigo-400/80 bg-indigo-500/20 text-white"
-                    : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white",
-                ].join(" ")}
-              >
-                <div className="text-[11px] font-medium">3-Slide Slider</div>
-                <div className="text-[10px] text-slate-400">
-                  Интерактивный слайдер из 3 экранов
-                </div>
-              </button>
-            </div>
-          </div>
-
-          {/* Hero layout picker */}
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-medium text-slate-300">
-              Композиция Hero
-            </span>
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-              {HERO_LAYOUT_OPTIONS.map((option) => {
-                const isActive = block.layoutVariant === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    disabled={loading}
-                    title={option.desc}
-                    onClick={() =>
-                      handleUpdateBlock(block.uid, {
-                        layoutVariant: option.id,
-                      })
-                    }
-                    className={[
-                      "flex flex-col gap-1 rounded-lg border p-1.5 text-left transition-colors disabled:pointer-events-none disabled:opacity-50",
-                      isActive
-                        ? "border-indigo-400/80 bg-indigo-500/20 text-white font-semibold"
-                        : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white",
-                    ].join(" ")}
-                  >
-                    <LayoutVariantDiagram
-                      variant={option.id}
-                      active={isActive}
-                    />
-                    <span className="truncate text-[10px] leading-tight">
-                      {option.name}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    const displayModes = BLOCK_DISPLAY_MODES[block.type];
-    const resolvedMode = block.displayMode ?? "default";
-    const activeModeMeta = displayModes?.find((opt) => opt.id === resolvedMode);
-    const hideLayoutPicker = Boolean(activeModeMeta?.hideLayoutPicker);
-
-    return (
-      <div className="space-y-3">
-        {/* Display mode picker */}
-        {displayModes && displayModes.length > 0 ? (
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-medium text-slate-300">
-              Режим отображения (шаблон ULON)
-            </span>
-            <div className="space-y-1.5">
-              {displayModes.map((mode) => {
-                const isActive = resolvedMode === mode.id;
-                return (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    disabled={loading}
-                    onClick={() =>
-                      handleUpdateBlock(block.uid, { displayMode: mode.id })
-                    }
-                    className={[
-                      "flex w-full items-start justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors disabled:pointer-events-none disabled:opacity-50",
-                      isActive
-                        ? "border-indigo-400/80 bg-indigo-500/20 text-white"
-                        : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white",
-                    ].join(" ")}
-                  >
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-medium leading-tight">
-                        {mode.label}
-                      </div>
-                      {mode.desc ? (
-                        <div className="mt-0.5 text-[10px] leading-snug text-slate-400">
-                          {mode.desc}
-                        </div>
-                      ) : null}
-                    </div>
-                    {mode.templateHint ? (
-                      <span className="shrink-0 rounded border border-white/10 bg-black/30 px-1.5 py-0.5 font-mono text-[9px] text-slate-300">
-                        {mode.templateHint}
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-
-        {/* Layout picker or notice */}
-        {hideLayoutPicker ? (
-          <div className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2 text-[11px] text-slate-400">
-            Раскладка этого блока управляется выбранным нативным шаблоном
-            {activeModeMeta?.templateHint
-              ? ` (${activeModeMeta.templateHint})`
-              : ""}
-            .
-          </div>
-        ) : (
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-medium text-slate-300">
-              Сетка / раскладка секции
-            </span>
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-              {SECTION_LAYOUT_OPTIONS.map((option) => {
-                const isActive = block.layoutVariant === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    disabled={loading}
-                    title={option.desc}
-                    onClick={() =>
-                      handleUpdateBlock(block.uid, {
-                        layoutVariant: option.id,
-                      })
-                    }
-                    className={[
-                      "flex flex-col gap-1 rounded-lg border p-1.5 text-left transition-colors disabled:pointer-events-none disabled:opacity-50",
-                      isActive
-                        ? "border-indigo-400/80 bg-indigo-500/20 text-white font-semibold"
-                        : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white",
-                    ].join(" ")}
-                  >
-                    <LayoutVariantDiagram
-                      variant={option.id}
-                      active={isActive}
-                    />
-                    <span className="truncate text-[10px] leading-tight">
-                      {option.name}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-    );
   };
 
   return createPortal(
@@ -359,7 +134,6 @@ export function ModalAiSiteBuilder({
         onClick={handleBackdropClick}
       >
         <div className="flex w-full flex-col rounded-2xl border border-white/10 bg-[#0d111a] shadow-2xl">
-          {/* Modal Header */}
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-6 py-4">
             <div className="flex items-center gap-3">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-indigo-400/30 bg-indigo-500/15 text-indigo-300">
@@ -373,7 +147,8 @@ export function ModalAiSiteBuilder({
                   AI Site Builder
                 </h2>
                 <p className="text-[11px] text-slate-400">
-                  Сборка страницы из нативных секций и шаблонов ULON
+                  Единый Page Architect + богатые секции, ритм фонов и сквозная
+                  навигация
                 </p>
               </div>
             </div>
@@ -399,9 +174,7 @@ export function ModalAiSiteBuilder({
             </div>
           </header>
 
-          {/* Body */}
           <div className="space-y-5 px-6 py-5">
-            {/* 9 Archetype cards */}
             <section className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -452,9 +225,7 @@ export function ModalAiSiteBuilder({
               </div>
             </section>
 
-            {/* Main 2-column workspace */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-              {/* Left column: Palette */}
               <div className="flex flex-col rounded-xl border border-white/10 bg-white/[0.02] p-4 lg:col-span-7 xl:col-span-8">
                 <LandingBlockPalette
                   blueprint={blueprint}
@@ -466,7 +237,6 @@ export function ModalAiSiteBuilder({
                 />
               </div>
 
-              {/* Right column: Map + Inspector */}
               <div className="flex flex-col gap-4 lg:col-span-5 xl:col-span-4">
                 <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
                   <LandingBlueprintMap
@@ -482,7 +252,6 @@ export function ModalAiSiteBuilder({
                   />
                 </div>
 
-                {/* Block Inspector */}
                 <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
                   <div className="mb-3 flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
                     <div className="flex items-center gap-1.5">
@@ -504,10 +273,11 @@ export function ModalAiSiteBuilder({
                         block={selectedBlock}
                         theme={themeMapping}
                       />
-
-                      {renderInspector(selectedBlock)}
-
-                      {/* Universal custom note */}
+                      <BlockInspectorPanel
+                        block={selectedBlock}
+                        loading={loading}
+                        onUpdateBlock={handleUpdateBlock}
+                      />
                       <div className="space-y-1.5 border-t border-white/10 pt-3">
                         <label
                           htmlFor="block-custom-note"
@@ -525,7 +295,7 @@ export function ModalAiSiteBuilder({
                               customNote: e.target.value,
                             })
                           }
-                          placeholder="Например: focus on enterprise security or 4 pricing tiers"
+                          placeholder="Например: упор на корпоративную безопасность или 4 тарифа"
                           className="w-full rounded-lg border border-white/10 bg-[#090d16] px-3 py-2 text-[12px] text-white placeholder:text-slate-500 focus:border-indigo-400/70 focus:outline-none disabled:opacity-50"
                         />
                       </div>
@@ -540,7 +310,6 @@ export function ModalAiSiteBuilder({
               </div>
             </div>
 
-            {/* Full-Page Live Visualization (от Header до Footer единой страницей) */}
             <FullPageLivePreview
               blueprint={blueprint}
               selectedBlockUid={selectedBlockUid}
@@ -550,90 +319,26 @@ export function ModalAiSiteBuilder({
               onRemoveBlock={handleRemoveBlock}
             />
 
-            {/* Prompt section */}
-            <section
-              className={[
-                "space-y-2.5 rounded-xl border p-4 transition-colors",
-                activeTopicChip
-                  ? "border-indigo-400/40 bg-indigo-500/[0.04]"
-                  : hasCustomPrompt
-                    ? "border-emerald-400/30 bg-white/[0.02]"
-                    : "border-white/10 bg-white/[0.02]",
-              ].join(" ")}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <label
-                    htmlFor="ai-site-global-prompt"
-                    className="text-xs font-semibold text-white"
-                  >
-                    Описание проекта и бренда
-                  </label>
+            <SiteBriefSection
+              prompt={prompt}
+              setPrompt={setPrompt}
+              usp={usp}
+              setUsp={setUsp}
+              audience={audience}
+              setAudience={setAudience}
+              tone={tone}
+              setTone={setTone}
+              language={language}
+              setLanguage={setLanguage}
+              density={density}
+              setDensity={setDensity}
+              activeTopicChip={activeTopicChip}
+              hasCustomPrompt={hasCustomPrompt}
+              loading={loading}
+              applyTopicPreset={applyTopicPreset}
+              onPromptKeyDown={handlePromptKeyDown}
+            />
 
-                  {activeTopicChip ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/45 bg-indigo-500/20 px-2.5 py-0.5 text-[10px] font-medium text-indigo-100">
-                      <span className="h-1.5 w-1.5 rounded-full bg-indigo-300" />
-                      Мод: {activeTopicChip.label}
-                    </span>
-                  ) : hasCustomPrompt ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-medium text-emerald-200">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      Мод: Свой промпт
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-[10px] font-medium text-slate-400">
-                      <span className="h-1.5 w-1.5 rounded-full bg-slate-500" />
-                      Мод не выбран
-                    </span>
-                  )}
-                </div>
-
-                <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/25 bg-indigo-500/10 px-2.5 py-0.5 text-[10px] font-medium text-indigo-200">
-                  <Globe className="h-3 w-3" />
-                  Generated text is English-only
-                </span>
-              </div>
-
-              {/* Topic preset chips */}
-              <div className="flex flex-wrap gap-2">
-                {TOPIC_PRESET_CHIPS.map((chip) => {
-                  const isActiveChip = activeTopicChip?.label === chip.label;
-                  return (
-                    <button
-                      key={chip.label}
-                      type="button"
-                      disabled={loading}
-                      aria-pressed={isActiveChip}
-                      onClick={() => setPrompt(isActiveChip ? "" : chip.prompt)}
-                      className={[
-                        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] transition-all disabled:pointer-events-none disabled:opacity-40",
-                        isActiveChip
-                          ? "border-indigo-400/80 bg-indigo-500/25 font-medium text-white ring-1 ring-indigo-400/40 shadow-sm"
-                          : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-indigo-400/50 hover:bg-indigo-500/15 hover:text-white",
-                      ].join(" ")}
-                    >
-                      {isActiveChip ? (
-                        <span className="h-1.5 w-1.5 rounded-full bg-indigo-300" />
-                      ) : null}
-                      <span>{chip.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <textarea
-                id="ai-site-global-prompt"
-                rows={3}
-                disabled={loading}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={handlePromptKeyDown}
-                placeholder="Можно писать на русском или английском — например: «B2B SaaS-платформа аналитики для финтех-команд, бренд MetricPulse». Весь текст на сгенерированных блоках будет строго на английском."
-                className="w-full resize-y rounded-lg border border-white/10 bg-[#090d16] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400/70 focus:outline-none disabled:opacity-50"
-              />
-            </section>
-
-            {/* Flat progress bar */}
             {loading ? (
               <div
                 role="progressbar"
@@ -673,7 +378,6 @@ export function ModalAiSiteBuilder({
               </div>
             ) : null}
 
-            {/* Error banner */}
             {error ? (
               <div className="flex items-start gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
@@ -682,7 +386,6 @@ export function ModalAiSiteBuilder({
             ) : null}
           </div>
 
-          {/* Modal Footer */}
           <footer className="flex flex-wrap items-center justify-between gap-3 rounded-b-2xl border-t border-white/10 bg-[#090d16]/80 px-6 py-3.5">
             <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300 select-none">
               <input

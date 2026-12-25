@@ -3,7 +3,7 @@
     "tag": "section",
     "text": "",
     "class": "fade-slider-section",
-    "style": "--fade-slider-bg: var(--site-bg, #0f172a); --fade-slider-overlay: var(--site-overlay, rgba(15, 23, 42, 0.62)); --fade-slider-text: var(--color-white, #ffffff); --fade-slider-accent: var(--site-primary, #2563eb); padding: 0 !important; margin: 0 !important; background-color: var(--fade-slider-bg); color: var(--fade-slider-text); font-family: var(--site-font-body, sans-serif); width: 100%; box-sizing: border-box; position: relative; overflow: hidden;",
+    "style": "--fade-slider-bg: var(--site-bg, #0f172a); --fade-slider-overlay: var(--site-overlay, rgba(15, 23, 42, 0.62)); --fade-slider-text: #ffffff; --fade-slider-accent: var(--site-primary, #2563eb); padding: 0 !important; margin: 0 !important; background-color: var(--fade-slider-bg); color: var(--fade-slider-text); font-family: var(--site-font-body, sans-serif); width: 100%; box-sizing: border-box; position: relative; overflow: hidden;",
     "attributes": {},
     "children": [
       {

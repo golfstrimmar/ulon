@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -8,8 +8,15 @@ import {
 import { generateAiHeroAction } from "@/actions/generateAiHeroAction";
 import { generateAiHeaderAction } from "@/actions/generateAiHeaderAction";
 import { generateAiFooterAction } from "@/actions/generateAiFooterAction";
-import { DEFAULT_HEADER_OPTIONS } from "@/actions/headerTemplateBuilder";
-import { DEFAULT_FOOTER_OPTIONS } from "@/actions/footerTemplateBuilder";
+import {
+  generatePageArchitectureAction,
+  type SiteBriefInput,
+  type SiteLanguage,
+  type SiteTone,
+  type VisualDensity,
+} from "@/actions/generatePageArchitectureAction";
+import { DEFAULT_HEADER_OPTIONS } from "@/actions/ai/builders/header/headerTemplateBuilder";
+import { DEFAULT_FOOTER_OPTIONS } from "@/actions/ai/builders/footer/footerTemplateBuilder";
 import { clearColorVariables } from "@/store/figmaColorStorage";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import { useThemeMappingStore } from "@/app/plaza/components/ThemeMapping/store/useThemeMappingStore";
@@ -19,6 +26,7 @@ import {
   type ArchetypeId,
   type BlueprintBlockItem,
   type LandingBlockType,
+  type TopicPresetChip,
 } from "./aiSiteBuilderPresets";
 
 export interface UseModalAiSiteBuilderOptions {
@@ -62,9 +70,7 @@ function getScriptDedupKey(node: Record<string, unknown>): string | null {
           ? node.innerHTML
           : "";
   const normalized = body.replace(/\s+/g, " ").trim();
-  if (normalized) return `inline:${normalized}`;
-
-  return null;
+  return normalized ? `inline:${normalized}` : null;
 }
 
 function dedupeScriptNodes(nodes: unknown[]): unknown[] {
@@ -81,7 +87,6 @@ function dedupeScriptNodes(nodes: unknown[]): unknown[] {
     }
     result.push(node);
   }
-
   return result;
 }
 
@@ -101,16 +106,12 @@ function buildBlockPrompt(
   item: BlueprintBlockItem,
 ): string {
   const parts: string[] = [basePrompt.trim()];
-
-  const customNote = item.customNote?.trim();
-  if (customNote) {
-    parts.push(`Block requirements: ${customNote}`);
+  if (item.customNote?.trim()) {
+    parts.push(`Block requirements: ${item.customNote.trim()}`);
   }
-
   if (item.type === "hero" && item.heroAsSlider) {
     parts.push("— render as a 3-slide hero slider");
   }
-
   return parts.filter(Boolean).join("\n");
 }
 
@@ -120,7 +121,6 @@ function getSmartInsertIndex(
 ): number {
   if (type === "header") return 0;
   if (type === "footer") return list.length;
-
   const footerIndex = list.findIndex((item) => item.type === "footer");
   return footerIndex >= 0 ? footerIndex : list.length;
 }
@@ -131,6 +131,12 @@ export function useModalAiSiteBuilder({
 }: UseModalAiSiteBuilderOptions) {
   const [archetype, setArchetype] = useState<ArchetypeId>("landing");
   const [prompt, setPrompt] = useState<string>("");
+  const [usp, setUsp] = useState<string>("");
+  const [audience, setAudience] = useState<string>("");
+  const [tone, setTone] = useState<SiteTone>("saas");
+  const [language, setLanguage] = useState<SiteLanguage>("en");
+  const [density, setDensity] = useState<VisualDensity>("rich");
+
   const [blueprint, setBlueprint] = useState<BlueprintBlockItem[]>([]);
   const [selectedBlockUid, setSelectedBlockUid] = useState<string | null>(null);
   const [clearCanvasFirst, setClearCanvasFirst] = useState<boolean>(true);
@@ -162,9 +168,7 @@ export function useModalAiSiteBuilder({
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !loading) {
-        onClose();
-      }
+      if (event.key === "Escape" && !loading) onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -184,13 +188,25 @@ export function useModalAiSiteBuilder({
     }
   }, [blueprint, selectedBlockUid]);
 
+  const applyTopicPreset = useCallback((chip: TopicPresetChip | null) => {
+    setError(null);
+    if (!chip) {
+      setPrompt("");
+      setUsp("");
+      setAudience("");
+      return;
+    }
+    setPrompt(chip.prompt);
+    setUsp(chip.usp ?? "");
+    setAudience(chip.audience ?? "");
+    if (chip.tone) setTone(chip.tone);
+  }, []);
+
   const handleToggleType = useCallback((type: LandingBlockType) => {
     setError(null);
     setBlueprint((prev) => {
       const hasType = prev.some((item) => item.type === type);
-      if (hasType) {
-        return prev.filter((item) => item.type !== type);
-      }
+      if (hasType) return prev.filter((item) => item.type !== type);
       const created = createBlueprintBlock(type);
       const insertIndex = getSmartInsertIndex(prev, type);
       const next = [...prev];
@@ -241,7 +257,6 @@ export function useModalAiSiteBuilder({
       setError(null);
       setBlueprint((prev) => {
         const clamped = Math.max(0, Math.min(targetIndex, prev.length));
-
         if (SINGLETON_CHROME_TYPES.has(type)) {
           const existingIndex = prev.findIndex((item) => item.type === type);
           if (existingIndex >= 0) {
@@ -253,7 +268,6 @@ export function useModalAiSiteBuilder({
             return next;
           }
         }
-
         const created = createBlueprintBlock(type);
         const next = [...prev];
         next.splice(clamped, 0, created);
@@ -269,13 +283,11 @@ export function useModalAiSiteBuilder({
       setBlueprint((prev) => {
         const sourceIndex = prev.findIndex((item) => item.uid === sourceUid);
         if (sourceIndex < 0) return prev;
-
         const next = [...prev];
         const [moved] = next.splice(sourceIndex, 1);
         const adjusted =
           sourceIndex < targetIndex ? targetIndex - 1 : targetIndex;
-        const clamped = Math.max(0, Math.min(adjusted, next.length));
-        next.splice(clamped, 0, moved);
+        next.splice(Math.max(0, Math.min(adjusted, next.length)), 0, moved);
         return next;
       });
     },
@@ -287,10 +299,8 @@ export function useModalAiSiteBuilder({
       setBlueprint((prev) => {
         const index = prev.findIndex((item) => item.uid === uid);
         if (index < 0) return prev;
-
         const swapIndex = direction === "up" ? index - 1 : index + 1;
         if (swapIndex < 0 || swapIndex >= prev.length) return prev;
-
         const next = [...prev];
         const temp = next[index];
         next[index] = next[swapIndex];
@@ -339,7 +349,7 @@ export function useModalAiSiteBuilder({
     setTotalCount(total);
     setCompletedCount(0);
     setProgress(5);
-    setStepText(`Подготовка генерации: 0 / ${total}...`);
+    setStepText("Архитектор строит структуру страницы, якоря и ритм фонов...");
 
     try {
       const themeState = useThemeMappingStore.getState();
@@ -347,6 +357,33 @@ export function useModalAiSiteBuilder({
         ? themeState.mapping
         : await themeState.init();
       const themeStyle = activeThemeMapping.id;
+
+      const brief: SiteBriefInput = {
+        prompt: trimmedPrompt,
+        usp: usp.trim(),
+        audience: audience.trim(),
+        tone,
+        language,
+        density,
+      };
+
+      const architecture = await generatePageArchitectureAction({
+        brief,
+        sections: blueprint.map((b) => ({
+          uid: b.uid,
+          type: b.type,
+          customNote: b.customNote,
+        })),
+      });
+
+      const slotByUid = new Map(architecture.sections.map((s) => [s.uid, s]));
+
+      if (isMountedRef.current) {
+        setProgress(12);
+        setStepText(
+          `Бренд «${architecture.brandName}» готов. Генерируем блоки (0 / ${total})...`,
+        );
+      }
 
       const resultsByIndex: unknown[][] = new Array(total).fill([]);
       const concurrency = Math.min(2, total);
@@ -358,6 +395,7 @@ export function useModalAiSiteBuilder({
           cursor += 1;
 
           const item = blueprint[currentIndex];
+          const slot = slotByUid.get(item.uid);
           const label = getBlockLabel(item.type);
           const blockPrompt = buildBlockPrompt(trimmedPrompt, item);
 
@@ -374,6 +412,13 @@ export function useModalAiSiteBuilder({
               themeStyle,
               themeMapping: activeThemeMapping,
               headerOptions: item.headerOptions ?? DEFAULT_HEADER_OPTIONS,
+              language,
+              tone,
+              brandName: architecture.brandName,
+              navLinks: architecture.navLinks,
+              primaryCtaLabel: architecture.primaryCtaLabel,
+              primaryCtaHref: architecture.primaryCtaHref,
+              anchorId: slot?.anchorId,
             });
           } else if (item.type === "footer") {
             rawResponse = await generateAiFooterAction({
@@ -381,6 +426,11 @@ export function useModalAiSiteBuilder({
               themeStyle,
               themeMapping: activeThemeMapping,
               footerOptions: item.footerOptions ?? DEFAULT_FOOTER_OPTIONS,
+              language,
+              tone,
+              brandName: architecture.brandName,
+              navLinks: architecture.navLinks,
+              anchorId: slot?.anchorId,
             });
           } else if (item.type === "hero") {
             rawResponse = await generateAiHeroAction({
@@ -389,6 +439,14 @@ export function useModalAiSiteBuilder({
               themeMapping: activeThemeMapping,
               layoutVariant: item.layoutVariant,
               heroAsSlider: item.heroAsSlider,
+              brief,
+              anchorId: slot?.anchorId,
+              surfaceTone: slot?.surfaceTone,
+              density,
+              primaryCtaLabel: architecture.primaryCtaLabel,
+              primaryCtaHref: architecture.primaryCtaHref,
+              secondaryCtaLabel: architecture.secondaryCtaLabel,
+              secondaryCtaHref: architecture.secondaryCtaHref,
             });
           } else {
             rawResponse = await generateAiSectionAction({
@@ -398,6 +456,14 @@ export function useModalAiSiteBuilder({
               sectionType: item.type as SectionType,
               layoutVariant: item.layoutVariant,
               displayMode: item.displayMode ?? "default",
+              brief,
+              anchorId: slot?.anchorId,
+              surfaceTone: slot?.surfaceTone,
+              density,
+              focusAngle: slot?.focusAngle,
+              brandName: architecture.brandName,
+              primaryCtaLabel: architecture.primaryCtaLabel,
+              primaryCtaHref: architecture.primaryCtaHref,
             });
           }
 
@@ -406,7 +472,7 @@ export function useModalAiSiteBuilder({
 
           const nextProgress = Math.min(
             92,
-            Math.max(5, Math.round((completed / total) * 92)),
+            12 + Math.round((completed / total) * 80),
           );
 
           if (isMountedRef.current) {
@@ -420,7 +486,6 @@ export function useModalAiSiteBuilder({
       await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
 
       const mergedNodes = dedupeScriptNodes(resultsByIndex.flat());
-
       if (mergedNodes.length === 0) {
         throw new Error("Не удалось получить узлы ни для одного блока.");
       }
@@ -468,13 +533,34 @@ export function useModalAiSiteBuilder({
         setLoading(false);
       }
     }
-  }, [prompt, blueprint, clearCanvasFirst, onClose]);
+  }, [
+    prompt,
+    usp,
+    audience,
+    tone,
+    language,
+    density,
+    blueprint,
+    clearCanvasFirst,
+    onClose,
+  ]);
 
   return {
     archetype,
     setArchetype,
     prompt,
     setPrompt,
+    usp,
+    setUsp,
+    audience,
+    setAudience,
+    tone,
+    setTone,
+    language,
+    setLanguage,
+    density,
+    setDensity,
+    applyTopicPreset,
     blueprint,
     selectedBlockUid,
     setSelectedBlockUid,

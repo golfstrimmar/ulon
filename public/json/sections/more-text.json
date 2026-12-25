@@ -3,34 +3,31 @@
     "tag": "div",
     "text": "",
     "class": "more-text",
-    "style": "--more-text-color: var(--navy-900, #0f172a); --more-text-accent: var(--accent, #2563eb); position: relative; width: 100%; box-sizing: border-box;",
+    "style": "--more-text-color: var(--site-text, #171825); --more-text-muted: var(--site-text-muted, #6b7694); --more-text-accent: var(--site-primary, #294985); --more-text-accent-hover: var(--site-primary-hover, #1a3874); position: relative; width: 100%; font-family: var(--site-font-body, sans-serif); color: var(--more-text-color); box-sizing: border-box;",
     "attributes": {},
     "children": [
       {
         "tag": "p",
-        "text": "Lorem ipsum dolor sit amet, consectetur adipisicing elit. Iusto consequatur minus quam, nisi perferendis, vel quaerat commodi deleniti molestias laboriosam saepe, eius quisquam dignissimos laborum vero repellat dolorem. Autem, ab!Lorem ipsum dolor sit amet, consectetur adipisicing elit. Iusto consequatur minus quam, nisi perferendis, vel quaerat commodi deleniti molestias laboriosam saepe, eius quisquam dignissimos laborum vero repellat dolorem. Autem, ab!Lorem ipsum dolor sit amet, consectetur adipisicing elit. Iusto consequatur minus quam, nisi perferendis, vel quaerat commodi deleniti molestias laboriosam saepe, eius quisquam dignissimos laborum vero repellat dolorem. Autem, ab!",
+        "text": "Lorem ipsum dolor sit amet, consectetur adipisicing elit. Iusto consequatur minus quam, nisi perferendis, vel quaerat commodi deleniti molestias laboriosam saepe, eius quisquam dignissimos laborum vero repellat dolorem. Autem, ab! Lorem ipsum dolor sit amet, consectetur adipisicing elit. Iusto consequatur minus quam, nisi perferendis, vel quaerat commodi deleniti molestias laboriosam saepe, eius quisquam dignissimos laborum vero repellat dolorem. Autem, ab!",
         "class": "more-text-p",
-        "style": "overflow: hidden; max-height: 4.5em;",
-        "attributes": {
-          "data-name": "Повседневная практика показывает, что начало повседневной работы по формированию позиции представляет собой интересный эксперимент проверки дальнейших направлений развития. Повседневная практика показывает, что укрепление и развитие структуры позволяет оценить значение"
-        },
+        "style": "margin: 0 0 8px 0; overflow: hidden; max-height: 4.5em; font-size: var(--site-size-sm, 0.875rem); line-height: var(--site-line-height-body, 1.625); color: var(--more-text-muted);",
+        "attributes": {},
         "children": []
       },
       {
         "tag": "a",
         "text": "",
         "class": "more-text-link",
-        "style": "display: inline-flex; align-items: center; cursor: pointer;",
+        "style": "display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: var(--site-size-sm, 0.875rem); font-weight: 600; color: var(--more-text-accent); text-decoration: none; transition: color 0.2s ease; &:hover { color: var(--more-text-accent-hover); }",
         "attributes": {
           "rel": "noopener noreferrer",
           "href": "#!",
-          "target": "",
-          "data-name": "Читать далее"
+          "target": ""
         },
         "children": [
           {
             "tag": "span",
-            "text": "Читать далее",
+            "text": "Read more",
             "class": "more-text-span",
             "style": "display: inline-block; vertical-align: middle;",
             "attributes": {},
@@ -41,7 +38,9 @@
             "text": "",
             "class": "svg-wrapper more-text-svg",
             "style": "width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; transition: transform 0.25s ease;",
-            "attributes": {},
+            "attributes": {
+              "aria-hidden": "true"
+            },
             "children": [
               {
                 "tag": "svg",
@@ -77,7 +76,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: more-text */\n(function () {\n  function initMoreText() {\n    document.querySelectorAll('.more-text').forEach(function (container) {\n      if (container.dataset.initialized === 'true') return;\n      container.dataset.initialized = 'true';\n      const btn = container.querySelector('.more-text-link');\n      const span = container.querySelector('.more-text-span');\n      const text = container.querySelector('.more-text-p');\n      const svg = container.querySelector('.more-text-svg');\n      if (!btn || !span || !text) return;\n      let isAnimating = false;\n      btn.addEventListener('click', function (e) {\n        e.preventDefault();\n        if (isAnimating) return;\n        isAnimating = true;\n        const isActive = text.classList.toggle('_is-active');\n        if (svg) svg.style.transform = isActive ? 'rotate(180deg)' : 'rotate(0deg)';\n        const collapsedHeight = '4.5em';\n        const fullHeight = text.scrollHeight + 'px';\n        const heightAnim = text.animate(\n          [{ maxHeight: isActive ? collapsedHeight : fullHeight }, { maxHeight: isActive ? fullHeight : collapsedHeight }],\n          { duration: 250, easing: 'ease', fill: 'forwards' }\n        );\n        span.textContent = isActive ? 'Скрыть' : 'Читать далее';\n        heightAnim.addEventListener('finish', function () { isAnimating = false; });\n      });\n    });\n  }\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initMoreText);\n  } else {\n    initMoreText();\n  }\n  setTimeout(initMoreText, 300);\n})();\n/* @end: more-text */",
+    "text": "/* @component: more-text */\n(function () {\n  function initMoreText() {\n    document.querySelectorAll('.more-text').forEach(function (container) {\n      if (container.dataset.initialized === 'true') return;\n      container.dataset.initialized = 'true';\n      const btn = container.querySelector('.more-text-link');\n      const span = container.querySelector('.more-text-span');\n      const text = container.querySelector('.more-text-p');\n      const svg = container.querySelector('.more-text-svg');\n      if (!btn || !span || !text) return;\n      const collapsedLabel = span.textContent.trim() || 'Read more';\n      let isAnimating = false;\n      btn.addEventListener('click', function (e) {\n        e.preventDefault();\n        if (isAnimating) return;\n        isAnimating = true;\n        const isActive = text.classList.toggle('_is-active');\n        if (svg) svg.style.transform = isActive ? 'rotate(180deg)' : 'rotate(0deg)';\n        const collapsedHeight = '4.5em';\n        const fullHeight = text.scrollHeight + 'px';\n        const heightAnim = text.animate(\n          [{ maxHeight: isActive ? collapsedHeight : fullHeight }, { maxHeight: isActive ? fullHeight : collapsedHeight }],\n          { duration: 250, easing: 'ease', fill: 'forwards' }\n        );\n        span.textContent = isActive ? 'Show less' : collapsedLabel;\n        heightAnim.addEventListener('finish', function () { isAnimating = false; });\n      });\n    });\n  }\n  if (document.readyState === 'loading') {\n    document.addEventListener('DOMContentLoaded', initMoreText);\n  } else {\n    initMoreText();\n  }\n  setTimeout(initMoreText, 300);\n})();\n/* @end: more-text */",
     "class": "",
     "style": "",
     "attributes": {},

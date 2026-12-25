@@ -3,7 +3,7 @@
     "tag": "section",
     "text": "",
     "class": "bunner-slider",
-    "style": "--banner-bg: var(--site-bg, #0f172a); --banner-surface: var(--site-surface, #ffffff); --banner-surface-alt: var(--site-surface-alt, #f1f5f9); --banner-overlay: var(--site-overlay, rgba(15, 23, 42, 0.62)); --banner-text: var(--color-white, #ffffff); --banner-ctrl-text: var(--site-text, #171825); --banner-muted: var(--site-text-muted, #6b7694); --banner-border: var(--site-border, #cbd5e1); --banner-primary: var(--site-primary, #2563eb); --banner-primary-hover: var(--site-primary-hover, #1d4ed8); --banner-on-primary: var(--site-on-primary, #ffffff); --banner-accent: var(--site-accent, #0ea5e9); --banner-accent-hover: var(--site-accent-hover, #0284c7); padding: 0 !important; margin: 0 !important; background-color: var(--banner-bg); color: var(--banner-text); font-family: var(--site-font-body, sans-serif); width: 100%; box-sizing: border-box; position: relative; overflow: hidden;",
+    "style": "--banner-bg: var(--site-bg, #0f172a); --banner-surface: var(--site-surface, #ffffff); --banner-surface-alt: var(--site-surface-alt, #f1f5f9); --banner-overlay: var(--site-overlay, rgba(15, 23, 42, 0.62)); --banner-text: #ffffff; --banner-ctrl-text: var(--site-text, #171825); --banner-muted: var(--site-text-muted, #6b7694); --banner-border: var(--site-border, #cbd5e1); --banner-primary: var(--site-primary, #2563eb); --banner-primary-hover: var(--site-primary-hover, #1d4ed8); --banner-on-primary: var(--site-on-primary, #ffffff); --banner-accent: var(--site-accent, #0ea5e9); --banner-accent-hover: var(--site-accent-hover, #0284c7); padding: 0 !important; margin: 0 !important; background-color: var(--banner-bg); color: var(--banner-text); font-family: var(--site-font-body, sans-serif); width: 100%; box-sizing: border-box; position: relative; overflow: hidden;",
     "attributes": {},
     "children": [
       {
@@ -47,12 +47,12 @@
                             "tag": "img",
                             "text": "",
                             "class": "",
-                            "children": [],
                             "style": "",
                             "attributes": {
                               "alt": "slider1.png",
                               "src": "/demo/poster-1.jpg"
-                            }
+                            },
+                            "children": []
                           }
                         ]
                       },
@@ -117,7 +117,9 @@
                                     "text": "",
                                     "class": "bunner-slider__cta-icon svg-wrapper",
                                     "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px;",
-                                    "attributes": {},
+                                    "attributes": {
+                                      "aria-hidden": "true"
+                                    },
                                     "children": [
                                       {
                                         "tag": "svg",
@@ -176,12 +178,12 @@
                             "tag": "img",
                             "text": "",
                             "class": "",
-                            "children": [],
                             "style": "",
                             "attributes": {
                               "alt": "shutterstock.png",
                               "src": "/demo/poster-2.jpg"
-                            }
+                            },
+                            "children": []
                           }
                         ]
                       },
@@ -246,7 +248,9 @@
                                     "text": "",
                                     "class": "bunner-slider__cta-icon svg-wrapper",
                                     "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px;",
-                                    "attributes": {},
+                                    "attributes": {
+                                      "aria-hidden": "true"
+                                    },
                                     "children": [
                                       {
                                         "tag": "svg",
@@ -301,7 +305,9 @@
                     "text": "",
                     "class": "bunner-slider__arrow-icon svg-wrapper",
                     "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px;",
-                    "attributes": {},
+                    "attributes": {
+                      "aria-hidden": "true"
+                    },
                     "children": [
                       {
                         "tag": "svg",
@@ -349,7 +355,9 @@
                     "text": "",
                     "class": "bunner-slider__arrow-icon svg-wrapper",
                     "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle; width: 20px; height: 20px;",
-                    "attributes": {},
+                    "attributes": {
+                      "aria-hidden": "true"
+                    },
                     "children": [
                       {
                         "tag": "svg",
@@ -421,7 +429,9 @@
                             "text": "",
                             "class": "bunner-slider__soc-icon svg-node-wrapper",
                             "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle;",
-                            "attributes": {},
+                            "attributes": {
+                              "aria-hidden": "true"
+                            },
                             "children": [
                               {
                                 "tag": "svg",
@@ -479,7 +489,9 @@
                             "text": "",
                             "class": "bunner-slider__soc-icon svg-node-wrapper",
                             "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle;",
-                            "attributes": {},
+                            "attributes": {
+                              "aria-hidden": "true"
+                            },
                             "children": [
                               {
                                 "tag": "svg",
@@ -548,7 +560,9 @@
                             "text": "",
                             "class": "bunner-slider__soc-icon svg-node-wrapper",
                             "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle;",
-                            "attributes": {},
+                            "attributes": {
+                              "aria-hidden": "true"
+                            },
                             "children": [
                               {
                                 "tag": "svg",
@@ -606,7 +620,9 @@
                             "text": "",
                             "class": "bunner-slider__soc-icon svg-node-wrapper",
                             "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle;",
-                            "attributes": {},
+                            "attributes": {
+                              "aria-hidden": "true"
+                            },
                             "children": [
                               {
                                 "tag": "svg",
@@ -664,7 +680,9 @@
                             "text": "",
                             "class": "bunner-slider__soc-icon svg-node-wrapper",
                             "style": "transition: all 0.2s ease-in-out; display: inline-block; line-height: 0; vertical-align: middle;",
-                            "attributes": {},
+                            "attributes": {
+                              "aria-hidden": "true"
+                            },
                             "children": [
                               {
                                 "tag": "svg",
