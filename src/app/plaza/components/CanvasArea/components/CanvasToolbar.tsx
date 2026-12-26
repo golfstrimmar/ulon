@@ -15,6 +15,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import ButtonTokens from "@/app/plaza/components/CanvasArea/components/ButtonTokens";
+import ButtonThemeGenerator from "@/app/plaza/components/CanvasArea/components/ButtonThemeGenerator";
 
 interface CanvasToolbarProps {
   graphZoom: number;
@@ -141,6 +142,7 @@ export function CanvasToolbar({
         )}
 
         <ButtonTokens />
+        <ButtonThemeGenerator />
 
         {hasNodes && (
           <button

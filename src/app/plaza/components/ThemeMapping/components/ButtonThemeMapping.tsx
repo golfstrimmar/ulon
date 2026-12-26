@@ -5,15 +5,22 @@ import { createPortal } from "react-dom";
 import {
   DEFAULT_THEME_MAPPING,
   THEME_MAPPING_PRESETS,
+  type ThemeMapping,
 } from "../models/themeMappingModel";
 import { useThemeMappingController } from "../controllers/useThemeMappingController";
+import {
+  CUSTOM_THEMES_UPDATED_EVENT,
+  deleteCustomTheme,
+  listCustomThemes,
+} from "@/store/themeMappingStorage";
 
 export default function ButtonThemeMapping() {
-  const { mapping, isLoading, error, applyPresetFromUrl, reset } =
+  const { mapping, isLoading, error, applyPreset, applyPresetFromUrl, reset } =
     useThemeMappingController();
 
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [customThemes, setCustomThemes] = useState<ThemeMapping[]>([]);
   const [coords, setCoords] = useState<{
     top: number;
     left: number;
@@ -29,6 +36,16 @@ export default function ButtonThemeMapping() {
 
   useEffect(() => {
     setMounted(true);
+    const loadCustom = () => {
+      void listCustomThemes()
+        .then(setCustomThemes)
+        .catch(() => setCustomThemes([]));
+    };
+    loadCustom();
+    window.addEventListener(CUSTOM_THEMES_UPDATED_EVENT, loadCustom);
+    return () => {
+      window.removeEventListener(CUSTOM_THEMES_UPDATED_EVENT, loadCustom);
+    };
   }, []);
 
   const updateCoords = useCallback(() => {
@@ -93,6 +110,17 @@ export default function ButtonThemeMapping() {
   const handleReset = async () => {
     await reset();
     setIsOpen(false);
+  };
+
+  const handleDeleteCustom = async (
+    e: React.MouseEvent<HTMLButtonElement>,
+    id: string,
+  ) => {
+    e.stopPropagation();
+    await deleteCustomTheme(id);
+    if (mapping.id === id) {
+      await reset();
+    }
   };
 
   const activePreset = THEME_MAPPING_PRESETS.find((p) => p.id === mapping.id);
@@ -162,6 +190,67 @@ export default function ButtonThemeMapping() {
             )}
 
             <div className="flex flex-col gap-1 overflow-y-auto custom-scrollbar pr-0.5">
+              {customThemes.length > 0 && (
+                <>
+                  <div className="px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-teal-400 font-bold">
+                    Local Custom Themes ({customThemes.length})
+                  </div>
+                  {customThemes.map((custom) => {
+                    const isSelected = mapping.id === custom.id;
+                    return (
+                      <div
+                        key={`custom-${custom.id}`}
+                        className={`w-full px-2.5 py-2 rounded-lg border transition flex items-center justify-between gap-2 shrink-0 ${
+                          isSelected
+                            ? "bg-teal-950/70 border-teal-400 text-white shadow"
+                            : "bg-zinc-950/70 border-zinc-800 text-zinc-300 hover:bg-zinc-800/80 hover:border-zinc-600"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          disabled={isLoading}
+                          onClick={() => void applyPreset(custom)}
+                          className="flex-1 min-w-0 text-left flex items-center justify-between gap-2 cursor-pointer disabled:opacity-50"
+                        >
+                          <span className="text-xs font-bold truncate">
+                            ★ {custom.name}
+                          </span>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span
+                              className="size-2.5 rounded-full border border-white/25"
+                              style={{ background: custom.colors.bg }}
+                            />
+                            <span
+                              className="size-2.5 rounded-full border border-white/25"
+                              style={{ background: custom.colors.primary }}
+                            />
+                            <span
+                              className="size-2.5 rounded-full border border-white/25"
+                              style={{ background: custom.colors.accent }}
+                            />
+                            {isSelected && (
+                              <span className="text-teal-300 text-xs font-bold ml-0.5">
+                                ✓
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => void handleDeleteCustom(e, custom.id)}
+                          title={`Delete "${custom.name}" from local DB`}
+                          className="w-5 h-5 rounded bg-zinc-900/90 hover:bg-rose-600 border border-zinc-700 hover:border-rose-500 text-[10px] font-bold text-zinc-400 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    );
+                  })}
+                  <div className="px-1.5 pt-1 py-0.5 text-[9px] uppercase tracking-wider text-zinc-500 font-bold">
+                    Built-in Presets
+                  </div>
+                </>
+              )}
               {THEME_MAPPING_PRESETS.map((preset) => {
                 const isSelected = mapping.id === preset.id;
                 return (

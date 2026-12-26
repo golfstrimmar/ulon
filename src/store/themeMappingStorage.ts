@@ -12,11 +12,14 @@ import {
 } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 
 const DB_NAME = "ulon_theme_mapping_db";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export const STORES = {
   THEME_MAPPINGS: "theme_mappings",
+  CUSTOM_THEMES: "custom_themes",
 } as const;
+
+export const CUSTOM_THEMES_UPDATED_EVENT = "ulon-custom-themes-updated";
 
 const ACTIVE_KEY = "active_theme_mapping";
 
@@ -32,6 +35,9 @@ export function openDatabase(): Promise<IDBDatabase> {
       const db = (event.target as IDBOpenDBRequest).result;
       if (!db.objectStoreNames.contains(STORES.THEME_MAPPINGS)) {
         db.createObjectStore(STORES.THEME_MAPPINGS, { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains(STORES.CUSTOM_THEMES)) {
+        db.createObjectStore(STORES.CUSTOM_THEMES, { keyPath: "id" });
       }
     };
 
@@ -111,6 +117,76 @@ export async function clearThemeMapping(): Promise<void> {
 
     req.onerror = () =>
       reject(req.error || new Error("Failed to clear ThemeMapping"));
+    tx.oncomplete = () => db.close();
+  });
+}
+
+export async function listCustomThemes(): Promise<ThemeMapping[]> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORES.CUSTOM_THEMES, "readonly");
+    const store = tx.objectStore(STORES.CUSTOM_THEMES);
+    const req = store.getAll();
+
+    req.onsuccess = () => {
+      const items = Array.isArray(req.result) ? req.result : [];
+      const normalized = items
+        .map((item) => normalizeThemeMapping(item))
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      resolve(normalized);
+    };
+
+    req.onerror = () =>
+      reject(req.error || new Error("Failed to list custom themes"));
+    tx.oncomplete = () => db.close();
+  });
+}
+
+export async function saveCustomTheme(
+  input: ThemeMappingPresetInput | ThemeMapping,
+): Promise<ThemeMapping> {
+  const normalized = normalizeThemeMapping({
+    ...input,
+    updatedAt: Date.now(),
+  });
+  const db = await openDatabase();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORES.CUSTOM_THEMES, "readwrite");
+    const store = tx.objectStore(STORES.CUSTOM_THEMES);
+    const req = store.put(normalized);
+
+    req.onsuccess = () => {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent(CUSTOM_THEMES_UPDATED_EVENT, { detail: normalized }),
+        );
+      }
+      resolve(normalized);
+    };
+
+    req.onerror = () =>
+      reject(req.error || new Error("Failed to save custom theme"));
+    tx.oncomplete = () => db.close();
+  });
+}
+
+export async function deleteCustomTheme(id: string): Promise<void> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORES.CUSTOM_THEMES, "readwrite");
+    const store = tx.objectStore(STORES.CUSTOM_THEMES);
+    const req = store.delete(id);
+
+    req.onsuccess = () => {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(CUSTOM_THEMES_UPDATED_EVENT));
+      }
+      resolve();
+    };
+
+    req.onerror = () =>
+      reject(req.error || new Error("Failed to delete custom theme"));
     tx.oncomplete = () => db.close();
   });
 }
