@@ -358,6 +358,8 @@ export function useColorControl({
 
       if (activeTarget === "border") {
         onApplySnippet(`border: 1px solid ${snippetValue};`);
+      } else if (activeTarget === "background") {
+        onApplySnippet(`background-color: ${snippetValue};`);
       } else {
         onApplySnippet(`${activeTarget}: ${snippetValue};`);
       }

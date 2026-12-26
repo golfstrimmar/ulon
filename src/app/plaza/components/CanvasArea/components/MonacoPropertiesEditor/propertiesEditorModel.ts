@@ -390,6 +390,17 @@ function getConflictingPropNames(prop: string, val: string): Set<string> {
     conflicts.add("column-gap");
   } else if (prop === "row-gap" || prop === "column-gap") {
     conflicts.add("gap");
+  } else if (prop === "background") {
+    conflicts.add("background-color");
+    conflicts.add("background-image");
+    conflicts.add("background-position");
+    conflicts.add("background-size");
+    conflicts.add("background-repeat");
+    conflicts.add("background-attachment");
+    conflicts.add("background-origin");
+    conflicts.add("background-clip");
+  } else if (prop === "background-color") {
+    conflicts.add("background");
   } else if (prop === "backdrop-filter") {
     conflicts.add("-webkit-backdrop-filter");
   } else if (prop === "-webkit-backdrop-filter") {
