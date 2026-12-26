@@ -310,6 +310,7 @@ ${themeMappingCss}
 
    <style>
      *, *::before, *::after { box-sizing: border-box; }
+
      html, body {
        margin: 0;
        padding: 0;
@@ -317,6 +318,12 @@ ${themeMappingCss}
        color: #171717;
        min-height: 100%;
        ${defaultFont ? `font-family: '${defaultFont}', sans-serif;` : ""}
+     }
+     body > header,
+     body > .site-header,
+     body > *:has(> header),
+     body > *:has(> .site-header) {
+       z-index: 100!important;
      }
      ${helperClasses}
 
@@ -336,10 +343,13 @@ ${siteFxArtifacts.cssText}
        ? `<!-- Скомпилированный SCSS в чистый CSS -->
    <style id="compiled-classes-styles">
  ${compiledClassesStyles}
+
    </style>`
        : ""
    }
+
  </head>
+
  <body class="bg-white text-zinc-900">
  ${siteFxArtifacts.htmlPrefix ? `${siteFxArtifacts.htmlPrefix}\n ` : ""}${bodyHtml}
 

@@ -624,7 +624,12 @@ html, body {
   color: #171717;
   ${defaultFont ? `font-family: '${defaultFont}', sans-serif;` : `font-family: Arial, Helvetica, sans-serif;`}
   min-height: 100%;
-}`;
+  body > header,
+  body > .site-header,
+  body > *:has(> header),
+  body > *:has(> .site-header) {
+    z-index: 100!important;
+  }`;
 
   const figmaVarsBlock = buildCssColorVariables(colorVariables);
 
