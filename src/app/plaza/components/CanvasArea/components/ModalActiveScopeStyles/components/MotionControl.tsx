@@ -213,7 +213,7 @@ export function MotionControl({ onApplySnippet }: MotionControlProps) {
                 }
                 className="accent-indigo-500 cursor-pointer"
               />
-              <span>Stagger children</span>
+              <span>Cascade child items</span>
             </label>
 
             <label className="flex items-center gap-1.5 cursor-pointer">
@@ -225,7 +225,7 @@ export function MotionControl({ onApplySnippet }: MotionControlProps) {
                 }
                 className="accent-emerald-500 cursor-pointer"
               />
-              <span>Count-up</span>
+              <span>Animate stat number</span>
             </label>
 
             <label className="flex items-center gap-1.5 cursor-pointer">
@@ -237,7 +237,7 @@ export function MotionControl({ onApplySnippet }: MotionControlProps) {
                 }
                 className="accent-indigo-500 cursor-pointer"
               />
-              <span>Once</span>
+              <span>Animate once</span>
             </label>
           </div>
         </div>
