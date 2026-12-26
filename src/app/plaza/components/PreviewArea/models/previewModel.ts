@@ -8,9 +8,7 @@ import { THEME_MAPPING_STYLE_ID } from "@/app/plaza/components/ThemeMapping/mode
 import {
   buildUlonMotionScript,
   ULON_MOTION_COMPONENT_NAME,
-  type GlobalSiteBackgroundConfig,
 } from "@/actions/ai/motionPresets";
-import { buildGlobalSiteFxRenderArtifacts } from "@/store/siteFxStorage";
 
 /* ==========================================================================
    1. СХЕМЫ ДАННЫХ
@@ -33,7 +31,6 @@ export interface BuildDocumentParams {
   scriptsJs?: Record<string, string>;
   colorVariables?: string[];
   themeMappingCss?: string;
-  siteFx?: GlobalSiteBackgroundConfig | null;
 }
 
 export interface FontMutationResult {
@@ -46,7 +43,6 @@ export interface FontMutationResult {
    ========================================================================== */
 
 export const DB_KEY = "plaza_tree";
-export const SITE_FX_STYLE_ID = "ulon-site-fx-styles";
 
 /* ==========================================================================
    3. ПАРСИНГ И ТРАНСФОРМАЦИЯ
@@ -196,7 +192,6 @@ export function buildDocument({
   scriptsJs = {},
   colorVariables = [],
   themeMappingCss = "",
-  siteFx = null,
 }: BuildDocumentParams): string {
   const fontsHtml = fontEntries
     .map(parseFontHeaderTag)
@@ -209,15 +204,10 @@ export function buildDocument({
     compiledClassesStyles,
   );
 
-  const siteFxArtifacts = siteFx
-    ? buildGlobalSiteFxRenderArtifacts(siteFx)
-    : { htmlPrefix: "", cssText: "", needsMotionScript: false };
-
   let rawJs =
     globalJs || scriptsJs.__bundle__ || Object.values(scriptsJs).join("\n\n");
 
   const needsAutoMotion =
-    siteFxArtifacts.needsMotionScript ||
     /\bdata-(?:anim|anim-stagger|parallax|countup|scroll-progress)\b/i.test(
       bodyHtml,
     );
@@ -330,15 +320,6 @@ ${themeMappingCss}
    </style>
 
    ${
-     siteFxArtifacts.cssText
-       ? `<!-- Глобальный фон и Site FX -->
-   <style id="${SITE_FX_STYLE_ID}">
-${siteFxArtifacts.cssText}
-   </style>`
-       : ""
-   }
-
-   ${
      compiledClassesStyles
        ? `<!-- Скомпилированный SCSS в чистый CSS -->
    <style id="compiled-classes-styles">
@@ -351,7 +332,7 @@ ${siteFxArtifacts.cssText}
  </head>
 
  <body class="bg-white text-zinc-900">
- ${siteFxArtifacts.htmlPrefix ? `${siteFxArtifacts.htmlPrefix}\n ` : ""}${bodyHtml}
+ ${bodyHtml}
 
  ${
    compiledBundleScripts

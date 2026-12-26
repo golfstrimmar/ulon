@@ -14,10 +14,6 @@ import { getColorVariables } from "@/store/figmaColorStorage";
 import { getActiveThemeMapping } from "@/store/themeMappingStorage";
 import { themeMappingToCss } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import {
-  buildGlobalSiteFxRenderArtifacts,
-  getGlobalSiteFx,
-} from "@/store/siteFxStorage";
-import {
   buildUlonMotionScript,
   ULON_MOTION_COMPONENT_NAME,
 } from "@/actions/ai/motionPresets";
@@ -598,7 +594,6 @@ async function buildProductionCss({
   rawScss,
   colorVariables,
   themeMappingCss = "",
-  siteFxCss = "",
   fontEntries,
   defaultFont,
   bodyHtml,
@@ -608,7 +603,6 @@ async function buildProductionCss({
   rawScss: string;
   colorVariables: string[];
   themeMappingCss?: string;
-  siteFxCss?: string;
   fontEntries: string[];
   defaultFont: string;
   bodyHtml: string;
@@ -653,7 +647,6 @@ html, body {
     reset,
     figmaVarsBlock,
     themeMappingCss,
-    siteFxCss,
     fontHelpers,
     compiledScss,
   ]
@@ -666,7 +659,6 @@ html, body {
       reset,
       figmaVarsBlock,
       themeMappingCss,
-      siteFxCss,
       fontHelpers,
       dedupedScss,
     ]
@@ -738,7 +730,6 @@ export async function buildProductionBundle(
     fontsData,
     colorVars,
     activeThemeMapping,
-    siteFx,
   ] = await Promise.all([
     getHtmlJson(DB_KEY).catch(() => null),
     getGlobalScss().catch(() => ""),
@@ -746,7 +737,6 @@ export async function buildProductionBundle(
     getFontsSettings().catch(() => ({ fonts: [], defaultFont: "" })),
     getColorVariables().catch(() => []),
     getActiveThemeMapping().catch(() => null),
-    getGlobalSiteFx().catch(() => null),
   ]);
 
   const fontEntries: string[] = fontsData?.fonts || [];
@@ -760,22 +750,12 @@ export async function buildProductionBundle(
     ? themeMappingToCss(activeThemeMapping)
     : "";
 
-  const siteFxArtifacts = siteFx
-    ? buildGlobalSiteFxRenderArtifacts(siteFx)
-    : { htmlPrefix: "", cssText: "", needsMotionScript: false };
-
   let rawBodyHtml = "";
   if (rawTree) {
     const nodes: HtmlNode[] = Array.isArray(rawTree) ? rawTree : [rawTree];
     if (nodes.length > 0) {
       rawBodyHtml = stripEditorAttributes(renderTree(nodes));
     }
-  }
-
-  if (siteFxArtifacts.htmlPrefix) {
-    rawBodyHtml = rawBodyHtml
-      ? `${siteFxArtifacts.htmlPrefix}\n${rawBodyHtml}`
-      : siteFxArtifacts.htmlPrefix;
   }
 
   const {
@@ -822,7 +802,6 @@ export async function buildProductionBundle(
   ];
 
   const needsAutoMotion =
-    siteFxArtifacts.needsMotionScript ||
     /\bdata-(?:anim|anim-stagger|parallax|countup|scroll-progress)\b/i.test(
       rawBodyHtml,
     );
@@ -919,7 +898,6 @@ export async function buildProductionBundle(
     rawScss: rawScss || "",
     colorVariables,
     themeMappingCss,
-    siteFxCss: siteFxArtifacts.cssText,
     fontEntries,
     defaultFont,
     bodyHtml: productionBodyHtml,

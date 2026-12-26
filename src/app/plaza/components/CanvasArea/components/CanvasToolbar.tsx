@@ -16,8 +16,6 @@ import {
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import ButtonTokens from "@/app/plaza/components/CanvasArea/components/ButtonTokens";
 
-import ButtonSiteFx from "@/app/plaza/components/CanvasArea/components/ModalSiteFx/ButtonSiteFx";
-
 interface CanvasToolbarProps {
   graphZoom: number;
   onZoomIn: () => void;
@@ -143,7 +141,6 @@ export function CanvasToolbar({
         )}
 
         <ButtonTokens />
-        <ButtonSiteFx />
 
         {hasNodes && (
           <button
