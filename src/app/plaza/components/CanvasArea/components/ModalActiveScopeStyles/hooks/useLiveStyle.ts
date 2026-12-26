@@ -17,8 +17,9 @@ export function useLiveStyle() {
   const extractNumericProp = useCallback(
     (propName: string, scssText: string): number => {
       if (!scssText) return 0;
+      const escaped = propName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const regex = new RegExp(
-        `${propName}\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?)px`,
+        `(?:^|[\\s;{])${escaped}\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?)px`,
         "i",
       );
       const match = scssText.match(regex);

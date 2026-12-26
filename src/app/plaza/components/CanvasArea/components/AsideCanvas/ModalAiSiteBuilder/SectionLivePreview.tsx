@@ -97,6 +97,9 @@ function SectionMarkupPreview(
     return content;
   }
 
+  const lineColor = `color-mix(in srgb, ${theme.colors.border} 22%, transparent)`;
+  const diagStops = `${lineColor} 0, transparent 0.65px, transparent calc(50% - 0.65px), ${lineColor} 50%, transparent calc(50% + 0.65px), transparent calc(100% - 0.65px), ${lineColor} 100%`;
+
   return (
     <div
       className="relative overflow-hidden"
@@ -107,19 +110,19 @@ function SectionMarkupPreview(
           density === "maximal" ? "14px" : density === "clean" ? "0px" : "4px",
         background:
           density === "maximal"
-            ? `radial-gradient(460px circle at 85% 15%, ${theme.colors.primary}26, transparent 70%), radial-gradient(400px circle at 15% 85%, ${theme.colors.accent}20, transparent 70%)`
+            ? `radial-gradient(540px circle at 84% 12%, color-mix(in srgb, ${theme.colors.primary} 24%, transparent), transparent 68%), radial-gradient(460px circle at 12% 86%, color-mix(in srgb, ${theme.colors.accent} 20%, transparent), transparent 68%), radial-gradient(340px circle at 50% 45%, color-mix(in srgb, ${theme.colors.primary} 10%, transparent), transparent 72%)`
             : density === "rich"
-              ? `radial-gradient(360px circle at 85% 15%, ${theme.colors.primary}12, transparent 70%)`
+              ? `radial-gradient(420px circle at 85% 15%, color-mix(in srgb, ${theme.colors.primary} 11%, transparent), transparent 70%), radial-gradient(360px circle at 10% 85%, color-mix(in srgb, ${theme.colors.accent} 8%, transparent), transparent 70%)`
               : "none",
       }}
     >
       {density === "maximal" && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-20"
+          className="pointer-events-none absolute inset-0"
           style={{
-            backgroundImage: `linear-gradient(to right, ${theme.colors.border} 1px, transparent 1px), linear-gradient(to bottom, ${theme.colors.border} 1px, transparent 1px)`,
-            backgroundSize: "28px 28px",
+            backgroundImage: `linear-gradient(45deg, ${diagStops}), linear-gradient(-45deg, ${diagStops})`,
+            backgroundSize: "36px 36px",
           }}
         />
       )}
@@ -127,7 +130,6 @@ function SectionMarkupPreview(
     </div>
   );
 }
-
 export function SectionLivePreview({
   block,
   theme,

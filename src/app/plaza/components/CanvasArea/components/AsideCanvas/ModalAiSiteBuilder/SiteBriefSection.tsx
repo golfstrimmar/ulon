@@ -231,7 +231,12 @@ export function SiteBriefSection({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-        <span className="mr-1 text-[11px] text-slate-400">Тон подачи:</span>
+        <span
+          className="mr-1 text-[11px] text-slate-400"
+          title="Влияет только на стиль и формулировки AI-текстов (заголовки, описания, кнопки)"
+        >
+          Тон текстов (AI):
+        </span>
         {SITE_TONE_OPTIONS.map((tOpt) => (
           <button
             key={tOpt.id}
@@ -291,7 +296,10 @@ export function SiteBriefSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-1">
-          <span className="mr-1 text-[11px] text-slate-400">Фоны секций:</span>
+          <span className="mr-1 text-[11px] text-slate-400">
+            {" "}
+            Фоновые фото:
+          </span>
           {BG_MEDIA_MODE_OPTIONS.map((bOpt) => (
             <button
               key={bOpt.id}

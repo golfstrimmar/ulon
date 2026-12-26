@@ -12,8 +12,9 @@ export type ScrollAnimType =
   | "flip-up";
 
 export type HoverFxType =
-  "none" | "lift" | "glow" | "zoom-img" | "shine" | "float" | "press";
-
+  "none" | "lift" | "glow" | "zoom-img" | "shine" | "press";
+export type AmbientFxType =
+  "none" | "float" | "flicker" | "shadow-pulse" | "breathe" | "ping-ring";
 export type ParallaxMode = "move" | "horizontal" | "zoom" | "window";
 
 export type SiteMotionLevel = "none" | "subtle" | "dynamic";
@@ -113,30 +114,23 @@ export const HOVER_FX_OPTIONS: HoverFxOption[] = [
   {
     id: "glow",
     label: "Glow",
-    desc: "Акцентная подсветка рамки и свечение",
+    desc: "Акцентная подсветка рамки и свечение при наведении",
     cssSnippet:
       "transition: border-color 0.25s ease, box-shadow 0.25s ease;\n&:hover {\n  border-color: var(--site-primary, #6366f1);\n  box-shadow: 0 10px 28px -6px color-mix(in srgb, var(--site-primary, #6366f1) 35%, transparent);\n}",
   },
   {
     id: "zoom-img",
     label: "Zoom Img",
-    desc: "Плавный зум картинок внутри контейнера",
+    desc: "Плавный зум картинок внутри контейнера при наведении",
     cssSnippet:
       "overflow: hidden;\nimg {\n  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);\n}\n&:hover img {\n  transform: scale(1.07);\n}",
   },
   {
     id: "shine",
     label: "Shine",
-    desc: "Световой блик, пробегающий по кнопке/карточке",
+    desc: "Световой блик, пробегающий по кнопке/карточке при наведении",
     cssSnippet:
       'position: relative;\noverflow: hidden;\n&::after {\n  content: "";\n  position: absolute;\n  top: 0;\n  left: -120%;\n  width: 60%;\n  height: 100%;\n  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.28), transparent);\n  transform: skewX(-20deg);\n  transition: left 0.55s ease;\n  pointer-events: none;\n}\n&:hover::after {\n  left: 140%;\n}',
-  },
-  {
-    id: "float",
-    label: "Float",
-    desc: "Плавное парение (ambient-левитация)",
-    cssSnippet:
-      "animation: ulonFloat 5s ease-in-out infinite;\n@keyframes ulonFloat {\n  0%, 100% { transform: translateY(0px); }\n  50% { transform: translateY(-7px); }\n}",
   },
   {
     id: "press",
@@ -144,6 +138,51 @@ export const HOVER_FX_OPTIONS: HoverFxOption[] = [
     desc: "Тактильное сжатие при нажатии",
     cssSnippet:
       "transition: transform 0.15s ease;\n&:active {\n  transform: scale(0.96);\n}",
+  },
+];
+
+export interface AmbientFxOption {
+  id: AmbientFxType;
+  label: string;
+  desc: string;
+  cssSnippet: string;
+}
+
+export const AMBIENT_FX_OPTIONS: AmbientFxOption[] = [
+  {
+    id: "float",
+    label: "Float",
+    desc: "Постоянное плавное парение вверх-вниз",
+    cssSnippet:
+      "animation: ulonFloat 4.5s ease-in-out infinite;\n@keyframes ulonFloat {\n  0%, 100% { transform: translateY(0px); }\n  50% { transform: translateY(-7px); }\n}",
+  },
+  {
+    id: "flicker",
+    label: "Flicker",
+    desc: "Плавное мерцание прозрачности",
+    cssSnippet:
+      "animation: ulonFlicker 2.6s ease-in-out infinite;\n@keyframes ulonFlicker {\n  0%, 100% { opacity: 1; }\n  50% { opacity: 0.45; }\n}",
+  },
+  {
+    id: "shadow-pulse",
+    label: "Shadow",
+    desc: "Тень плавно увеличивается и уменьшается",
+    cssSnippet:
+      "animation: ulonShadowPulse 3s ease-in-out infinite;\n@keyframes ulonShadowPulse {\n  0%, 100% { box-shadow: 0 4px 14px -2px color-mix(in srgb, var(--site-primary, #6366f1) 20%, transparent); }\n  50% { box-shadow: 0 14px 34px 2px color-mix(in srgb, var(--site-primary, #6366f1) 48%, transparent); }\n}",
+  },
+  {
+    id: "breathe",
+    label: "Breathe",
+    desc: "Мягкое увеличение и сжатие масштаба",
+    cssSnippet:
+      "animation: ulonBreathe 3.6s ease-in-out infinite;\n@keyframes ulonBreathe {\n  0%, 100% { transform: scale(1); }\n  50% { transform: scale(1.035); }\n}",
+  },
+  {
+    id: "ping-ring",
+    label: "Halo",
+    desc: "Расходящийся от краёв световой ореол",
+    cssSnippet:
+      "animation: ulonHalo 2.6s ease-out infinite;\n@keyframes ulonHalo {\n  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--site-primary, #6366f1) 45%, transparent); }\n  75%, 100% { box-shadow: 0 0 0 12px transparent; }\n}",
   },
 ];
 

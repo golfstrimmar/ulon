@@ -1,15 +1,14 @@
 import { extractNestedSnippet } from "@/lib/scssCompiler";
 import { getSegmentDisplay } from "@/app/plaza/components/CanvasArea/components/ModalCustomStyles/constants/breakpointLibrary";
-import type {
-  ScopeHeaderInfo,
-} from "../types/modalActiveScopeStyles.types";
+import { upsertDeclarationsInBody } from "@/app/plaza/components/CanvasArea/components/MonacoPropertiesEditor/propertiesEditorModel";
+import type { ScopeHeaderInfo } from "../types/modalActiveScopeStyles.types";
 
 /**
  * Формирует структурированную информацию о текущем скоупе для шапки модалки
  */
 export function getScopeHeaderInfo(
   currentClass: string,
-  activeScope: string
+  activeScope: string,
 ): ScopeHeaderInfo {
   if (activeScope === "base") {
     return {
@@ -38,7 +37,8 @@ export function getScopeHeaderInfo(
 }
 
 /**
- * Оборачивает CSS/SCSS свойства в активный скоуп (псевдоэлемент или медиа-запрос)
+ * Оборачивает CSS/SCSS свойства в активный скоуп (псевдоэлемент или медиа-запрос),
+ * обновляя существующие свойства по имени на месте вместо перезаписи всего блока
  */
 export function wrapSnippetWithScope({
   snippet,
@@ -62,17 +62,38 @@ export function wrapSnippetWithScope({
     return trimmed;
   }
 
-  let body = trimmed;
+  const rawExisting = extractEffectiveScssText(
+    currentScssText,
+    activeScope,
+  ).trim();
+  let existingBody = rawExisting;
+  const normScope = activeScope.replace(/\s+/g, " ").trim();
+  const normExisting = rawExisting.replace(/\s+/g, " ").trim();
+
+  if (normExisting.startsWith(normScope)) {
+    const openIdx = rawExisting.indexOf("{");
+    const closeIdx = rawExisting.lastIndexOf("}");
+    if (openIdx !== -1 && closeIdx > openIdx) {
+      existingBody = rawExisting.slice(openIdx + 1, closeIdx);
+    }
+  }
+
+  let bodyToApply = trimmed;
   // Для &:before и &:after добавляем content: "" если его ещё нет
   if (
     (activeScope === "&:before" || activeScope === "&:after") &&
     !currentScssText.includes(activeScope) &&
-    !body.includes("content:")
+    !bodyToApply.includes("content:")
   ) {
-    body = `content: "";\n  ${body}`;
+    bodyToApply = `content: "";\n${bodyToApply}`;
   }
 
-  return `${activeScope} {\n  ${body.split("\n").join("\n  ")}\n}`;
+  const mergedBody = upsertDeclarationsInBody(existingBody, bodyToApply);
+  if (!mergedBody.trim()) {
+    return `${activeScope} {\n  \n}`;
+  }
+
+  return `${activeScope} {\n${mergedBody}\n}`;
 }
 
 /**

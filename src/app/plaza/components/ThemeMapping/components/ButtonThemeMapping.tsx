@@ -87,7 +87,7 @@ export default function ButtonThemeMapping() {
 
   const handleSelectPreset = async (url: string) => {
     await applyPresetFromUrl(url);
-    setIsOpen(false);
+    // setIsOpen(false);
   };
 
   const handleReset = async () => {

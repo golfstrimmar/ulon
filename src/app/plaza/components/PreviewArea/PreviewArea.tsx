@@ -4,7 +4,7 @@ import React, { useState, useCallback, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import dynamic from "next/dynamic";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
-
+import { ButtonThemeMapping } from "@/app/plaza/components/ThemeMapping";
 import {
   PreviewAreaContext,
   usePreviewAreaProviderState,
@@ -234,7 +234,7 @@ export function PreviewArea() {
                   Preview
                 </span>
               </div>
-
+              <ButtonThemeMapping />
               {/* Кнопка кальки (Tracing Mode) */}
               <button
                 type="button"

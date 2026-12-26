@@ -438,14 +438,17 @@ export function makeSectionGlowNode(
   density: VisualDensity = "rich",
 ): HtmlNode {
   const t = theme.css!;
+  const lineColor = `color-mix(in srgb, ${t.border} 18%, transparent)`;
+  const diagStops = `${lineColor} 0, transparent 0.5px, transparent calc(50% - 0.5px), ${lineColor} 50%, transparent calc(50% + 0.5px), transparent calc(100% - 0.5px), ${lineColor} 100%`;
+
   const bgStyle =
     density === "maximal"
-      ? `radial-gradient(760px circle at 84% 12%, color-mix(in srgb, ${t.primary} 24%, transparent), transparent 68%), radial-gradient(660px circle at 12% 86%, color-mix(in srgb, ${t.accent} 20%, transparent), transparent 68%), radial-gradient(480px circle at 50% 45%, color-mix(in srgb, ${t.primary} 10%, transparent), transparent 72%), linear-gradient(to right, color-mix(in srgb, ${t.border} 26%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, ${t.border} 26%, transparent) 1px, transparent 1px)`
+      ? `radial-gradient(760px circle at 84% 12%, color-mix(in srgb, ${t.primary} 24%, transparent), transparent 68%), radial-gradient(660px circle at 12% 86%, color-mix(in srgb, ${t.accent} 20%, transparent), transparent 68%), radial-gradient(480px circle at 50% 45%, color-mix(in srgb, ${t.primary} 10%, transparent), transparent 72%), linear-gradient(45deg, ${diagStops}), linear-gradient(-45deg, ${diagStops})`
       : `radial-gradient(620px circle at 85% 15%, color-mix(in srgb, ${t.primary} 11%, transparent), transparent 70%), radial-gradient(520px circle at 10% 85%, color-mix(in srgb, ${t.accent} 8%, transparent), transparent 70%)`;
 
   const sizeCss =
     density === "maximal"
-      ? " background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;"
+      ? " background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;"
       : "";
 
   return {

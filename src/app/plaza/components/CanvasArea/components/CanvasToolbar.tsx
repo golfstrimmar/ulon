@@ -15,7 +15,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import ButtonTokens from "@/app/plaza/components/CanvasArea/components/ButtonTokens";
-import { ButtonThemeMapping } from "@/app/plaza/components/ThemeMapping";
+
 import ButtonSiteFx from "@/app/plaza/components/CanvasArea/components/ModalSiteFx/ButtonSiteFx";
 
 interface CanvasToolbarProps {
@@ -143,7 +143,6 @@ export function CanvasToolbar({
         )}
 
         <ButtonTokens />
-        <ButtonThemeMapping />
         <ButtonSiteFx />
 
         {hasNodes && (

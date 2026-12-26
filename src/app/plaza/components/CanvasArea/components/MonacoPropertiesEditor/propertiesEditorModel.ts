@@ -198,47 +198,78 @@ export function updateGlobalScssFromMultiClass(
   return nextScss;
 }
 
-/**
- * 🔹 Извлекает из сниппета только верхнеуровневые CSS-свойства (вне вложенных блоков { ... })
- */
-function extractTopLevelPropertyNames(snippet: string): {
-  names: string[];
-  topLevelDeclarations: string[];
-} {
-  const names: string[] = [];
-  const topLevelDeclarations: string[] = [];
+type BodyItem =
+  | { kind: "decl"; prop: string; val: string; raw: string }
+  | { kind: "block"; selector: string; raw: string }
+  | { kind: "comment"; raw: string };
 
+function parseClassBodyItems(body: string): BodyItem[] {
+  const items: BodyItem[] = [];
+  const len = body.length;
   let depth = 0;
-  let declStart = 0;
+  let parenDepth = 0;
+  let start = 0;
+  let blockStart = 0;
   let inSingle = false;
   let inDouble = false;
   let inBlockComment = false;
   let inLineComment = false;
 
-  const pushDecl = (raw: string) => {
-    const clean = raw.replace(/\/\*[\s\S]*?\*\//g, "").trim();
-    if (!clean || clean.startsWith("//")) return;
-    const colonIdx = clean.indexOf(":");
+  const pushDecl = (rawText: string) => {
+    const trimmed = rawText.trim();
+    if (!trimmed) return;
+    if (trimmed.startsWith("/*") || trimmed.startsWith("//")) {
+      items.push({ kind: "comment", raw: trimmed });
+      return;
+    }
+    const cleanForColon = trimmed.replace(/\/\*[\s\S]*?\*\//g, "").trim();
+    if (!cleanForColon) return;
+    if (cleanForColon.startsWith("@")) {
+      items.push({
+        kind: "comment",
+        raw: trimmed.endsWith(";") ? trimmed : `${trimmed};`,
+      });
+      return;
+    }
+    const colonIdx = cleanForColon.indexOf(":");
     if (colonIdx === -1) return;
-    const prop = clean.slice(0, colonIdx).trim().toLowerCase();
-    if (/^[a-z-][a-z0-9_-]*$/.test(prop)) {
-      names.push(prop);
-      topLevelDeclarations.push(clean);
+    const prop = cleanForColon.slice(0, colonIdx).trim().toLowerCase();
+    const val = cleanForColon
+      .slice(colonIdx + 1)
+      .trim()
+      .replace(/;$/, "")
+      .trim();
+    if (/^(?:--[a-z0-9_-]+|[a-z-][a-z0-9_-]*)$/i.test(prop) && val) {
+      items.push({ kind: "decl", prop, val, raw: `${prop}: ${val};` });
     }
   };
 
-  for (let i = 0; i < snippet.length; i++) {
-    const ch = snippet[i];
-    const next = snippet[i + 1];
+  for (let i = 0; i < len; i++) {
+    const ch = body[i];
+    const next = body[i + 1];
 
     if (inLineComment) {
-      if (ch === "\n") inLineComment = false;
+      if (ch === "\n") {
+        if (depth === 0) {
+          const comment = body.slice(start, i).trim();
+          if (comment) items.push({ kind: "comment", raw: comment });
+          start = i + 1;
+          blockStart = i + 1;
+        }
+        inLineComment = false;
+      }
       continue;
     }
     if (inBlockComment) {
       if (ch === "*" && next === "/") {
         inBlockComment = false;
         i++;
+        if (depth === 0) {
+          const comment = body.slice(start, i + 1).trim();
+          if (comment) items.push({ kind: "comment", raw: comment });
+          start = i + 1;
+          blockStart = i + 1;
+        }
       }
       continue;
     }
@@ -254,11 +285,21 @@ function extractTopLevelPropertyNames(snippet: string): {
     }
 
     if (ch === "/" && next === "*") {
+      if (depth === 0 && parenDepth === 0) {
+        const before = body.slice(start, i).trim();
+        if (before) pushDecl(before);
+        start = i;
+      }
       inBlockComment = true;
       i++;
       continue;
     }
     if (ch === "/" && next === "/") {
+      if (depth === 0 && parenDepth === 0) {
+        const before = body.slice(start, i).trim();
+        if (before) pushDecl(before);
+        start = i;
+      }
       inLineComment = true;
       i++;
       continue;
@@ -271,23 +312,264 @@ function extractTopLevelPropertyNames(snippet: string): {
       inDouble = true;
       continue;
     }
+    if (ch === "(" && depth === 0) {
+      parenDepth++;
+      continue;
+    }
+    if (ch === ")" && depth === 0) {
+      parenDepth = Math.max(0, parenDepth - 1);
+      continue;
+    }
 
-    if (ch === "{") {
+    if (ch === ";" && depth === 0 && parenDepth === 0) {
+      pushDecl(body.slice(start, i));
+      start = i + 1;
+      blockStart = i + 1;
+    } else if (ch === "{") {
+      if (depth === 0) {
+        blockStart = start;
+      }
       depth++;
     } else if (ch === "}") {
       depth = Math.max(0, depth - 1);
-      if (depth === 0) declStart = i + 1;
-    } else if (ch === ";" && depth === 0) {
-      pushDecl(snippet.slice(declStart, i));
-      declStart = i + 1;
+      if (depth === 0) {
+        const fullBlock = body.slice(blockStart, i + 1).trim();
+        const openIdx = fullBlock.indexOf("{");
+        const selector =
+          openIdx !== -1 ? fullBlock.slice(0, openIdx).trim() : "";
+        if (fullBlock) {
+          items.push({ kind: "block", selector, raw: fullBlock });
+        }
+        start = i + 1;
+        blockStart = i + 1;
+      }
     }
   }
 
-  if (depth === 0 && declStart < snippet.length) {
-    pushDecl(snippet.slice(declStart));
+  if (depth === 0 && start < len) {
+    pushDecl(body.slice(start));
   }
 
-  return { names, topLevelDeclarations };
+  return items;
+}
+
+function getConflictingPropNames(prop: string, val: string): Set<string> {
+  const conflicts = new Set<string>();
+
+  if (prop === "padding") {
+    conflicts.add("padding-top");
+    conflicts.add("padding-right");
+    conflicts.add("padding-bottom");
+    conflicts.add("padding-left");
+  } else if (prop.startsWith("padding-")) {
+    conflicts.add("padding");
+  } else if (prop === "margin") {
+    conflicts.add("margin-top");
+    conflicts.add("margin-right");
+    conflicts.add("margin-bottom");
+    conflicts.add("margin-left");
+  } else if (prop.startsWith("margin-")) {
+    conflicts.add("margin");
+  } else if (prop === "border") {
+    conflicts.add("border-top");
+    conflicts.add("border-right");
+    conflicts.add("border-bottom");
+    conflicts.add("border-left");
+    conflicts.add("border-width");
+    conflicts.add("border-style");
+    conflicts.add("border-color");
+  } else if (
+    prop === "border-top" ||
+    prop === "border-right" ||
+    prop === "border-bottom" ||
+    prop === "border-left"
+  ) {
+    conflicts.add("border");
+  } else if (prop === "gap") {
+    conflicts.add("row-gap");
+    conflicts.add("column-gap");
+  } else if (prop === "row-gap" || prop === "column-gap") {
+    conflicts.add("gap");
+  } else if (prop === "backdrop-filter") {
+    conflicts.add("-webkit-backdrop-filter");
+  } else if (prop === "-webkit-backdrop-filter") {
+    conflicts.add("backdrop-filter");
+  } else if (prop === "display" && /^grid$/i.test(val)) {
+    conflicts.add("flex-direction");
+    conflicts.add("flex-wrap");
+  } else if (prop === "display" && /^flex$/i.test(val)) {
+    conflicts.add("grid-template-columns");
+    conflicts.add("grid-template-rows");
+    conflicts.add("grid-auto-flow");
+  }
+
+  return conflicts;
+}
+
+function unwrapOuterClassBody(
+  cssText: string,
+  className?: string,
+): { header: string | null; body: string } {
+  const trimmed = cssText.trim();
+  if (!trimmed) return { header: null, body: "" };
+
+  const selectorMatch = className
+    ? trimmed.match(
+        new RegExp(`^(\\.${escapeRegex(className)}(?![a-zA-Z0-9_-])[^{]*)\\{`),
+      )
+    : trimmed.match(/^(\.[a-zA-Z0-9_-][^{]*)\{/);
+
+  if (!selectorMatch) {
+    return { header: null, body: trimmed };
+  }
+
+  const openIdx = trimmed.indexOf("{");
+  const closeIdx = trimmed.lastIndexOf("}");
+  if (openIdx === -1 || closeIdx <= openIdx) {
+    return { header: null, body: trimmed };
+  }
+
+  return {
+    header: trimmed.slice(0, openIdx).trim(),
+    body: trimmed.slice(openIdx + 1, closeIdx),
+  };
+}
+
+function serializeBodyItems(items: BodyItem[]): string {
+  return items
+    .map((item) => {
+      if (item.kind === "decl") {
+        return `  ${item.raw}`;
+      }
+      const lines = item.raw.split("\n");
+      return lines
+        .map((line, idx) => {
+          const trimmed = line.trim();
+          if (!trimmed) return "";
+          if (idx === 0) return `  ${trimmed}`;
+          if (idx === lines.length - 1 && trimmed === "}") return "  }";
+          if (line.startsWith("    ")) return line.trimEnd();
+          if (line.startsWith("  ")) return `  ${line.trimEnd()}`;
+          return `    ${trimmed}`;
+        })
+        .filter(Boolean)
+        .join("\n");
+    })
+    .filter(Boolean)
+    .join("\n");
+}
+
+/**
+ * 🔹 Обновляет/вставляет CSS-свойства внутри тела блока по имени свойства (на месте старого),
+ * корректно заменяя конфликтующие shorthand/longhand свойства и префиксы.
+ */
+export function upsertDeclarationsInBody(
+  existingBody: string,
+  snippetBody: string,
+): string {
+  const items = parseClassBodyItems(existingBody);
+  const incomingItems = parseClassBodyItems(snippetBody);
+
+  for (const inc of incomingItems) {
+    if (inc.kind === "decl") {
+      const conflicts = getConflictingPropNames(inc.prop, inc.val);
+      const isInitialReset = inc.val.toLowerCase() === "initial";
+
+      if (inc.prop === "animation") {
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          if (it.kind === "block" && /^@keyframes\s+ulon/i.test(it.selector)) {
+            const kfName = it.selector.replace(/^@keyframes\s+/i, "").trim();
+            if (!inc.val.includes(kfName)) {
+              items.splice(i, 1);
+            }
+          }
+        }
+      }
+
+      let insertAnchorIdx = -1;
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        if (it.kind === "decl" && conflicts.has(it.prop)) {
+          insertAnchorIdx = i;
+          items.splice(i, 1);
+        }
+      }
+
+      let replaced = false;
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (it.kind === "decl" && it.prop === inc.prop) {
+          if (isInitialReset) {
+            items.splice(i, 1);
+            i--;
+            replaced = true;
+          } else if (!replaced) {
+            items[i] = { ...inc };
+            replaced = true;
+          } else {
+            items.splice(i, 1);
+            i--;
+          }
+        }
+      }
+
+      if (!replaced && !isInitialReset) {
+        if (insertAnchorIdx !== -1 && insertAnchorIdx <= items.length) {
+          items.splice(insertAnchorIdx, 0, { ...inc });
+        } else {
+          const firstBlockIdx = items.findIndex((it) => it.kind === "block");
+          if (firstBlockIdx !== -1) {
+            items.splice(firstBlockIdx, 0, { ...inc });
+          } else {
+            items.push({ ...inc });
+          }
+        }
+      }
+    } else if (inc.kind === "block") {
+      const normSel = inc.selector.replace(/\s+/g, " ").trim();
+      const existingIdx = items.findIndex(
+        (it) =>
+          it.kind === "block" &&
+          it.selector.replace(/\s+/g, " ").trim() === normSel,
+      );
+
+      if (existingIdx !== -1) {
+        const existingBlock = items[existingIdx];
+        if (
+          existingBlock.kind === "block" &&
+          !normSel.startsWith("@keyframes")
+        ) {
+          const exOpen = existingBlock.raw.indexOf("{");
+          const exClose = existingBlock.raw.lastIndexOf("}");
+          const inOpen = inc.raw.indexOf("{");
+          const inClose = inc.raw.lastIndexOf("}");
+          if (
+            exOpen !== -1 &&
+            exClose > exOpen &&
+            inOpen !== -1 &&
+            inClose > inOpen
+          ) {
+            const mergedInner = upsertDeclarationsInBody(
+              existingBlock.raw.slice(exOpen + 1, exClose),
+              inc.raw.slice(inOpen + 1, inClose),
+            );
+            items[existingIdx] = {
+              kind: "block",
+              selector: inc.selector,
+              raw: `${inc.selector} {\n${mergedInner}\n}`,
+            };
+            continue;
+          }
+        }
+        items[existingIdx] = { ...inc };
+      } else {
+        items.push({ ...inc });
+      }
+    }
+  }
+
+  return serializeBodyItems(items);
 }
 
 /**
@@ -295,116 +577,33 @@ function extractTopLevelPropertyNames(snippet: string): {
  * - padding vs padding-top/bottom/left/right
  * - margin vs margin-top/bottom/left/right
  * - gap vs row-gap/column-gap
+ * - backdrop-filter vs -webkit-backdrop-filter
  * - grid vs flex properties
  */
 export function cleanConflictingProperties(
   existingCss: string,
   newSnippet: string,
 ): string {
-  const { names: newPropertyNames, topLevelDeclarations } =
-    extractTopLevelPropertyNames(newSnippet);
+  const incomingDecls = parseClassBodyItems(newSnippet).filter(
+    (it): it is Extract<BodyItem, { kind: "decl" }> => it.kind === "decl",
+  );
+  if (incomingDecls.length === 0) return existingCss;
 
-  if (newPropertyNames.includes("padding")) {
-    newPropertyNames.push(
-      "padding-top",
-      "padding-right",
-      "padding-bottom",
-      "padding-left",
-    );
-  }
-
-  if (newPropertyNames.includes("margin")) {
-    newPropertyNames.push(
-      "margin-top",
-      "margin-right",
-      "margin-bottom",
-      "margin-left",
-    );
-  }
-
-  if (newPropertyNames.some((p) => p.startsWith("padding-"))) {
-    newPropertyNames.push("padding");
-  }
-
-  if (newPropertyNames.some((p) => p.startsWith("margin-"))) {
-    newPropertyNames.push("margin");
-  }
-
-  if (newPropertyNames.includes("border")) {
-    newPropertyNames.push(
-      "border-top",
-      "border-right",
-      "border-bottom",
-      "border-left",
-      "border-width",
-      "border-style",
-      "border-color",
-    );
-  }
-
-  if (
-    newPropertyNames.some((p) =>
-      ["border-top", "border-right", "border-bottom", "border-left"].includes(
-        p,
-      ),
-    )
-  ) {
-    newPropertyNames.push("border");
-  }
-
-  if (newPropertyNames.includes("gap")) {
-    newPropertyNames.push("row-gap", "column-gap");
-  }
-
-  if (
-    newPropertyNames.includes("row-gap") ||
-    newPropertyNames.includes("column-gap")
-  ) {
-    newPropertyNames.push("gap");
-  }
-
-  if (topLevelDeclarations.some((d) => /^display\s*:\s*grid$/i.test(d))) {
-    newPropertyNames.push("flex-direction", "flex-wrap");
-  }
-
-  if (topLevelDeclarations.some((d) => /^display\s*:\s*flex$/i.test(d))) {
-    newPropertyNames.push(
-      "grid-template-columns",
-      "grid-template-rows",
-      "grid-auto-flow",
-    );
-  }
-
-  const hasOuterWrapper = /^\s*\./.test(existingCss);
-  const targetDepth = hasOuterWrapper ? 1 : 0;
-  let braceDepth = 0;
-
-  const filteredLines = existingCss.split("\n").filter((line) => {
-    const trimmed = line.trim();
-    const openBraces = (trimmed.match(/\{/g) || []).length;
-    const closeBraces = (trimmed.match(/\}/g) || []).length;
-    const currentDepth = braceDepth;
-    braceDepth = Math.max(0, braceDepth + openBraces - closeBraces);
-
-    if (openBraces > 0 || closeBraces > 0 || currentDepth !== targetDepth) {
-      return true;
+  const toRemove = new Set<string>();
+  for (const d of incomingDecls) {
+    toRemove.add(d.prop);
+    for (const c of getConflictingPropNames(d.prop, d.val)) {
+      toRemove.add(c);
     }
+  }
 
-    if (!trimmed || trimmed.startsWith("/*") || trimmed.startsWith("//")) {
-      return true;
-    }
+  const { header, body } = unwrapOuterClassBody(existingCss);
+  const filtered = parseClassBodyItems(body).filter(
+    (it) => it.kind !== "decl" || !toRemove.has(it.prop),
+  );
+  const serialized = serializeBodyItems(filtered);
 
-    const colonIndex = trimmed.indexOf(":");
-    if (colonIndex !== -1) {
-      const propName = trimmed.slice(0, colonIndex).trim().toLowerCase();
-      if (newPropertyNames.includes(propName)) {
-        return false;
-      }
-    }
-    return true;
-  });
-
-  return filteredLines.join("\n");
+  return header ? `${header} {\n${serialized}\n}` : serialized;
 }
 
 /**
@@ -415,7 +614,7 @@ export function applySnippetToClassCss(
   currentCssText: string,
   snippetCss: string,
 ): string {
-  let text = currentCssText.trim();
+  const text = currentCssText.trim();
   const trimmedSnippet = snippetCss.trim();
 
   // 1. Full class replacement
@@ -454,24 +653,10 @@ export function applySnippetToClassCss(
     return `${text}\n  ${trimmedSnippet}`;
   }
 
-  // 3. Regular CSS properties (remove conflicts, append cleanly)
-  if (text) {
-    text = cleanConflictingProperties(text, snippetCss);
-  }
-
-  if (
-    !text ||
-    text === `.${className} {\n  \n}` ||
-    text === `.${className} {}`
-  ) {
-    return `.${className} {\n  ${snippetCss}\n}`;
-  }
-
-  if (text.endsWith("}")) {
-    const lastBraceIndex = text.lastIndexOf("}");
-    const before = text.slice(0, lastBraceIndex).trimEnd();
-    return `${before}\n  ${snippetCss.split("\n").join("\n  ")}\n}`;
-  }
-
-  return `${text}\n  ${snippetCss}`;
+  // 3. Regular CSS properties (ищем по имени свойства и обновляем на месте)
+  const { body } = unwrapOuterClassBody(text, className);
+  const nextBody = upsertDeclarationsInBody(body, trimmedSnippet);
+  return nextBody
+    ? `.${className} {\n${nextBody}\n}`
+    : `.${className} {\n  \n}`;
 }

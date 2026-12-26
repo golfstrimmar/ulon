@@ -8,6 +8,7 @@ import {
   updateNodeMotionAttributes,
 } from "@/app/plaza/components/CanvasArea/models/motionTreeHelpers";
 import {
+  AMBIENT_FX_OPTIONS,
   DEFAULT_SECTION_MOTION,
   HOVER_FX_OPTIONS,
   PARALLAX_SPEED_PRESETS,
@@ -17,7 +18,7 @@ import {
   type SectionMotionConfig,
 } from "@/actions/ai/motionPresets";
 
-type MotionTab = "reveal" | "parallax" | "hover";
+type MotionTab = "reveal" | "parallax" | "hover" | "ambient";
 
 interface MotionControlProps {
   onApplySnippet: (snippetCss: string) => void;
@@ -99,12 +100,13 @@ export function MotionControl({ onApplySnippet }: MotionControlProps) {
       </div>
 
       {/* Mode Tabs */}
-      <div className="grid grid-cols-3 gap-1 bg-zinc-900 p-0.5 rounded border border-zinc-800">
+      <div className="grid grid-cols-4 gap-1 bg-zinc-900 p-0.5 rounded border border-zinc-800">
         {(
           [
             { id: "reveal", label: "Reveal" },
             { id: "parallax", label: "Parallax" },
-            { id: "hover", label: "Hover FX" },
+            { id: "hover", label: "Hover" },
+            { id: "ambient", label: "Ambient" },
           ] as const
         ).map((tab) => (
           <button
@@ -339,7 +341,7 @@ export function MotionControl({ onApplySnippet }: MotionControlProps) {
         </div>
       )}
 
-      {/* Tab 3: CSS Hover & Ambient Presets */}
+      {/* Tab 3: CSS Hover & Press */}
       {activeTab === "hover" && (
         <div className="flex flex-wrap gap-1">
           {HOVER_FX_OPTIONS.map((fx) => (
@@ -353,6 +355,31 @@ export function MotionControl({ onApplySnippet }: MotionControlProps) {
               ✨ {fx.label}
             </button>
           ))}
+        </div>
+      )}
+
+      {/* Tab 4: CSS Ambient (Continuous Animations) */}
+      {activeTab === "ambient" && (
+        <div className="flex flex-wrap gap-1">
+          {AMBIENT_FX_OPTIONS.map((fx) => (
+            <button
+              key={fx.id}
+              type="button"
+              title={fx.desc}
+              onClick={() => onApplySnippet(fx.cssSnippet)}
+              className="px-2 py-1 rounded bg-zinc-900 hover:bg-cyan-600 hover:text-white border border-zinc-800 text-zinc-200 text-[10px] font-mono transition cursor-pointer flex-1 min-w-[82px]"
+            >
+              🌊 {fx.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            title="Отключить постоянную анимацию (animation: none;)"
+            onClick={() => onApplySnippet("animation: none;")}
+            className="px-2 py-1 rounded bg-zinc-900 hover:bg-red-600 hover:text-white border border-zinc-800 text-zinc-400 text-[10px] font-mono transition cursor-pointer"
+          >
+            ✕ Off
+          </button>
         </div>
       )}
     </div>
