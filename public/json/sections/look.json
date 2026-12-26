@@ -29,8 +29,8 @@
                   "id": "nature-player",
                   "controls": "",
                   "preload": "metadata",
-                  "poster": "/demo/poster-1.jpg",
-                  "data-poster": "/demo/poster-1.jpg",
+                  "poster": "/demo/poster-1.webp",
+                  "data-poster": "/demo/poster-1.webp",
                   "playsinline": ""
                 },
                 "children": [

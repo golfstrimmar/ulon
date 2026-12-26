@@ -90,7 +90,7 @@
                         "style": "width: 35px; height: 35px; border-radius: var(--reviews-radius); object-fit: cover; flex-shrink: 0; display: inline-block; vertical-align: middle;",
                         "attributes": {
                           "alt": "Анна Смирнова",
-                          "src": "/demo/poster-1.jpg",
+                          "src": "/demo/poster-1.webp",
                           "width": "112",
                           "height": "112"
                         },
@@ -162,7 +162,7 @@
                         "style": "width: 35px; height: 35px; border-radius: var(--reviews-radius); object-fit: cover; flex-shrink: 0; display: inline-block; vertical-align: middle;",
                         "attributes": {
                           "alt": "Максим Васильев",
-                          "src": "/demo/poster-2.jpg",
+                          "src": "/demo/poster-2.webp",
                           "width": "112",
                           "height": "112"
                         },
@@ -234,7 +234,7 @@
                         "style": "width: 35px; height: 35px; border-radius: var(--reviews-radius); object-fit: cover; flex-shrink: 0; display: inline-block; vertical-align: middle;",
                         "attributes": {
                           "alt": "Елена Преображенская",
-                          "src": "/demo/poster-3.jpg",
+                          "src": "/demo/poster-3.webp",
                           "width": "112",
                           "height": "112"
                         },

@@ -27,11 +27,11 @@ const NON_HOST_TAGS = new Set([
 ]);
 
 const DEMO_BG_CHOICES = [
-  { label: "Poster 1", src: "/demo/poster-1.jpg" },
-  { label: "Poster 2", src: "/demo/poster-2.jpg" },
-  { label: "Poster 3", src: "/demo/poster-3.jpg" },
-  { label: "Poster 4", src: "/demo/poster-4.jpg" },
-  { label: "UI Shot", src: "/demo/demo.png" },
+  { label: "Poster 1", src: "/demo/poster-1.webp" },
+  { label: "Poster 2", src: "/demo/poster-2.webp" },
+  { label: "Poster 3", src: "/demo/poster-3.webp" },
+  { label: "Poster 4", src: "/demo/poster-4.webp" },
+  { label: "UI Shot", src: "/demo/demo.webp" },
 ] as const;
 
 export function BackgroundMediaControl() {
@@ -195,7 +195,7 @@ export function BackgroundMediaControl() {
               type="text"
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="/demo/poster-1.jpg or https://..."
+              placeholder="/demo/poster-1.webp or https://..."
               className="flex-1 min-w-0 px-2 py-1 rounded bg-zinc-900 border border-zinc-700 focus:border-indigo-500 outline-none text-[10px] font-mono text-zinc-200"
             />
             <button

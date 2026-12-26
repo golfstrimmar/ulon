@@ -56,7 +56,7 @@
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "Cloud Solutions",
-                              "src": "/demo/poster-1.jpg"
+                              "src": "/demo/poster-1.webp"
                             },
                             "children": []
                           }
@@ -110,7 +110,7 @@
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "AI & Robotics",
-                              "src": "/demo/poster-2.jpg"
+                              "src": "/demo/poster-2.webp"
                             },
                             "children": []
                           }
@@ -164,7 +164,7 @@
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "Cyber Defense",
-                              "src": "/demo/poster-3.jpg"
+                              "src": "/demo/poster-3.webp"
                             },
                             "children": []
                           }
@@ -218,7 +218,7 @@
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "Big Data Hub",
-                              "src": "/demo/poster-4.jpg"
+                              "src": "/demo/poster-4.webp"
                             },
                             "children": []
                           }
@@ -272,7 +272,7 @@
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "Mobile Engine",
-                              "src": "/demo/demo.png"
+                              "src": "/demo/demo.webp"
                             },
                             "children": []
                           }
@@ -326,7 +326,7 @@
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "UX Research",
-                              "src": "/demo/demo-1.png"
+                              "src": "/demo/demo-1.webp"
                             },
                             "children": []
                           }
@@ -380,7 +380,7 @@
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "DevOps Flow",
-                              "src": "/demo/demo-2.png"
+                              "src": "/demo/demo-2.webp"
                             },
                             "children": []
                           }
@@ -434,7 +434,7 @@
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "Web3 Systems",
-                              "src": "/demo/demo-3.png"
+                              "src": "/demo/demo-3.webp"
                             },
                             "children": []
                           }
@@ -488,7 +488,7 @@
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "Smart IoT",
-                              "src": "/demo/demo-4.png"
+                              "src": "/demo/demo-4.webp"
                             },
                             "children": []
                           }
@@ -542,7 +542,7 @@
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "SaaS Mastery",
-                              "src": "/demo/poster-1.jpg"
+                              "src": "/demo/poster-1.webp"
                             },
                             "children": []
                           }
@@ -596,7 +596,7 @@
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "E-Commerce Hub",
-                              "src": "/demo/poster-2.jpg"
+                              "src": "/demo/poster-2.webp"
                             },
                             "children": []
                           }
@@ -650,7 +650,7 @@
                             "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                             "attributes": {
                               "alt": "QA Testing",
-                              "src": "/demo/poster-3.jpg"
+                              "src": "/demo/poster-3.webp"
                             },
                             "children": []
                           }

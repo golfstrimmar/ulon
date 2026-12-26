@@ -63,7 +63,7 @@
                                 "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                                 "attributes": {
                                   "alt": "Poster 1",
-                                  "src": "/demo/poster-1.jpg"
+                                  "src": "/demo/poster-1.webp"
                                 },
                                 "children": []
                               }
@@ -92,7 +92,7 @@
                                 "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                                 "attributes": {
                                   "alt": "Poster 2",
-                                  "src": "/demo/poster-2.jpg"
+                                  "src": "/demo/poster-2.webp"
                                 },
                                 "children": []
                               }
@@ -121,7 +121,7 @@
                                 "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                                 "attributes": {
                                   "alt": "Poster 3",
-                                  "src": "/demo/poster-3.jpg"
+                                  "src": "/demo/poster-3.webp"
                                 },
                                 "children": []
                               }
@@ -150,7 +150,7 @@
                                 "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                                 "attributes": {
                                   "alt": "Poster 4",
-                                  "src": "/demo/poster-4.jpg"
+                                  "src": "/demo/poster-4.webp"
                                 },
                                 "children": []
                               }
@@ -179,7 +179,7 @@
                                 "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                                 "attributes": {
                                   "alt": "Demo 1",
-                                  "src": "/demo/demo-1.png"
+                                  "src": "/demo/demo-1.webp"
                                 },
                                 "children": []
                               }
@@ -233,7 +233,7 @@
                                     "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                                     "attributes": {
                                       "alt": "Poster 1 thumb",
-                                      "src": "/demo/poster-1.jpg"
+                                      "src": "/demo/poster-1.webp"
                                     },
                                     "children": []
                                   }
@@ -262,7 +262,7 @@
                                     "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                                     "attributes": {
                                       "alt": "Poster 2 thumb",
-                                      "src": "/demo/poster-2.jpg"
+                                      "src": "/demo/poster-2.webp"
                                     },
                                     "children": []
                                   }
@@ -291,7 +291,7 @@
                                     "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                                     "attributes": {
                                       "alt": "Poster 3 thumb",
-                                      "src": "/demo/poster-3.jpg"
+                                      "src": "/demo/poster-3.webp"
                                     },
                                     "children": []
                                   }
@@ -320,7 +320,7 @@
                                     "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                                     "attributes": {
                                       "alt": "Poster 4 thumb",
-                                      "src": "/demo/poster-4.jpg"
+                                      "src": "/demo/poster-4.webp"
                                     },
                                     "children": []
                                   }
@@ -349,7 +349,7 @@
                                     "style": "width: 100%; height: 100%; object-fit: cover; display: block;",
                                     "attributes": {
                                       "alt": "Demo 1 thumb",
-                                      "src": "/demo/demo-1.png"
+                                      "src": "/demo/demo-1.webp"
                                     },
                                     "children": []
                                   }

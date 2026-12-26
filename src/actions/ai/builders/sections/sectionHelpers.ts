@@ -38,21 +38,21 @@ export {
   mergeInlineStyleWithNested,
 };
 
-export const DEMO_AVATARS = ["/demo/avatar.png", "/demo/avatar-1.png"] as const;
+export const DEMO_AVATARS = ["/demo/avatar.webp", "/demo/avatar-1.webp"] as const;
 
 export const DEMO_SCREENSHOTS = [
-  "/demo/demo.png",
-  "/demo/demo-1.png",
-  "/demo/demo-2.png",
-  "/demo/demo-3.png",
-  "/demo/demo-4.png",
+  "/demo/demo.webp",
+  "/demo/demo-1.webp",
+  "/demo/demo-2.webp",
+  "/demo/demo-3.webp",
+  "/demo/demo-4.webp",
 ] as const;
 
 export const DEMO_POSTERS = [
-  "/demo/poster-1.jpg",
-  "/demo/poster-2.jpg",
-  "/demo/poster-3.jpg",
-  "/demo/poster-4.jpg",
+  "/demo/poster-1.webp",
+  "/demo/poster-2.webp",
+  "/demo/poster-3.webp",
+  "/demo/poster-4.webp",
 ] as const;
 
 export const DEMO_LOGOS = [

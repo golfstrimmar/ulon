@@ -133,7 +133,7 @@
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "E-commerce Platform",
-                              "src": "/demo/poster-1.jpg"
+                              "src": "/demo/poster-1.webp"
                             },
                             "children": []
                           }
@@ -190,7 +190,7 @@
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "Corporate Identity",
-                              "src": "/demo/poster-2.jpg"
+                              "src": "/demo/poster-2.webp"
                             },
                             "children": []
                           }
@@ -247,7 +247,7 @@
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "Mobile App UI",
-                              "src": "/demo/poster-3.jpg"
+                              "src": "/demo/poster-3.webp"
                             },
                             "children": []
                           }
@@ -304,7 +304,7 @@
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "Web Dashboard",
-                              "src": "/demo/poster-4.jpg"
+                              "src": "/demo/poster-4.webp"
                             },
                             "children": []
                           }
@@ -361,7 +361,7 @@
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "Minimalistic Logo",
-                              "src": "/demo/demo.png"
+                              "src": "/demo/demo.webp"
                             },
                             "children": []
                           }
@@ -418,7 +418,7 @@
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "UX Research Project",
-                              "src": "/demo/demo-1.png"
+                              "src": "/demo/demo-1.webp"
                             },
                             "children": []
                           }
@@ -475,7 +475,7 @@
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "Social Media Campaign",
-                              "src": "/demo/demo.png"
+                              "src": "/demo/demo.webp"
                             },
                             "children": []
                           }
@@ -532,7 +532,7 @@
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "Animated Brand Film",
-                              "src": "/demo/demo-1.png"
+                              "src": "/demo/demo-1.webp"
                             },
                             "children": []
                           }
@@ -589,7 +589,7 @@
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "SaaS Landing Page",
-                              "src": "/demo/poster-1.jpg"
+                              "src": "/demo/poster-1.webp"
                             },
                             "children": []
                           }

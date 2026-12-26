@@ -50,7 +50,7 @@
                             "style": "",
                             "attributes": {
                               "alt": "slider1.png",
-                              "src": "/demo/poster-1.jpg"
+                              "src": "/demo/poster-1.webp"
                             },
                             "children": []
                           }
@@ -181,7 +181,7 @@
                             "style": "",
                             "attributes": {
                               "alt": "shutterstock.png",
-                              "src": "/demo/poster-2.jpg"
+                              "src": "/demo/poster-2.webp"
                             },
                             "children": []
                           }

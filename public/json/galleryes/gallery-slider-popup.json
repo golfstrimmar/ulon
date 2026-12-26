@@ -100,7 +100,7 @@
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "slider1.png",
-                              "src": "/demo/demo-1.png"
+                              "src": "/demo/demo-1.webp"
                             },
                             "children": []
                           }
@@ -157,7 +157,7 @@
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "slider1.png",
-                              "src": "/demo/demo-2.png"
+                              "src": "/demo/demo-2.webp"
                             },
                             "children": []
                           }
@@ -214,7 +214,7 @@
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "slider1.png",
-                              "src": "/demo/demo.png"
+                              "src": "/demo/demo.webp"
                             },
                             "children": []
                           }
@@ -271,7 +271,7 @@
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "slider1.png",
-                              "src": "/demo/demo-3.png"
+                              "src": "/demo/demo-3.webp"
                             },
                             "children": []
                           }
@@ -328,7 +328,7 @@
                             "style": "height: 100%; width: 100%; object-fit: cover; position: absolute; top: 0; left: 0; display: block;",
                             "attributes": {
                               "alt": "slider1.png",
-                              "src": "/demo/demo-4.png"
+                              "src": "/demo/demo-4.webp"
                             },
                             "children": []
                           }
