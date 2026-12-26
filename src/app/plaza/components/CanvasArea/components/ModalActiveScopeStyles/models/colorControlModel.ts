@@ -328,3 +328,107 @@ export function extractScaleFromScss(scss: string): number {
 
   return 1;
 }
+
+function resolveCssVarExpression(
+  rawValue: string,
+  styleSources: CSSStyleDeclaration[],
+  depth = 0,
+  visited = new Set<string>(),
+): string {
+  const trimmed = rawValue.trim();
+  if (!trimmed || depth > 8 || !trimmed.includes("var(")) {
+    return trimmed;
+  }
+
+  return trimmed.replace(
+    /var\(\s*(--[a-zA-Z0-9_-]+)\s*(?:,\s*([^)]+))?\)/g,
+    (fullMatch, refVar: string, fallback?: string) => {
+      if (visited.has(refVar)) {
+        return fallback
+          ? resolveCssVarExpression(fallback, styleSources, depth + 1, visited)
+          : fullMatch;
+      }
+
+      let foundVal = "";
+      for (const styles of styleSources) {
+        const val = styles.getPropertyValue(refVar).trim();
+        if (val) {
+          foundVal = val;
+          break;
+        }
+      }
+
+      if (foundVal) {
+        const nextVisited = new Set(visited);
+        nextVisited.add(refVar);
+        return resolveCssVarExpression(
+          foundVal,
+          styleSources,
+          depth + 1,
+          nextVisited,
+        );
+      }
+
+      if (fallback) {
+        return resolveCssVarExpression(
+          fallback,
+          styleSources,
+          depth + 1,
+          visited,
+        );
+      }
+
+      return fullMatch;
+    },
+  );
+}
+
+/**
+ * Resolves token values against the live cascaded CSS custom properties
+ * in the preview iframe(s) (with document fallback) so palette swatches
+ * always match the actual rendered colors.
+ */
+export function resolveTokensWithLiveDom(tokens: ColorToken[]): ColorToken[] {
+  if (typeof window === "undefined" || tokens.length === 0) return tokens;
+
+  const styleSources: CSSStyleDeclaration[] = [];
+
+  document.querySelectorAll("iframe").forEach((iframe) => {
+    try {
+      const doc = iframe.contentDocument;
+      if (doc?.documentElement) {
+        const win = doc.defaultView || window;
+        styleSources.push(win.getComputedStyle(doc.documentElement));
+      }
+    } catch {}
+  });
+
+  if (document.documentElement) {
+    styleSources.push(window.getComputedStyle(document.documentElement));
+  }
+
+  if (styleSources.length === 0) return tokens;
+
+  return tokens.map((token) => {
+    if (!token.varName.startsWith("--")) return token;
+
+    let liveRaw = "";
+    for (const styles of styleSources) {
+      const val = styles.getPropertyValue(token.varName).trim();
+      if (val) {
+        liveRaw = val;
+        break;
+      }
+    }
+
+    const baseValue = liveRaw || token.value;
+    const visited = new Set<string>([token.varName]);
+    const resolved = resolveCssVarExpression(baseValue, styleSources, 0, visited);
+
+    if (!resolved || resolved === token.value) return token;
+    return {
+      ...token,
+      value: resolved,
+    };
+  });
+}

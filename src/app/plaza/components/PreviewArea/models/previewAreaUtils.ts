@@ -1,5 +1,8 @@
 import type { HtmlNode } from "@/types/HtmlNode";
-import { findNodeInTree } from "@/app/plaza/components/CanvasArea/models/canvasModel";
+import {
+  findNodeInTree,
+  resolveIsolatedNodes,
+} from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import { compileScssToCss } from "@/lib/scssCompiler";
 import { prepareScriptsForExecution } from "@/lib/jsCompiler";
 
@@ -32,14 +35,13 @@ export function resolvePreviewNodes(
   fullNodes: HtmlNode[],
   collapsedKeys: Set<string>,
   activeSectionKey: string | null,
+  isolatedExtraKeys: string[] = [],
 ): HtmlNode[] {
   if (!Array.isArray(fullNodes) || fullNodes.length === 0) return [];
 
-  let scopedNodes = fullNodes;
-  if (activeSectionKey) {
-    const isolated = findNodeInTree(fullNodes, activeSectionKey);
-    if (isolated) scopedNodes = [isolated];
-  }
+  const scopedNodes =
+    resolveIsolatedNodes(fullNodes, activeSectionKey, isolatedExtraKeys) ??
+    fullNodes;
 
   return filterVisibleNodes(scopedNodes, collapsedKeys);
 }

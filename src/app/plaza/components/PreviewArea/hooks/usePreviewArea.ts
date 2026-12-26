@@ -170,6 +170,7 @@ export function usePreviewAreaProviderState() {
   const currentJson = useCanvasStore((s) => s.currentJson);
   const collapsedKeys = useCanvasStore((s) => s.collapsedKeys);
   const activeSectionKey = useCanvasStore((s) => s.activeSectionKey);
+  const isolatedExtraKeys = useCanvasStore((s) => s.isolatedExtraKeys);
 
   const [srcDoc, setSrcDoc] = useState<string>("");
   const [isEmpty, setIsEmpty] = useState<boolean>(true);
@@ -404,6 +405,7 @@ export function usePreviewAreaProviderState() {
           nodesToRender,
           storeState.collapsedKeys ?? collapsed,
           storeState.activeSectionKey ?? activeSection,
+          storeState.isolatedExtraKeys ?? [],
         );
         const nextHtml =
           visibleNodes.length > 0 ? renderTree(visibleNodes) : "";
@@ -603,6 +605,7 @@ export function usePreviewAreaProviderState() {
             nodes,
             useCanvasStore.getState().collapsedKeys,
             useCanvasStore.getState().activeSectionKey,
+            useCanvasStore.getState().isolatedExtraKeys,
           );
           if (visibleNodes.length > 0) {
             initialHtml = renderTree(visibleNodes);
@@ -665,7 +668,13 @@ export function usePreviewAreaProviderState() {
     const fullNodes =
       currentJson.length > 0 ? currentJson : latestFullNodesRef.current;
     void applyNodesToPreview(fullNodes, collapsedKeys, activeSectionKey);
-  }, [currentJson, collapsedKeys, activeSectionKey, applyNodesToPreview]);
+  }, [
+    currentJson,
+    collapsedKeys,
+    activeSectionKey,
+    isolatedExtraKeys,
+    applyNodesToPreview,
+  ]);
 
   useEffect(() => {
     const handleStylesUpdate = async (e: Event) => {

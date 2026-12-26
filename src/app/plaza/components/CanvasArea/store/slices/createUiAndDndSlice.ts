@@ -26,6 +26,7 @@ export const createUiAndDndSlice: StateCreator<
   clickedKey: null,
   hoveredKey: null,
   activeSectionKey: null,
+  isolatedExtraKeys: [],
   hudMessage: null,
 
   activeBreakpointId: "full",
@@ -49,7 +50,7 @@ export const createUiAndDndSlice: StateCreator<
   setClickedKey: (key) => set({ clickedKey: key }),
   setHoveredKey: (key) => set({ hoveredKey: key }),
   setActiveSectionKey: (key) => {
-    set({ activeSectionKey: key });
+    set({ activeSectionKey: key, isolatedExtraKeys: [] });
   },
 
   toggleCollapseKey: (key) => {

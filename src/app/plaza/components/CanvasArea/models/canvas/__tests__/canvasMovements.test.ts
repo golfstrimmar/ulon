@@ -8,6 +8,7 @@ import {
   replaceMarkerWithNodes,
   prepareAppendedNodes,
   isMarkerNode,
+  resolveIsolatedNodes,
 } from "../../canvasModel";
 
 const makeNode = (
@@ -112,5 +113,46 @@ describe("Plaza marker flow", () => {
     expect(result.extractedScss).toContain(".hero");
     expect(result.addedRightKeys).toHaveLength(1);
     expect(findMarkerKeyInTree(result.nextTree)).toBe(marker._key);
+  });
+
+  it("inserts appended nodes right after insertAfterKey when isolated", () => {
+    const currentTree = [
+      makeNode("sec-1"),
+      makeNode("sec-2"),
+      makeNode("sec-3"),
+    ];
+    const raw = makeNode("inserted-1", { text: "New" });
+
+    const result = prepareAppendedNodes(currentTree, raw, true, {
+      insertAfterKey: "sec-1",
+      insertAfterInRightPane: false,
+    });
+
+    expect(result.insertedAfterKey).toBe("sec-1");
+    expect(result.insertedNodeKeys).toEqual(["inserted-1"]);
+    expect(result.addedRightKeys).toEqual([]);
+    expect(result.nextTree.map((n) => n._key)).toEqual([
+      "sec-1",
+      "inserted-1",
+      "sec-2",
+      "sec-3",
+    ]);
+  });
+
+  it("resolves isolated node with extra inserted nodes and avoids duplicates if moved inside", () => {
+    const childMovedInside = makeNode("extra-1");
+    const tree = [
+      makeNode("sec-1", { children: [childMovedInside] }),
+      makeNode("extra-2"),
+      makeNode("sec-2"),
+    ];
+
+    const resolved = resolveIsolatedNodes(tree, "sec-1", [
+      "extra-1",
+      "extra-2",
+      "missing-key",
+    ]);
+
+    expect(resolved?.map((n) => n._key)).toEqual(["sec-1", "extra-2"]);
   });
 });

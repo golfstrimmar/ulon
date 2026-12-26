@@ -4,6 +4,8 @@ import {
   ensureUniqueKeys,
   collectAllTreeKeys,
   collectAllDescendantKeys,
+  findNodeInTree,
+  insertNodesAdjacent,
 } from "./treeUtils";
 import { extractStylesAndScriptsFromNodes } from "./stylesAndScriptsUtils";
 
@@ -80,6 +82,8 @@ export function prepareAppendedNodes(
     markerKey?: string | null;
     keepMarker?: boolean;
     markerInRightPane?: boolean;
+    insertAfterKey?: string | null;
+    insertAfterInRightPane?: boolean;
     existingScss?: string;
     existingJs?: string;
   },
@@ -89,6 +93,8 @@ export function prepareAppendedNodes(
   extractedScripts: { name: string; code: string }[];
   addedRightKeys: string[];
   replacedMarkerKey: string | null;
+  insertedAfterKey: string | null;
+  insertedNodeKeys: string[];
 } {
   const nodes: HtmlNode[] = Array.isArray(rawData) ? rawData : [rawData];
   const { cleanNodes, extractedScss, extractedScripts } =
@@ -99,9 +105,13 @@ export function prepareAppendedNodes(
 
   const existingKeys = collectAllTreeKeys(currentTree);
   const nodesWithUniqueKeys = ensureUniqueKeys(cleanNodes, existingKeys);
+  const insertedNodeKeys = nodesWithUniqueKeys
+    .map((n) => getNodeKey(n))
+    .filter(Boolean);
 
   let nextTree: HtmlNode[];
   let replacedMarkerKey: string | null = null;
+  let insertedAfterKey: string | null = null;
 
   if (markerOptions?.markerKey) {
     const res = replaceMarkerWithNodes(
@@ -113,16 +123,40 @@ export function prepareAppendedNodes(
     if (res.replaced) {
       nextTree = res.nextTree;
       replacedMarkerKey = markerOptions.markerKey;
+    } else if (
+      markerOptions?.insertAfterKey &&
+      findNodeInTree(currentTree, markerOptions.insertAfterKey)
+    ) {
+      nextTree = insertNodesAdjacent(
+        currentTree,
+        markerOptions.insertAfterKey,
+        nodesWithUniqueKeys,
+        "after",
+      );
+      insertedAfterKey = markerOptions.insertAfterKey;
     } else {
       nextTree = [...currentTree, ...nodesWithUniqueKeys];
     }
+  } else if (
+    markerOptions?.insertAfterKey &&
+    findNodeInTree(currentTree, markerOptions.insertAfterKey)
+  ) {
+    nextTree = insertNodesAdjacent(
+      currentTree,
+      markerOptions.insertAfterKey,
+      nodesWithUniqueKeys,
+      "after",
+    );
+    insertedAfterKey = markerOptions.insertAfterKey;
   } else {
     nextTree = [...currentTree, ...nodesWithUniqueKeys];
   }
 
   const shouldAddToRight = replacedMarkerKey
     ? Boolean(markerOptions?.markerInRightPane)
-    : isSplit;
+    : insertedAfterKey
+      ? Boolean(markerOptions?.insertAfterInRightPane)
+      : isSplit;
 
   const addedRightKeys: string[] = [];
   if (shouldAddToRight) {
@@ -137,5 +171,7 @@ export function prepareAppendedNodes(
     extractedScripts,
     addedRightKeys,
     replacedMarkerKey,
+    insertedAfterKey,
+    insertedNodeKeys,
   };
 }

@@ -22,6 +22,7 @@ import {
   buildColorWithAlpha,
   extractBlurFromScss,
   extractScaleFromScss,
+  resolveTokensWithLiveDom,
 } from "../models/colorControlModel";
 
 export type { ColorToken, ColorTarget, BlurTarget };
@@ -41,6 +42,7 @@ export function useColorControl({
   const [target, setTarget] = useState<ColorTarget | null>(null);
   const [githubTokens, setGithubTokens] = useState<ColorToken[]>([]);
   const [dbTokens, setDbTokens] = useState<ColorToken[]>([]);
+  const [liveResolveTick, setLiveResolveTick] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
 
@@ -121,18 +123,44 @@ export function useColorControl({
       const scssColors = extractColorVariablesFromScss(currentGlobalScss);
 
       if (scssColors.length > 0) {
-        const dbVarNames = new Set(vars.map((v) => v.split(":")[0].trim()));
-        const hasMissingInDb = scssColors.some(
-          (sc) => !dbVarNames.has(sc.split(":")[0].trim()),
-        );
+        const varMap = new Map<string, string>();
+        const orderedNames: string[] = [];
 
-        if (vars.length === 0 || hasMissingInDb) {
-          vars = scssColors;
+        for (const entry of vars) {
+          const m = entry
+            .trim()
+            .match(/^(\$|--)?([a-zA-Z0-9_-]+)\s*:\s*([^;]+)/);
+          if (m) {
+            const name = `--${m[2].trim()}`;
+            if (!varMap.has(name)) orderedNames.push(name);
+            varMap.set(name, m[3].trim());
+          }
+        }
+
+        let changed = vars.length === 0;
+        for (const sc of scssColors) {
+          const m = sc.trim().match(/^(--[a-zA-Z0-9_-]+)\s*:\s*([^;]+)/);
+          if (!m) continue;
+          const name = m[1].trim();
+          const val = m[2].trim();
+          if (!varMap.has(name)) {
+            orderedNames.push(name);
+            varMap.set(name, val);
+            changed = true;
+          } else if (varMap.get(name) !== val) {
+            varMap.set(name, val);
+            changed = true;
+          }
+        }
+
+        if (changed) {
+          vars = orderedNames.map((name) => `${name}: ${varMap.get(name)};`);
           await saveColorVariables(vars);
         }
       }
 
       setDbTokens(parseDbVariablesToTokens(vars));
+      setLiveResolveTick((v) => v + 1);
     } catch (err) {
       console.error("[useColorControl] DB load error:", err);
     }
@@ -140,20 +168,28 @@ export function useColorControl({
 
   useEffect(() => {
     void loadDbTokens();
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const scheduleLiveRefresh = () => {
+      setLiveResolveTick((v) => v + 1);
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        setLiveResolveTick((v) => v + 1);
+      }, 80);
+    };
 
     const handleSaved = (e: CustomEvent<string[]>) => {
       if (Array.isArray(e.detail)) {
         setDbTokens(parseDbVariablesToTokens(e.detail));
+        scheduleLiveRefresh();
       } else {
         void loadDbTokens();
       }
     };
 
-    const handleStylesUpdated = (e: CustomEvent<string>) => {
-      const scss = typeof e.detail === "string" ? e.detail : "";
-      if (scss && scss.includes("$color-")) {
-        void loadDbTokens();
-      }
+    const handleStylesUpdated = () => {
+      void loadDbTokens();
+      scheduleLiveRefresh();
     };
 
     window.addEventListener("figma_colors:saved", handleSaved as EventListener);
@@ -163,6 +199,7 @@ export function useColorControl({
     );
 
     return () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
       window.removeEventListener(
         "figma_colors:saved",
         handleSaved as EventListener,
@@ -173,6 +210,11 @@ export function useColorControl({
       );
     };
   }, [loadDbTokens]);
+
+  useEffect(() => {
+    if (!target) return;
+    setLiveResolveTick((v) => v + 1);
+  }, [target, currentScssText]);
 
   const handleClearDbColors = useCallback(async () => {
     try {
@@ -215,6 +257,7 @@ export function useColorControl({
 
         const cssText = await res.text();
         const parsed: ColorToken[] = [];
+        const seenVars = new Set<string>();
         const regex = /(--[a-zA-Z0-9_-]+)\s*:\s*([^;]+);/g;
         let match;
 
@@ -223,10 +266,12 @@ export function useColorControl({
           const rawValue = match[2].trim();
 
           if (
-            rawValue.startsWith("#") ||
-            rawValue.startsWith("rgb") ||
-            rawValue.startsWith("hsl")
+            !seenVars.has(varName) &&
+            (rawValue.startsWith("#") ||
+              rawValue.startsWith("rgb") ||
+              rawValue.startsWith("hsl"))
           ) {
+            seenVars.add(varName);
             parsed.push({
               name: varName.replace(/^--/, ""),
               varName,
@@ -251,9 +296,19 @@ export function useColorControl({
     };
   }, []);
 
+  const resolvedDbTokens = useMemo(() => {
+    void liveResolveTick;
+    return resolveTokensWithLiveDom(dbTokens);
+  }, [dbTokens, liveResolveTick]);
+
+  const resolvedGithubTokens = useMemo(() => {
+    void liveResolveTick;
+    return resolveTokensWithLiveDom(githubTokens);
+  }, [githubTokens, liveResolveTick]);
+
   const allTokens = useMemo(
-    () => [...dbTokens, ...githubTokens],
-    [dbTokens, githubTokens],
+    () => [...resolvedDbTokens, ...resolvedGithubTokens],
+    [resolvedDbTokens, resolvedGithubTokens],
   );
 
   const findTokenByIdentifier = useCallback(
@@ -488,8 +543,8 @@ export function useColorControl({
     target,
     setTarget,
     handleClose: () => setTarget(null),
-    dbTokens,
-    githubTokens,
+    dbTokens: resolvedDbTokens,
+    githubTokens: resolvedGithubTokens,
     allTokens,
     activeColors,
     colorAlpha,

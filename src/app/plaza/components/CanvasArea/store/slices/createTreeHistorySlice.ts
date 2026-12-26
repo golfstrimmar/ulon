@@ -146,6 +146,9 @@ function buildRestoredTreeState(state: CanvasState, targetNodes: HtmlNode[]) {
         ? state.hoveredKey
         : null,
     activeSectionKey: nextActiveSection,
+    isolatedExtraKeys: nextActiveSection
+      ? state.isolatedExtraKeys.filter((k) => validKeys.has(k))
+      : [],
     armedDonorKey:
       state.armedDonorKey && validKeys.has(state.armedDonorKey)
         ? state.armedDonorKey
@@ -194,6 +197,9 @@ function pruneRemovedKeys(state: CanvasState, removedSet: Set<string>) {
     activeSectionKey: removedSet.has(state.activeSectionKey || "")
       ? null
       : state.activeSectionKey,
+    isolatedExtraKeys: removedSet.has(state.activeSectionKey || "")
+      ? []
+      : state.isolatedExtraKeys.filter((k) => !removedSet.has(k)),
     templateSlotKeys: state.templateSlotKeys.filter((k) => !removedSet.has(k)),
     activeCloneSlotKeys: state.activeCloneSlotKeys.filter(
       (k) => !removedSet.has(k),
@@ -526,6 +532,7 @@ export const createTreeHistorySlice: StateCreator<
       clickedKey: null,
       hoveredKey: null,
       activeSectionKey: null,
+      isolatedExtraKeys: [],
       armedDonorKey: null,
       selectedKeys: new Set(),
       collapsedKeys: nextCollapsed,
@@ -541,9 +548,31 @@ export const createTreeHistorySlice: StateCreator<
 
   appendRawNodes: async (raw: HtmlNode | HtmlNode[]) => {
     try {
-      const { currentJson, isSplit, rightKeys, keepMarkerAfterInsert } = get();
+      const {
+        currentJson,
+        isSplit,
+        rightKeys,
+        keepMarkerAfterInsert,
+        activeSectionKey,
+        isolatedExtraKeys,
+      } = get();
       const markerKey = findMarkerKeyInTree(currentJson);
       const markerInRightPane = Boolean(markerKey && rightKeys.has(markerKey));
+
+      let insertAfterKey: string | null = null;
+      if (!markerKey && activeSectionKey) {
+        const lastValidExtra = [...isolatedExtraKeys]
+          .reverse()
+          .find((k) => Boolean(findNodeInTree(currentJson, k)));
+        if (lastValidExtra) {
+          insertAfterKey = lastValidExtra;
+        } else if (findNodeInTree(currentJson, activeSectionKey)) {
+          insertAfterKey = activeSectionKey;
+        }
+      }
+      const insertAfterInRightPane = Boolean(
+        insertAfterKey && rightKeys.has(insertAfterKey),
+      );
 
       const [existingScss, existingJs] = await Promise.all([
         getGlobalScss().catch(() => ""),
@@ -556,10 +585,14 @@ export const createTreeHistorySlice: StateCreator<
         extractedScripts,
         addedRightKeys,
         replacedMarkerKey,
+        insertedAfterKey,
+        insertedNodeKeys,
       } = prepareAppendedNodes(currentJson, raw, isSplit, {
         markerKey,
         keepMarker: keepMarkerAfterInsert,
         markerInRightPane,
+        insertAfterKey,
+        insertAfterInRightPane,
         existingScss: existingScss || "",
         existingJs: existingJs || "",
       });
@@ -591,7 +624,8 @@ export const createTreeHistorySlice: StateCreator<
 
       if (
         addedRightKeys.length > 0 ||
-        (replacedMarkerKey && !keepMarkerAfterInsert)
+        (replacedMarkerKey && !keepMarkerAfterInsert) ||
+        (insertedAfterKey && insertedNodeKeys.length > 0)
       ) {
         set((state) => {
           const next = new Set(state.rightKeys);
@@ -599,8 +633,20 @@ export const createTreeHistorySlice: StateCreator<
             next.delete(replacedMarkerKey);
           }
           addedRightKeys.forEach((k) => next.add(k));
+          const nextIsolatedExtraKeys =
+            insertedAfterKey &&
+            insertedNodeKeys.length > 0 &&
+            state.activeSectionKey
+              ? [
+                  ...state.isolatedExtraKeys.filter(
+                    (k) => !insertedNodeKeys.includes(k),
+                  ),
+                  ...insertedNodeKeys,
+                ]
+              : state.isolatedExtraKeys;
           return {
             rightKeys: next,
+            isolatedExtraKeys: nextIsolatedExtraKeys,
             clickedKey:
               replacedMarkerKey &&
               !keepMarkerAfterInsert &&

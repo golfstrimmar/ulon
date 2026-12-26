@@ -23,6 +23,7 @@ import {
   isPointInsideElement,
   splitWorkspaceNodes,
   findNodeInTree,
+  resolveIsolatedNodes,
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import { DB_KEY } from "@/app/plaza/components/CanvasArea/constants/theme";
 import {
@@ -62,6 +63,7 @@ export function useCanvasArea() {
   const isSplit = useCanvasStore((s) => s.isSplit);
   const rightKeys = useCanvasStore((s) => s.rightKeys);
   const activeSectionKey = useCanvasStore((s) => s.activeSectionKey);
+  const isolatedExtraKeys = useCanvasStore((s) => s.isolatedExtraKeys);
 
   // ─────🔹 Контроллеры DnD и Marquee
   useCanvasDnD();
@@ -126,10 +128,13 @@ export function useCanvasArea() {
 
   // ─────🔹 Изоляция выбранной секции/ноды на канвасе
   const displayedLeftNodes = useMemo(() => {
-    if (!activeSectionKey) return leftNodes;
-    const target = findNodeInTree(leftNodes, activeSectionKey);
-    return target ? [target] : leftNodes;
-  }, [leftNodes, activeSectionKey]);
+    const isolated = resolveIsolatedNodes(
+      leftNodes,
+      activeSectionKey,
+      isolatedExtraKeys,
+    );
+    return isolated ?? leftNodes;
+  }, [leftNodes, activeSectionKey, isolatedExtraKeys]);
 
   // ─────🔹 Загрузка при монтировании
   const jsonDownload = async () => {

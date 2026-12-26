@@ -495,3 +495,36 @@ export function splitWorkspaceNodes(
     rightNodes: extractNodesByKeys(currentJson, rightKeys),
   };
 }
+
+/**
+ * Resolves the visible nodes when a section/node is isolated on the canvas,
+ * including any extra nodes inserted right after it during isolation.
+ */
+export function resolveIsolatedNodes(
+  nodes: HtmlNode[],
+  activeSectionKey: string | null,
+  isolatedExtraKeys: string[] = [],
+): HtmlNode[] | null {
+  if (!activeSectionKey) return null;
+  const isolated = findNodeInTree(nodes, activeSectionKey);
+  if (!isolated) return null;
+
+  if (!isolatedExtraKeys || isolatedExtraKeys.length === 0) {
+    return [isolated];
+  }
+
+  const includedKeys = new Set<string>(collectAllDescendantKeys(isolated));
+  const result: HtmlNode[] = [isolated];
+
+  for (const key of isolatedExtraKeys) {
+    if (!key || includedKeys.has(key)) continue;
+    const extra = findNodeInTree(nodes, key);
+    if (!extra) continue;
+    result.push(extra);
+    for (const descKey of collectAllDescendantKeys(extra)) {
+      includedKeys.add(descKey);
+    }
+  }
+
+  return result;
+}

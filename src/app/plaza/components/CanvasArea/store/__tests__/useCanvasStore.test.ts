@@ -52,6 +52,7 @@ describe("useCanvasStore", () => {
       collapsedKeys: new Set(),
       selectedKeys: new Set(),
       activeSectionKey: null,
+      isolatedExtraKeys: [],
       clickedKey: null,
     });
   });
@@ -102,5 +103,27 @@ describe("useCanvasStore", () => {
     expect(useCanvasStore.getState().currentJson[0].text).toBe("v2");
     expect(useCanvasStore.getState().canUndo).toBe(true);
     expect(useCanvasStore.getState().canRedo).toBe(false);
+  });
+
+  it("appends new nodes right after isolated activeSectionKey and tracks isolatedExtraKeys", async () => {
+    const tree = [makeNode("s1"), makeNode("s2"), makeNode("s3")];
+    useCanvasStore.getState().setCurrentJson(tree);
+    useCanvasStore.getState().setActiveSectionKey("s1");
+
+    await useCanvasStore.getState().appendRawNodes(makeNode("new-1"));
+    await useCanvasStore.getState().appendRawNodes(makeNode("new-2"));
+
+    const state = useCanvasStore.getState();
+    expect(state.currentJson.map((n) => n._key)).toEqual([
+      "s1",
+      "new-1",
+      "new-2",
+      "s2",
+      "s3",
+    ]);
+    expect(state.isolatedExtraKeys).toEqual(["new-1", "new-2"]);
+
+    useCanvasStore.getState().setActiveSectionKey(null);
+    expect(useCanvasStore.getState().isolatedExtraKeys).toEqual([]);
   });
 });

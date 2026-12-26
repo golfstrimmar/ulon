@@ -105,6 +105,7 @@ export interface UiAndDndSlice {
   clickedKey: string | null;
   hoveredKey: string | null;
   activeSectionKey: string | null;
+  isolatedExtraKeys: string[];
   hudMessage: { text: string; type: "info" | "warning" | "success" } | null;
 
   activeBreakpointId: BreakpointId;
