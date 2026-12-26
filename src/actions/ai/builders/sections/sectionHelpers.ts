@@ -235,8 +235,8 @@ export function makeButtonLinkNode(
   btn.children = [];
   btn.style =
     variant === "primary"
-      ? `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; text-decoration: none; box-shadow: ${t.shadow}; transition: background 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); transform: translateY(-1px); }`
-      : `--btn-bg: ${t.surface}; --btn-hover: ${t.surfaceAlt}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; text-decoration: none; ${t.backdropCss} transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; transform: translateY(-1px); }`;
+      ? `display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: ${t.primary}; color: ${t.onPrimary}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; text-decoration: none; box-shadow: ${t.shadow}; transition: background 0.2s ease, transform 0.15s ease; &:hover { background: ${t.primaryHover}; transform: translateY(-1px); }`
+      : `display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: ${t.surface}; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; text-decoration: none; ${t.backdropCss} transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: ${t.surfaceAlt}; border-color: ${t.primary}; transform: translateY(-1px); }`;
   return btn;
 }
 
@@ -247,7 +247,7 @@ const ACTION_LABEL_RE =
   /(book|order|request|trial|start|get started|sign\s?up|register|join|apply|consult|demo|assessment|buy|select|choose|заказ|заяв|брон|запис|попроб|начат|регистр|консульт|демо|оформ|купить|выбрать|связ)/i;
 
 const NAV_SECTION_HREF_RE =
-  /^#(features|pricing|faq|reviews|testimonials|about|stats|services|cases|steps|blog|team|logos|integrations|roadmap|story|comparison|top)$/i;
+  /^#(features|pricing|faq|reviews|testimonials|about|stats|services|cases|steps|blog|team|logos|integrations|roadmap|story|comparison|top|get-started|calculator|platform|partners|articles|launch|guide)$/i;
 
 export function shouldUseActionModal(label?: string, href?: string): boolean {
   const cleanHref = (href || "").trim();
@@ -265,6 +265,33 @@ export function shouldUseActionModal(label?: string, href?: string): boolean {
     return true;
   }
   return ACTION_LABEL_RE.test(label || "");
+}
+
+function assignUniqueFormControlIds(
+  nodes: HtmlNode[],
+  idMap: Map<string, string>,
+): void {
+  for (const node of nodes) {
+    if (node.attributes) {
+      if (node.attributes.id) {
+        const oldId = node.attributes.id;
+        if (!idMap.has(oldId)) {
+          idMap.set(oldId, makeUid(oldId));
+        }
+        node.attributes.id = idMap.get(oldId)!;
+      }
+      if (node.attributes.for) {
+        const oldFor = node.attributes.for;
+        if (!idMap.has(oldFor)) {
+          idMap.set(oldFor, makeUid(oldFor));
+        }
+        node.attributes.for = idMap.get(oldFor)!;
+      }
+    }
+    if (Array.isArray(node.children)) {
+      assignUniqueFormControlIds(node.children, idMap);
+    }
+  }
 }
 
 export function makeModalTriggerBlock(params: {
@@ -305,6 +332,8 @@ export function makeModalTriggerBlock(params: {
   );
   const formScripts = rawForm.filter((n) => n.tag === "script");
 
+  assignUniqueFormControlIds([formRoot], new Map<string, string>());
+
   const modalId = makeUid("action-modal");
   const openBtn = findNodeByClass(modalRoot.children || [], "btn-open");
   if (openBtn) {
@@ -314,8 +343,8 @@ export function makeModalTriggerBlock(params: {
     openBtn.style =
       buttonStyle ||
       (variant === "primary"
-        ? `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; text-decoration: none; box-shadow: ${t.shadow}; transition: background 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); transform: translateY(-1px); }`
-        : `--btn-bg: ${t.surface}; --btn-hover: ${t.surfaceAlt}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; text-decoration: none; ${t.backdropCss} transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; transform: translateY(-1px); }`);
+        ? `display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: ${t.primary}; color: ${t.onPrimary}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; text-decoration: none; box-shadow: ${t.shadow}; transition: background 0.2s ease, transform 0.15s ease; &:hover { background: ${t.primaryHover}; transform: translateY(-1px); }`
+        : `display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: ${t.surface}; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; text-decoration: none; ${t.backdropCss} transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: ${t.surfaceAlt}; border-color: ${t.primary}; transform: translateY(-1px); }`);
   }
 
   if (containerStyle) {
@@ -809,20 +838,77 @@ export function normalizeLegacyTemplateVars(
 ): HtmlNode {
   const t = theme.css!;
   let style = node.style || "";
-  style = style
-    .replace(/var\(\s*--color-white\s*,\s*#ffffff\s*\)/gi, t.surface)
-    .replace(/var\(\s*--color-white\s*\)/gi, t.surface)
-    .replace(/var\(\s*--navy-900\s*,\s*#0f172a\s*\)/gi, t.title)
-    .replace(/var\(\s*--navy-600\s*\)/gi, t.primary)
-    .replace(/var\(\s*--slate-500\s*\)/gi, t.text)
-    .replace(/var\(\s*--purple-100\s*,\s*#f3e8ff\s*\)/gi, t.surface)
-    .replace(/var\(\s*--accent\s*,\s*#2563eb\s*\)/gi, t.primary)
-    .replace(/var\(\s*--accent-hover\s*,\s*#1d4ed8\s*\)/gi, t.primaryHover)
-    .replace(/var\(\s*--border-color\s*,\s*[^)]+\)/gi, t.border)
-    .replace(
-      /--gallery-card-radius:\s*12px;/gi,
-      `--gallery-card-radius: ${t.radius};`,
-    );
+
+  if (style) {
+    const legacyVarMap: Array<[RegExp, string]> = [
+      [
+        /--(?:modal|form|input|textarea|check|btn|menu|banner|field|slider|contact|select)-[a-z0-9-]+\s*:\s*[^;]+;?\s*/gi,
+        "",
+      ],
+      [/var\(\s*--modal-bg(?:\s*,[^)]+)?\s*\)/gi, t.surface],
+      [/var\(\s*--modal-surface-alt(?:\s*,[^)]+)?\s*\)/gi, t.surfaceAlt],
+      [/var\(\s*--modal-text(?:\s*,[^)]+)?\s*\)/gi, t.title],
+      [/var\(\s*--modal-muted(?:\s*,[^)]+)?\s*\)/gi, t.text],
+      [/var\(\s*--modal-border(?:\s*,[^)]+)?\s*\)/gi, t.border],
+      [/var\(\s*--modal-accent-hover(?:\s*,[^)]+)?\s*\)/gi, t.primaryHover],
+      [/var\(\s*--modal-accent(?:\s*,[^)]+)?\s*\)/gi, t.primary],
+      [/var\(\s*--modal-on-accent(?:\s*,[^)]+)?\s*\)/gi, t.onPrimary],
+      [/var\(\s*--modal-backdrop(?:\s*,[^)]+)?\s*\)/gi, t.overlay],
+      [/var\(\s*--modal-radius(?:\s*,[^)]+)?\s*\)/gi, t.radius],
+      [/var\(\s*--form-bg(?:\s*,[^)]+)?\s*\)/gi, t.bg],
+      [/var\(\s*--form-surface-alt(?:\s*,[^)]+)?\s*\)/gi, t.surfaceAlt],
+      [/var\(\s*--form-surface(?:\s*,[^)]+)?\s*\)/gi, t.surface],
+      [/var\(\s*--form-text(?:\s*,[^)]+)?\s*\)/gi, t.title],
+      [/var\(\s*--form-muted(?:\s*,[^)]+)?\s*\)/gi, t.text],
+      [/var\(\s*--form-border(?:\s*,[^)]+)?\s*\)/gi, t.border],
+      [/var\(\s*--form-accent-hover(?:\s*,[^)]+)?\s*\)/gi, t.primaryHover],
+      [/var\(\s*--form-accent(?:\s*,[^)]+)?\s*\)/gi, t.primary],
+      [/var\(\s*--form-on-accent(?:\s*,[^)]+)?\s*\)/gi, t.onPrimary],
+      [/var\(\s*--input-bg(?:\s*,[^)]+)?\s*\)/gi, t.surface],
+      [/var\(\s*--input-border(?:\s*,[^)]+)?\s*\)/gi, t.border],
+      [/var\(\s*--input-accent(?:\s*,[^)]+)?\s*\)/gi, t.primary],
+      [/var\(\s*--input-text(?:\s*,[^)]+)?\s*\)/gi, t.title],
+      [/var\(\s*--input-muted(?:\s*,[^)]+)?\s*\)/gi, t.text],
+      [/var\(\s*--textarea-bg(?:\s*,[^)]+)?\s*\)/gi, t.surface],
+      [/var\(\s*--textarea-border(?:\s*,[^)]+)?\s*\)/gi, t.border],
+      [/var\(\s*--textarea-accent(?:\s*,[^)]+)?\s*\)/gi, t.primary],
+      [/var\(\s*--textarea-text(?:\s*,[^)]+)?\s*\)/gi, t.title],
+      [/var\(\s*--textarea-muted(?:\s*,[^)]+)?\s*\)/gi, t.text],
+      [/var\(\s*--check-border(?:\s*,[^)]+)?\s*\)/gi, t.text],
+      [/var\(\s*--check-active(?:\s*,[^)]+)?\s*\)/gi, t.primary],
+      [/var\(\s*--check-on-active(?:\s*,[^)]+)?\s*\)/gi, t.onPrimary],
+      [/var\(\s*--check-text(?:\s*,[^)]+)?\s*\)/gi, t.title],
+      [/var\(\s*--btn-bg(?:\s*,[^)]+)?\s*\)/gi, t.primary],
+      [/var\(\s*--btn-border(?:\s*,[^)]+)?\s*\)/gi, t.border],
+      [/var\(\s*--btn-color(?:\s*,[^)]+)?\s*\)/gi, t.onPrimary],
+      [/var\(\s*--btn-hover-bg(?:\s*,[^)]+)?\s*\)/gi, t.primaryHover],
+      [/var\(\s*--btn-hover-border(?:\s*,[^)]+)?\s*\)/gi, t.accent],
+      [/var\(\s*--btn-hover(?:\s*,[^)]+)?\s*\)/gi, t.primaryHover],
+      [/var\(\s*--btn-active-bg(?:\s*,[^)]+)?\s*\)/gi, t.accent],
+      [/var\(\s*--btn-icon-bg(?:\s*,[^)]+)?\s*\)/gi, t.accent],
+      [/var\(\s*--btn-icon-color(?:\s*,[^)]+)?\s*\)/gi, t.onPrimary],
+      [/var\(\s*--btn-radius(?:\s*,[^)]+)?\s*\)/gi, t.radiusBtn],
+      [/var\(\s*--color-white\s*,\s*#ffffff\s*\)/gi, t.surface],
+      [/var\(\s*--color-white\s*\)/gi, t.surface],
+      [/var\(\s*--navy-900\s*,\s*#0f172a\s*\)/gi, t.title],
+      [/var\(\s*--navy-600\s*\)/gi, t.primary],
+      [/var\(\s*--slate-500\s*\)/gi, t.text],
+      [/var\(\s*--purple-100\s*,\s*#f3e8ff\s*\)/gi, t.surface],
+      [/var\(\s*--accent\s*,\s*#2563eb\s*\)/gi, t.primary],
+      [/var\(\s*--accent-hover\s*,\s*#1d4ed8\s*\)/gi, t.primaryHover],
+      [/var\(\s*--border-color\s*,\s*[^)]+\)/gi, t.border],
+      [
+        /--gallery-card-radius:\s*12px;/gi,
+        `--gallery-card-radius: ${t.radius};`,
+      ],
+    ];
+
+    for (const [re, replacement] of legacyVarMap) {
+      style = style.replace(re, replacement);
+    }
+
+    style = style.replace(/\s{2,}/g, " ").trim();
+  }
 
   return {
     ...node,

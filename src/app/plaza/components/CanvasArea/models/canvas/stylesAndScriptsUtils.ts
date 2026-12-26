@@ -162,6 +162,15 @@ const PRESERVED_UTILITY_PREFIXES = [
   "blur-",
 ];
 
+function hashCssBody(input: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36).padStart(6, "0");
+}
+
 function isNonExtractableClass(cls: string): boolean {
   if (!cls || cls.includes(":")) return true;
   if (SHARED_NON_EXTRACT_CLASSES.has(cls)) return true;
@@ -220,6 +229,44 @@ function splitDeclarationsOutsideParens(text: string): string[] {
   const tail = text.slice(start).trim();
   if (tail) decls.push(tail);
   return decls;
+}
+
+function deduplicateFlatDeclarations(flatText: string): string {
+  const decls = splitDeclarationsOutsideParens(flatText);
+  if (decls.length <= 1) return flatText;
+
+  const propOrder: string[] = [];
+  const lastByProp = new Map<string, string>();
+  const nonPropItems: string[] = [];
+  let hasDuplicates = false;
+
+  for (const rawDecl of decls) {
+    const clean = stripCssComments(rawDecl).trim();
+    if (!clean) continue;
+
+    const colonIdx = clean.indexOf(":");
+    if (colonIdx === -1 || clean.startsWith("@")) {
+      nonPropItems.push(rawDecl.trim());
+      continue;
+    }
+
+    const prop = clean.slice(0, colonIdx).trim().toLowerCase();
+    const val = clean.slice(colonIdx + 1).trim();
+    if (!prop || !val) continue;
+
+    if (lastByProp.has(prop)) {
+      hasDuplicates = true;
+      const prevIdx = propOrder.indexOf(prop);
+      if (prevIdx !== -1) propOrder.splice(prevIdx, 1);
+    }
+    propOrder.push(prop);
+    lastByProp.set(prop, `${prop}: ${val};`);
+  }
+
+  if (!hasDuplicates) return flatText;
+
+  const deduped = propOrder.map((prop) => lastByProp.get(prop)!);
+  return [...deduped, ...nonPropItems].join(" ");
 }
 
 function stripNestedBlocksShallow(body: string): string {
@@ -288,17 +335,14 @@ function normalizeSelectorKey(selector: string): string {
 
 function normalizeFlatDeclarationsKey(body: string): string {
   const decls = splitDeclarationsOutsideParens(stripCssComments(body));
-  const normalized: string[] = [];
-  const propNames: string[] = [];
+  const normalizedMap = new Map<string, string>();
+  const extra: string[] = [];
 
   for (const decl of decls) {
     const colonIdx = decl.indexOf(":");
     if (colonIdx === -1) {
       const clean = decl.replace(/\s+/g, " ").trim();
-      if (clean) {
-        normalized.push(clean);
-        propNames.push(clean);
-      }
+      if (clean) extra.push(clean);
       continue;
     }
     const prop = decl.slice(0, colonIdx).trim().toLowerCase();
@@ -307,12 +351,12 @@ function normalizeFlatDeclarationsKey(body: string): string {
       .replace(/\s+/g, " ")
       .trim();
     if (!prop || !val) continue;
-    normalized.push(`${prop}:${val}`);
-    propNames.push(prop);
+    normalizedMap.set(prop, `${prop}:${val}`);
   }
 
-  const hasDuplicateProps = new Set(propNames).size !== propNames.length;
-  return (hasDuplicateProps ? normalized : [...normalized].sort()).join(";");
+  return [...Array.from(normalizedMap.values()).sort(), ...extra.sort()].join(
+    ";",
+  );
 }
 
 function extractRuleSegmentsFromBody(
@@ -415,15 +459,23 @@ function deduplicateNestedBlocksInRule(blockText: string): string {
 
   const header = blockText.slice(0, openIdx).trimEnd();
   const body = blockText.slice(openIdx + 1, closeIdx);
-  if (!body.includes("{")) return blockText;
+  const normHeader = normalizeSelectorKey(header);
+
+  if (!body.includes("{")) {
+    if (normHeader === ":root") return blockText;
+    const dedupedFlat = deduplicateFlatDeclarations(body.trim());
+    if (dedupedFlat === body.trim()) return blockText;
+    return `${header} {\n  ${dedupedFlat}\n}`;
+  }
 
   const segments = extractRuleSegmentsFromBody(body);
   const seenNested = new Set<string>();
-  const keptParts: string[] = [];
+  const flatDecls: string[] = [];
+  const blockParts: string[] = [];
 
   for (const seg of segments) {
     if (seg.kind === "decl") {
-      if (stripCssComments(seg.text).trim()) keptParts.push(seg.text);
+      if (stripCssComments(seg.text).trim()) flatDecls.push(seg.text);
       continue;
     }
     if (isEmptyScssBlockDeep(seg.full)) continue;
@@ -431,8 +483,18 @@ function deduplicateNestedBlocksInRule(blockText: string): string {
     const sig = normalizeBlockSignature(dedupedChild);
     if (!sig || seenNested.has(sig)) continue;
     seenNested.add(sig);
-    keptParts.push(dedupedChild);
+    blockParts.push(dedupedChild);
   }
+
+  const dedupedFlatStr =
+    normHeader === ":root"
+      ? flatDecls.join(" ")
+      : deduplicateFlatDeclarations(flatDecls.join(" "));
+
+  const keptParts = [
+    ...(dedupedFlatStr ? [dedupedFlatStr] : []),
+    ...blockParts,
+  ];
 
   if (keptParts.length === 0) return `${header} {}`;
   return `${header} {\n  ${keptParts.join("\n  ")}\n}`;
@@ -530,7 +592,6 @@ export function extractScriptReferencedClasses(jsCode: string): Set<string> {
   const classes = new Set<string>();
   if (!jsCode || !jsCode.trim()) return classes;
 
-  // 1. Все `.className` внутри строковых и шаблонных литералов JS
   const stringLiteralRegex =
     /'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g;
   let strMatch: RegExpExecArray | null;
@@ -542,7 +603,6 @@ export function extractScriptReferencedClasses(jsCode: string): Set<string> {
     }
   }
 
-  // 2. Аргументы classList.(add|remove|toggle|contains|replace)(...) и getElementsByClassName(...)
   const callWithArgsRegex =
     /(?:classList\.(?:add|remove|toggle|contains|replace)|getElementsByClassName)\s*\(([^)]*)\)/g;
   let callMatch: RegExpExecArray | null;
@@ -554,7 +614,6 @@ export function extractScriptReferencedClasses(jsCode: string): Set<string> {
     }
   }
 
-  // 3. setAttribute('class', '...'), className = '...', и конфиги *Class: '...'
   const directApiRegex =
     /(?:setAttribute\s*\(\s*['"]class['"]\s*,|className\s*[+=!]{1,3}\s*|[a-zA-Z0-9_$]*Class(?:es)?\s*:\s*)\s*(['"])([^'"]+)\1/g;
   let apiMatch: RegExpExecArray | null;
@@ -817,11 +876,12 @@ export function extractStylesAndScriptsFromNodes(
       if (cleanBody) {
         let targetClass = classList.find((c) => !isNonExtractableClass(c));
 
-        if (!targetClass && cleanBody.includes("{")) {
-          const safeSuffix =
-            key.replace(/[^a-zA-Z0-9]/g, "").slice(-10) ||
-            Math.random().toString(36).slice(2, 8);
-          targetClass = `el-${safeSuffix}`;
+        if (
+          !targetClass &&
+          (cleanBody.includes("{") || classList.includes("svg-wrapper"))
+        ) {
+          const normalizedCssForHash = cleanBody.replace(/\s+/g, " ").trim();
+          targetClass = `el-${hashCssBody(normalizedCssForHash)}`;
           classList.unshift(targetClass);
         }
 
@@ -1071,6 +1131,13 @@ function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function normalizeJsBodyForDedup(code: string): string {
+  return code
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function mergeScriptsWithoutDuplicates(
   currentBundle: string,
   incomingScripts: { name: string; code: string }[],
@@ -1078,6 +1145,19 @@ export function mergeScriptsWithoutDuplicates(
   if (!incomingScripts || incomingScripts.length === 0) return currentBundle;
 
   let result = (currentBundle || "").trim();
+  const seenNormalizedBodies = new Set<string>();
+
+  if (result) {
+    const existingBlocks = result.match(
+      /\/\*\s*@component:\s*.*?\*\/[\s\S]*?\/\*\s*@end:\s*.*?\*\//g,
+    );
+    if (existingBlocks) {
+      for (const blk of existingBlocks) {
+        const norm = normalizeJsBodyForDedup(blk);
+        if (norm) seenNormalizedBodies.add(norm);
+      }
+    }
+  }
 
   for (const script of incomingScripts) {
     const name = script.name.trim();
@@ -1089,6 +1169,7 @@ export function mergeScriptsWithoutDuplicates(
 
     if (!cleanCode) continue;
 
+    const normBody = normalizeJsBodyForDedup(cleanCode);
     const blockRegex = new RegExp(
       `\\/\\*\\s*@component:\\s*${safeName}\\s*\\*\\/[\\s\\S]*?\\/\\*\\s*@end:\\s*${safeName}\\s*\\*\\/`,
       "g",
@@ -1102,8 +1183,10 @@ export function mergeScriptsWithoutDuplicates(
         continue;
       }
       result = result.replace(blockRegex, formattedBlock);
-    } else {
+      if (normBody) seenNormalizedBodies.add(normBody);
+    } else if (!normBody || !seenNormalizedBodies.has(normBody)) {
       result = result ? `${result}\n\n${formattedBlock}` : formattedBlock;
+      if (normBody) seenNormalizedBodies.add(normBody);
     }
   }
 

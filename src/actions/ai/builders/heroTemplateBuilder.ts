@@ -1,7 +1,12 @@
 import type { HtmlNode } from "@/types/HtmlNode";
 import type { SectionLayoutVariant } from "../../generateAiSiteAction";
 import { buildDualLayerThemeProxy, type ThemeConfig } from "../themeTokens";
-import { cloneNodes, findNodeByClass, findNodeByTag } from "../nodeHelpers";
+import {
+  cloneNodes,
+  findNodeByClass,
+  findNodeByTag,
+  mergeInlineStyleWithNested,
+} from "../nodeHelpers";
 import {
   DEMO_AVATARS,
   DEMO_POSTERS,
@@ -48,19 +53,24 @@ function replaceBannerVarsWithSite(
   t: NonNullable<ThemeConfig["css"]>,
 ): HtmlNode {
   const map: Array<[RegExp, string]> = [
-    [/var\(\s*--banner-bg\s*\)/gi, t.bg],
-    [/var\(\s*--banner-surface-alt\s*\)/gi, t.surfaceAlt],
-    [/var\(\s*--banner-surface\s*\)/gi, t.surface],
-    [/var\(\s*--banner-overlay\s*\)/gi, t.overlay],
-    [/var\(\s*--banner-ctrl-text\s*\)/gi, t.title],
-    [/var\(\s*--banner-text\s*\)/gi, t.title],
-    [/var\(\s*--banner-muted\s*\)/gi, t.text],
-    [/var\(\s*--banner-border\s*\)/gi, t.border],
-    [/var\(\s*--banner-primary-hover\s*\)/gi, t.primaryHover],
-    [/var\(\s*--banner-primary\s*\)/gi, t.primary],
-    [/var\(\s*--banner-on-primary\s*\)/gi, t.onPrimary],
-    [/var\(\s*--banner-accent-hover\s*\)/gi, t.accentHover],
-    [/var\(\s*--banner-accent\s*\)/gi, t.accent],
+    [/--banner-[a-z0-9-]+\s*:\s*[^;]+;?\s*/gi, ""],
+    [/var\(\s*--banner-soc-bg(?:\s*,[^)]+)?\s*\)/gi, t.surface],
+    [/var\(\s*--banner-soc-hover-bg(?:\s*,[^)]+)?\s*\)/gi, t.primary],
+    [/var\(\s*--banner-soc-color(?:\s*,[^)]+)?\s*\)/gi, t.title],
+    [/var\(\s*--banner-soc-hover-color(?:\s*,[^)]+)?\s*\)/gi, t.onPrimary],
+    [/var\(\s*--banner-bg(?:\s*,[^)]+)?\s*\)/gi, t.bg],
+    [/var\(\s*--banner-surface-alt(?:\s*,[^)]+)?\s*\)/gi, t.surfaceAlt],
+    [/var\(\s*--banner-surface(?:\s*,[^)]+)?\s*\)/gi, t.surface],
+    [/var\(\s*--banner-overlay(?:\s*,[^)]+)?\s*\)/gi, t.overlay],
+    [/var\(\s*--banner-ctrl-text(?:\s*,[^)]+)?\s*\)/gi, t.title],
+    [/var\(\s*--banner-text(?:\s*,[^)]+)?\s*\)/gi, t.title],
+    [/var\(\s*--banner-muted(?:\s*,[^)]+)?\s*\)/gi, t.text],
+    [/var\(\s*--banner-border(?:\s*,[^)]+)?\s*\)/gi, t.border],
+    [/var\(\s*--banner-primary-hover(?:\s*,[^)]+)?\s*\)/gi, t.primaryHover],
+    [/var\(\s*--banner-primary(?:\s*,[^)]+)?\s*\)/gi, t.primary],
+    [/var\(\s*--banner-on-primary(?:\s*,[^)]+)?\s*\)/gi, t.onPrimary],
+    [/var\(\s*--banner-accent-hover(?:\s*,[^)]+)?\s*\)/gi, t.accentHover],
+    [/var\(\s*--banner-accent(?:\s*,[^)]+)?\s*\)/gi, t.accent],
   ];
 
   let style = node.style || "";
@@ -68,17 +78,20 @@ function replaceBannerVarsWithSite(
     style = style.replace(re, target);
   }
 
-  style = style.replace(
-    /font-family\s*:\s*([^;]+)(;?)/gi,
-    (full, val: string, semi: string) => {
-      const lower = val.trim().toLowerCase();
-      if (lower === "inherit" || lower === "initial" || lower === "unset") {
-        return full;
-      }
-      if (/var\(\s*--site-font-/i.test(val)) return full;
-      return `font-family: ${t.fontBody}${semi}`;
-    },
-  );
+  style = style
+    .replace(
+      /font-family\s*:\s*([^;]+)(;?)/gi,
+      (full, val: string, semi: string) => {
+        const lower = val.trim().toLowerCase();
+        if (lower === "inherit" || lower === "initial" || lower === "unset") {
+          return full;
+        }
+        if (/var\(\s*--site-font-/i.test(val)) return full;
+        return `font-family: ${t.fontBody}${semi}`;
+      },
+    )
+    .replace(/\s{2,}/g, " ")
+    .trim();
 
   return {
     ...node,
@@ -236,7 +249,7 @@ function buildRichShowcaseCard(
           {
             tag: "span",
             text: "",
-            class: "ai-hero__dot",
+            class: "ai-hero__dot--red ai-hero__dot",
             style:
               "width: 9px; height: 9px; border-radius: 50%; background: #ef4444; opacity: 0.75;",
             attributes: {},
@@ -245,7 +258,7 @@ function buildRichShowcaseCard(
           {
             tag: "span",
             text: "",
-            class: "ai-hero__dot",
+            class: "ai-hero__dot--amber ai-hero__dot",
             style:
               "width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; opacity: 0.75;",
             attributes: {},
@@ -254,7 +267,7 @@ function buildRichShowcaseCard(
           {
             tag: "span",
             text: "",
-            class: "ai-hero__dot",
+            class: "ai-hero__dot--green ai-hero__dot",
             style:
               "width: 9px; height: 9px; border-radius: 50%; background: #22c55e; opacity: 0.75;",
             attributes: {},
@@ -562,7 +575,7 @@ export function buildHeroFromTemplates({
     }
   };
 
-  const primaryStyle = `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 12px 24px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; cursor: pointer; box-shadow: ${t.shadow}; transition: background 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); transform: translateY(-1px); }`;
+  const primaryStyle = `display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 12px 24px; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radiusBtn}; background: ${t.primary}; color: ${t.onPrimary}; font-family: ${t.fontBody}; text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; cursor: pointer; box-shadow: ${t.shadow}; transition: background 0.2s ease, transform 0.15s ease; &:hover { background: ${t.primaryHover}; transform: translateY(-1px); }`;
   const primaryHref = plan.primaryButtonHref || "#contact";
   let primaryNode: HtmlNode;
   if (shouldUseActionModal(plan.primaryButtonLabel, primaryHref)) {
@@ -588,7 +601,7 @@ export function buildHeroFromTemplates({
     primaryNode = primary;
   }
 
-  const secondaryStyle = `--btn-bg: ${t.surface}; --btn-hover: ${t.surfaceAlt}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 12px 24px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; ${t.backdropCss} text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; transform: translateY(-1px); }`;
+  const secondaryStyle = `display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 12px 24px; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radiusBtn}; background: ${t.surface}; color: ${t.title}; font-family: ${t.fontBody}; ${t.backdropCss} text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: ${t.surfaceAlt}; border-color: ${t.primary}; transform: translateY(-1px); }`;
   const secondaryHref = plan.secondaryButtonHref || "#features";
   let secondaryNode: HtmlNode;
   if (shouldUseActionModal(plan.secondaryButtonLabel, secondaryHref)) {
@@ -805,7 +818,7 @@ export function buildHeroFromTemplates({
             slideSubtitle.children = [];
             slideSubtitle.style = `margin: 0; max-width: 560px; color: ${t.text}; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; line-height: ${t.lhBody};`;
 
-            const slidePrimaryStyle = `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 13px 22px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; box-shadow: ${t.shadow}; text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: var(--btn-hover); }`;
+            const slidePrimaryStyle = `display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 13px 22px; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radiusBtn}; background: ${t.primary}; color: ${t.onPrimary}; font-family: ${t.fontBody}; box-shadow: ${t.shadow}; text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: ${t.primaryHover}; }`;
             const slidePrimaryHref = plan.primaryButtonHref || "#contact";
             let slidePrimaryNode: HtmlNode;
             if (shouldUseActionModal(slidePlan.buttonLabel, slidePrimaryHref)) {
@@ -834,7 +847,7 @@ export function buildHeroFromTemplates({
               slidePrimaryNode = slidePrimaryBtn;
             }
 
-            const slideSecondaryStyle = `--btn-bg: color-mix(in srgb, ${t.surface} 82%, transparent); --btn-hover: ${t.accentSubtle}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 13px 22px; border: ${t.borderWidth} solid ${t.border}; border-radius: var(--btn-radius); background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: var(--btn-hover); border-color: ${t.primary}; }`;
+            const slideSecondaryStyle = `display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 13px 22px; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radiusBtn}; background: color-mix(in srgb, ${t.surface} 82%, transparent); color: ${t.title}; font-family: ${t.fontBody}; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); text-decoration: none; font-size: ${t.sizeSm}; font-weight: 700; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: ${t.accentSubtle}; border-color: ${t.primary}; }`;
             const slideSecondaryHref = plan.secondaryButtonHref || "#features";
             let slideSecondaryNode: HtmlNode;
             if (
@@ -907,7 +920,10 @@ export function buildHeroFromTemplates({
               dualTheme,
               countUpStats && index === 0,
             );
-            slideVisual.style = `${slideVisual.style || ""} width: 100%; max-width: ${isCentered ? "680px" : "500px"}; margin: ${isCentered ? "0 auto" : "0"};`;
+            slideVisual.style = mergeInlineStyleWithNested(
+              slideVisual.style,
+              `width: 100%; max-width: ${isCentered ? "680px" : "500px"}; margin: ${isCentered ? "0 auto" : "0"};`,
+            );
 
             const showVisualBlock = !(isCentered && density === "clean");
             const gridChildren: HtmlNode[] = isCentered

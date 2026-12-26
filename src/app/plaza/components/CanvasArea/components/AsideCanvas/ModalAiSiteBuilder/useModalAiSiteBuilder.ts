@@ -18,6 +18,7 @@ import {
   type SiteTone,
   type VisualDensity,
 } from "@/actions/generatePageArchitectureAction";
+import { applySectionScopeModifiers } from "@/actions/ai/themeTokens";
 import { DEFAULT_HEADER_OPTIONS } from "@/actions/ai/builders/header/headerTemplateBuilder";
 import { DEFAULT_FOOTER_OPTIONS } from "@/actions/ai/builders/footer/footerTemplateBuilder";
 import { clearColorVariables } from "@/store/figmaColorStorage";
@@ -58,30 +59,61 @@ function isScriptNode(node: unknown): node is Record<string, unknown> {
   return tag === "script";
 }
 
+function getScriptRawBody(node: Record<string, unknown>): string {
+  return typeof node.text === "string"
+    ? node.text
+    : typeof node.content === "string"
+      ? node.content
+      : typeof node.innerHTML === "string"
+        ? node.innerHTML
+        : "";
+}
+
+function getScriptComponentTag(body: string): string | null {
+  const m = /\/\*\s*@component:\s*([^\s*]+)\s*\*\//.exec(body);
+  return m ? m[1].trim() : null;
+}
+
 function getScriptDedupKey(node: Record<string, unknown>): string | null {
   const attrs = (node.attrs ?? node.attributes) as
     Record<string, unknown> | undefined;
   const src = typeof attrs?.src === "string" ? attrs.src.trim() : "";
   if (src) return `src:${src}`;
 
-  const body =
-    typeof node.text === "string"
-      ? node.text
-      : typeof node.content === "string"
-        ? node.content
-        : typeof node.innerHTML === "string"
-          ? node.innerHTML
-          : "";
-  const normalized = body.replace(/\s+/g, " ").trim();
-  return normalized ? `inline:${normalized}` : null;
+  const body = getScriptRawBody(node);
+  const withoutComments = body
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return withoutComments ? `inline:${withoutComments}` : null;
 }
 
 function dedupeScriptNodes(nodes: unknown[]): unknown[] {
   const seenScripts = new Set<string>();
+  const seenComponents = new Set<string>();
+
+  const hasInputField = nodes.some(
+    (n) =>
+      isScriptNode(n) &&
+      getScriptComponentTag(getScriptRawBody(n)) === "input-field",
+  );
+
   const result: unknown[] = [];
 
   for (const node of nodes) {
     if (isScriptNode(node)) {
+      const body = getScriptRawBody(node);
+      const compTag = getScriptComponentTag(body);
+
+      if (hasInputField && compTag === "search-small") {
+        continue;
+      }
+
+      if (compTag) {
+        if (seenComponents.has(compTag)) continue;
+        seenComponents.add(compTag);
+      }
+
       const key = getScriptDedupKey(node);
       if (key) {
         if (seenScripts.has(key)) continue;
@@ -505,7 +537,8 @@ export function useModalAiSiteBuilder({
 
       await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
 
-      const mergedNodes = dedupeScriptNodes(resultsByIndex.flat());
+      const scopedNodes = applySectionScopeModifiers(resultsByIndex.flat());
+      const mergedNodes = dedupeScriptNodes(scopedNodes);
       if (mergedNodes.length === 0) {
         throw new Error("Не удалось получить узлы ни для одного блока.");
       }
@@ -517,7 +550,7 @@ export function useModalAiSiteBuilder({
 
       if (clearCanvasFirst) {
         await useCanvasStore.getState().clearCanvasTree();
-        clearColorVariables();
+        await clearColorVariables();
         window.dispatchEvent(
           new CustomEvent("figma_colors:saved", { detail: [] }),
         );

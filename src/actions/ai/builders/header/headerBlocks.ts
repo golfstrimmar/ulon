@@ -27,6 +27,25 @@ import searchSmallJson from "../../../../../public/json/inputs/search-small.json
 import searchFJson from "../../../../../public/json/inputs/search-f.json";
 import tabUnoJson from "../../../../../public/json/sections/tab-uno.json";
 
+function normalizeHeaderMenuVars(
+  style: string | undefined,
+  t: NonNullable<ThemeConfig["css"]>,
+): string {
+  if (!style) return "";
+  return style
+    .replace(/--menu-[a-z-]+\s*:\s*[^;]+;?\s*/gi, "")
+    .replace(/var\(\s*--menu-text\s*\)/gi, t.title)
+    .replace(/var\(\s*--menu-accent\s*\)/gi, t.primary)
+    .replace(/var\(\s*--menu-accent-hover\s*\)/gi, t.primaryHover)
+    .replace(/var\(\s*--menu-active\s*\)/gi, t.accent)
+    .replace(/var\(\s*--menu-drawer-bg\s*\)/gi, "rgba(9, 13, 22, 0.94)")
+    .replace(/var\(\s*--menu-drawer-text\s*\)/gi, "#ffffff")
+    .replace(/var\(\s*--color-white\s*\)/gi, "#ffffff")
+    .replace(/var\(\s*--slate-300,\s*#cbd5e1\s*\)/gi, t.primary)
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 function buildSubmenuLeafItem(
   label: string,
   href: string,
@@ -217,15 +236,22 @@ export function buildHeaderMenuBlock(
   const rootMenu = menuNodes.find((n) => n.tag !== "script")!;
   const menuScripts = menuNodes.filter((n) => n.tag === "script");
 
+  if (rootMenu.style) {
+    rootMenu.style = normalizeHeaderMenuVars(rootMenu.style, t);
+  }
+
   const isAlwaysDrawer = options.arrangement === "minimal-drawer";
   const desktopHideBurger = isAlwaysDrawer
     ? ""
     : "@media screen and (min-width: 1024px) { display: none; } ";
 
-  const burgerNode = findNodeByClass(rootMenu.children, "burger");
+  const burgerNode =
+    findNodeByClass(rootMenu.children, "header-menu__burger") ||
+    findNodeByClass(rootMenu.children, "burger");
+
   if (burgerNode) {
     if (burgerNode.style) {
-      let burgerStyle = burgerNode.style;
+      let burgerStyle = normalizeHeaderMenuVars(burgerNode.style, t);
       if (isAlwaysDrawer) {
         burgerStyle = burgerStyle
           .replace(
@@ -239,16 +265,14 @@ export function buildHeaderMenuBlock(
           "min-width: 1024px",
         );
       }
-      burgerNode.style = burgerStyle
-        .replace(/var\(--color-white\)/gi, "#ffffff")
-        .replace(/var\(--slate-300,\s*#cbd5e1\)/gi, t.primary);
+      burgerNode.style = burgerStyle;
     } else {
-      burgerNode.style = `${desktopHideBurger}height: 20px; width: 25px; position: relative; cursor: pointer; z-index: 5001; &._active { position: fixed; top: 16px; right: 20px; .burger-span { opacity: 0; } .burger-span--top { opacity: 1; background: #ffffff; transform: rotate(45deg) translate(4px, 4px); } .burger-span--bottom { opacity: 1; background: #ffffff; transform: rotate(-45deg) translate(6px, -6px); } } &:hover { .burger-span, .burger-span--top, .burger-span--bottom { background: ${t.primary}; } }`;
+      burgerNode.style = `${desktopHideBurger}height: 20px; width: 25px; position: relative; cursor: pointer; z-index: 5001; &._active { position: fixed; top: 16px; right: 20px; .header-menu__burger-span { opacity: 0; } .header-menu__burger-span--top { opacity: 1; background: #ffffff; transform: rotate(45deg) translate(4px, 4px); } .header-menu__burger-span--bottom { opacity: 1; background: #ffffff; transform: rotate(-45deg) translate(6px, -6px); } } &:hover { .header-menu__burger-span, .header-menu__burger-span--top, .header-menu__burger-span--bottom { background: ${t.primary}; } }`;
     }
 
     for (const span of asNodeChildren(burgerNode.children)) {
       if (span.style && /background\s*:/i.test(span.style)) {
-        span.style = span.style.replace(
+        span.style = normalizeHeaderMenuVars(span.style, t).replace(
           /background\s*:\s*[^;]+/i,
           `background: ${t.title}`,
         );
@@ -348,11 +372,11 @@ export function buildButtonsNodes(
 
     let style = "";
     if (isPrimary) {
-      style = `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; padding: 9px 18px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap; box-shadow: ${t.shadow}; transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: var(--btn-hover); border-color: var(--btn-hover); }`;
+      style = `display: inline-flex; align-items: center; justify-content: center; padding: 9px 18px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: ${t.primary}; color: ${t.onPrimary}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap; box-shadow: ${t.shadow}; transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: ${t.primaryHover}; border-color: ${t.primaryHover}; }`;
     } else if (isOutline) {
-      style = `--btn-bg: transparent; --btn-hover: ${t.surfaceAlt}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; padding: 9px 18px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap; transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease; &:hover { border-color: ${t.primary}; background: var(--btn-hover); color: ${t.primary}; }`;
+      style = `display: inline-flex; align-items: center; justify-content: center; padding: 9px 18px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: transparent; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap; transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease; &:hover { border-color: ${t.primary}; background: ${t.surfaceAlt}; color: ${t.primary}; }`;
     } else {
-      style = `--btn-bg: transparent; --btn-hover: ${t.accentSubtle}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; padding: 9px 14px; border-radius: var(--btn-radius); border: none; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap; transition: background 0.2s ease, color 0.2s ease; &:hover { background: var(--btn-hover); color: ${t.primary}; }`;
+      style = `display: inline-flex; align-items: center; justify-content: center; padding: 9px 14px; border-radius: ${t.radiusBtn}; border: none; background: transparent; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap; transition: background 0.2s ease, color 0.2s ease; &:hover { background: ${t.accentSubtle}; color: ${t.primary}; }`;
     }
 
     if (shouldUseActionModal(btn.label, btn.href)) {

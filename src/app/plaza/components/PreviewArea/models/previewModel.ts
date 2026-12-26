@@ -44,12 +44,45 @@ export interface FontMutationResult {
 
 export const DB_KEY = "plaza_tree";
 
+const COMPONENT_ALIAS_VAR_RE =
+  /^--(?:menu|modal|form|input|textarea|check|btn|banner|field|slider|select|contact|range|gallery)-/i;
+
+const TAILWIND_STANDALONE_TOKENS = new Set([
+  "flex",
+  "inline-flex",
+  "grid",
+  "inline-grid",
+  "block",
+  "inline-block",
+  "hidden",
+  "relative",
+  "absolute",
+  "fixed",
+  "sticky",
+  "truncate",
+  "rounded",
+  "shadow",
+  "border",
+  "mx-auto",
+  "my-auto",
+  "grow",
+  "shrink",
+  "sr-only",
+]);
+
+const TAILWIND_PREFIX_RE =
+  /^(?:sm:|md:|lg:|xl:|2xl:|hover:|focus:|active:|group-hover:)*(?:flex-|grid-|items-|justify-|content-|self-|place-|gap-|space-|w-|h-|min-w-|max-w-|min-h-|max-h-|size-|p-|px-|py-|pt-|pr-|pb-|pl-|m-|mx-|my-|mt-|mr-|mb-|ml-|text-|leading-|tracking-|bg-|from-|via-|to-|border-|divide-|rounded-|shadow-|opacity-|overflow-|z-|cursor-|transition|duration-|ease-|animate-|scale-|rotate-|translate-|col-|row-|inset-|top-|right-|bottom-|left-|fill-|stroke-|ring|outline|backdrop-|blur-)/;
+
 /* ==========================================================================
    3. ПАРСИНГ И ТРАНСФОРМАЦИЯ
    ========================================================================== */
 
 export function renderTree(nodes: HtmlNode[]): string {
   return nodes.map((n) => treeToHtml(n, 0)).join("\n");
+}
+
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 export function extractFontFamilies(
@@ -83,6 +116,73 @@ export function extractFontFamilies(
   return Array.from(families);
 }
 
+function collectUsedFontFamilies(
+  detectedFamilies: string[],
+  params: {
+    defaultFont: string;
+    themeMappingCss: string;
+    compiledClassesStyles: string;
+    bodyHtml: string;
+  },
+): string[] {
+  if (detectedFamilies.length === 0) return [];
+
+  const { defaultFont, themeMappingCss, compiledClassesStyles, bodyHtml } =
+    params;
+  const cssAndTheme = `${themeMappingCss}\n${compiledClassesStyles}`;
+  const classAttrs = Array.from(bodyHtml.matchAll(/\bclass=(["'])([^"']*)\1/gi))
+    .map((m) => m[2])
+    .join(" ");
+
+  return detectedFamilies.filter((name) => {
+    if (defaultFont && defaultFont.toLowerCase() === name.toLowerCase()) {
+      return true;
+    }
+
+    const slug = name.toLowerCase().replace(/\s+/g, "-");
+    const escapedName = escapeRegExp(name);
+    const escapedSlug = escapeRegExp(slug);
+
+    const cssMatchRe = new RegExp(
+      `['"]${escapedName}['"]|--font-${escapedSlug}(?![a-z0-9-])|font-family\\s*:[^;]*\\b${escapedName}\\b`,
+      "i",
+    );
+    if (cssMatchRe.test(cssAndTheme)) {
+      return true;
+    }
+
+    const htmlClassRe = new RegExp(
+      `(?:^|\\s)(?:font-)?${escapedSlug}(?:\\s|$)`,
+      "i",
+    );
+    if (htmlClassRe.test(classAttrs)) {
+      return true;
+    }
+
+    const htmlInlineStyleRe = new RegExp(
+      `font-family\\s*:[^;"']*\\b${escapedName}\\b`,
+      "i",
+    );
+    return htmlInlineStyleRe.test(bodyHtml);
+  });
+}
+
+function hasTailwindUtilityClasses(bodyHtml: string): boolean {
+  if (!bodyHtml) return false;
+  const classMatches = bodyHtml.matchAll(/\bclass=(["'])([^"']*)\1/gi);
+
+  for (const m of classMatches) {
+    const tokens = m[2].split(/\s+/).filter(Boolean);
+    for (const token of tokens) {
+      if (token.includes("__") || token.includes("--")) continue;
+      if (TAILWIND_STANDALONE_TOKENS.has(token)) return true;
+      if (TAILWIND_PREFIX_RE.test(token)) return true;
+    }
+  }
+
+  return false;
+}
+
 export function parseFontHeaderTag(entry: string): string {
   const trimmed = entry.trim();
   if (!trimmed) return "";
@@ -114,8 +214,91 @@ export function parseFontHeaderTag(entry: string): string {
   return `<link rel="stylesheet" href="${trimmed}">`;
 }
 
+function deduplicateFontHeaderTags(
+  entries: string[],
+  allowedFamilies?: Set<string>,
+): string[] {
+  if (!entries.length) return [];
+
+  const googleFamilySpecs = new Map<string, string>();
+  const otherTags: string[] = [];
+  const seenOther = new Set<string>();
+
+  for (const rawEntry of entries) {
+    const parsed = parseFontHeaderTag(rawEntry);
+    if (!parsed) continue;
+
+    const chunks = parsed.match(
+      /<(?:link|style)\b[\s\S]*?(?:<\/style>|\/?>)/gi,
+    ) || [parsed];
+
+    for (const chunk of chunks) {
+      const trimmed = chunk.trim();
+      if (!trimmed) continue;
+
+      if (
+        /<link\b/i.test(trimmed) &&
+        /\brel=(["'])preconnect\1/i.test(trimmed) &&
+        /fonts\.g(?:oogleapis|static)\.com/i.test(trimmed)
+      ) {
+        continue;
+      }
+
+      if (/fonts\.googleapis\.com\/css/i.test(trimmed)) {
+        const hrefMatch = trimmed.match(/\bhref=(["'])([^"']+)\1/i);
+        const url = (hrefMatch ? hrefMatch[2] : trimmed)
+          .replace(/&amp;/g, "&")
+          .trim();
+
+        const familyRe = /[?&]family=([^&#]+)/g;
+        let fm: RegExpExecArray | null;
+        while ((fm = familyRe.exec(url)) !== null) {
+          const spec = fm[1].trim();
+          if (!spec) continue;
+          const familyName = decodeURIComponent(
+            spec.split(":")[0].replace(/\+/g, " "),
+          )
+            .trim()
+            .toLowerCase();
+
+          if (allowedFamilies && !allowedFamilies.has(familyName)) {
+            continue;
+          }
+
+          const existing = googleFamilySpecs.get(familyName);
+          if (!existing || spec.length > existing.length) {
+            googleFamilySpecs.set(familyName, spec);
+          }
+        }
+        continue;
+      }
+
+      const norm = trimmed.replace(/\s+/g, " ");
+      if (!seenOther.has(norm)) {
+        seenOther.add(norm);
+        otherTags.push(trimmed);
+      }
+    }
+  }
+
+  const result: string[] = [];
+  if (googleFamilySpecs.size > 0) {
+    const familiesQuery = Array.from(googleFamilySpecs.values())
+      .map((spec) => `family=${spec}`)
+      .join("&");
+    result.push(
+      `<link rel="preconnect" href="https://fonts.googleapis.com" />`,
+      `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />`,
+      `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${familiesQuery}&display=swap" />`,
+    );
+  }
+  result.push(...otherTags);
+  return result;
+}
+
 /**
  * 🔹 Преобразует массив строк [$color-1: #162D5F;] в валидный блок :root { --color-1: #162D5F; }
+ * Отфильтровывает компонентные алиасы (вроде --menu-*, --modal-*, --btn-* -> var(--site-*)) и дубли.
  */
 export function formatColorVariablesToCss(variables: any = []): string {
   const targetArray: string[] = Array.isArray(variables)
@@ -126,22 +309,39 @@ export function formatColorVariablesToCss(variables: any = []): string {
 
   if (targetArray.length === 0) return "";
 
-  const lines = targetArray
-    .map((item) => {
-      if (!item || typeof item !== "string") return null;
-      const trimmed = item.trim().replace(/;$/, "");
-      if (!trimmed) return null;
+  const dedupedVars = new Map<string, string>();
+  const rawExtras: string[] = [];
 
-      // $color-1: #162D5F -> --color-1: #162D5F;
-      const match = trimmed.match(/^(\$[\w-]+|--[\w-]+)\s*:\s*([^;/]+)/);
-      if (match) {
-        const varName = match[1].replace(/^\$/, "--");
-        const val = match[2].trim();
-        return `     ${varName}: ${val};`;
+  for (const item of targetArray) {
+    if (!item || typeof item !== "string") continue;
+    const trimmed = item.trim().replace(/;$/, "");
+    if (!trimmed) continue;
+
+    const match = trimmed.match(/^(\$[\w-]+|--[\w-]+)\s*:\s*([^;/]+)/);
+    if (match) {
+      const varName = match[1].replace(/^\$/, "--");
+      const val = match[2].trim();
+
+      const isComponentAlias =
+        COMPONENT_ALIAS_VAR_RE.test(varName) && /\bvar\(\s*--/i.test(val);
+      const isDirectSiteWrapper = /^var\(\s*--site-/i.test(val);
+
+      if (isComponentAlias || isDirectSiteWrapper) {
+        continue;
       }
-      return `     ${trimmed};`;
-    })
-    .filter(Boolean);
+
+      dedupedVars.set(varName, val);
+    } else {
+      rawExtras.push(`     ${trimmed};`);
+    }
+  }
+
+  const lines = [
+    ...Array.from(dedupedVars.entries()).map(
+      ([varName, val]) => `     ${varName}: ${val};`,
+    ),
+    ...rawExtras,
+  ];
 
   if (lines.length === 0) return "";
 
@@ -183,6 +383,33 @@ export function compileScriptsBundle(
   return chunks.join("\n\n");
 }
 
+function deduplicateJsComponentBlocks(rawJs: string): string {
+  if (!rawJs || !rawJs.trim()) return "";
+
+  const blockRegex =
+    /\/\*\s*@component:\s*([^\s*]+)\s*\*\/([\s\S]*?)\/\*\s*@end:\s*\1\s*\*\//g;
+  const seenNames = new Set<string>();
+  const seenBodies = new Set<string>();
+
+  let hasComponentBlocks = false;
+  const cleaned = rawJs.replace(
+    blockRegex,
+    (full, name: string, body: string) => {
+      hasComponentBlocks = true;
+      const normName = name.trim();
+      const normBody = body.replace(/\s+/g, " ").trim();
+      if (seenNames.has(normName) || (normBody && seenBodies.has(normBody))) {
+        return "";
+      }
+      seenNames.add(normName);
+      if (normBody) seenBodies.add(normBody);
+      return full;
+    },
+  );
+
+  return hasComponentBlocks ? cleaned.replace(/\n{3,}/g, "\n\n").trim() : rawJs;
+}
+
 export function buildDocument({
   bodyHtml,
   fontEntries = [],
@@ -193,15 +420,20 @@ export function buildDocument({
   colorVariables = [],
   themeMappingCss = "",
 }: BuildDocumentParams): string {
-  const fontsHtml = fontEntries
-    .map(parseFontHeaderTag)
-    .filter(Boolean)
-    .join("\n  ");
-
   const compiledClassesStyles = globalCss || "";
   const detectedFamilies = extractFontFamilies(
     fontEntries,
     compiledClassesStyles,
+  );
+  const usedFamilies = collectUsedFontFamilies(detectedFamilies, {
+    defaultFont,
+    themeMappingCss,
+    compiledClassesStyles,
+    bodyHtml,
+  });
+  const allowedFontSet = new Set(usedFamilies.map((f) => f.toLowerCase()));
+  const fontsHtml = deduplicateFontHeaderTags(fontEntries, allowedFontSet).join(
+    "\n  ",
   );
 
   let rawJs =
@@ -222,6 +454,7 @@ export function buildDocument({
       : buildUlonMotionScript();
   }
 
+  rawJs = deduplicateJsComponentBlocks(rawJs);
   const compiledBundleScripts = prepareScriptsForExecution(rawJs);
 
   const combinedSource = `${bodyHtml}\n${compiledClassesStyles}\n${rawJs}`;
@@ -229,6 +462,7 @@ export function buildDocument({
     /\/vendor\/swiper\//i.test(combinedSource) || /\bswiper\b/i.test(bodyHtml);
   const usesPlyr =
     /\/vendor\/plyr\//i.test(combinedSource) || /\bplyr\b/i.test(bodyHtml);
+  const usesTailwind = hasTailwindUtilityClasses(bodyHtml);
 
   const vendorStylesHtml = [
     usesSwiper && !/id=["']swiper-css["']/i.test(bodyHtml)
@@ -241,7 +475,7 @@ export function buildDocument({
     .filter(Boolean)
     .join("\n   ");
 
-  const helperClasses = detectedFamilies
+  const helperClasses = usedFamilies
     .map((name) => {
       const slug = name.toLowerCase().replace(/\s+/g, "-");
       return `
@@ -251,14 +485,39 @@ export function buildDocument({
     })
     .join("\n");
 
-  const tailwindFamiliesObj = detectedFamilies
+  const tailwindFamiliesObj = usedFamilies
     .map((name) => {
       const slug = name.toLowerCase().replace(/\s+/g, "-");
       return `'${slug}': ["'${name}'", 'sans-serif']`;
     })
     .join(",\n          ");
 
-  // Сливаем все переменные цветов в один тег <style>
+  const tailwindScriptHtml = usesTailwind
+    ? `<script src="/vendor/tailwindcss.js"></script>`
+    : "";
+
+  const tailwindConfigHtml =
+    usesTailwind && tailwindFamiliesObj
+      ? `<script>
+     tailwind.config = {
+       theme: {
+         extend: {
+           fontFamily: {
+             ${tailwindFamiliesObj}
+           }
+         }
+       }
+     }
+   </script>`
+      : "";
+
+  const hasThemeBodyFont = /--site-font-body\s*:/i.test(themeMappingCss);
+  const bodyFontLine = hasThemeBodyFont
+    ? `font-family: var(--site-font-body, ${defaultFont ? `'${defaultFont}', ` : ""}sans-serif);`
+    : defaultFont
+      ? `font-family: '${defaultFont}', sans-serif;`
+      : "";
+
   const figmaColorsStyle = formatColorVariablesToCss(colorVariables);
 
   return `<!DOCTYPE html>
@@ -266,7 +525,7 @@ export function buildDocument({
  <head>
    <meta charset="UTF-8" />
    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-   <script src="/vendor/tailwindcss.js"></script>
+   ${tailwindScriptHtml}
    <link rel="stylesheet" href="/api/tokens/colors.css" />
    <link rel="stylesheet" href="/api/tokens/typography.css" />
    <link rel="stylesheet" href="/api/tokens/null.css" />
@@ -286,17 +545,7 @@ ${themeMappingCss}
 
    ${vendorStylesHtml}
 
-   <script>
-     tailwind.config = {
-       theme: {
-         extend: {
-           fontFamily: {
-             ${tailwindFamiliesObj}
-           }
-         }
-       }
-     }
-   </script>
+   ${tailwindConfigHtml}
 
    <style>
      *, *::before, *::after { box-sizing: border-box; }
@@ -304,10 +553,10 @@ ${themeMappingCss}
      html, body {
        margin: 0;
        padding: 0;
-       background: #ffffff;
-       color: #171717;
+       background: var(--site-bg, #ffffff);
+       color: var(--site-text, #171717);
        min-height: 100%;
-       ${defaultFont ? `font-family: '${defaultFont}', sans-serif;` : ""}
+       ${bodyFontLine}
      }
      body > header,
      body > .site-header,
@@ -331,7 +580,7 @@ ${themeMappingCss}
 
  </head>
 
- <body class="bg-white text-zinc-900">
+ <body>
  ${bodyHtml}
 
  ${
@@ -405,22 +654,15 @@ export async function addFont(
   }
 
   const nextFonts = [...fonts, trimmed];
-  const detected = extractFontFamilies(nextFonts);
-
-  let nextDefault = currentDefaultFont;
-
-  if (!nextDefault && detected.length > 0) {
-    nextDefault = detected[0];
-  }
 
   await saveFontsSettings({
     fonts: nextFonts,
-    defaultFont: nextDefault,
+    defaultFont: currentDefaultFont,
   });
 
   return {
     fonts: nextFonts,
-    defaultFont: nextDefault,
+    defaultFont: currentDefaultFont,
   };
 }
 
@@ -432,11 +674,10 @@ export async function removeFont(
   const nextFonts = fonts.filter((font) => font !== fontToRemove);
   const detected = extractFontFamilies(nextFonts);
 
-  let nextDefault = currentDefaultFont;
-
-  if (!detected.includes(currentDefaultFont)) {
-    nextDefault = detected.length > 0 ? detected[0] : "";
-  }
+  const nextDefault =
+    currentDefaultFont && !detected.includes(currentDefaultFont)
+      ? ""
+      : currentDefaultFont;
 
   await saveFontsSettings({
     fonts: nextFonts,

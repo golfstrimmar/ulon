@@ -1,7 +1,7 @@
 /**
  * @file cssDeduper.ts
- * @description Дедупликация CSS: убирает повторяющиеся селекторы и свойства,
- * корректно обрабатывая вложенные @media блоки.
+ * @description Дедупликация CSS: убирает повторяющиеся селекторы, свойства,
+ * @keyframes, @font-face и объединяет одинаковые @media блоки.
  */
 
 /** Парсит тело правила в Map, не разрывая `;` внутри кавычек и `url(...)` */
@@ -22,6 +22,10 @@ function parseDeclarations(body: string): Map<string, string> {
       }
       if (ch === inQuote) inQuote = null;
       current += ch;
+    } else if (ch === "/" && body[i + 1] === "*") {
+      const end = body.indexOf("*/", i + 2);
+      i = end === -1 ? body.length : end + 1;
+      continue;
     } else if (ch === '"' || ch === "'") {
       inQuote = ch;
       current += ch;
@@ -60,7 +64,9 @@ function serializeDeclarations(decls: Map<string, string>): string {
 }
 
 /** Разбивает CSS на блоки верхнего уровня с учётом вложенных скобок, строк и комментариев */
-function parseTopBlocks(css: string): Array<{ selector: string; body: string }> {
+function parseTopBlocks(
+  css: string,
+): Array<{ selector: string; body: string }> {
   const blocks: Array<{ selector: string; body: string }> = [];
   let pos = 0;
   const len = css.length;
@@ -127,10 +133,10 @@ function parseTopBlocks(css: string): Array<{ selector: string; body: string }> 
 
 /**
  * Дедуплицирует CSS:
- * 1. Одинаковые селекторы объединяются в одно правило (декларации мержатся, последние побеждают).
- * 2. Внутри правил удаляются повторяющиеся свойства (остаётся последнее).
- * 3. @media блоки обрабатываются рекурсивно, не ломая вложенность.
- * 4. @keyframes и шрифты сохраняются в первозданном виде.
+ * 1. Одинаковые селекторы (включая :root) объединяются в одно правило (последние свойства побеждают).
+ * 2. Внутри правил удаляются повторяющиеся свойства.
+ * 3. Одинаковые @media / @supports / @container объединяются в один блок с рекурсивной дедупликацией.
+ * 4. Одинаковые @keyframes и @font-face дедуплицируются.
  */
 export function deduplicateCss(css: string): string {
   if (!css.trim()) return "";
@@ -138,23 +144,54 @@ export function deduplicateCss(css: string): string {
   const blocks = parseTopBlocks(css);
   const rulesMap = new Map<string, Map<string, string>>();
   const order: string[] = [];
-  const atRules: string[] = [];
+
+  const nestedAtMap = new Map<string, string[]>();
+  const nestedAtOrder: string[] = [];
+
+  const keyframesMap = new Map<string, string>();
+  const keyframesOrder: string[] = [];
+
+  const fontFaceSeen = new Set<string>();
+  const otherAtRules: string[] = [];
 
   for (const block of blocks) {
-    const sel = block.selector.trim();
+    const sel = block.selector.replace(/\s+/g, " ").trim();
 
-    // Рекурсивная дедупликация внутри @media
-    if (sel.toLowerCase().startsWith("@media")) {
-      const dedupedInner = deduplicateCss(block.body);
-      if (dedupedInner.trim()) {
-        atRules.push(`${sel} {\n${dedupedInner}\n}`);
+    if (/^@(?:media|supports|container)\b/i.test(sel)) {
+      if (!nestedAtMap.has(sel)) {
+        nestedAtMap.set(sel, []);
+        nestedAtOrder.push(sel);
+      }
+      nestedAtMap.get(sel)!.push(block.body);
+      continue;
+    }
+
+    if (/^@(?:-webkit-|-moz-|-o-)?keyframes\b/i.test(sel)) {
+      if (!keyframesMap.has(sel)) {
+        keyframesOrder.push(sel);
+      }
+      keyframesMap.set(sel, `${sel} {\n${block.body}\n}`);
+      continue;
+    }
+
+    if (/^@font-face\b/i.test(sel)) {
+      const decls = parseDeclarations(block.body);
+      const sig = Array.from(decls.entries())
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([k, v]) => `${k}:${v}`)
+        .join(";");
+      if (!fontFaceSeen.has(sig)) {
+        fontFaceSeen.add(sig);
+        otherAtRules.push(`${sel} {\n${serializeDeclarations(decls)}\n}`);
       }
       continue;
     }
 
-    // @keyframes, @font-face и прочие at-rules не объединяем как обычные классы
     if (sel.startsWith("@")) {
-      atRules.push(`${sel} {\n${block.body}\n}`);
+      const ruleText = `${sel} {\n${block.body}\n}`;
+      if (!otherAtRules.includes(ruleText)) {
+        otherAtRules.push(ruleText);
+      }
       continue;
     }
 
@@ -172,15 +209,27 @@ export function deduplicateCss(css: string): string {
 
   const result: string[] = [];
 
+  for (const atRule of otherAtRules) {
+    result.push(atRule);
+  }
+
   for (const selector of order) {
     const decls = rulesMap.get(selector)!;
     if (decls.size === 0) continue;
     result.push(`${selector} {\n${serializeDeclarations(decls)}\n}`);
   }
 
-  // At-rules (@media, @keyframes) добавляем после базовых правил
-  for (const atRule of atRules) {
-    result.push(atRule);
+  for (const kfName of keyframesOrder) {
+    const kfBlock = keyframesMap.get(kfName);
+    if (kfBlock) result.push(kfBlock);
+  }
+
+  for (const atSel of nestedAtOrder) {
+    const combinedBody = nestedAtMap.get(atSel)!.join("\n\n");
+    const dedupedInner = deduplicateCss(combinedBody);
+    if (dedupedInner.trim()) {
+      result.push(`${atSel} {\n${dedupedInner}\n}`);
+    }
   }
 
   return result.join("\n\n");

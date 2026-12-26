@@ -2,34 +2,31 @@ import { useState, useCallback, useEffect } from "react";
 import { buildProductionBundle } from "../models/productionBuilder";
 import type { TabId, ProductionBundle } from "../models/types";
 import { TABS } from "../lib/constants";
-import { downloadFile, downloadZip, downloadReactZip } from "../lib/downloadUtils";
+import {
+  downloadFile,
+  downloadZip,
+  downloadReactZip,
+} from "../lib/downloadUtils";
 import { generateReactProjectAction } from "@/actions/reactGenerator.actions";
 
 export type ReactExportStatus =
-  | "idle"
-  | "analyzing"
-  | "generating"
-  | "packing"
-  | "done"
-  | "error";
+  "idle" | "analyzing" | "generating" | "packing" | "done" | "error";
 
 export function useExportController() {
   const [activeTab, setActiveTab] = useState<TabId>("preview");
   const [bundle, setBundle] = useState<ProductionBundle | null>(null);
   const [isBuilding, setIsBuilding] = useState(false);
-  const [isPurgeOn, setIsPurgeOn] = useState(true);
-  const [isDedupOn, setIsDedupOn] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   // React AI export state
   const [reactStatus, setReactStatus] = useState<ReactExportStatus>("idle");
   const [reactError, setReactError] = useState<string | null>(null);
 
-  const runBuild = useCallback(async (purge: boolean, dedup: boolean) => {
+  const runBuild = useCallback(async () => {
     setIsBuilding(true);
     setError(null);
     try {
-      const result = await buildProductionBundle({ purge, dedup });
+      const result = await buildProductionBundle();
       setBundle(result);
     } catch (e) {
       setError(String(e));
@@ -40,13 +37,12 @@ export function useExportController() {
 
   // Автоматический билд при первом открытии страницы
   useEffect(() => {
-    runBuild(isPurgeOn, isDedupOn);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    void runBuild();
+  }, [runBuild]);
 
   const handleBuild = useCallback(() => {
-    runBuild(isPurgeOn, isDedupOn);
-  }, [runBuild, isPurgeOn, isDedupOn]);
+    void runBuild();
+  }, [runBuild]);
 
   const getContent = useCallback(
     (tab: TabId): string => {
@@ -123,10 +119,6 @@ export function useExportController() {
     setActiveTab,
     bundle,
     isBuilding,
-    isPurgeOn,
-    setIsPurgeOn,
-    isDedupOn,
-    setIsDedupOn,
     error,
     handleBuild,
     getContent,

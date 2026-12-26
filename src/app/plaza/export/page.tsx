@@ -4,7 +4,6 @@ import React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import ExportStats from "@/app/plaza/export/components/ExportStats";
-import Toggle from "@/app/plaza/export/components/Toggle";
 import { TABS } from "@/app/plaza/export/lib/constants";
 import { useExportController } from "@/app/plaza/export/controllers/useExportController";
 import type { ReactExportStatus } from "@/app/plaza/export/controllers/useExportController";
@@ -34,10 +33,6 @@ export default function ExportPage() {
     setActiveTab,
     bundle,
     isBuilding,
-    isPurgeOn,
-    setIsPurgeOn,
-    isDedupOn,
-    setIsDedupOn,
     error,
     handleBuild,
     getContent,
@@ -70,24 +65,6 @@ export default function ExportPage() {
           <span className="text-sm font-mono font-bold text-zinc-200 tracking-wide">
             🚀 Production Export
           </span>
-        </div>
-
-        {/* Опции */}
-        <div className="flex items-center gap-4 flex-wrap">
-          <Toggle
-            label="Purge CSS"
-            badge="ON"
-            value={isPurgeOn}
-            onChange={setIsPurgeOn}
-            badgeColor="emerald"
-          />
-          <Toggle
-            label="Dedup CSS"
-            badge="ON"
-            value={isDedupOn}
-            onChange={setIsDedupOn}
-            badgeColor="violet"
-          />
         </div>
 
         {/* Действия */}
@@ -156,12 +133,7 @@ export default function ExportPage() {
             ⚠ React AI: {reactError}
           </span>
         ) : (
-          <ExportStats
-            stats={bundle?.stats ?? null}
-            isPurgeOn={isPurgeOn}
-            isDedupOn={isDedupOn}
-            isBuilding={isBuilding}
-          />
+          <ExportStats stats={bundle?.stats ?? null} isBuilding={isBuilding} />
         )}
       </div>
 

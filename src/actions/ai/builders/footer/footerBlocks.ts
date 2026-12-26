@@ -7,6 +7,7 @@ import {
   makeIconNode,
   makeUid,
 } from "../../nodeHelpers";
+import { normalizeLegacyTemplateVars } from "../sections/sectionHelpers";
 import type {
   FooterAiPlan,
   FooterBuilderOptions,
@@ -209,7 +210,7 @@ export function buildFooterNewsletterBlock(
       tag: "a",
       text: plan.ctaButtonLabel || "Get Started",
       class: `footer__cta-btn ${tplBtn.class || "btn"}`.trim(),
-      style: `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; padding: 11px 22px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; box-shadow: ${t.shadow}; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: var(--btn-hover); border-color: var(--btn-hover); }`,
+      style: `display: inline-flex; align-items: center; justify-content: center; padding: 11px 22px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: ${t.primary}; color: ${t.onPrimary}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; box-shadow: ${t.shadow}; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: ${t.primaryHover}; border-color: ${t.primaryHover}; }`,
       attributes: { href: plan.ctaButtonHref || "#contact" },
       children: [],
     };
@@ -268,7 +269,7 @@ export function buildFooterNewsletterBlock(
   const placeholderText = plan.newsletterPlaceholder || "Email";
 
   fieldset.class = "footer__field field-t js-container-input";
-  fieldset.style = `--field-border: ${t.border}; --field-accent: ${t.primary}; --field-text: ${t.title}; position: relative; flex: 1 1 180px; min-width: 0; text-align: left; display: block; padding: 0 10px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; outline: none; transition: border-color 200ms ease; height: 42px; background: ${t.surface}; ${t.backdropCss} box-sizing: border-box; &:hover { border-color: ${t.primary}; } &:has(input:focus), &:has(input:not(:placeholder-shown)) { border-color: ${t.primary}; } &:has(input:focus) > legend, &:has(input:not(:placeholder-shown)) > legend { visibility: visible; max-width: 100%; } &:has(input:focus) > label, &:has(input:not(:placeholder-shown)) > label { top: 0; padding: 0 6px; left: 8px; color: ${t.primary}; transform: translateY(-50%); font-size: 11px; background: ${t.surface}; }`;
+  fieldset.style = `position: relative; flex: 1 1 180px; min-width: 0; text-align: left; display: block; padding: 0 10px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; outline: none; transition: border-color 200ms ease; height: 42px; background: ${t.surface}; ${t.backdropCss} box-sizing: border-box; &:hover { border-color: ${t.primary}; } &:has(input:focus), &:has(input:not(:placeholder-shown)) { border-color: ${t.primary}; } &:has(input:focus) > legend, &:has(input:not(:placeholder-shown)) > legend { visibility: visible; max-width: 100%; } &:has(input:focus) > label, &:has(input:not(:placeholder-shown)) > label { top: 0; padding: 0 6px; left: 8px; color: ${t.primary}; transform: translateY(-50%); font-size: 11px; background: ${t.surface}; }`;
 
   const legendEl = findNodeByClass(fieldset.children, "field-t-legend");
   if (legendEl) {
@@ -308,7 +309,7 @@ export function buildFooterNewsletterBlock(
     tag: "button",
     text: plan.newsletterButtonLabel || "Subscribe",
     class: `footer__submit ${tplBtn.class || "btn"}`.trim(),
-    style: `--btn-bg: ${t.primary}; --btn-hover: ${t.primaryHover}; --btn-color: ${t.onPrimary}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 18px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0; box-shadow: ${t.shadow}; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: var(--btn-hover); border-color: var(--btn-hover); }`,
+    style: `display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 18px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: ${t.primary}; color: ${t.onPrimary}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0; box-shadow: ${t.shadow}; transition: background 0.2s ease, border-color 0.2s ease; &:hover { background: ${t.primaryHover}; border-color: ${t.primaryHover}; }`,
     attributes: { type: "submit" },
     children: [],
   };
@@ -327,15 +328,22 @@ export function buildFooterNewsletterBlock(
 
   if (options.includeNewsletterConsent) {
     const checkNodes = cloneNodes(fCheckJson);
-    const checkRoot = checkNodes.find((n) => n.tag !== "script")!;
+    const checkRoot = normalizeLegacyTemplateVars(
+      checkNodes.find((n) => n.tag !== "script")!,
+      theme,
+    );
     const checkScripts = checkNodes.filter((n) => n.tag === "script");
     scripts.push(...checkScripts);
 
     const checkId = makeUid("footer-consent");
     checkRoot.class = "footer__consent input-check";
-    checkRoot.style = `--check-border: ${t.border}; --check-active: ${t.primary}; --check-on-active: ${t.onPrimary}; --check-text: ${t.text}; position: relative; display: inline-flex; align-items: center; min-height: 22px;`;
+    checkRoot.style =
+      "position: relative; display: inline-flex; align-items: center; min-height: 22px;";
 
-    const checkInput = findNodeByClass(checkRoot.children, "input-check-native");
+    const checkInput = findNodeByClass(
+      checkRoot.children,
+      "input-check-native",
+    );
     if (checkInput) {
       checkInput.attributes = {
         id: checkId,
@@ -406,7 +414,7 @@ export function buildBackToTopButton(
     tag: "button",
     text: label || "",
     class: `footer__top-btn ${tplBtn.class || "btn"}`.trim(),
-    style: `--btn-bg: ${t.surface}; --btn-hover: ${t.surfaceAlt}; --btn-color: ${t.title}; --btn-radius: ${t.radiusBtn}; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; border-radius: var(--btn-radius); border: ${t.borderWidth} solid ${t.border}; background: var(--btn-bg); color: var(--btn-color); font-family: ${t.fontBody}; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease; &:hover { border-color: ${t.primary}; background: var(--btn-hover); color: ${t.primary}; }`,
+    style: `display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: ${t.surface}; color: ${t.title}; font-family: ${t.fontBody}; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease; &:hover { border-color: ${t.primary}; background: ${t.surfaceAlt}; color: ${t.primary}; }`,
     attributes: {
       type: "button",
       "aria-label": label || "Back to top",
