@@ -213,7 +213,7 @@ function CorporateEditorialWrap({
   );
 }
 
-function CorporateBlockMarkup({
+export function CorporateBlockMarkup({
   block,
   sectionIndex = 1,
   theme,

@@ -21,16 +21,15 @@ import ButtonAddSwiper from "@/app/plaza/components/CanvasArea/components/Button
 import ButtonAddRange from "@/app/plaza/components/CanvasArea/components/ButtonAddRange";
 import ButtonAiSiteBuilder from "@/app/plaza/components/CanvasArea/components/AsideCanvas/ButtonAiSiteBuilder";
 import { SectionsExplorer } from "./components/SectionsExplorer";
+import ButtonClear from "@/app/plaza/components/CanvasArea/components/AsideCanvas/components/ButtonClear";
 
 export default function AsideCanvas() {
   const {
     openFolders,
-    hasNodes,
     hasMarker,
     isArmingMarker,
     keepMarkerAfterInsert,
     toggleFolder,
-    handleClear,
     handleAppendFromPath,
     triggerUndo,
     triggerRedo,
@@ -156,17 +155,8 @@ export default function AsideCanvas() {
 
       <div className="space-y-2.5 flex-1 overflow-y-auto pr-1 min-h-0 custom-scrollbar">
         <div className="flex gap-2">
-          {hasNodes && (
-            <div>
-              <button
-                type="button"
-                onClick={handleClear}
-                className="red-btn px-1 flex-1"
-              >
-                Clear
-              </button>
-            </div>
-          )}
+          <ButtonClear />
+
           <button
             type="button"
             onClick={toggleAsideFloating}

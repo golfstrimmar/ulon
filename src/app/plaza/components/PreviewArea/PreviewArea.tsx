@@ -15,7 +15,7 @@ import { usePreviewHeight } from "@/app/plaza/components/PreviewArea/hooks/usePr
 import { usePreviewResize } from "@/app/plaza/components/PreviewArea/hooks/usePreviewResize";
 import { usePreviewHighlight } from "@/app/plaza/components/PreviewArea/hooks/usePreviewHighlight";
 import { useBoxModelHighlight } from "@/app/plaza/components/PreviewArea/hooks/useBoxModelHighlight";
-
+import ButtonClear from "@/app/plaza/components/CanvasArea/components/AsideCanvas/components/ButtonClear";
 import BoxModelOverlay from "./components/BoxModelOverlay";
 import TracingWireframeOverlay from "./components/TracingWireframeOverlay";
 import { TracingToolbar } from "./components/TracingWireframeOverlay/components/TracingToolbar";
@@ -234,6 +234,7 @@ export function PreviewArea() {
                   Preview
                 </span>
               </div>
+              <ButtonClear />
               <ButtonThemeMapping />
               {/* Кнопка кальки (Tracing Mode) */}
               <button
