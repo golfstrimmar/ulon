@@ -137,7 +137,7 @@ function buildLeadershipContent(
       tag: "div",
       text: "",
       class: "corp-leadership__grid",
-      style: `display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1px; background: ${t.border}; border: ${t.borderWidth} solid ${t.border}; width: 100%;`,
+      style: `display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 1px; background: ${t.border}; border: ${t.borderWidth} solid ${t.border}; width: 100%;`,
       attributes: {},
       children: items.map((person, idx) => {
         const imgNode = cloneNodes(imgJson)[0];
@@ -233,7 +233,7 @@ function buildAwardsPressContent(
         text: "",
         class: "corp-awards__press-grid",
         style:
-          "display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px; width: 100%;",
+          "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 28px; width: 100%;",
         attributes: {},
         children: items.map((item) => ({
           tag: "div",
@@ -275,7 +275,7 @@ function buildAwardsPressContent(
       tag: "div",
       text: "",
       class: "corp-awards__grid",
-      style: `display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1px; background: ${t.border}; border: ${t.borderWidth} solid ${t.border}; width: 100%;`,
+      style: `display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 1px; background: ${t.border}; border: ${t.borderWidth} solid ${t.border}; width: 100%;`,
       attributes: {},
       children: items.map((item) => ({
         tag: "div",
@@ -347,7 +347,7 @@ function buildCareersCultureContent(
         tag: "div",
         text: "",
         class: "corp-careers__culture-grid",
-        style: `display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1px; background: ${t.border}; border: ${t.borderWidth} solid ${t.border}; width: 100%;`,
+        style: `display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 1px; background: ${t.border}; border: ${t.borderWidth} solid ${t.border}; width: 100%;`,
         attributes: {},
         children: items.map((item, idx) => ({
           tag: "div",
@@ -629,7 +629,7 @@ function buildOfficesContactContent(
       tag: "div",
       text: "",
       class: "corp-contact__rfp",
-      style: `border-top: 2px solid ${t.primary}; border-bottom: ${t.borderWidth} solid ${t.border}; padding: 24px 0; display: flex; flex-direction: column; gap: 14px;`,
+      style: `min-width: 0; border-top: 2px solid ${t.primary}; border-bottom: ${t.borderWidth} solid ${t.border}; padding: 24px 0; display: flex; flex-direction: column; gap: 14px;`,
       attributes: {},
       children: [
         makeHeadingNode(
@@ -787,7 +787,7 @@ function buildOfficesContactContent(
       tag: "div",
       text: "",
       class: "corp-contact__offices",
-      style: "display: flex; flex-direction: column; gap: 16px;",
+      style: "min-width: 0; display: flex; flex-direction: column; gap: 16px;",
       attributes: {},
       children: [cityTabs, ...cityPanels],
     };
@@ -841,7 +841,7 @@ function buildCorporateEditorialHeader(params: {
         tag: "div",
         text: "",
         class: `${sectionClass}__ed-left`,
-        style: "display: flex; flex-direction: column; gap: 8px;",
+        style: "display: flex; flex-direction: column; gap: 8px; min-width: 0;",
         attributes: {},
         children: [
           {
@@ -865,7 +865,7 @@ function buildCorporateEditorialHeader(params: {
         text: "",
         class: `${sectionClass}__ed-right`,
         style:
-          "display: flex; flex-direction: column; align-items: flex-start; gap: 10px;",
+          "display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0;",
         attributes: {},
         children: [
           ...(subtitle
@@ -954,6 +954,11 @@ function wrapInCorporateEditorialLayout(params: {
   let wrapStyle = "position: relative; z-index: 1; width: 100%;";
 
   if (isSplitOrSticky) {
+    contentNode.style = mergeInlineStyleWithNested(
+      contentNode.style,
+      "min-width: 0;",
+    );
+
     const numPrefix = String(Math.max(1, sectionIndex)).padStart(2, "0");
     const sideIntro: HtmlNode = {
       tag: "div",

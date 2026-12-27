@@ -504,6 +504,7 @@ export function buildAboutMissionContent(
 
   const isBento = layoutVariant === "bento";
   const isAlternating = layoutVariant === "alternating";
+  const isStickySidebar = layoutVariant === "sticky-sidebar";
 
   const valuesBlock: HtmlNode = isAlternating
     ? {
@@ -545,13 +546,17 @@ export function buildAboutMissionContent(
         tag: "div",
         text: "",
         class: "corp-about__values",
-        style: `display: grid; ${
-          layoutVariant === "sticky-sidebar"
-            ? "grid-template-columns: 1fr;"
+        style: `display: grid; grid-template-columns: ${
+          isStickySidebar
+            ? "1fr"
             : isBento
-              ? "grid-template-columns: repeat(3, minmax(0, 1fr)); @media (max-width: 767px) { grid-template-columns: 1fr; }"
-              : "grid-template-columns: repeat(2, minmax(0, 1fr)); @media (max-width: 767px) { grid-template-columns: 1fr; }"
-        } gap: 1px; background: ${t.border}; border: ${t.borderWidth} solid ${t.border}; width: 100%;`,
+              ? "repeat(3, minmax(0, 1fr))"
+              : "repeat(2, minmax(0, 1fr))"
+        }; gap: 1px; background: ${t.border}; border: ${t.borderWidth} solid ${t.border}; width: 100%;${
+          isStickySidebar
+            ? ""
+            : " @media (max-width: 767px) { grid-template-columns: 1fr; }"
+        }`,
         attributes: {},
         children: items.slice(0, 4).map((val, idx) => {
           const isWide = isBento && (idx === 0 || idx === 3);
@@ -839,7 +844,7 @@ export function buildPortfolioShowcaseContent(
       tag: "div",
       text: "",
       class: "corp-portfolio__subgrid",
-      style: `display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1px; background: ${t.border}; border: ${t.borderWidth} solid ${t.border};`,
+      style: `display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 1px; background: ${t.border}; border: ${t.borderWidth} solid ${t.border};`,
       attributes: {},
       children: items.slice(1, 4).map((item, idx) => {
         const dossier = buildDossierButton(item);
@@ -1177,8 +1182,8 @@ export function buildClientImpactContent(
       class: "corp-clients__grid",
       style: `display: grid; grid-template-columns: repeat(${
         isLogoWall
-          ? "auto-fit, minmax(195px, 1fr)"
-          : "auto-fit, minmax(260px, 1fr)"
+          ? "auto-fit, minmax(min(195px, 100%), 1fr)"
+          : "auto-fit, minmax(min(260px, 100%), 1fr)"
       }); gap: 1px; background: ${t.border}; border: ${t.borderWidth} solid ${t.border}; width: 100%;`,
       attributes: {},
       children: items.map((item, idx) => {
@@ -1374,9 +1379,13 @@ export function buildPracticeAreasContent(
         isSticky
           ? "1fr"
           : isBento
-            ? "repeat(3, minmax(0, 1fr)); @media (max-width: 767px) { grid-template-columns: 1fr; }"
-            : "repeat(auto-fit, minmax(260px, 1fr))"
-      }; gap: 1px; background: ${t.border}; border: ${t.borderWidth} solid ${t.border}; width: 100%;`,
+            ? "repeat(3, minmax(0, 1fr))"
+            : "repeat(auto-fit, minmax(min(260px, 100%), 1fr))"
+      }; gap: 1px; background: ${t.border}; border: ${t.borderWidth} solid ${t.border}; width: 100%;${
+        isBento
+          ? " @media (max-width: 767px) { grid-template-columns: 1fr; }"
+          : ""
+      }`,
       attributes: {},
       children: items.map((item, idx) => {
         const isWide = isBento && idx === 0;

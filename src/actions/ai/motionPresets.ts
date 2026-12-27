@@ -631,7 +631,7 @@ export function buildUlonMotionScript(): string {
       var el = targets[i];
       var rect = el.getBoundingClientRect();
       var m = getViewportMetrics(rect);
-      var inView = m.top <= m.vpHeight * 0.94 && m.bottom >= 0;
+      var inView = m.top <= m.vpHeight * 0.96 && m.bottom >= -40;
       if (inView) {
         revealElement(el);
       } else if (el.getAttribute('data-anim-once') === 'false') {
@@ -755,7 +755,14 @@ export function buildUlonMotionScript(): string {
     requestAnimationFrame(function () {
       rafPending = false;
       updateParallaxAndProgress();
-      if (isAutoSizedIframe() || !('IntersectionObserver' in window)) {
+      var autoSized = isAutoSizedIframe();
+      if (!autoSized && 'IntersectionObserver' in window && !window.__ulonMotionIO) {
+        setupObservers();
+      } else if (autoSized && window.__ulonMotionIO) {
+        try { window.__ulonMotionIO.disconnect(); } catch (e) {}
+        window.__ulonMotionIO = null;
+      }
+      if (autoSized || !window.__ulonMotionIO || !('IntersectionObserver' in window) || getHostFrame()) {
         checkVisibilityAndReveal();
       }
     });
@@ -784,7 +791,7 @@ export function buildUlonMotionScript(): string {
           entry.target.removeAttribute('data-anim-state');
         }
       }
-    }, { threshold: 0.08, rootMargin: '0px 0px -4% 0px' });
+    }, { threshold: 0.01, rootMargin: '0px 0px -2% 0px' });
 
     var targets = document.querySelectorAll('[data-anim], [data-anim-stagger], [data-countup]');
     for (var j = 0; j < targets.length; j++) {
