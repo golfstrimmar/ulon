@@ -4,6 +4,7 @@ import type {
   SectionSurfaceTone,
   VisualDensity,
 } from "../../../generatePageArchitectureAction";
+import type { SectionDisplayMode } from "../sections/sectionHelpers";
 
 export type CorporateBlockType =
   | "header"
@@ -22,6 +23,35 @@ export type CorporateContentBlockType = Exclude<
   CorporateBlockType,
   "header" | "footer"
 >;
+
+export type ImportedLandingBlockType =
+  | "hero"
+  | "logos"
+  | "stats"
+  | "ratings"
+  | "story"
+  | "features"
+  | "services"
+  | "integrations"
+  | "steps"
+  | "roadmap"
+  | "tabs"
+  | "cases"
+  | "video"
+  | "blog"
+  | "pricing"
+  | "calculator"
+  | "comparison"
+  | "testimonials"
+  | "team"
+  | "faq"
+  | "lead-magnet"
+  | "countdown"
+  | "cta"
+  | "contact";
+
+export type CorporateWorkspaceBlockType =
+  CorporateBlockType | ImportedLandingBlockType;
 
 export type CorporateDisplayMode =
   | "default"
@@ -91,7 +121,8 @@ export interface CorporateSectionBuildParams {
   plan: CorporateAiPlan;
   sectionType: CorporateContentBlockType;
   layoutVariant: SectionLayoutVariant;
-  displayMode: CorporateDisplayMode;
+  displayMode: CorporateDisplayMode | SectionDisplayMode;
+  sectionIndex?: number;
   rootCssVars?: string;
   anchorId?: string;
   surfaceTone?: SectionSurfaceTone;

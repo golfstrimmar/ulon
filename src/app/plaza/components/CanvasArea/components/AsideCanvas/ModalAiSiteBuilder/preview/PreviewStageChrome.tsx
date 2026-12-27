@@ -159,39 +159,44 @@ export function PreviewZoomModal({
   return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[10000] overflow-y-auto bg-black/85 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
     >
       <div
-        onClick={(e) => e.stopPropagation()}
-        className={`w-full ${maxWidthClass} max-h-[92vh] flex flex-col rounded-2xl border border-white/15 bg-[#0d111a] shadow-2xl overflow-hidden`}
+        onClick={onClose}
+        className="flex min-h-full w-full items-start justify-center"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-semibold text-white">{title}</span>
-            <span className="rounded border border-indigo-400/30 bg-indigo-500/15 px-2 py-0.5 text-[11px] text-indigo-200">
-              Тема: {themeName}
-            </span>
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className={`w-full ${maxWidthClass} flex flex-col rounded-2xl border border-white/15 bg-[#0d111a] shadow-2xl overflow-hidden`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-3">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-semibold text-white">{title}</span>
+              <span className="rounded border border-indigo-400/30 bg-indigo-500/15 px-2 py-0.5 text-[11px] text-indigo-200">
+                Тема: {themeName}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <DeviceToggle device={device} onChange={onDeviceChange} />
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-200 hover:bg-white/10 cursor-pointer"
+              >
+                Закрыть (Esc)
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <DeviceToggle device={device} onChange={onDeviceChange} />
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-200 hover:bg-white/10 cursor-pointer"
+          <div className="p-6 bg-[#060910]">
+            <div
+              className={`mx-auto overflow-hidden rounded-xl border border-white/15 shadow-2xl ${
+                device === "mobile" ? "w-[375px]" : "w-full max-w-[1040px]"
+              }`}
             >
-              Закрыть (Esc)
-            </button>
-          </div>
-        </div>
-        <div className="overflow-y-auto p-6 bg-[#060910]">
-          <div
-            className={`mx-auto overflow-hidden rounded-xl border border-white/15 shadow-2xl ${
-              device === "mobile" ? "w-[375px]" : "w-full max-w-[1040px]"
-            }`}
-          >
-            {children}
+              {children}
+            </div>
           </div>
         </div>
       </div>

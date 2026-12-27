@@ -95,6 +95,151 @@ const CORPORATE_DEFAULT_LABELS: Record<
     anchor: "footer",
     focus: "Corporate sitemap, office info, and legal links",
   },
+  // Импортируемые секции из Landing Page
+  hero: {
+    en: "Overview",
+    ru: "Обзор",
+    anchor: "hero",
+    focus: "Core value proposition and primary CTA",
+  },
+  logos: {
+    en: "Partners",
+    ru: "Партнёры",
+    anchor: "partners",
+    focus: "Partner and client brand strip",
+  },
+  stats: {
+    en: "Impact",
+    ru: "Цифры",
+    anchor: "stats",
+    focus: "Key company metrics and measurable impact",
+  },
+  ratings: {
+    en: "Ratings",
+    ru: "Рейтинги",
+    anchor: "ratings",
+    focus: "Verified third-party ratings and awards",
+  },
+  story: {
+    en: "Story",
+    ru: "История",
+    anchor: "story",
+    focus: "Founder perspective and editorial manifesto",
+  },
+  features: {
+    en: "Advantages",
+    ru: "Преимущества",
+    anchor: "features",
+    focus: "Core organizational advantages and differentiators",
+  },
+  services: {
+    en: "Services",
+    ru: "Услуги",
+    anchor: "services",
+    focus: "Structured service packages and deliverables",
+  },
+  integrations: {
+    en: "Ecosystem",
+    ru: "Интеграции",
+    anchor: "integrations",
+    focus: "Enterprise integrations and technology stack",
+  },
+  steps: {
+    en: "Process",
+    ru: "Процесс",
+    anchor: "steps",
+    focus: "Step-by-step client engagement workflow",
+  },
+  roadmap: {
+    en: "Roadmap",
+    ru: "План",
+    anchor: "roadmap",
+    focus: "Strategic milestones and delivery roadmap",
+  },
+  tabs: {
+    en: "Solutions",
+    ru: "Решения",
+    anchor: "platform",
+    focus: "Interactive breakdown of core offerings",
+  },
+  cases: {
+    en: "Cases",
+    ru: "Кейсы",
+    anchor: "cases",
+    focus: "Filterable portfolio and case study gallery",
+  },
+  video: {
+    en: "Showreel",
+    ru: "Видео",
+    anchor: "video",
+    focus: "Company showreel or product walkthrough",
+  },
+  blog: {
+    en: "Insights",
+    ru: "Публикации",
+    anchor: "articles",
+    focus: "Editorial articles, research, and whitepapers",
+  },
+  pricing: {
+    en: "Engagement",
+    ru: "Форматы",
+    anchor: "pricing",
+    focus: "Engagement models, retainers, and transparent pricing",
+  },
+  calculator: {
+    en: "Estimator",
+    ru: "Калькулятор",
+    anchor: "calculator",
+    focus: "Interactive project cost or ROI estimator",
+  },
+  comparison: {
+    en: "Compare",
+    ru: "Сравнение",
+    anchor: "comparison",
+    focus: "Comparison against traditional agencies or vendors",
+  },
+  testimonials: {
+    en: "Reviews",
+    ru: "Отзывы",
+    anchor: "reviews",
+    focus: "Client testimonials from executive stakeholders",
+  },
+  team: {
+    en: "Team",
+    ru: "Специалисты",
+    anchor: "team",
+    focus: "Key specialists and project leads",
+  },
+  faq: {
+    en: "FAQ",
+    ru: "Вопросы",
+    anchor: "faq",
+    focus: "Answers on procurement, NDAs, timelines, and pricing",
+  },
+  "lead-magnet": {
+    en: "Whitepaper",
+    ru: "Материалы",
+    anchor: "guide",
+    focus: "Downloadable corporate report or research PDF",
+  },
+  countdown: {
+    en: "Event",
+    ru: "Событие",
+    anchor: "launch",
+    focus: "Upcoming cohort, summit, or release date",
+  },
+  cta: {
+    en: "Start",
+    ru: "Запрос",
+    anchor: "get-started",
+    focus: "Direct call to action for project inquiries",
+  },
+  contact: {
+    en: "Inquiry",
+    ru: "Заявка",
+    anchor: "contact",
+    focus: "Direct project contact form",
+  },
 };
 
 const VALID_SURFACE_TONES: readonly SectionSurfaceTone[] = [
@@ -121,6 +266,19 @@ const STAGGER_TYPES = new Set([
   "leadership",
   "awards-press",
   "careers-culture",
+  "features",
+  "services",
+  "stats",
+  "ratings",
+  "steps",
+  "integrations",
+  "pricing",
+  "testimonials",
+  "team",
+  "blog",
+  "cases",
+  "roadmap",
+  "logos",
 ]);
 
 function resolveCorporateDefaults(brief: SiteBriefInput): {
@@ -160,7 +318,11 @@ function assignCorporateRhythm(
   const tones: SectionSurfaceTone[] = [];
   let step = 0;
   for (const sec of sections) {
-    if (sec.type === "header" || sec.type === "corp-hero") {
+    if (
+      sec.type === "header" ||
+      sec.type === "corp-hero" ||
+      sec.type === "hero"
+    ) {
       tones.push("base");
       continue;
     }
@@ -168,7 +330,12 @@ function assignCorporateRhythm(
       tones.push("contrast");
       continue;
     }
-    if (sec.type === "offices-contact") {
+    if (sec.type === "cta") {
+      tones.push("accent");
+      step += 1;
+      continue;
+    }
+    if (sec.type === "offices-contact" || sec.type === "contact") {
       tones.push("alt");
       step += 1;
       continue;
@@ -208,37 +375,41 @@ function resolveSlotMotion(params: {
 
   let animPreset: SectionAnimPreset = "none";
   if (motionLevel === "subtle") {
-    animPreset = type === "corp-hero" ? "fade-in" : "fade-up";
+    animPreset =
+      type === "corp-hero" || type === "hero" ? "fade-in" : "fade-up";
   } else if (motionLevel === "expressive" || motionLevel === "showcase") {
-    if (type === "corp-hero") animPreset = "fade-up";
+    if (type === "corp-hero" || type === "hero") animPreset = "fade-up";
     else if (STAGGER_TYPES.has(type)) animPreset = "stagger-children";
     else if (type === "about-mission")
       animPreset = index % 2 === 0 ? "slide-left" : "fade-up";
     else animPreset = "fade-up";
   }
 
+  const isHero = type === "corp-hero" || type === "hero";
   let parallaxSpeed = 0;
-  if (parallaxScope === "hero-only" && type === "corp-hero") {
+  if (parallaxScope === "hero-only" && isHero) {
     parallaxSpeed = 0.2;
   } else if (parallaxScope === "ambient") {
-    if (type === "corp-hero") parallaxSpeed = 0.22;
+    if (isHero) parallaxSpeed = 0.22;
     else if (surfaceTone === "accent") parallaxSpeed = 0.14;
   } else if (parallaxScope === "sections") {
-    parallaxSpeed = type === "corp-hero" ? 0.25 : index % 2 === 1 ? 0.15 : -0.1;
+    parallaxSpeed = isHero ? 0.25 : index % 2 === 1 ? 0.15 : -0.1;
   }
 
   let hasBgImage = false;
-  if (bgMediaMode === "hero-only") hasBgImage = type === "corp-hero";
+  if (bgMediaMode === "hero-only") hasBgImage = isHero;
   else if (bgMediaMode === "alternating")
-    hasBgImage = type === "corp-hero" || index % 2 === 0;
+    hasBgImage = isHero || index % 2 === 0;
   else if (bgMediaMode === "rich") hasBgImage = true;
 
   return {
     animPreset,
     parallaxSpeed,
     hasBgImage,
-    bgOverlayOpacity: type === "corp-hero" ? 0.84 : 0.9,
-    countUpStats: motionLevel !== "none" && type === "corp-hero",
+    bgOverlayOpacity: isHero ? 0.84 : 0.9,
+    countUpStats:
+      motionLevel !== "none" &&
+      (isHero || type === "stats" || type === "ratings"),
   };
 }
 
@@ -303,14 +474,25 @@ function buildFallbackCorporateArchitecture(
   const navLinks = slots
     .filter(
       (s) =>
-        s.type !== "header" && s.type !== "footer" && s.type !== "corp-hero",
+        s.type !== "header" &&
+        s.type !== "footer" &&
+        s.type !== "corp-hero" &&
+        s.type !== "hero",
     )
     .slice(0, 5)
     .map((s) => ({ label: s.navLabel, href: `#${s.anchorId}` }));
 
-  const contactSlot = slots.find((s) => s.type === "offices-contact");
+  const contactSlot = slots.find(
+    (s) =>
+      s.type === "offices-contact" || s.type === "contact" || s.type === "cta",
+  );
   const workSlot = slots.find(
-    (s) => s.type === "portfolio-showcase" || s.type === "practice-areas",
+    (s) =>
+      s.type === "portfolio-showcase" ||
+      s.type === "practice-areas" ||
+      s.type === "cases" ||
+      s.type === "services" ||
+      s.type === "features",
   );
 
   return {
@@ -341,7 +523,7 @@ function buildFallbackCorporateArchitecture(
 }
 
 const CORP_ARCHITECT_PROMPT = `You are a Principal Brand Strategist & Corporate Web Architect.
-Given a company/studio/agency brief and its ordered Corporate & Portfolio sections, output a cohesive PageArchitecturePlan JSON so navigation anchors, visual rhythm, and section narratives feel unified and authoritative.
+Given a company/studio/agency brief and its ordered Corporate & Portfolio sections (plus any supplementary landing blocks), output a cohesive PageArchitecturePlan JSON so navigation anchors, visual rhythm, and section narratives feel unified and authoritative.
 
 RULES:
 1. Language:
@@ -505,16 +687,27 @@ export async function generateCorporateArchitectureAction(params: {
     const navLinks = mergedSections
       .filter(
         (s) =>
-          s.type !== "header" && s.type !== "footer" && s.type !== "corp-hero",
+          s.type !== "header" &&
+          s.type !== "footer" &&
+          s.type !== "corp-hero" &&
+          s.type !== "hero",
       )
       .slice(0, 5)
       .map((s) => ({ label: s.navLabel, href: `#${s.anchorId}` }));
 
     const contactSlot = mergedSections.find(
-      (s) => s.type === "offices-contact",
+      (s) =>
+        s.type === "offices-contact" ||
+        s.type === "contact" ||
+        s.type === "cta",
     );
     const workSlot = mergedSections.find(
-      (s) => s.type === "portfolio-showcase" || s.type === "practice-areas",
+      (s) =>
+        s.type === "portfolio-showcase" ||
+        s.type === "practice-areas" ||
+        s.type === "cases" ||
+        s.type === "services" ||
+        s.type === "features",
     );
 
     return {

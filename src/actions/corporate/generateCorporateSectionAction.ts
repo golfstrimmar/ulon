@@ -2,9 +2,11 @@
 
 import type { HtmlNode } from "@/types/HtmlNode";
 import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
-import type {
-  GenerateSiteResult,
-  SectionLayoutVariant,
+import {
+  generateAiSectionAction,
+  type GenerateSiteResult,
+  type SectionLayoutVariant,
+  type SectionType,
 } from "../generateAiSiteAction";
 import {
   type CanvasTokens,
@@ -21,11 +23,12 @@ import {
   type FooterBuilderOptions,
 } from "../ai/builders/footer/footerTemplateBuilder";
 import { buildCorporateSectionFromTemplates } from "../ai/builders/corporate/corporateSectionsPart2";
+import type { SectionDisplayMode } from "../ai/builders/sections/sectionHelpers";
 import type {
   CorporateAiPlan,
-  CorporateBlockType,
   CorporateContentBlockType,
   CorporateDisplayMode,
+  CorporateWorkspaceBlockType,
 } from "../ai/builders/corporate/corporateTypes";
 import type {
   SectionAnimPreset,
@@ -40,9 +43,11 @@ export interface GenerateCorporateSectionParams {
   prompt: string;
   themeStyle?: string;
   themeMapping?: ThemeMapping;
-  sectionType: CorporateBlockType;
+  sectionType: CorporateWorkspaceBlockType;
   layoutVariant?: SectionLayoutVariant;
-  displayMode?: CorporateDisplayMode;
+  displayMode?: CorporateDisplayMode | SectionDisplayMode;
+  heroAsSlider?: boolean;
+  sectionIndex?: number;
   headerOptions?: HeaderBuilderOptions;
   footerOptions?: FooterBuilderOptions;
   canvasTokens?: CanvasTokens;
@@ -64,6 +69,20 @@ export interface GenerateCorporateSectionParams {
   secondaryCtaLabel?: string;
   secondaryCtaHref?: string;
 }
+
+const NATIVE_CORPORATE_TYPES = new Set<string>([
+  "header",
+  "corp-hero",
+  "about-mission",
+  "portfolio-showcase",
+  "client-impact",
+  "practice-areas",
+  "leadership",
+  "awards-press",
+  "careers-culture",
+  "offices-contact",
+  "footer",
+]);
 
 function buildCorporateSystemPrompt(language: SiteLanguage): string {
   const langRule =
@@ -100,6 +119,8 @@ export async function generateCorporateSectionAction(
     sectionType,
     layoutVariant = "auto",
     displayMode = "default",
+    heroAsSlider,
+    sectionIndex = 1,
     headerOptions,
     footerOptions,
     canvasTokens,
@@ -162,7 +183,60 @@ export async function generateCorporateSectionAction(
     });
   }
 
-  const contentType: CorporateContentBlockType = sectionType;
+  // Делегация для секций, прихваченных из Landing Page
+  if (!NATIVE_CORPORATE_TYPES.has(sectionType)) {
+    if (sectionType === "hero") {
+      const { generateAiHeroAction } = await import("../generateAiHeroAction");
+      return generateAiHeroAction({
+        prompt,
+        themeStyle,
+        themeMapping,
+        layoutVariant,
+        heroAsSlider,
+        canvasTokens,
+        isolatePalette,
+        brief,
+        anchorId: anchorId || "hero",
+        surfaceTone,
+        density,
+        animPreset,
+        parallaxSpeed,
+        hasBgImage,
+        bgOverlayOpacity,
+        countUpStats,
+        primaryCtaLabel,
+        primaryCtaHref,
+        secondaryCtaLabel,
+        secondaryCtaHref,
+      });
+    }
+
+    return generateAiSectionAction({
+      prompt,
+      themeStyle,
+      themeMapping,
+      sectionType: sectionType as SectionType,
+      layoutVariant,
+      displayMode: displayMode as SectionDisplayMode,
+      canvasTokens,
+      isolatePalette,
+      brief,
+      anchorId,
+      surfaceTone,
+      density,
+      animPreset,
+      parallaxSpeed,
+      hasBgImage,
+      bgOverlayOpacity,
+      countUpStats,
+      focusAngle,
+      brandName,
+      primaryCtaLabel,
+      primaryCtaHref,
+    });
+  }
+
+  const contentType = sectionType as CorporateContentBlockType;
   const apiKey = process.env.GEMINI_API_KEY?.replace(/^["']|["']$/g, "").trim();
   const resolvedMapping = await loadServerThemeMapping(
     themeStyle,
@@ -312,6 +386,7 @@ export async function generateCorporateSectionAction(
     sectionType: contentType,
     layoutVariant,
     displayMode,
+    sectionIndex,
     theme: renderTheme,
     rootCssVars: "",
     anchorId: anchorId || contentType,

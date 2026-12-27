@@ -102,7 +102,7 @@ export function LandingBlockPalette({
   }, [countsByType]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex flex-col">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold text-white">
@@ -118,7 +118,7 @@ export function LandingBlockPalette({
         </span>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+      <div className="space-y-4">
         {LANDING_BLOCK_CATEGORIES.map((category) => {
           const items = blocksByCategory.get(category.id) ?? [];
           if (items.length === 0) return null;
@@ -129,7 +129,7 @@ export function LandingBlockPalette({
 
           return (
             <section key={category.id} className="space-y-2">
-              <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/10 bg-[#0d111a]/95 py-1.5 backdrop-blur-sm">
+              <div className="flex items-center justify-between border-b border-white/10 py-1.5">
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
                     {category.label}

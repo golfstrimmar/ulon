@@ -73,7 +73,7 @@ function renderSectionComponent(fullProps: SectionPreviewRenderProps) {
   return <SocialProofSectionsPreview {...fullProps} />;
 }
 
-function SectionMarkupPreview(
+export function SectionMarkupPreview(
   props: Omit<SectionPreviewRenderProps, "pillBox" | "inputBox">,
 ) {
   const { theme } = props;
@@ -130,6 +130,7 @@ function SectionMarkupPreview(
     </div>
   );
 }
+
 export function SectionLivePreview({
   block,
   theme,

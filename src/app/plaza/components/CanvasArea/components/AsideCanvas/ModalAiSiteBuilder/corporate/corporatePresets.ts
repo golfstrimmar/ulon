@@ -1,4 +1,7 @@
-import type { SectionLayoutVariant } from "@/actions/generateAiSiteAction";
+import type {
+  SectionDisplayMode,
+  SectionLayoutVariant,
+} from "@/actions/generateAiSiteAction";
 import {
   DEFAULT_HEADER_OPTIONS,
   type HeaderBuilderOptions,
@@ -10,8 +13,12 @@ import {
 import type {
   CorporateBlockType,
   CorporateDisplayMode,
+  CorporateWorkspaceBlockType,
 } from "@/actions/ai/builders/corporate/corporateTypes";
-import type { TopicPresetChip } from "../aiSiteBuilderPresets";
+import {
+  LANDING_BLOCK_CATALOG,
+  type TopicPresetChip,
+} from "../aiSiteBuilderPresets";
 
 export type CorporateBlockCategory =
   "chrome" | "company" | "portfolio" | "people";
@@ -42,14 +49,14 @@ export const CORPORATE_DISPLAY_MODES: Partial<
   "corp-hero": [
     {
       id: "editorial-split",
-      label: "Editorial Split",
-      desc: "Позиционирование слева + кейс-карточка справа",
-      templateHint: "hero + card",
+      label: "Architectural Split",
+      desc: "Верхняя линейка + вертикальный разделитель 1px + досье кейса",
+      templateHint: "swiss split",
     },
     {
       id: "agency-statement",
-      label: "Agency Statement",
-      desc: "Манифест по центру + метрики и превью",
+      label: "Agency Monolith",
+      desc: "Крупный манифест по центру + 1px полоса метрик и кейс",
       templateHint: "statement",
       hideLayoutPicker: true,
     },
@@ -57,30 +64,30 @@ export const CORPORATE_DISPLAY_MODES: Partial<
   "about-mission": [
     {
       id: "narrative-values",
-      label: "Manifesto & Values",
-      desc: "История компании + карточки ценностей",
-      templateHint: "narrative + cards",
+      label: "Manifesto & Ledger",
+      desc: "Редакционный манифест + hairline-сетка принципов (01–04)",
+      templateHint: "hairline grid",
     },
     {
       id: "company-timeline",
       label: "Company Heritage",
-      desc: "Хронология развития компании по годам",
-      templateHint: "timeline",
+      desc: "Хронология развития компании по годам с разделителями",
+      templateHint: "year ledger",
       hideLayoutPicker: true,
     },
   ],
   "portfolio-showcase": [
     {
       id: "case-grid",
-      label: "Case Studies Grid",
-      desc: "Сетка кейсов с клиентом, метрикой и тегами",
-      templateHint: "case cards",
+      label: "Case Index Rows",
+      desc: "Строки-развороты с индексом 01..05, тегами и модалкой Case Dossier",
+      templateHint: "index + modal",
     },
     {
       id: "featured-spotlight",
-      label: "Flagship Spotlight",
-      desc: "Крупный флагманский кейс + список работ",
-      templateHint: "spotlight",
+      label: "Flagship Spread",
+      desc: "Крупный верхний разворот 60/40 + нижняя hairline-сетка кейсов",
+      templateHint: "spread + grid",
       hideLayoutPicker: true,
     },
     {
@@ -94,15 +101,15 @@ export const CORPORATE_DISPLAY_MODES: Partial<
   "client-impact": [
     {
       id: "impact-cards",
-      label: "Impact Cards",
-      desc: "Логотип клиента + подтверждённый результат",
-      templateHint: "logo + KPI",
+      label: "Hairline KPI Grid",
+      desc: "1px-сетка клиентов с логотипами и подтверждённым KPI",
+      templateHint: "hairline KPI",
       hideLayoutPicker: true,
     },
     {
       id: "logo-wall",
       label: "Client Roster Wall",
-      desc: "Компактная стена логотипов и отраслей",
+      desc: "Компактная hairline-матрица логотипов без лишнего текста",
       templateHint: "roster grid",
       hideLayoutPicker: true,
     },
@@ -110,78 +117,78 @@ export const CORPORATE_DISPLAY_MODES: Partial<
   "practice-areas": [
     {
       id: "pillars-grid",
-      label: "Practice Pillars",
-      desc: "Карточки практик со списком результатов",
-      templateHint: "cards + modal",
+      label: "Hairline Matrix",
+      desc: "1px-сетка практик со списком работ (—) и модалкой запроса",
+      templateHint: "matrix + modal",
     },
     {
       id: "engagement-rows",
-      label: "Engagement Rows",
-      desc: "Широкие строки практик с кнопкой запроса",
-      templateHint: "rows",
+      label: "Practice Ledger",
+      desc: "Горизонтальные индекс-строки практик с 1px разделителями",
+      templateHint: "ledger rows",
       hideLayoutPicker: true,
     },
   ],
   leadership: [
     {
       id: "executive-cards",
-      label: "Executive Portraits",
-      desc: "Портреты партнёров, регалии и соцсети",
-      templateHint: "portraits + soc",
+      label: "Editorial Portraits",
+      desc: "1px-сетка портретов партнёров, регалии и контакты",
+      templateHint: "hairline portraits",
       hideLayoutPicker: true,
     },
     {
       id: "partner-rows",
-      label: "Partner Cards",
-      desc: "Компактные горизонтальные карточки партнёров",
-      templateHint: "horizontal",
+      label: "Partner Directory",
+      desc: "Горизонтальный каталог партнёров с биографиями",
+      templateHint: "directory rows",
       hideLayoutPicker: true,
     },
   ],
   "awards-press": [
     {
       id: "awards-grid",
-      label: "Awards & ISO Badges",
-      desc: "Премии, сертификаты и год получения",
-      templateHint: "awards grid",
+      label: "Awards & ISO Grid",
+      desc: "1px-сетка премий, сертификатов и года получения",
+      templateHint: "hairline awards",
       hideLayoutPicker: true,
     },
     {
       id: "press-quotes",
       label: "Press Mentions",
-      desc: "Цитаты профильных изданий о компании",
-      templateHint: "press quotes",
+      desc: "Колонки с акцентной верхней чертой и цитатами прессы",
+      templateHint: "editorial quotes",
       hideLayoutPicker: true,
     },
   ],
   "careers-culture": [
     {
       id: "roles-list",
-      label: "Open Positions",
-      desc: "Список вакансий с кнопкой отклика (Modal)",
-      templateHint: "roles + modal",
+      label: "Dept Filter + Roles",
+      desc: "Интерактивный фильтр отделов + строки вакансий с модалкой",
+      templateHint: "js filter + modal",
       hideLayoutPicker: true,
     },
     {
       id: "culture-cards",
-      label: "Culture & Benefits",
-      desc: "Принципы работы и преимущества команды",
-      templateHint: "culture cards",
+      label: "Culture Matrix",
+      desc: "1px-сетка принципов работы и преимуществ команды",
+      templateHint: "culture grid",
       hideLayoutPicker: true,
     },
   ],
   "offices-contact": [
     {
       id: "offices-form",
-      label: "Offices + Form",
-      desc: "Карточки глобальных офисов и форма связи",
-      templateHint: "offices + form",
+      label: "City Tabs + Form",
+      desc: "Переключатель городов (JS-табы офисов) + форма запроса",
+      templateHint: "js tabs + form",
       hideLayoutPicker: true,
     },
     {
       id: "rfp-split",
       label: "RFP Desk Split",
-      desc: "Бриф-инструкции для тендеров и форма",
+      desc: "Чеклист тендера 01–03, прямые контакты партнёров и форма",
       templateHint: "rfp + form",
       hideLayoutPicker: true,
     },
@@ -210,7 +217,7 @@ export const CORPORATE_BLOCK_CATALOG: CorporateBlockCatalogItem[] = [
   {
     type: "corp-hero",
     label: "Corporate Hero",
-    shortDesc: "Company statement, HQ & flagship work",
+    shortDesc: "Architectural split, HQ & case dossier",
     category: "chrome",
     repeatable: true,
     defaultLayout: "split-left",
@@ -227,7 +234,7 @@ export const CORPORATE_BLOCK_CATALOG: CorporateBlockCatalogItem[] = [
   {
     type: "about-mission",
     label: "About & Mission",
-    shortDesc: "Company story, values or timeline",
+    shortDesc: "Editorial manifesto, ledger or timeline",
     category: "company",
     repeatable: true,
     defaultLayout: "sticky-sidebar",
@@ -236,7 +243,7 @@ export const CORPORATE_BLOCK_CATALOG: CorporateBlockCatalogItem[] = [
   {
     type: "practice-areas",
     label: "Practice Areas",
-    shortDesc: "Consulting & engineering capabilities",
+    shortDesc: "Hairline matrix or ledger rows",
     category: "company",
     repeatable: true,
     defaultLayout: "centered",
@@ -245,7 +252,7 @@ export const CORPORATE_BLOCK_CATALOG: CorporateBlockCatalogItem[] = [
   {
     type: "client-impact",
     label: "Client Impact",
-    shortDesc: "Enterprise roster & verified outcomes",
+    shortDesc: "1px hairline roster & KPI outcomes",
     category: "company",
     repeatable: true,
     defaultLayout: "centered",
@@ -254,7 +261,7 @@ export const CORPORATE_BLOCK_CATALOG: CorporateBlockCatalogItem[] = [
   {
     type: "portfolio-showcase",
     label: "Portfolio / Cases",
-    shortDesc: "Grid, spotlight or filterable gallery",
+    shortDesc: "Index rows, spread + dossier modal",
     category: "portfolio",
     repeatable: true,
     defaultLayout: "centered",
@@ -263,7 +270,7 @@ export const CORPORATE_BLOCK_CATALOG: CorporateBlockCatalogItem[] = [
   {
     type: "leadership",
     label: "Leadership",
-    shortDesc: "Managing partners & executive bios",
+    shortDesc: "Editorial portraits & partner directory",
     category: "people",
     repeatable: true,
     defaultLayout: "centered",
@@ -272,7 +279,7 @@ export const CORPORATE_BLOCK_CATALOG: CorporateBlockCatalogItem[] = [
   {
     type: "awards-press",
     label: "Awards & Press",
-    shortDesc: "Industry awards, ISO & media quotes",
+    shortDesc: "Hairline badges, ISO & press quotes",
     category: "people",
     repeatable: true,
     defaultLayout: "centered",
@@ -281,7 +288,7 @@ export const CORPORATE_BLOCK_CATALOG: CorporateBlockCatalogItem[] = [
   {
     type: "careers-culture",
     label: "Careers & Culture",
-    shortDesc: "Open roles with Apply modal or culture",
+    shortDesc: "JS dept filter + Apply modal or culture",
     category: "people",
     repeatable: true,
     defaultLayout: "centered",
@@ -290,7 +297,7 @@ export const CORPORATE_BLOCK_CATALOG: CorporateBlockCatalogItem[] = [
   {
     type: "offices-contact",
     label: "Offices & RFP",
-    shortDesc: "Global hubs & business inquiry form",
+    shortDesc: "JS city switcher & RFP inquiry form",
     category: "people",
     repeatable: true,
     defaultLayout: "centered",
@@ -298,11 +305,23 @@ export const CORPORATE_BLOCK_CATALOG: CorporateBlockCatalogItem[] = [
   },
 ];
 
+export const IMPORTABLE_LANDING_BLOCKS = LANDING_BLOCK_CATALOG.filter(
+  (item) => item.type !== "header" && item.type !== "footer",
+);
+
+export function isNativeCorporateBlockType(
+  type: CorporateWorkspaceBlockType,
+): type is CorporateBlockType {
+  return CORPORATE_BLOCK_CATALOG.some((item) => item.type === type);
+}
+
 export interface CorporateBlueprintItem {
   uid: string;
-  type: CorporateBlockType;
+  type: CorporateWorkspaceBlockType;
+  sourceSection: "corporate" | "landing";
   layoutVariant: SectionLayoutVariant;
-  displayMode: CorporateDisplayMode;
+  displayMode: CorporateDisplayMode | SectionDisplayMode;
+  heroAsSlider?: boolean;
   headerOptions?: HeaderBuilderOptions;
   footerOptions?: FooterBuilderOptions;
   customNote?: string;
@@ -311,16 +330,30 @@ export interface CorporateBlueprintItem {
 let corpUidCounter = 0;
 
 export function createCorporateBlueprintBlock(
-  type: CorporateBlockType,
+  type: CorporateWorkspaceBlockType,
   overrides: Partial<CorporateBlueprintItem> = {},
 ): CorporateBlueprintItem {
   corpUidCounter += 1;
-  const meta = CORPORATE_BLOCK_CATALOG.find((b) => b.type === type);
+  const corpMeta = CORPORATE_BLOCK_CATALOG.find((b) => b.type === type);
+  const landingMeta = corpMeta
+    ? undefined
+    : LANDING_BLOCK_CATALOG.find((b) => b.type === type);
+
   return {
     uid: `cbp-${type}-${Date.now().toString(36)}-${corpUidCounter}`,
     type,
-    layoutVariant: overrides.layoutVariant ?? meta?.defaultLayout ?? "auto",
-    displayMode: overrides.displayMode ?? meta?.defaultDisplayMode ?? "default",
+    sourceSection: corpMeta ? "corporate" : "landing",
+    layoutVariant:
+      overrides.layoutVariant ??
+      corpMeta?.defaultLayout ??
+      landingMeta?.defaultLayout ??
+      "auto",
+    displayMode:
+      overrides.displayMode ??
+      corpMeta?.defaultDisplayMode ??
+      landingMeta?.defaultDisplayMode ??
+      "default",
+    heroAsSlider: type === "hero" ? Boolean(overrides.heroAsSlider) : undefined,
     headerOptions:
       type === "header"
         ? { ...DEFAULT_HEADER_OPTIONS, ...(overrides.headerOptions || {}) }

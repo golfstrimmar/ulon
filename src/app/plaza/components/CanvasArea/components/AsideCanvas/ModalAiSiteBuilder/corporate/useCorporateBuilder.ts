@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applySectionScopeModifiers } from "@/actions/ai/themeTokens";
 import { DEFAULT_HEADER_OPTIONS } from "@/actions/ai/builders/header/headerTemplateBuilder";
 import { DEFAULT_FOOTER_OPTIONS } from "@/actions/ai/builders/footer/footerTemplateBuilder";
-import type { CorporateBlockType } from "@/actions/ai/builders/corporate/corporateTypes";
+import type { CorporateWorkspaceBlockType } from "@/actions/ai/builders/corporate/corporateTypes";
 import { generateCorporateArchitectureAction } from "@/actions/corporate/generateCorporateArchitectureAction";
 import { generateCorporateSectionAction } from "@/actions/corporate/generateCorporateSectionAction";
 import type {
@@ -19,18 +19,24 @@ import type {
 import { clearColorVariables } from "@/store/figmaColorStorage";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import { useThemeMappingStore } from "@/app/plaza/components/ThemeMapping/store/useThemeMappingStore";
-import type { TopicPresetChip } from "../aiSiteBuilderPresets";
+import {
+  LANDING_BLOCK_CATALOG,
+  type TopicPresetChip,
+} from "../aiSiteBuilderPresets";
 import {
   CORPORATE_BLOCK_CATALOG,
   createCorporateBlueprintBlock,
   type CorporateBlueprintItem,
 } from "./corporatePresets";
 
-const SINGLETON_CHROME = new Set<CorporateBlockType>(["header", "footer"]);
+const SINGLETON_CHROME = new Set<CorporateWorkspaceBlockType>([
+  "header",
+  "footer",
+]);
 
 function getSmartInsertIndex(
   list: CorporateBlueprintItem[],
-  type: CorporateBlockType,
+  type: CorporateWorkspaceBlockType,
 ): number {
   if (type === "header") return 0;
   if (type === "footer") return list.length;
@@ -38,9 +44,11 @@ function getSmartInsertIndex(
   return footerIdx >= 0 ? footerIdx : list.length;
 }
 
-function getCorporateLabel(type: CorporateBlockType): string {
+function getCorporateLabel(type: CorporateWorkspaceBlockType): string {
   return (
-    CORPORATE_BLOCK_CATALOG.find((item) => item.type === type)?.label ?? type
+    CORPORATE_BLOCK_CATALOG.find((item) => item.type === type)?.label ??
+    LANDING_BLOCK_CATALOG.find((item) => item.type === type)?.label ??
+    type
   );
 }
 
@@ -52,25 +60,45 @@ function isScriptNode(node: unknown): node is Record<string, unknown> {
   );
 }
 
+function getScriptRawBody(node: Record<string, unknown>): string {
+  return typeof node.text === "string"
+    ? node.text
+    : typeof node.content === "string"
+      ? node.content
+      : typeof node.innerHTML === "string"
+        ? node.innerHTML
+        : "";
+}
+
+function getScriptComponentTag(body: string): string | null {
+  const m = /\/\*\s*@component:\s*([^\s*]+)\s*\*\//.exec(body);
+  return m ? m[1].trim() : null;
+}
+
 function dedupeCorporateScripts(nodes: unknown[]): unknown[] {
   const seenScripts = new Set<string>();
   const seenComponents = new Set<string>();
+  const hasInputField = nodes.some(
+    (n) =>
+      isScriptNode(n) &&
+      getScriptComponentTag(getScriptRawBody(n)) === "input-field",
+  );
   const result: unknown[] = [];
 
   for (const node of nodes) {
     if (isScriptNode(node)) {
-      const body =
-        typeof node.text === "string"
-          ? node.text
-          : typeof node.content === "string"
-            ? node.content
-            : "";
-      const compMatch = /\/\*\s*@component:\s*([^\s*]+)\s*\*\//.exec(body);
-      if (compMatch) {
-        const tag = compMatch[1].trim();
-        if (seenComponents.has(tag)) continue;
-        seenComponents.add(tag);
+      const body = getScriptRawBody(node);
+      const compTag = getScriptComponentTag(body);
+
+      if (hasInputField && compTag === "search-small") {
+        continue;
       }
+
+      if (compTag) {
+        if (seenComponents.has(compTag)) continue;
+        seenComponents.add(compTag);
+      }
+
       const norm = body
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/\s+/g, " ")
@@ -161,7 +189,7 @@ export function useCorporateBuilder({
     if (chip.tone) setTone(chip.tone);
   }, []);
 
-  const handleToggleType = useCallback((type: CorporateBlockType) => {
+  const handleToggleType = useCallback((type: CorporateWorkspaceBlockType) => {
     setError(null);
     setBlueprint((prev) => {
       if (prev.some((item) => item.type === type)) {
@@ -175,7 +203,7 @@ export function useCorporateBuilder({
     });
   }, []);
 
-  const handleAddBlock = useCallback((type: CorporateBlockType) => {
+  const handleAddBlock = useCallback((type: CorporateWorkspaceBlockType) => {
     setError(null);
     setBlueprint((prev) => {
       if (SINGLETON_CHROME.has(type)) {
@@ -193,21 +221,24 @@ export function useCorporateBuilder({
     });
   }, []);
 
-  const handleSelectTypeOnMap = useCallback((type: CorporateBlockType) => {
-    setError(null);
-    setBlueprint((prev) => {
-      const existing = prev.find((item) => item.type === type);
-      if (existing) {
-        setSelectedBlockUid(existing.uid);
-        return prev;
-      }
-      const created = createCorporateBlueprintBlock(type);
-      const next = [...prev];
-      next.splice(getSmartInsertIndex(prev, type), 0, created);
-      setSelectedBlockUid(created.uid);
-      return next;
-    });
-  }, []);
+  const handleSelectTypeOnMap = useCallback(
+    (type: CorporateWorkspaceBlockType) => {
+      setError(null);
+      setBlueprint((prev) => {
+        const existing = prev.find((item) => item.type === type);
+        if (existing) {
+          setSelectedBlockUid(existing.uid);
+          return prev;
+        }
+        const created = createCorporateBlueprintBlock(type);
+        const next = [...prev];
+        next.splice(getSmartInsertIndex(prev, type), 0, created);
+        setSelectedBlockUid(created.uid);
+        return next;
+      });
+    },
+    [],
+  );
 
   const handleMoveBlock = useCallback(
     (uid: string, direction: "up" | "down") => {
@@ -296,6 +327,20 @@ export function useCorporateBuilder({
 
       const slotByUid = new Map(architecture.sections.map((s) => [s.uid, s]));
 
+      const editorialOrderByUid = new Map<string, number>();
+      let edCounter = 0;
+      for (const b of blueprint) {
+        if (
+          b.type !== "header" &&
+          b.type !== "footer" &&
+          b.type !== "corp-hero" &&
+          b.type !== "hero"
+        ) {
+          edCounter += 1;
+          editorialOrderByUid.set(b.uid, edCounter);
+        }
+      }
+
       if (isMountedRef.current) {
         setProgress(14);
         setStepText(
@@ -332,6 +377,8 @@ export function useCorporateBuilder({
             sectionType: item.type,
             layoutVariant: item.layoutVariant,
             displayMode: item.displayMode,
+            heroAsSlider: item.heroAsSlider,
+            sectionIndex: editorialOrderByUid.get(item.uid) ?? currentIdx + 1,
             headerOptions: item.headerOptions ?? DEFAULT_HEADER_OPTIONS,
             footerOptions: item.footerOptions ?? DEFAULT_FOOTER_OPTIONS,
             brief,

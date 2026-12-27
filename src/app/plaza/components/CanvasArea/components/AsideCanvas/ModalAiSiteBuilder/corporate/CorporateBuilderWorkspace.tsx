@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import { DEFAULT_HEADER_OPTIONS } from "@/actions/ai/builders/header/headerTemplateBuilder";
 import { DEFAULT_FOOTER_OPTIONS } from "@/actions/ai/builders/footer/footerTemplateBuilder";
@@ -21,6 +21,7 @@ import {
 } from "../builderIcons";
 import {
   BG_MEDIA_MODE_OPTIONS,
+  BLOCK_DISPLAY_MODES,
   HERO_LAYOUT_OPTIONS,
   MOTION_LEVEL_OPTIONS,
   PARALLAX_SCOPE_OPTIONS,
@@ -28,7 +29,9 @@ import {
   SITE_LANGUAGE_OPTIONS,
   SITE_TONE_OPTIONS,
   VISUAL_DENSITY_OPTIONS,
+  type BlueprintBlockItem,
 } from "../aiSiteBuilderPresets";
+import { BlockInspectorPanel } from "../BlockInspectorPanel";
 import { HeaderBuilderControls } from "../HeaderBuilderControls";
 import { FooterBuilderControls } from "../FooterBuilderControls";
 import { LayoutVariantDiagram } from "../LayoutMiniDiagrams";
@@ -37,6 +40,9 @@ import {
   CORPORATE_CATEGORIES,
   CORPORATE_DISPLAY_MODES,
   CORPORATE_TOPIC_PRESETS,
+  IMPORTABLE_LANDING_BLOCKS,
+  isNativeCorporateBlockType,
+  type CorporateBlueprintItem,
 } from "./corporatePresets";
 import { CorporateWireframePreview } from "./CorporateWireframePreview";
 import {
@@ -100,6 +106,8 @@ export function CorporateBuilderWorkspace({
     handleGenerate,
   } = useCorporateBuilder({ open, onClose });
 
+  const [showLandingImport, setShowLandingImport] = useState(false);
+
   useEffect(() => {
     onLoadingChange?.(loading);
   }, [loading, onLoadingChange]);
@@ -115,7 +123,9 @@ export function CorporateBuilderWorkspace({
   const selectedMeta = useMemo(() => {
     if (!selectedBlock) return null;
     return (
-      CORPORATE_BLOCK_CATALOG.find((c) => c.type === selectedBlock.type) ?? null
+      CORPORATE_BLOCK_CATALOG.find((c) => c.type === selectedBlock.type) ??
+      IMPORTABLE_LANDING_BLOCKS.find((c) => c.type === selectedBlock.type) ??
+      null
     );
   }, [selectedBlock]);
 
@@ -128,9 +138,10 @@ export function CorporateBuilderWorkspace({
     );
   }, [prompt]);
 
-  const selectedModeList = selectedBlock
-    ? CORPORATE_DISPLAY_MODES[selectedBlock.type]
-    : undefined;
+  const selectedModeList =
+    selectedBlock && isNativeCorporateBlockType(selectedBlock.type)
+      ? CORPORATE_DISPLAY_MODES[selectedBlock.type]
+      : undefined;
   const activeModeMeta = selectedModeList?.find(
     (m) => m.id === selectedBlock?.displayMode,
   );
@@ -147,13 +158,12 @@ export function CorporateBuilderWorkspace({
                   Палитра блоков Corporate & Portfolio
                 </h3>
                 <p className="text-[11px] text-slate-400">
-                  Специализированные секции для компаний, агентств, студий и
-                  портфолио
+                  Редакционная / Swiss Hairline сетка для компаний и студий +
+                  возможность прихватить секции из Landing Page
                 </p>
               </div>
               <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-slate-300">
-                Выбрано типов: {countsByType.size} /{" "}
-                {CORPORATE_BLOCK_CATALOG.length}
+                В карте: {blueprint.length} секций
               </span>
             </div>
 
@@ -277,6 +287,118 @@ export function CorporateBuilderWorkspace({
                   </section>
                 );
               })}
+
+              {/* Cross-archetype import from Landing Page */}
+              <section className="space-y-3 border-t border-white/10 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowLandingImport((v) => !v)}
+                  className="flex w-full items-center justify-between rounded-lg border border-cyan-400/30 bg-cyan-500/10 px-3 py-2 text-left text-xs font-semibold text-cyan-100 transition hover:border-cyan-400/60 hover:bg-cyan-500/15 cursor-pointer"
+                >
+                  <span>
+                    ➕ Прихватить секцию из Landing Page (
+                    {IMPORTABLE_LANDING_BLOCKS.length})
+                  </span>
+                  <span className="font-mono text-[11px] text-cyan-200">
+                    {showLandingImport ? "Скрыть ▲" : "Открыть ▼"}
+                  </span>
+                </button>
+
+                {showLandingImport && (
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+                    {IMPORTABLE_LANDING_BLOCKS.map((item) => {
+                      const count = countsByType.get(item.type) ?? 0;
+                      const isIncluded = count > 0;
+                      const isSelected = selectedBlock?.type === item.type;
+                      const activeInst =
+                        selectedBlock?.type === item.type
+                          ? selectedBlock
+                          : blueprint.find((b) => b.type === item.type);
+
+                      return (
+                        <div
+                          key={item.type}
+                          onClick={() => {
+                            if (!loading) handleSelectTypeOnMap(item.type);
+                          }}
+                          role="button"
+                          tabIndex={loading ? -1 : 0}
+                          className={[
+                            "group relative flex cursor-pointer flex-col rounded-xl border p-2 text-left transition-all select-none",
+                            isSelected
+                              ? "border-cyan-400/80 bg-cyan-500/10 ring-1 ring-cyan-400/40"
+                              : isIncluded
+                                ? "border-emerald-400/40 bg-white/[0.05] hover:border-cyan-400/50"
+                                : "border-white/10 bg-white/[0.025] hover:border-white/25",
+                          ].join(" ")}
+                        >
+                          <div className="mb-1.5 flex items-center justify-between gap-1">
+                            <label
+                              className="relative flex h-4 w-4 cursor-pointer items-center justify-center"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isIncluded}
+                                disabled={loading}
+                                onChange={() => handleToggleType(item.type)}
+                                className="peer sr-only"
+                              />
+                              <span
+                                className={[
+                                  "flex h-4 w-4 items-center justify-center rounded border transition-colors",
+                                  isIncluded
+                                    ? "border-cyan-400 bg-cyan-500 text-white"
+                                    : "border-white/25 bg-black/30 text-transparent",
+                                ].join(" ")}
+                              >
+                                <Check className="h-3 w-3 stroke-[2.75]" />
+                              </span>
+                            </label>
+
+                            <div className="flex items-center gap-1">
+                              {count > 1 && (
+                                <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200">
+                                  ×{count}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                disabled={loading}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleAddBlock(item.type);
+                                }}
+                                className="flex h-5 w-5 items-center justify-center rounded-md border border-white/10 bg-white/5 text-slate-300 hover:border-cyan-400/60 hover:bg-cyan-500/20 hover:text-white"
+                                title={`Добавить ещё «${item.label}»`}
+                              >
+                                <Plus className="h-3 w-3" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="mb-2 overflow-hidden rounded-lg border border-white/10 bg-[#090d16] p-1">
+                            <CorporateWireframePreview
+                              type={item.type}
+                              layoutVariant={activeInst?.layoutVariant}
+                              displayMode={activeInst?.displayMode}
+                              heroAsSlider={activeInst?.heroAsSlider}
+                              active={isSelected}
+                            />
+                          </div>
+
+                          <div className="truncate text-[12px] font-medium text-white">
+                            {item.label}
+                          </div>
+                          <div className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-slate-400">
+                            {item.shortDesc}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
             </div>
           </div>
 
@@ -304,17 +426,31 @@ export function CorporateBuilderWorkspace({
                 </button>
               </div>
 
-              <div className="space-y-1.5 rounded-xl border border-white/10 bg-[#090d16]/80 p-2 max-h-[300px] overflow-y-auto">
+              <div className="space-y-1.5 rounded-xl border border-white/10 bg-[#090d16]/80 p-2 ">
                 {blueprint.length === 0 ? (
                   <p className="py-6 text-center text-[11px] text-slate-500">
-                    Отметьте нужные корпоративные блоки в палитре слева
+                    Отметьте нужные корпоративные блоки или прихватите секцию из
+                    Landing Page слева
                   </p>
                 ) : (
                   blueprint.map((item, idx) => {
-                    const meta = CORPORATE_BLOCK_CATALOG.find(
-                      (c) => c.type === item.type,
-                    );
+                    const isNative = isNativeCorporateBlockType(item.type);
+                    const meta =
+                      CORPORATE_BLOCK_CATALOG.find(
+                        (c) => c.type === item.type,
+                      ) ??
+                      IMPORTABLE_LANDING_BLOCKS.find(
+                        (c) => c.type === item.type,
+                      );
                     const isSelected = item.uid === selectedBlockUid;
+                    const modeLabel = isNative
+                      ? CORPORATE_DISPLAY_MODES[
+                          item.type as keyof typeof CORPORATE_DISPLAY_MODES
+                        ]?.find((m) => m.id === item.displayMode)?.label
+                      : BLOCK_DISPLAY_MODES[
+                          item.type as keyof typeof BLOCK_DISPLAY_MODES
+                        ]?.find((m) => m.id === item.displayMode)?.label;
+
                     return (
                       <div
                         key={item.uid}
@@ -336,6 +472,7 @@ export function CorporateBuilderWorkspace({
                             type={item.type}
                             layoutVariant={item.layoutVariant}
                             displayMode={item.displayMode}
+                            heroAsSlider={item.heroAsSlider}
                             headerOptions={item.headerOptions}
                             footerOptions={item.footerOptions}
                             compact
@@ -347,14 +484,17 @@ export function CorporateBuilderWorkspace({
                             <span className="truncate text-[12px] font-medium text-white">
                               {meta?.label ?? item.type}
                             </span>
+                            {!isNative && (
+                              <span className="rounded border border-cyan-400/30 bg-cyan-500/15 px-1 py-0.2 text-[9px] font-medium text-cyan-200 shrink-0">
+                                Landing
+                              </span>
+                            )}
                             {item.customNote?.trim() && (
                               <MessageSquareText className="h-3 w-3 text-amber-300 shrink-0" />
                             )}
                           </div>
                           <div className="truncate text-[10px] text-slate-400">
-                            {CORPORATE_DISPLAY_MODES[item.type]?.find(
-                              (m) => m.id === item.displayMode,
-                            )?.label ?? item.layoutVariant}
+                            {modeLabel ?? item.layoutVariant}
                           </div>
                         </div>
                         <div
@@ -399,7 +539,7 @@ export function CorporateBuilderWorkspace({
                 <div className="flex items-center gap-1.5">
                   <SlidersHorizontal className="h-3.5 w-3.5 text-indigo-300" />
                   <h3 className="text-xs font-semibold text-white">
-                    Инспектор корпоративного блока
+                    Инспектор блока
                   </h3>
                 </div>
                 {selectedMeta && (
@@ -439,6 +579,17 @@ export function CorporateBuilderWorkspace({
                         handleUpdateBlock(selectedBlock.uid, {
                           footerOptions: next,
                         })
+                      }
+                    />
+                  ) : !isNativeCorporateBlockType(selectedBlock.type) ? (
+                    <BlockInspectorPanel
+                      block={selectedBlock as unknown as BlueprintBlockItem}
+                      loading={loading}
+                      onUpdateBlock={(uid, patch) =>
+                        handleUpdateBlock(
+                          uid,
+                          patch as Partial<CorporateBlueprintItem>,
+                        )
                       }
                     />
                   ) : (
