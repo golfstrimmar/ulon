@@ -96,6 +96,9 @@ function createSnapshot(
     scss?: string;
     js?: string;
     fontsSettings?: FontsSettingsSnapshot;
+    rightKeys?: string[];
+    templateSlotKeys?: string[];
+    activeCloneSlotKeys?: string[];
   },
 ): TreeHistorySnapshot {
   return {
@@ -109,6 +112,15 @@ function createSnapshot(
             defaultFont: bundles.fontsSettings.defaultFont,
           },
         }
+      : {}),
+    ...(bundles?.rightKeys !== undefined
+      ? { rightKeys: [...bundles.rightKeys] }
+      : {}),
+    ...(bundles?.templateSlotKeys !== undefined
+      ? { templateSlotKeys: [...bundles.templateSlotKeys] }
+      : {}),
+    ...(bundles?.activeCloneSlotKeys !== undefined
+      ? { activeCloneSlotKeys: [...bundles.activeCloneSlotKeys] }
       : {}),
   };
 }
@@ -128,12 +140,21 @@ async function readCurrentBundles(
   return { scss, js, fontsSettings };
 }
 
-function buildRestoredTreeState(state: CanvasState, targetNodes: HtmlNode[]) {
+function buildRestoredTreeState(
+  state: CanvasState,
+  snapshot: TreeHistorySnapshot,
+) {
+  const targetNodes = snapshot.nodes;
   const validKeys = collectAllTreeKeys(targetNodes);
   const nextActiveSection =
     state.activeSectionKey && validKeys.has(state.activeSectionKey)
       ? state.activeSectionKey
       : null;
+
+  const sourceRightKeys = snapshot.rightKeys ?? Array.from(state.rightKeys);
+  const sourceSlotKeys = snapshot.templateSlotKeys ?? state.templateSlotKeys;
+  const sourceActiveCloneKeys =
+    snapshot.activeCloneSlotKeys ?? state.activeCloneSlotKeys;
 
   return {
     currentJson: targetNodes,
@@ -156,11 +177,9 @@ function buildRestoredTreeState(state: CanvasState, targetNodes: HtmlNode[]) {
     selectedKeys: new Set(
       [...state.selectedKeys].filter((k) => validKeys.has(k)),
     ),
-    rightKeys: new Set([...state.rightKeys].filter((k) => validKeys.has(k))),
-    templateSlotKeys: state.templateSlotKeys.filter((k) => validKeys.has(k)),
-    activeCloneSlotKeys: state.activeCloneSlotKeys.filter((k) =>
-      validKeys.has(k),
-    ),
+    rightKeys: new Set(sourceRightKeys.filter((k) => validKeys.has(k))),
+    templateSlotKeys: sourceSlotKeys.filter((k) => validKeys.has(k)),
+    activeCloneSlotKeys: sourceActiveCloneKeys.filter((k) => validKeys.has(k)),
   };
 }
 
@@ -231,8 +250,14 @@ export const createTreeHistorySlice: StateCreator<
   setCurrentJson: (nodes) => set({ currentJson: nodes }),
 
   recordSnapshot: (bundles) => {
-    const current = get().currentJson;
-    const snapshot = createSnapshot(current, bundles);
+    const { currentJson, rightKeys, templateSlotKeys, activeCloneSlotKeys } =
+      get();
+    const snapshot = createSnapshot(currentJson, {
+      rightKeys: Array.from(rightKeys),
+      templateSlotKeys: [...templateSlotKeys],
+      activeCloneSlotKeys: [...activeCloneSlotKeys],
+      ...bundles,
+    });
     set((state) => ({
       historyStack: [...state.historyStack.slice(-49), snapshot],
       futureStack: [],
@@ -305,11 +330,16 @@ export const createTreeHistorySlice: StateCreator<
     );
     const newHistory = state.historyStack.slice(0, -1);
     const newFuture = [
-      createSnapshot(state.currentJson, currentBundles),
+      createSnapshot(state.currentJson, {
+        ...currentBundles,
+        rightKeys: Array.from(state.rightKeys),
+        templateSlotKeys: [...state.templateSlotKeys],
+        activeCloneSlotKeys: [...state.activeCloneSlotKeys],
+      }),
       ...state.futureStack,
     ].slice(0, 50);
 
-    const restored = buildRestoredTreeState(state, previousSnapshot.nodes);
+    const restored = buildRestoredTreeState(state, previousSnapshot);
     set({
       ...restored,
       historyStack: newHistory,
@@ -337,10 +367,15 @@ export const createTreeHistorySlice: StateCreator<
     const newFuture = state.futureStack.slice(1);
     const newHistory = [
       ...state.historyStack,
-      createSnapshot(state.currentJson, currentBundles),
+      createSnapshot(state.currentJson, {
+        ...currentBundles,
+        rightKeys: Array.from(state.rightKeys),
+        templateSlotKeys: [...state.templateSlotKeys],
+        activeCloneSlotKeys: [...state.activeCloneSlotKeys],
+      }),
     ].slice(-50);
 
-    const restored = buildRestoredTreeState(state, nextSnapshot.nodes);
+    const restored = buildRestoredTreeState(state, nextSnapshot);
     set({
       ...restored,
       historyStack: newHistory,

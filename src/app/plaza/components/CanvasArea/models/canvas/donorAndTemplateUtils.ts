@@ -31,6 +31,13 @@ export interface TemplateFillResult {
   warning?: string;
 }
 
+export interface TemplateDuplicateReplaceResult {
+  nextTree: HtmlNode[];
+  nextRightKeys: Set<string>;
+  nextTemplateSlotKeys: string[];
+  keyMap: Map<string, string>;
+}
+
 export function extractDonorNodes(nodes: HtmlNode[]): DonorItem[] {
   if (!Array.isArray(nodes)) return [];
   const items: DonorItem[] = [];
@@ -208,6 +215,70 @@ function collectAddedRightKeysForSlot(
     return keys;
   }
   return [];
+}
+
+function replaceNodesByKeyMap(
+  nodes: HtmlNode[],
+  replacementByOldKey: Map<string, HtmlNode>,
+): HtmlNode[] {
+  return nodes.map((node) => {
+    const k = getNodeKey(node);
+    const replacement = k ? replacementByOldKey.get(k) : undefined;
+    if (replacement) return replacement;
+    if (Array.isArray(node.children)) {
+      return {
+        ...node,
+        children: replaceNodesByKeyMap(node.children, replacementByOldKey),
+      };
+    }
+    return node;
+  });
+}
+
+export function replaceTemplateWithDuplicate(
+  tree: HtmlNode[],
+  rightKeys: Set<string>,
+  slotKeys: string[],
+): TemplateDuplicateReplaceResult | null {
+  if (!tree || tree.length === 0 || rightKeys.size === 0) return null;
+
+  const templateRoots = extractNodesByKeys(tree, rightKeys);
+  if (templateRoots.length === 0) return null;
+
+  const keyMap = new Map<string, string>();
+  const replacementByOldKey = new Map<string, HtmlNode>();
+
+  for (const root of templateRoots) {
+    const oldKey = getNodeKey(root);
+    if (!oldKey) continue;
+    const clonedRoot = cloneTemplateWithKeyMapping(root, keyMap);
+    replacementByOldKey.set(oldKey, clonedRoot);
+  }
+
+  if (replacementByOldKey.size === 0) return null;
+
+  const nextTree = replaceNodesByKeyMap(tree, replacementByOldKey);
+
+  const nextRightKeys = new Set<string>();
+  for (const k of rightKeys) {
+    if (!keyMap.has(k)) {
+      nextRightKeys.add(k);
+    }
+  }
+  for (const newKey of keyMap.values()) {
+    nextRightKeys.add(newKey);
+  }
+
+  const nextTemplateSlotKeys = slotKeys
+    .map((k) => keyMap.get(k))
+    .filter((k): k is string => Boolean(k));
+
+  return {
+    nextTree,
+    nextRightKeys,
+    nextTemplateSlotKeys,
+    keyMap,
+  };
 }
 
 export function fillTemplateWithDonors(

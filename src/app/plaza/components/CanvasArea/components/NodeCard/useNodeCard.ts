@@ -35,10 +35,20 @@ export function useNodeCard({ node, depth }: UseNodeCardOptions) {
   const isRightPaneNode = useCanvasStore((s) => s.rightKeys.has(key));
   const slotIdx = useCanvasStore((s) => s.templateSlotKeys.indexOf(key));
   const slotNumber = slotIdx !== -1 ? slotIdx + 1 : null;
-  const activeSlotIndex = useCanvasStore((s) =>
+  const nextSlotKey = useCanvasStore((s) =>
     s.activeCloneSlotKeys.length > 0
-      ? s.templateSlotKeys.length - s.activeCloneSlotKeys.length
-      : 0,
+      ? s.activeCloneSlotKeys[0]
+      : s.templateSlotKeys[0],
+  );
+  const isCurrentActiveSlot = Boolean(
+    isTemplateMode && slotNumber !== null && nextSlotKey === key,
+  );
+  const isFilledSlot = useCanvasStore(
+    (s) =>
+      s.isTemplateMode &&
+      s.activeCloneSlotKeys.length > 0 &&
+      s.templateSlotKeys.includes(key) &&
+      !s.activeCloneSlotKeys.includes(key),
   );
 
   const children: HtmlNode[] = Array.isArray(node.children)
@@ -86,7 +96,11 @@ export function useNodeCard({ node, depth }: UseNodeCardOptions) {
     let bg = DEPTH_BG[depthIdx];
     let shadow = "0 1px 3px rgba(0, 0, 0, 0.4)";
 
-    if (slotIdx !== -1 && slotIdx === activeSlotIndex) {
+    if (isFilledSlot) {
+      border = "#34d399";
+      bg = "rgba(16, 185, 129, 0.22)";
+      shadow = "0 0 12px rgba(52, 211, 153, 0.45)";
+    } else if (isCurrentActiveSlot) {
       border = "#fbbf24";
       bg = "rgba(245, 158, 11, 0.25)";
       shadow = "0 0 16px rgba(251, 191, 36, 0.65)";
@@ -134,8 +148,8 @@ export function useNodeCard({ node, depth }: UseNodeCardOptions) {
     return { borderStyle: border, bgStyle: bg, shadowStyle: shadow };
   }, [
     depthIdx,
-    slotIdx,
-    activeSlotIndex,
+    isFilledSlot,
+    isCurrentActiveSlot,
     slotNumber,
     isDrop,
     dropPos,

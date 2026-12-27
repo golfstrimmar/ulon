@@ -57,19 +57,19 @@ function NodeCardComponent({
   );
   const isFirstSlot = useCanvasStore((s) => {
     if (s.templateSlotKeys.length === 0) return false;
-    const nextIdx =
+    const nextKey =
       s.activeCloneSlotKeys.length > 0
-        ? s.templateSlotKeys.length - s.activeCloneSlotKeys.length
-        : 0;
-    return s.templateSlotKeys[nextIdx] === key;
+        ? s.activeCloneSlotKeys[0]
+        : s.templateSlotKeys[0];
+    return nextKey === key;
   });
-  const activeCloneSlotNumber = useCanvasStore((s) => {
-    if (!s.isTemplateMode || s.activeCloneSlotKeys.length === 0) return null;
-    const idx = s.activeCloneSlotKeys.indexOf(key);
-    if (idx === -1) return null;
-    const offset = s.templateSlotKeys.length - s.activeCloneSlotKeys.length;
-    return offset + idx + 1;
-  });
+  const isSlotFilled = useCanvasStore(
+    (s) =>
+      s.isTemplateMode &&
+      s.activeCloneSlotKeys.length > 0 &&
+      s.templateSlotKeys.includes(key) &&
+      !s.activeCloneSlotKeys.includes(key),
+  );
 
   const hasTag = Boolean(node.tag && node.tag.trim());
   const pastelTheme = getPastelTagTheme(node.tag);
@@ -92,7 +92,11 @@ function NodeCardComponent({
     : isMarker
       ? "Insert marker: drag where needed and click any button in AsideCanvas (double-click to remove)"
       : [
-          isTemplateMode && slotNumber !== null ? `[Slot #${slotNumber}]` : "",
+          isTemplateMode && slotNumber !== null
+            ? isSlotFilled
+              ? `[Slot #${slotNumber} ✓]`
+              : `[Slot #${slotNumber}]`
+            : "",
           hasTag ? `<${node.tag}>` : "<empty>",
           hasClass ? classStr : "",
           hasText ? `"${node.text}"` : "",
@@ -175,22 +179,16 @@ function NodeCardComponent({
             {isTemplateMode && slotNumber !== null && (
               <span
                 className={`pointer-events-none absolute -top-2 -right-1.5 z-30 min-w-[18px] h-[18px] px-1 rounded-full border font-mono text-[10px] font-bold flex items-center justify-center leading-none transition-all ${
-                  isFirstSlot
-                    ? "bg-amber-300 text-zinc-950 border-amber-100 shadow-[0_0_12px_rgba(252,211,77,0.95)] scale-110"
-                    : "bg-amber-500 text-zinc-950 border-amber-200 shadow-[0_0_8px_rgba(245,158,11,0.75)]"
+                  isSlotFilled
+                    ? "bg-emerald-400 text-zinc-950 border-emerald-100 shadow-[0_0_10px_rgba(52,211,153,0.85)]"
+                    : isFirstSlot
+                      ? "bg-amber-300 text-zinc-950 border-amber-100 shadow-[0_0_12px_rgba(252,211,77,0.95)] scale-110"
+                      : "bg-amber-500 text-zinc-950 border-amber-200 shadow-[0_0_8px_rgba(245,158,11,0.75)]"
                 }`}
               >
-                {slotNumber}
+                {isSlotFilled ? `${slotNumber}✓` : slotNumber}
               </span>
             )}
-
-            {isTemplateMode &&
-              slotNumber === null &&
-              activeCloneSlotNumber !== null && (
-                <span className="pointer-events-none absolute -top-2 -right-1.5 z-30 min-w-[18px] h-[18px] px-1 rounded-full border border-dashed border-emerald-300 bg-emerald-950 text-emerald-300 font-mono text-[9px] font-bold flex items-center justify-center leading-none shadow">
-                  ⏳{activeCloneSlotNumber}
-                </span>
-              )}
 
             {isTemplateMode && isRightPaneNode && slotNumber === null && (
               <span className="pointer-events-none absolute -top-2 -right-1.5 z-30 w-4 h-4 rounded-full border border-dashed border-amber-400/60 bg-zinc-900/90 text-amber-300 font-mono text-[10px] font-bold flex items-center justify-center leading-none opacity-0 group-hover:opacity-100 transition-opacity">

@@ -4,10 +4,8 @@ import { isDescendant } from "@/store/htmlTree";
 import {
   findNodeInTree,
   collectAllDescendantKeys,
-  collectAllTreeKeys,
-  fillTemplateWithDonors,
-  fillSingleSlotInPlace,
   fillMultipleSlotsInPlace,
+  replaceTemplateWithDuplicate,
   applyDonorToSlot,
   mutateNodeInTree,
   removeNodesByKeys,
@@ -163,7 +161,7 @@ export const createTemplateAndAiSlice: StateCreator<
     }));
     get().showHud(
       nextMode
-        ? "Template mode: ON. Click right nodes to assign slots [1], [2]..., then click or marquee left nodes to clone."
+        ? "Template mode: ON. Click right nodes to set slots [1], [2]..., then select left nodes to fill all slots and replace template."
         : "Template mode: OFF",
       "info",
     );
@@ -183,8 +181,16 @@ export const createTemplateAndAiSlice: StateCreator<
 
   clearTemplateSlots: () =>
     set({ templateSlotKeys: [], activeCloneSlotKeys: [] }),
-  fillTemplateFromDonors: async (donorKeys: string[]) => {
-    const { currentJson, rightKeys, templateSlotKeys } = get();
+
+  fillTemplateFromDonors: async (donorKeys: string[]) =>
+    get().fillTemplateSlotsBatch(donorKeys),
+
+  fillNextTemplateSlot: async (donorKey: string) =>
+    get().fillTemplateSlotsBatch([donorKey]),
+
+  fillTemplateSlotsBatch: async (donorKeys: string[]) => {
+    const { currentJson, rightKeys, templateSlotKeys, activeCloneSlotKeys } =
+      get();
 
     if (templateSlotKeys.length === 0) {
       get().showHud(
@@ -199,145 +205,35 @@ export const createTemplateAndAiSlice: StateCreator<
       return false;
     }
 
-    const result = fillTemplateWithDonors(
-      currentJson,
-      rightKeys,
-      templateSlotKeys,
-      donorKeys,
-    );
-
-    if (!result) return false;
-
-    const usedSet = new Set(result.usedDonorKeys);
-
-    set((state) => ({
-      activeCloneSlotKeys: result.remainingClonedSlotKeys,
-      clickedKey:
-        state.clickedKey && usedSet.has(state.clickedKey)
-          ? null
-          : state.clickedKey,
-      hoveredKey:
-        state.hoveredKey && usedSet.has(state.hoveredKey)
-          ? null
-          : state.hoveredKey,
-    }));
-
-    if (result.warning) {
-      get().showHud(result.warning, "warning");
-    } else if (result.remainingClonedSlotKeys.length === 0) {
-      get().showHud(
-        `Template cloned (${result.usedCount}/${templateSlotKeys.length})! Ready for next donors`,
-        "success",
-      );
-    } else {
-      get().showHud(
-        `Cloned! Filled ${result.usedCount}/${templateSlotKeys.length} — ${result.remainingClonedSlotKeys.length} slot(s) remaining`,
-        "info",
-      );
-    }
-
-    await get().persist(result.nextTree);
-    return true;
-  },
-
-  fillNextTemplateSlot: async (donorKey: string) => {
-    const { currentJson, rightKeys, templateSlotKeys, activeCloneSlotKeys } =
-      get();
-
-    if (templateSlotKeys.length === 0) {
-      get().showHud(
-        "No slots assigned! Click nodes in Right Pane first.",
-        "warning",
-      );
+    if (donorKeys.length === 0) {
       return false;
     }
 
-    if (activeCloneSlotKeys.length === 0) {
-      return get().fillTemplateFromDonors([donorKey]);
-    }
-
-    const targetSlotKey = activeCloneSlotKeys[0];
-    if (targetSlotKey === donorKey) {
-      return false;
-    }
-
-    const result = fillSingleSlotInPlace(
-      currentJson,
-      rightKeys,
-      targetSlotKey,
-      donorKey,
-    );
-
-    if (!result) return false;
-
-    const remainingSlots = activeCloneSlotKeys.slice(1);
-    const shouldAddToRight = rightKeys.has(targetSlotKey);
-
-    set((state) => {
-      const nextRight = new Set(state.rightKeys);
-      if (shouldAddToRight) {
-        for (const k of result.addedRightKeys) {
-          nextRight.add(k);
-        }
-      }
-      return {
-        rightKeys: nextRight,
-        activeCloneSlotKeys: remainingSlots,
-        clickedKey: state.clickedKey === donorKey ? null : state.clickedKey,
-        hoveredKey: state.hoveredKey === donorKey ? null : state.hoveredKey,
-      };
-    });
-
-    const filledCount = templateSlotKeys.length - remainingSlots.length;
-    if (remainingSlots.length === 0) {
-      get().showHud(
-        `Template clone complete (${templateSlotKeys.length}/${templateSlotKeys.length})! Ready for next donors`,
-        "success",
-      );
-    } else {
-      get().showHud(
-        `Filled slot ${filledCount}/${templateSlotKeys.length}! ${remainingSlots.length} slot(s) remaining`,
-        "info",
-      );
-    }
-
-    await get().persist(result.nextTree);
-    return true;
-  },
-
-  fillTemplateSlotsBatch: async (donorKeys: string[]) => {
-    const { currentJson, rightKeys, templateSlotKeys, activeCloneSlotKeys } =
-      get();
-
-    if (templateSlotKeys.length === 0 || donorKeys.length === 0) {
-      return false;
-    }
-
-    if (activeCloneSlotKeys.length === 0) {
-      return get().fillTemplateFromDonors(donorKeys);
-    }
+    const targetSlots =
+      activeCloneSlotKeys.length > 0 ? activeCloneSlotKeys : templateSlotKeys;
 
     const result = fillMultipleSlotsInPlace(
       currentJson,
       rightKeys,
-      activeCloneSlotKeys,
+      targetSlots,
       donorKeys,
     );
 
     if (!result) return false;
 
     const usedSet = new Set(result.usedDonorKeys);
-    const shouldAddToRight = rightKeys.has(activeCloneSlotKeys[0]);
+    const tempRightKeys = new Set(rightKeys);
+    for (const k of result.addedRightKeys) {
+      tempRightKeys.add(k);
+    }
 
-    set((state) => {
-      const nextRight = new Set(state.rightKeys);
-      if (shouldAddToRight) {
-        for (const k of result.addedRightKeys) {
-          nextRight.add(k);
-        }
-      }
-      return {
-        rightKeys: nextRight,
+    // Если заполнены ещё не все отмеченные поля — сохраняем прогресс и ждём остальные,
+    // не дублируя блок до полного заполнения всех слотов
+    if (result.remainingSlotKeys.length > 0) {
+      get().recordSnapshot();
+
+      set((state) => ({
+        rightKeys: tempRightKeys,
         activeCloneSlotKeys: result.remainingSlotKeys,
         clickedKey:
           state.clickedKey && usedSet.has(state.clickedKey)
@@ -347,27 +243,69 @@ export const createTemplateAndAiSlice: StateCreator<
           state.hoveredKey && usedSet.has(state.hoveredKey)
             ? null
             : state.hoveredKey,
+      }));
+
+      const filledTotal =
+        templateSlotKeys.length - result.remainingSlotKeys.length;
+      get().showHud(
+        `Filled ${filledTotal}/${templateSlotKeys.length} — ${result.remainingSlotKeys.length} slot(s) remaining`,
+        "info",
+      );
+
+      await get().persist(result.nextTree, false);
+      return true;
+    }
+
+    // Все отмеченные поля заполнены — дублируем блок в правой панели,
+    // удаляем оригинал и полностью завершаем режим Template
+    const replaced = replaceTemplateWithDuplicate(
+      result.nextTree,
+      tempRightKeys,
+      templateSlotKeys,
+    );
+
+    if (!replaced) return false;
+
+    get().recordSnapshot();
+
+    set((state) => {
+      const nextCollapsed = new Set<string>();
+      for (const k of state.collapsedKeys) {
+        nextCollapsed.add(replaced.keyMap.get(k) ?? k);
+      }
+
+      const remapOrClear = (k: string | null) => {
+        if (!k) return null;
+        if (replaced.keyMap.has(k)) return replaced.keyMap.get(k)!;
+        return usedSet.has(k) ? null : k;
+      };
+
+      return {
+        rightKeys: replaced.nextRightKeys,
+        templateSlotKeys: [],
+        activeCloneSlotKeys: [],
+        isTemplateMode: false,
+        collapsedKeys: nextCollapsed,
+        clickedKey: remapOrClear(state.clickedKey),
+        hoveredKey: remapOrClear(state.hoveredKey),
+        activeSectionKey: remapOrClear(state.activeSectionKey),
+        armedDonorKey: remapOrClear(state.armedDonorKey),
       };
     });
 
     if (result.excessCount > 0) {
       get().showHud(
-        `Filled ${result.filledCount} slot(s). ${result.excessCount} excess donor(s) skipped.`,
+        `Done! Filled all ${templateSlotKeys.length} slots (${result.excessCount} excess skipped). Duplicate replaced original.`,
         "warning",
-      );
-    } else if (result.remainingSlotKeys.length === 0) {
-      get().showHud(
-        `Template clone complete! Ready for next donors`,
-        "success",
       );
     } else {
       get().showHud(
-        `Filled ${result.filledCount} slot(s)! ${result.remainingSlotKeys.length} remaining`,
-        "info",
+        `Done! Template (${templateSlotKeys.length}/${templateSlotKeys.length}) replaced by duplicate in right pane.`,
+        "success",
       );
     }
 
-    await get().persist(result.nextTree);
+    await get().persist(replaced.nextTree, false);
     return true;
   },
 });

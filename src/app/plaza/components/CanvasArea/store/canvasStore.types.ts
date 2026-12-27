@@ -29,6 +29,9 @@ export interface TreeHistorySnapshot {
   scss?: string;
   js?: string;
   fontsSettings?: FontsSettingsSnapshot;
+  rightKeys?: string[];
+  templateSlotKeys?: string[];
+  activeCloneSlotKeys?: string[];
 }
 
 export interface TreeHistorySlice {
@@ -51,6 +54,9 @@ export interface TreeHistorySlice {
     scss?: string;
     js?: string;
     fontsSettings?: FontsSettingsSnapshot;
+    rightKeys?: string[];
+    templateSlotKeys?: string[];
+    activeCloneSlotKeys?: string[];
   }) => void;
   undo: () => Promise<void>;
   redo: () => Promise<void>;
