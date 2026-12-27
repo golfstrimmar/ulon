@@ -1,3 +1,14 @@
+Когда отправляешь мне изменённые файлы:
+1. Выдавай полный код каждого файла целиком (без сокращений и "..."), по одному файлу за ответ.
+2. В самой первой строке внутри блока кода обязательно ставь метку пути для моего скрипта:
+   - для TS/TSX/JS: // @file: путь/от/корня/или/папки/файл.tsx
+   - для CSS/SCSS: /* @file: путь/файл.scss */
+   - для HTML/MD: <!-- @file: путь/файл.html -->
+
+
+
+
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
@@ -201,3 +212,17 @@ npx repomix --include "src/actions/**,src/app/plaza/components/**"
 
 
 src/actions/sectionLandingBuilders.ts
+
+
+:where(body > *:not(#ulon-global-site-bg):not(.ulon-reading-progress):not(script):not(style)) {
+  position: relative;
+  z-index: 1;
+}
+
+body > header,
+body > .site-header,
+body > *:has(> header),
+body > *:has(> .site-header) {
+  position: relative;
+  z-index: 100;
+}

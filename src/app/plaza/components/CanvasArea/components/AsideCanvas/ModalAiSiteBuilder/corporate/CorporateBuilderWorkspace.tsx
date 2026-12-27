@@ -426,7 +426,7 @@ export function CorporateBuilderWorkspace({
                 </button>
               </div>
 
-              <div className="space-y-1.5 rounded-xl border border-white/10 bg-[#090d16]/80 p-2 ">
+              <div className="space-y-1.5 rounded-xl border border-white/10 bg-[#090d16]/80 p-2">
                 {blueprint.length === 0 ? (
                   <p className="py-6 text-center text-[11px] text-slate-500">
                     Отметьте нужные корпоративные блоки или прихватите секцию из

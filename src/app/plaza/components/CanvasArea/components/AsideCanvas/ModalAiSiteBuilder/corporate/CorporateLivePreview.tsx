@@ -81,6 +81,138 @@ function EditorialHeader({
   );
 }
 
+function CorporateEditorialWrap({
+  block,
+  sectionIndex = 1,
+  theme,
+  eyebrow,
+  title,
+  subtitle,
+  ctaLabel,
+  isMobile,
+  children,
+}: {
+  block: CorporateBlueprintItem;
+  sectionIndex?: number;
+  theme: ThemeMapping;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  ctaLabel?: string;
+  isMobile: boolean;
+  children: React.ReactNode;
+}) {
+  const layout =
+    block.layoutVariant === "auto" ? "centered" : block.layoutVariant;
+  const isSplitOrSticky =
+    !isMobile &&
+    (layout === "split-left" ||
+      layout === "split-right" ||
+      layout === "sticky-sidebar");
+  const isFloating = layout === "floating-card";
+  const numStr = String(Math.max(1, sectionIndex)).padStart(2, "0");
+
+  if (isSplitOrSticky) {
+    const sideIntro = (
+      <div
+        className={`col-span-4 space-y-2.5 ${
+          layout === "split-right" ? "order-2" : "order-1"
+        }`}
+      >
+        <div className="flex items-center gap-2 flex-wrap">
+          <span
+            className="text-[10px] font-mono font-bold uppercase tracking-widest"
+            style={{ color: theme.colors.primary }}
+          >
+            {numStr} / {eyebrow}
+          </span>
+          {layout === "sticky-sidebar" && (
+            <span
+              className="px-1.5 py-0.5 text-[9px] font-mono uppercase"
+              style={{
+                backgroundColor: theme.colors.surfaceAlt,
+                border: `1px solid ${theme.colors.border}`,
+                color: theme.colors.accent,
+              }}
+            >
+              📌 Sticky
+            </span>
+          )}
+        </div>
+        <h3
+          className="text-[22px] font-bold leading-tight tracking-tight"
+          style={{ fontFamily: theme.typography.fontDisplay }}
+        >
+          {title}
+        </h3>
+        <p className="text-[12px]" style={{ color: theme.colors.textMuted }}>
+          {subtitle}
+        </p>
+        {ctaLabel && (
+          <span
+            className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider pb-0.5"
+            style={{
+              color: theme.colors.primary,
+              borderBottom: `1px solid ${theme.colors.primary}`,
+            }}
+          >
+            {ctaLabel} →
+          </span>
+        )}
+      </div>
+    );
+
+    return (
+      <div className="px-7 py-7">
+        <div className="grid grid-cols-12 gap-7 items-start">
+          {sideIntro}
+          <div
+            className={`col-span-8 ${
+              layout === "split-right" ? "order-1" : "order-2"
+            }`}
+          >
+            {children}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const inner = (
+    <>
+      <EditorialHeader
+        theme={theme}
+        indexNum={sectionIndex}
+        eyebrow={eyebrow}
+        title={title}
+        subtitle={subtitle}
+        ctaLabel={ctaLabel}
+        isMobile={isMobile}
+      />
+      {children}
+    </>
+  );
+
+  return (
+    <div className="px-7 py-7">
+      {isFloating ? (
+        <div
+          className="p-6"
+          style={{
+            backgroundColor: theme.colors.surface,
+            border: `1px solid ${theme.colors.border}`,
+            boxShadow: theme.shape.shadow,
+          }}
+        >
+          {inner}
+        </div>
+      ) : (
+        inner
+      )}
+    </div>
+  );
+}
+
 function CorporateBlockMarkup({
   block,
   sectionIndex = 1,
@@ -155,6 +287,7 @@ function CorporateBlockMarkup({
 
   if (block.type === "corp-hero") {
     const isStatement = mode === "agency-statement" || layout === "centered";
+    const isFloating = layout === "floating-card";
     const copy = (
       <div
         className={`space-y-4 ${
@@ -283,63 +416,85 @@ function CorporateBlockMarkup({
       </div>
     );
 
+    const heroContent = isStatement ? (
+      <div className="space-y-6">
+        {copy}
+        {density !== "clean" && (
+          <div className="max-w-[460px] mx-auto">{dossierCard}</div>
+        )}
+      </div>
+    ) : (
+      <div
+        className={`grid gap-7 items-center ${
+          isMobile ? "grid-cols-1" : "grid-cols-12"
+        }`}
+      >
+        <div
+          className={`${isMobile ? "" : "col-span-7"} ${
+            layout === "split-right" && !isMobile
+              ? "order-2 pl-6"
+              : !isMobile
+                ? "order-1 pr-6"
+                : ""
+          }`}
+          style={
+            !isMobile
+              ? layout === "split-right"
+                ? { borderLeft: `1px solid ${theme.colors.border}` }
+                : { borderRight: `1px solid ${theme.colors.border}` }
+              : undefined
+          }
+        >
+          {copy}
+        </div>
+        <div
+          className={`${isMobile ? "" : "col-span-5"} ${
+            layout === "split-right" && !isMobile ? "order-1" : "order-2"
+          }`}
+        >
+          {dossierCard}
+        </div>
+      </div>
+    );
+
     return (
       <div className="px-7 py-8">
-        {isStatement ? (
-          <div className="space-y-6">
-            {copy}
-            {density !== "clean" && (
-              <div className="max-w-[460px] mx-auto">{dossierCard}</div>
-            )}
+        {isFloating ? (
+          <div
+            className="p-6"
+            style={{
+              backgroundColor: theme.colors.surface,
+              border: `1px solid ${theme.colors.border}`,
+              boxShadow: theme.shape.shadow,
+            }}
+          >
+            {heroContent}
           </div>
         ) : (
-          <div
-            className={`grid gap-7 items-center ${
-              isMobile ? "grid-cols-1" : "grid-cols-12"
-            }`}
-          >
-            <div
-              className={`${isMobile ? "" : "col-span-7"} ${
-                layout === "split-right" && !isMobile
-                  ? "order-2 pl-6"
-                  : !isMobile
-                    ? "order-1 pr-6"
-                    : ""
-              }`}
-              style={
-                !isMobile
-                  ? layout === "split-right"
-                    ? { borderLeft: `1px solid ${theme.colors.border}` }
-                    : { borderRight: `1px solid ${theme.colors.border}` }
-                  : undefined
-              }
-            >
-              {copy}
-            </div>
-            <div
-              className={`${isMobile ? "" : "col-span-5"} ${
-                layout === "split-right" && !isMobile ? "order-1" : "order-2"
-              }`}
-            >
-              {dossierCard}
-            </div>
-          </div>
+          heroContent
         )}
       </div>
     );
   }
 
   if (block.type === "about-mission") {
+    const values = [
+      ["01", "Clarity Over Noise", "Users grasp value within seconds."],
+      ["02", "Principal-Led", "Senior architects on every engagement."],
+      ["03", "Built to Scale", "Documented design tokens & clean code."],
+      ["04", "Predictable Cadence", "Two-week release sprints & clear KPIs."],
+    ];
+
     return (
-      <div className="px-7 py-7">
-        <EditorialHeader
-          theme={theme}
-          indexNum={sectionIndex}
-          eyebrow="About & Mission"
-          title="Built for enduring clarity and craft"
-          subtitle="Senior multidisciplinary teams embedded with your leadership."
-          isMobile={isMobile}
-        />
+      <CorporateEditorialWrap
+        block={block}
+        sectionIndex={sectionIndex}
+        theme={theme}
+        eyebrow="About & Mission"
+        title="Built for enduring clarity and craft"
+        subtitle="Senior multidisciplinary teams embedded with your leadership."
+        isMobile={isMobile}
+      >
         {mode === "company-timeline" ? (
           <div style={{ borderTop: `1px solid ${theme.colors.border}` }}>
             {[
@@ -376,39 +531,77 @@ function CorporateBlockMarkup({
                 transparent milestones and measurable outcomes.
               </div>
             </div>
-            <div
-              className={`grid gap-[1px] ${
-                isMobile ? "grid-cols-1" : "grid-cols-2"
-              }`}
-              style={{
-                backgroundColor: theme.colors.border,
-                border: `1px solid ${theme.colors.border}`,
-              }}
-            >
-              {[
-                ["01", "Clarity Over Noise"],
-                ["02", "Principal-Led"],
-                ["03", "Built to Scale"],
-                ["04", "Predictable Cadence"],
-              ].map(([n, t]) => (
-                <div
-                  key={n}
-                  className="p-3.5"
-                  style={{ backgroundColor: theme.colors.surface }}
-                >
-                  <span
-                    className="text-[10px] font-mono font-bold"
-                    style={{ color: theme.colors.primary }}
+
+            {layout === "alternating" ? (
+              <div style={{ borderTop: `1px solid ${theme.colors.border}` }}>
+                {values.map(([n, t, d]) => (
+                  <div
+                    key={n}
+                    className="py-3 flex items-baseline justify-between gap-4 flex-wrap"
+                    style={{ borderBottom: `1px solid ${theme.colors.border}` }}
                   >
-                    {n}
-                  </span>
-                  <div className="text-[13px] font-bold mt-0.5">{t}</div>
-                </div>
-              ))}
-            </div>
+                    <span
+                      className="text-[11px] font-mono font-bold w-8 shrink-0"
+                      style={{ color: theme.colors.primary }}
+                    >
+                      {n}
+                    </span>
+                    <span className="text-[13px] font-bold min-w-[140px]">
+                      {t}
+                    </span>
+                    <span
+                      className="text-[11px] flex-1"
+                      style={{ color: theme.colors.textMuted }}
+                    >
+                      {d}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div
+                className={`grid gap-[1px] ${
+                  isMobile || layout === "sticky-sidebar"
+                    ? "grid-cols-1"
+                    : layout === "bento"
+                      ? "grid-cols-3"
+                      : "grid-cols-2"
+                }`}
+                style={{
+                  backgroundColor: theme.colors.border,
+                  border: `1px solid ${theme.colors.border}`,
+                }}
+              >
+                {values.map(([n, t, d], idx) => (
+                  <div
+                    key={n}
+                    className={`p-3.5 ${
+                      !isMobile && layout === "bento" && (idx === 0 || idx === 3)
+                        ? "col-span-2"
+                        : ""
+                    }`}
+                    style={{ backgroundColor: theme.colors.surface }}
+                  >
+                    <span
+                      className="text-[10px] font-mono font-bold"
+                      style={{ color: theme.colors.primary }}
+                    >
+                      {n}
+                    </span>
+                    <div className="text-[13px] font-bold mt-0.5">{t}</div>
+                    <div
+                      className="text-[11px] mt-1"
+                      style={{ color: theme.colors.textMuted }}
+                    >
+                      {d}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
-      </div>
+      </CorporateEditorialWrap>
     );
   }
 
@@ -417,19 +610,25 @@ function CorporateBlockMarkup({
       ["LedgerFlow · 2025", "Treasury & Spend Platform", "+68% Activation"],
       ["NovaHealth · 2025", "Connected Care Portal", "2.9× Bookings"],
       ["Vertex · 2024", "Enterprise Brand Web", "99/100 Speed"],
+      ["PulseGrid · 2024", "Real-Time Telemetry", "-42% Query Time"],
     ];
-    return (
-      <div className="px-7 py-7">
-        <EditorialHeader
-          theme={theme}
-          indexNum={sectionIndex}
-          eyebrow="Selected Work"
-          title="Case studies & measurable outcomes"
-          subtitle="Enterprise platforms and brand systems for category leaders."
-          ctaLabel="Request Full Deck"
-          isMobile={isMobile}
-        />
 
+    const isSplitOrSticky =
+      layout === "split-left" ||
+      layout === "split-right" ||
+      layout === "sticky-sidebar";
+
+    return (
+      <CorporateEditorialWrap
+        block={block}
+        sectionIndex={sectionIndex}
+        theme={theme}
+        eyebrow="Selected Work"
+        title="Case studies & measurable outcomes"
+        subtitle="Enterprise platforms and brand systems for category leaders."
+        ctaLabel="Request Full Deck"
+        isMobile={isMobile}
+      >
         {mode === "filter-gallery" ? (
           <div className="space-y-4">
             <div className="flex gap-2 flex-wrap">
@@ -463,7 +662,7 @@ function CorporateBlockMarkup({
                 border: `1px solid ${theme.colors.border}`,
               }}
             >
-              {cases.map(([client, title, metric], idx) => (
+              {cases.slice(0, 3).map(([client, title, metric], idx) => (
                 <div
                   key={title}
                   style={{ backgroundColor: theme.colors.surface }}
@@ -542,23 +741,77 @@ function CorporateBlockMarkup({
               </div>
             </div>
           </div>
-        ) : (
-          <div style={{ borderTop: `1px solid ${theme.colors.border}` }}>
+        ) : layout === "bento" || layout === "centered" ? (
+          <div
+            className={`grid gap-[1px] ${
+              isMobile
+                ? "grid-cols-1"
+                : layout === "bento"
+                  ? "grid-cols-3"
+                  : "grid-cols-2"
+            }`}
+            style={{
+              backgroundColor: theme.colors.border,
+              border: `1px solid ${theme.colors.border}`,
+            }}
+          >
             {cases.map(([client, title, metric], idx) => (
               <div
                 key={title}
+                className={
+                  !isMobile && layout === "bento" && (idx === 0 || idx === 3)
+                    ? "col-span-2"
+                    : ""
+                }
+                style={{ backgroundColor: theme.colors.surface }}
+              >
+                {density !== "clean" && (
+                  <div
+                    className="h-24 overflow-hidden"
+                    style={{ borderBottom: `1px solid ${theme.colors.border}` }}
+                  >
+                    <img
+                      src={`/demo/demo-${(idx % 4) + 1}.webp`}
+                      alt={title}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+                <div className="p-3.5 space-y-1.5">
+                  <div className="flex justify-between text-[10px] font-mono">
+                    <span style={{ color: theme.colors.primary }}>
+                      {String(idx + 1).padStart(2, "0")} / {client}
+                    </span>
+                    <span className="font-bold">{metric}</span>
+                  </div>
+                  <div className="text-[14px] font-bold">{title}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div style={{ borderTop: `1px solid ${theme.colors.border}` }}>
+            {cases.slice(0, 3).map(([client, title, metric], idx) => (
+              <div
+                key={title}
                 className={`grid gap-4 py-4 items-center ${
-                  isMobile ? "grid-cols-1" : "grid-cols-12"
+                  isMobile || isSplitOrSticky ? "grid-cols-1" : "grid-cols-12"
                 }`}
                 style={{ borderBottom: `1px solid ${theme.colors.border}` }}
               >
                 <div
-                  className={`${isMobile ? "" : "col-span-1"} text-[16px] font-mono font-bold`}
+                  className={`${
+                    isMobile || isSplitOrSticky ? "" : "col-span-1"
+                  } text-[16px] font-mono font-bold`}
                   style={{ color: theme.colors.primary }}
                 >
                   {String(idx + 1).padStart(2, "0")}
                 </div>
-                <div className={`${isMobile ? "" : "col-span-7"} space-y-1`}>
+                <div
+                  className={`${
+                    isMobile || isSplitOrSticky ? "" : "col-span-7"
+                  } space-y-1`}
+                >
                   <div
                     className="text-[10px] font-mono uppercase"
                     style={{ color: theme.colors.textMuted }}
@@ -581,7 +834,7 @@ function CorporateBlockMarkup({
                     </span>
                   </div>
                 </div>
-                {density !== "clean" && (
+                {density !== "clean" && !isSplitOrSticky && (
                   <div
                     className={`${isMobile ? "" : "col-span-4"} h-20 overflow-hidden`}
                     style={{ border: `1px solid ${theme.colors.border}` }}
@@ -597,11 +850,12 @@ function CorporateBlockMarkup({
             ))}
           </div>
         )}
-      </div>
+      </CorporateEditorialWrap>
     );
   }
 
   if (block.type === "client-impact") {
+    const isLogoWall = mode === "logo-wall";
     return (
       <div className="px-7 py-7">
         <EditorialHeader
@@ -614,7 +868,11 @@ function CorporateBlockMarkup({
         />
         <div
           className={`grid gap-[1px] ${
-            isMobile ? "grid-cols-1" : "grid-cols-3"
+            isMobile
+              ? "grid-cols-1"
+              : isLogoWall
+                ? "grid-cols-4"
+                : "grid-cols-3"
           }`}
           style={{
             backgroundColor: theme.colors.border,
@@ -625,16 +883,25 @@ function CorporateBlockMarkup({
             ["LedgerFlow", "$4.2B vol", "Cut onboarding from 6 days to 40m."],
             ["Vertex", "+115% RFP", "Doubled qualified enterprise RFPs."],
             ["NovaHealth", "4.9★ CSAT", "Unified 14 clinic portals."],
+            ...(isLogoWall
+              ? [
+                  [
+                    "CloudForge",
+                    "-55% dev",
+                    "Halved frontend delivery cycles.",
+                  ],
+                ]
+              : []),
           ].map(([name, m, desc], idx) => (
             <div
               key={name}
-              className="p-4 space-y-2"
+              className={`${isLogoWall ? "p-3" : "p-4"} space-y-2`}
               style={{ backgroundColor: theme.colors.surface }}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className="h-7 w-7 p-1 inline-flex items-center justify-center"
+                    className="h-7 w-7 p-1 inline-flex items-center justify-center shrink-0"
                     style={pillBox}
                   >
                     <img
@@ -643,16 +910,16 @@ function CorporateBlockMarkup({
                       className="h-full w-full object-contain"
                     />
                   </span>
-                  <span className="text-[13px] font-bold">{name}</span>
+                  <span className="text-[13px] font-bold truncate">{name}</span>
                 </div>
                 <span
-                  className="text-[11px] font-mono font-bold"
+                  className="text-[11px] font-mono font-bold shrink-0"
                   style={{ color: theme.colors.primary }}
                 >
                   {m}
                 </span>
               </div>
-              {mode !== "logo-wall" && (
+              {!isLogoWall && (
                 <p
                   className="text-[11px]"
                   style={{ color: theme.colors.textMuted }}
@@ -673,17 +940,19 @@ function CorporateBlockMarkup({
       ["02 · Design", "Brand Systems & Product UX", "Explore Design"],
       ["03 · Engineering", "Frontend & Platform Build", "Scope Build"],
     ];
+    const isRows = mode === "engagement-rows" || layout === "alternating";
+
     return (
-      <div className="px-7 py-7">
-        <EditorialHeader
-          theme={theme}
-          indexNum={sectionIndex}
-          eyebrow="Practice Areas"
-          title="End-to-end capabilities"
-          subtitle="Structured practices from discovery to production."
-          isMobile={isMobile}
-        />
-        {mode === "engagement-rows" ? (
+      <CorporateEditorialWrap
+        block={block}
+        sectionIndex={sectionIndex}
+        theme={theme}
+        eyebrow="Practice Areas"
+        title="End-to-end capabilities"
+        subtitle="Structured practices from discovery to production."
+        isMobile={isMobile}
+      >
+        {isRows ? (
           <div style={{ borderTop: `1px solid ${theme.colors.border}` }}>
             {items.map(([badge, title, cta]) => (
               <div
@@ -710,17 +979,23 @@ function CorporateBlockMarkup({
         ) : (
           <div
             className={`grid gap-[1px] ${
-              isMobile ? "grid-cols-1" : "grid-cols-3"
+              isMobile || layout === "sticky-sidebar"
+                ? "grid-cols-1"
+                : "grid-cols-3"
             }`}
             style={{
               backgroundColor: theme.colors.border,
               border: `1px solid ${theme.colors.border}`,
             }}
           >
-            {items.map(([badge, title, cta]) => (
+            {items.map(([badge, title, cta], idx) => (
               <div
                 key={title}
-                className="p-4 space-y-2.5 flex flex-col justify-between"
+                className={`p-4 space-y-2.5 flex flex-col justify-between ${
+                  !isMobile && layout === "bento" && idx === 0
+                    ? "col-span-2"
+                    : ""
+                }`}
                 style={{ backgroundColor: theme.colors.surface }}
               >
                 <div>
@@ -752,7 +1027,7 @@ function CorporateBlockMarkup({
             ))}
           </div>
         )}
-      </div>
+      </CorporateEditorialWrap>
     );
   }
 
@@ -777,45 +1052,73 @@ function CorporateBlockMarkup({
           }}
         >
           {[
-            ["Elena Vance", "Managing Partner · 14 yrs"],
-            ["Marcus Klein", "Design Partner · Ex-Klarna"],
-            ["Sofia Lindqvist", "VP of Engineering"],
-          ].map(([name, role], idx) => (
+            [
+              "Elena Vance",
+              "Managing Partner · 14 yrs",
+              "Leads executive advisory and multi-market transformation programs.",
+            ],
+            [
+              "Marcus Klein",
+              "Design Partner · Ex-Klarna",
+              "Architects multi-brand design systems and flagship product UX.",
+            ],
+            [
+              "Sofia Lindqvist",
+              "VP of Engineering",
+              "Oversees frontend architecture, accessibility, and Core Web Vitals.",
+            ],
+          ].map(([name, role, bio], idx) => (
             <div
               key={name}
               className={
                 mode === "partner-rows"
-                  ? "p-4 flex items-center gap-3"
+                  ? "p-4 flex items-center justify-between gap-4 flex-wrap"
                   : "flex flex-col"
               }
               style={{ backgroundColor: theme.colors.surface }}
             >
-              <img
-                src={
-                  idx % 2 === 0 ? "/demo/avatar.webp" : "/demo/avatar-1.webp"
-                }
-                alt={name}
+              <div
                 className={
                   mode === "partner-rows"
-                    ? "h-12 w-12 object-cover shrink-0 grayscale"
-                    : "h-28 w-full object-cover object-top grayscale"
+                    ? "flex items-center gap-3 flex-1 min-w-[200px]"
+                    : "flex flex-col"
                 }
-                style={{
-                  borderBottom:
-                    mode !== "partner-rows"
-                      ? `1px solid ${theme.colors.border}`
-                      : undefined,
-                }}
-              />
-              <div className={mode === "partner-rows" ? "" : "p-3.5"}>
-                <div
-                  className="text-[10px] font-mono uppercase font-bold"
-                  style={{ color: theme.colors.primary }}
-                >
-                  {role}
+              >
+                <img
+                  src={
+                    idx % 2 === 0 ? "/demo/avatar.webp" : "/demo/avatar-1.webp"
+                  }
+                  alt={name}
+                  className={
+                    mode === "partner-rows"
+                      ? "h-12 w-12 object-cover shrink-0 grayscale"
+                      : "h-28 w-full object-cover object-top grayscale"
+                  }
+                  style={{
+                    borderBottom:
+                      mode !== "partner-rows"
+                        ? `1px solid ${theme.colors.border}`
+                        : undefined,
+                  }}
+                />
+                <div className={mode === "partner-rows" ? "" : "p-3.5"}>
+                  <div
+                    className="text-[10px] font-mono uppercase font-bold"
+                    style={{ color: theme.colors.primary }}
+                  >
+                    {role}
+                  </div>
+                  <div className="text-[13px] font-bold mt-0.5">{name}</div>
                 </div>
-                <div className="text-[13px] font-bold mt-0.5">{name}</div>
               </div>
+              {mode === "partner-rows" && (
+                <div
+                  className="text-[11px] max-w-[280px]"
+                  style={{ color: theme.colors.textMuted }}
+                >
+                  {bio}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -824,6 +1127,32 @@ function CorporateBlockMarkup({
   }
 
   if (block.type === "awards-press") {
+    const items = [
+      [
+        "Awwwards",
+        "2025",
+        "Site of the Day",
+        "Recognized for editorial hierarchy, fluid motion, and engineering polish.",
+      ],
+      [
+        "Clutch Global",
+        "2025",
+        "Top B2B Partner",
+        "Ranked in the top 1% globally based on verified enterprise client interviews.",
+      ],
+      [
+        "ISO 27001",
+        "Certified",
+        "Security Ready",
+        "Audited NDA workflows and secure delivery for regulated industries.",
+      ],
+      [
+        "Fast Co.",
+        "2024",
+        "Design Honoree",
+        "Highlighted for cutting enterprise product delivery time with unified tokens.",
+      ],
+    ];
     return (
       <div className="px-7 py-7">
         <EditorialHeader
@@ -834,34 +1163,62 @@ function CorporateBlockMarkup({
           subtitle="Independent recognition from design and tech publications."
           isMobile={isMobile}
         />
-        <div
-          className={`grid gap-[1px] ${
-            isMobile ? "grid-cols-1" : "grid-cols-4"
-          }`}
-          style={{
-            backgroundColor: theme.colors.border,
-            border: `1px solid ${theme.colors.border}`,
-          }}
-        >
-          {[
-            ["Awwwards", "2025", "Site of the Day"],
-            ["Clutch", "2025", "Top B2B Partner"],
-            ["ISO 27001", "Certified", "Security Ready"],
-            ["Fast Co.", "2024", "Design Honoree"],
-          ].map(([issuer, yr, title]) => (
-            <div
-              key={title}
-              className="p-3.5 space-y-1.5"
-              style={{ backgroundColor: theme.colors.surface }}
-            >
-              <div className="flex justify-between text-[10px] font-mono">
-                <span style={{ color: theme.colors.primary }}>{issuer}</span>
-                <span style={{ color: theme.colors.textMuted }}>{yr}</span>
+        {mode === "press-quotes" ? (
+          <div
+            className={`grid gap-6 ${isMobile ? "grid-cols-1" : "grid-cols-3"}`}
+          >
+            {items.slice(0, 3).map(([issuer, yr, title, desc]) => (
+              <div
+                key={title}
+                className="pt-4 space-y-2"
+                style={{ borderTop: `2px solid ${theme.colors.primary}` }}
+              >
+                <div
+                  className="text-[10px] font-mono uppercase font-bold"
+                  style={{ color: theme.colors.primary }}
+                >
+                  {issuer} · {yr}
+                </div>
+                <div
+                  className="text-[15px] font-semibold leading-snug"
+                  style={{ fontFamily: theme.typography.fontDisplay }}
+                >
+                  “{title}”
+                </div>
+                <div
+                  className="text-[11px]"
+                  style={{ color: theme.colors.textMuted }}
+                >
+                  {desc}
+                </div>
               </div>
-              <div className="text-[13px] font-bold">{title}</div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div
+            className={`grid gap-[1px] ${
+              isMobile ? "grid-cols-1" : "grid-cols-4"
+            }`}
+            style={{
+              backgroundColor: theme.colors.border,
+              border: `1px solid ${theme.colors.border}`,
+            }}
+          >
+            {items.map(([issuer, yr, title]) => (
+              <div
+                key={title}
+                className="p-3.5 space-y-1.5"
+                style={{ backgroundColor: theme.colors.surface }}
+              >
+                <div className="flex justify-between text-[10px] font-mono">
+                  <span style={{ color: theme.colors.primary }}>{issuer}</span>
+                  <span style={{ color: theme.colors.textMuted }}>{yr}</span>
+                </div>
+                <div className="text-[13px] font-bold">{title}</div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
@@ -873,6 +1230,24 @@ function CorporateBlockMarkup({
       ["Client Engagement Lead", "advisory", "Berlin"],
     ].filter((r) => careerDept === "all" || r[1] === careerDept);
 
+    const culturePillars = [
+      [
+        "01",
+        "Principal-Only Teams",
+        "Work directly with senior peers without unnecessary management layers.",
+      ],
+      [
+        "02",
+        "Remote-First Hubs",
+        "Flexible schedule across Berlin, Zurich, and remote European hubs.",
+      ],
+      [
+        "03",
+        "Research Fridays",
+        "Dedicated weekly time for open-source tools and design systems craft.",
+      ],
+    ];
+
     return (
       <div className="px-7 py-7">
         <EditorialHeader
@@ -883,62 +1258,102 @@ function CorporateBlockMarkup({
           subtitle="Remote-friendly hubs and high autonomy."
           isMobile={isMobile}
         />
-        <div className="flex flex-wrap gap-1.5 mb-3">
-          {[
-            ["all", "All"],
-            ["design", "Design"],
-            ["engineering", "Engineering"],
-            ["advisory", "Advisory"],
-          ].map(([id, label]) => {
-            const act = careerDept === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setCareerDept(id);
-                }}
-                className="px-2.5 py-1 text-[10px] font-mono uppercase font-bold cursor-pointer"
-                style={{
-                  backgroundColor: act ? theme.colors.primary : "transparent",
-                  color: act ? theme.colors.onPrimary : theme.colors.textMuted,
-                  border: `1px solid ${
-                    act ? theme.colors.primary : theme.colors.border
-                  }`,
-                  borderRadius: "2px",
-                }}
+        {mode === "culture-cards" ? (
+          <div
+            className={`grid gap-[1px] ${
+              isMobile ? "grid-cols-1" : "grid-cols-3"
+            }`}
+            style={{
+              backgroundColor: theme.colors.border,
+              border: `1px solid ${theme.colors.border}`,
+            }}
+          >
+            {culturePillars.map(([num, title, desc]) => (
+              <div
+                key={title}
+                className="p-4 space-y-1.5"
+                style={{ backgroundColor: theme.colors.surface }}
               >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-        <div style={{ borderTop: `1px solid ${theme.colors.border}` }}>
-          {roles.map(([title, dept, loc]) => (
-            <div
-              key={title}
-              className="py-3 flex items-center justify-between gap-3 flex-wrap"
-              style={{ borderBottom: `1px solid ${theme.colors.border}` }}
-            >
-              <div>
-                <div
-                  className="text-[10px] font-mono uppercase font-bold"
+                <span
+                  className="text-[10px] font-mono font-bold"
                   style={{ color: theme.colors.primary }}
                 >
-                  {dept} / {loc}
-                </div>
+                  {num}
+                </span>
                 <div className="text-[13px] font-bold">{title}</div>
+                <div
+                  className="text-[11px]"
+                  style={{ color: theme.colors.textMuted }}
+                >
+                  {desc}
+                </div>
               </div>
-              <span
-                className="px-2.5 py-1 text-[10px] font-mono uppercase"
-                style={{ border: `1px solid ${theme.colors.border}` }}
-              >
-                Apply →
-              </span>
+            ))}
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-1.5 mb-3">
+              {[
+                ["all", "All"],
+                ["design", "Design"],
+                ["engineering", "Engineering"],
+                ["advisory", "Advisory"],
+              ].map(([id, label]) => {
+                const act = careerDept === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCareerDept(id);
+                    }}
+                    className="px-2.5 py-1 text-[10px] font-mono uppercase font-bold cursor-pointer"
+                    style={{
+                      backgroundColor: act
+                        ? theme.colors.primary
+                        : "transparent",
+                      color: act
+                        ? theme.colors.onPrimary
+                        : theme.colors.textMuted,
+                      border: `1px solid ${
+                        act ? theme.colors.primary : theme.colors.border
+                      }`,
+                      borderRadius: "2px",
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
-          ))}
-        </div>
+            <div style={{ borderTop: `1px solid ${theme.colors.border}` }}>
+              {roles.map(([title, dept, loc]) => (
+                <div
+                  key={title}
+                  className="py-3 flex items-center justify-between gap-3 flex-wrap"
+                  style={{ borderBottom: `1px solid ${theme.colors.border}` }}
+                >
+                  <div>
+                    <div
+                      className="text-[10px] font-mono uppercase font-bold"
+                      style={{ color: theme.colors.primary }}
+                    >
+                      {dept} / {loc}
+                    </div>
+                    <div className="text-[13px] font-bold">{title}</div>
+                  </div>
+                  <span
+                    className="px-2.5 py-1 text-[10px] font-mono uppercase"
+                    style={{ border: `1px solid ${theme.colors.border}` }}
+                  >
+                    Apply →
+                  </span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     );
   }

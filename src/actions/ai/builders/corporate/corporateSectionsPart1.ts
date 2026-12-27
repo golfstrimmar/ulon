@@ -918,7 +918,9 @@ export function buildPortfolioShowcaseContent(
         text: "",
         class: "corp-portfolio__grid",
         style: `display: grid; grid-template-columns: ${
-          isBento ? "repeat(3, minmax(0, 1fr))" : "repeat(2, minmax(0, 1fr))"
+          isBento
+            ? "repeat(3, minmax(0, 1fr))"
+            : "repeat(2, minmax(0, 1fr))"
         }; gap: 1px; background: ${t.border}; border: ${t.borderWidth} solid ${t.border}; width: 100%; @media (max-width: 767px) { grid-template-columns: 1fr; }`,
         attributes: {},
         children: items.slice(0, 4).map((item, idx) => {
