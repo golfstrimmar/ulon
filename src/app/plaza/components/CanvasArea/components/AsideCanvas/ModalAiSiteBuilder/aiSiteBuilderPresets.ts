@@ -52,7 +52,7 @@ export const ARCHETYPE_OPTIONS: ArchetypeOption[] = [
     icon: "🏢",
     label: "Corporate & Portfolio",
     desc: "Company, cases, team",
-    available: false,
+    available: true,
   },
   {
     id: "content",
