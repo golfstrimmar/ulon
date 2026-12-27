@@ -4,12 +4,19 @@ import React from "react";
 import { DEFAULT_HEADER_OPTIONS } from "@/actions/ai/builders/header/headerTemplateBuilder";
 import { DEFAULT_FOOTER_OPTIONS } from "@/actions/ai/builders/footer/footerTemplateBuilder";
 import type { SectionLayoutVariant } from "@/actions/generateAiSiteAction";
+import type { CorporateWorkspaceBlockType } from "@/actions/ai/builders/corporate/corporateTypes";
 import {
   BLOCK_DISPLAY_MODES,
   HERO_LAYOUT_OPTIONS,
   SECTION_LAYOUT_OPTIONS,
   type BlueprintBlockItem,
+  type LandingBlockType,
 } from "./aiSiteBuilderPresets";
+import {
+  CORPORATE_DISPLAY_MODES,
+  isNativeCorporateBlockType,
+  type CorporateBlueprintItem,
+} from "./corporate/corporatePresets";
 import { HeaderBuilderControls } from "./HeaderBuilderControls";
 import { FooterBuilderControls } from "./FooterBuilderControls";
 import { LayoutVariantDiagram } from "./LayoutMiniDiagrams";
@@ -66,9 +73,9 @@ function LayoutVariantGrid({
 }
 
 export interface BlockInspectorPanelProps {
-  block: BlueprintBlockItem;
+  block: BlueprintBlockItem | CorporateBlueprintItem;
   loading: boolean;
-  onUpdateBlock: (uid: string, patch: Partial<BlueprintBlockItem>) => void;
+  onUpdateBlock: (uid: string, patch: Partial<CorporateBlueprintItem>) => void;
 }
 
 export function BlockInspectorPanel({
@@ -155,7 +162,86 @@ export function BlockInspectorPanel({
     );
   }
 
-  const displayModes = BLOCK_DISPLAY_MODES[block.type];
+  const blockType = block.type as CorporateWorkspaceBlockType;
+  if (isNativeCorporateBlockType(blockType)) {
+    const corpModes = CORPORATE_DISPLAY_MODES[blockType];
+    const resolvedCorpMode = block.displayMode ?? "default";
+    const activeCorpModeMeta = corpModes?.find(
+      (opt) => opt.id === resolvedCorpMode,
+    );
+    const hideCorpLayout = Boolean(activeCorpModeMeta?.hideLayoutPicker);
+
+    return (
+      <div className="space-y-3">
+        {corpModes && corpModes.length > 0 ? (
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-medium text-slate-300">
+              Вариант отображения
+            </span>
+            <div className="space-y-1.5">
+              {corpModes.map((modeOpt) => {
+                const isActive = resolvedCorpMode === modeOpt.id;
+                return (
+                  <button
+                    key={modeOpt.id}
+                    type="button"
+                    disabled={loading}
+                    onClick={() =>
+                      onUpdateBlock(block.uid, { displayMode: modeOpt.id })
+                    }
+                    className={[
+                      "flex w-full items-start justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors disabled:pointer-events-none disabled:opacity-50",
+                      isActive
+                        ? "border-indigo-400/80 bg-indigo-500/20 text-white"
+                        : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white",
+                    ].join(" ")}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium leading-tight">
+                        {modeOpt.label}
+                      </div>
+                      {modeOpt.desc ? (
+                        <div className="mt-0.5 text-[10px] leading-snug text-slate-400">
+                          {modeOpt.desc}
+                        </div>
+                      ) : null}
+                    </div>
+                    <span className="shrink-0 rounded border border-white/10 bg-black/30 px-1.5 py-0.5 font-mono text-[9px] text-slate-300">
+                      {modeOpt.templateHint}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {hideCorpLayout ? (
+          <div className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2 text-[11px] text-slate-400">
+            Раскладка этого блока управляется выбранным корпоративным шаблоном
+            {activeCorpModeMeta?.templateHint
+              ? ` (${activeCorpModeMeta.templateHint})`
+              : ""}
+            .
+          </div>
+        ) : (
+          <LayoutVariantGrid
+            label="Композиция секции"
+            options={
+              blockType === "corp-hero"
+                ? HERO_LAYOUT_OPTIONS
+                : SECTION_LAYOUT_OPTIONS
+            }
+            activeId={block.layoutVariant}
+            disabled={loading}
+            onSelect={(id) => onUpdateBlock(block.uid, { layoutVariant: id })}
+          />
+        )}
+      </div>
+    );
+  }
+
+  const displayModes = BLOCK_DISPLAY_MODES[block.type as LandingBlockType];
   const resolvedMode = block.displayMode ?? "default";
   const activeModeMeta = displayModes?.find((opt) => opt.id === resolvedMode);
   const hideLayoutPicker = Boolean(activeModeMeta?.hideLayoutPicker);

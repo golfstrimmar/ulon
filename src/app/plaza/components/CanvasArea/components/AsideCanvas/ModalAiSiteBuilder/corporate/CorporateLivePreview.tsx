@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import type { VisualDensity } from "@/actions/generatePageArchitectureAction";
 import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import {
+  BLOCK_DISPLAY_MODES,
   LANDING_BLOCK_CATALOG,
   type BlueprintBlockItem,
 } from "../aiSiteBuilderPresets";
@@ -19,7 +20,6 @@ import {
   PreviewZoomModal,
   ScaledStageFrame,
 } from "../preview/PreviewStageChrome";
-import { ChromeSectionsPreview } from "../preview/ChromeSectionsPreview";
 import { SectionMarkupPreview } from "../SectionLivePreview";
 
 function EditorialHeader({
@@ -232,7 +232,11 @@ function CorporateBlockMarkup({
   const [careerDept, setCareerDept] = useState("all");
   const [activeCity, setActiveCity] = useState(0);
 
-  if (!isNativeCorporateBlockType(block.type)) {
+  if (
+    !isNativeCorporateBlockType(block.type) ||
+    block.type === "header" ||
+    block.type === "footer"
+  ) {
     return (
       <SectionMarkupPreview
         block={block as unknown as BlueprintBlockItem}
@@ -261,26 +265,6 @@ function CorporateBlockMarkup({
     borderRadius: "2px",
     color: theme.colors.textMuted,
   };
-
-  if (block.type === "header" || block.type === "footer") {
-    return (
-      <ChromeSectionsPreview
-        block={block as unknown as BlueprintBlockItem}
-        theme={theme}
-        density={density}
-        isMobile={isMobile}
-        activeSlide={dummySlide}
-        setActiveSlide={setDummySlide}
-        activeTab={dummyTab}
-        setActiveTab={setDummyTab}
-        openFaq={dummyFaq}
-        setOpenFaq={setDummyFaq}
-        interactive
-        pillBox={pillBox}
-        inputBox={inputBox}
-      />
-    );
-  }
 
   const mode = block.displayMode;
   const layout = block.layoutVariant;
@@ -1515,9 +1499,18 @@ export function CorporateSectionLivePreview({
       LANDING_BLOCK_CATALOG.find((c) => c.type === block.type),
     [block.type],
   );
-  const modeLabel = CORPORATE_DISPLAY_MODES[
-    block.type as keyof typeof CORPORATE_DISPLAY_MODES
-  ]?.find((m) => m.id === block.displayMode)?.label;
+
+  const modeLabel = useMemo(() => {
+    const corpMode = CORPORATE_DISPLAY_MODES[
+      block.type as keyof typeof CORPORATE_DISPLAY_MODES
+    ]?.find((m) => m.id === block.displayMode)?.label;
+    if (corpMode) return corpMode;
+
+    const landingMode = BLOCK_DISPLAY_MODES[
+      block.type as keyof typeof BLOCK_DISPLAY_MODES
+    ]?.find((m) => m.id === block.displayMode)?.label;
+    return landingMode ?? null;
+  }, [block.type, block.displayMode]);
 
   const stage = (
     <ScaledStageFrame device={device} theme={theme} watchKey={block}>
@@ -1570,7 +1563,7 @@ export function CorporateSectionLivePreview({
       <PreviewZoomModal
         open={isZoomed}
         onClose={() => setIsZoomed(false)}
-        title={`${meta?.label ?? block.type} — Preview`}
+        title={`${meta?.label ?? block.type} — Live Preview`}
         themeName={theme.name}
         device={device}
         onDeviceChange={setDevice}
@@ -1690,10 +1683,13 @@ export function CorporateFullPagePreview({
         <div className="flex flex-wrap items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
           <h3 className="text-xs font-semibold text-white">
-            Сквозной предпросмотр Corporate & Portfolio
+            Сквозной предпросмотр всей страницы
           </h3>
           <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-slate-300">
             Секций: {blueprint.length}
+          </span>
+          <span className="rounded border border-indigo-400/30 bg-indigo-500/15 px-2 py-0.5 text-[10px] text-indigo-200">
+            Тема: {theme.name}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -1716,8 +1712,8 @@ export function CorporateFullPagePreview({
               Пока нет выбранных секций
             </p>
             <p className="mt-1 text-[11px] text-slate-500">
-              Отметьте нужные корпоративные блоки или прихватите секцию из
-              Landing Page
+              Выберите блоки в палитре любого раздела выше — здесь сразу
+              построится сквозная визуализация всей страницы
             </p>
           </div>
         ) : (
@@ -1736,7 +1732,7 @@ export function CorporateFullPagePreview({
       <PreviewZoomModal
         open={isZoomed}
         onClose={() => setIsZoomed(false)}
-        title={`Corporate & Portfolio — Live Preview (${blueprint.length} блоков)`}
+        title={`Вся страница целиком — Live Preview (${blueprint.length} блоков)`}
         themeName={theme.name}
         device={device}
         onDeviceChange={setDevice}

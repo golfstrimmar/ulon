@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import type { SectionDisplayMode } from "@/actions/generateAiSiteAction";
 import { Check, GripVertical, Plus } from "./builderIcons";
 import {
   BLOCK_DISPLAY_MODES,
@@ -10,10 +11,11 @@ import {
   type LandingBlockCategory,
   type LandingBlockType,
 } from "./aiSiteBuilderPresets";
+import type { CorporateBlueprintItem } from "./corporate/corporatePresets";
 import { LandingWireframePreview } from "./LandingWireframePreview";
 
 export interface LandingBlockPaletteProps {
-  blueprint: BlueprintBlockItem[];
+  blueprint: Array<BlueprintBlockItem | CorporateBlueprintItem>;
   selectedBlockUid: string | null;
   disabled?: boolean;
   onToggleType: (type: LandingBlockType) => void;
@@ -32,10 +34,14 @@ export function LandingBlockPalette({
   onSelectTypeOnMap,
 }: LandingBlockPaletteProps) {
   const { countsByType, activeInstanceByType, selectedType } = useMemo(() => {
-    const counts = new Map<LandingBlockType, number>();
-    const firstInstance = new Map<LandingBlockType, BlueprintBlockItem>();
-    let currentSelectedType: LandingBlockType | null = null;
-    let selectedInstance: BlueprintBlockItem | null = null;
+    const counts = new Map<string, number>();
+    const firstInstance = new Map<
+      string,
+      BlueprintBlockItem | CorporateBlueprintItem
+    >();
+    let currentSelectedType: string | null = null;
+    let selectedInstance: BlueprintBlockItem | CorporateBlueprintItem | null =
+      null;
 
     for (const item of blueprint) {
       counts.set(item.type, (counts.get(item.type) ?? 0) + 1);
@@ -106,11 +112,11 @@ export function LandingBlockPalette({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold text-white">
-            Палитра блоков лендинга
+            Палитра блоков Landing Page
           </h3>
           <p className="text-[11px] text-slate-400">
-            Отмечайте чекбоксом, кликайте для выбора или перетащите на карту
-            справа
+            Отмечайте чекбоксом, кликайте или перетаскивайте в общую карту
+            справа — можно смешивать с блоками любых других разделов
           </p>
         </div>
         <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-slate-300">
@@ -148,10 +154,9 @@ export function LandingBlockPalette({
                   const activeInstance = activeInstanceByType.get(item.type);
                   const isRepeatable = !SINGLETON_CHROME_TYPES.has(item.type);
 
-                  const resolvedDisplayMode =
-                    activeInstance?.displayMode ??
+                  const resolvedDisplayMode = (activeInstance?.displayMode ??
                     item.defaultDisplayMode ??
-                    "default";
+                    "default") as SectionDisplayMode;
 
                   const modeOptions = BLOCK_DISPLAY_MODES[item.type];
                   const activeModeOption = modeOptions?.find(

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   generateAiSectionAction,
+  type SectionDisplayMode,
   type SectionType,
 } from "@/actions/generateAiSiteAction";
 import { generateAiHeroAction } from "@/actions/generateAiHeroAction";
@@ -18,20 +19,26 @@ import {
   type SiteTone,
   type VisualDensity,
 } from "@/actions/generatePageArchitectureAction";
+import { generateCorporateArchitectureAction } from "@/actions/corporate/generateCorporateArchitectureAction";
+import { generateCorporateSectionAction } from "@/actions/corporate/generateCorporateSectionAction";
 import { applySectionScopeModifiers } from "@/actions/ai/themeTokens";
 import { DEFAULT_HEADER_OPTIONS } from "@/actions/ai/builders/header/headerTemplateBuilder";
 import { DEFAULT_FOOTER_OPTIONS } from "@/actions/ai/builders/footer/footerTemplateBuilder";
+import type { CorporateWorkspaceBlockType } from "@/actions/ai/builders/corporate/corporateTypes";
 import { clearColorVariables } from "@/store/figmaColorStorage";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import { useThemeMappingStore } from "@/app/plaza/components/ThemeMapping/store/useThemeMappingStore";
 import {
   LANDING_BLOCK_CATALOG,
-  createBlueprintBlock,
   type ArchetypeId,
-  type BlueprintBlockItem,
-  type LandingBlockType,
   type TopicPresetChip,
 } from "./aiSiteBuilderPresets";
+import {
+  CORPORATE_BLOCK_CATALOG,
+  createCorporateBlueprintBlock,
+  isNativeCorporateBlockType,
+  type CorporateBlueprintItem,
+} from "./corporate/corporatePresets";
 
 export interface UseModalAiSiteBuilderOptions {
   open: boolean;
@@ -45,11 +52,16 @@ type ActionResultShape = {
   error?: string;
 };
 
-const SINGLETON_CHROME_TYPES = new Set<LandingBlockType>(["header", "footer"]);
+const SINGLETON_CHROME_TYPES = new Set<CorporateWorkspaceBlockType>([
+  "header",
+  "footer",
+]);
 
-function getBlockLabel(type: LandingBlockType): string {
+function getBlockLabel(type: CorporateWorkspaceBlockType): string {
   return (
-    LANDING_BLOCK_CATALOG.find((item) => item.type === type)?.label ?? type
+    CORPORATE_BLOCK_CATALOG.find((item) => item.type === type)?.label ??
+    LANDING_BLOCK_CATALOG.find((item) => item.type === type)?.label ??
+    type
   );
 }
 
@@ -76,7 +88,8 @@ function getScriptComponentTag(body: string): string | null {
 
 function getScriptDedupKey(node: Record<string, unknown>): string | null {
   const attrs = (node.attrs ?? node.attributes) as
-    Record<string, unknown> | undefined;
+    | Record<string, unknown>
+    | undefined;
   const src = typeof attrs?.src === "string" ? attrs.src.trim() : "";
   if (src) return `src:${src}`;
 
@@ -138,7 +151,7 @@ function extractNodes(result: unknown, label: string): unknown[] {
 
 function buildBlockPrompt(
   basePrompt: string,
-  item: BlueprintBlockItem,
+  item: CorporateBlueprintItem,
 ): string {
   const parts: string[] = [basePrompt.trim()];
   if (item.customNote?.trim()) {
@@ -151,8 +164,8 @@ function buildBlockPrompt(
 }
 
 function getSmartInsertIndex(
-  list: BlueprintBlockItem[],
-  type: LandingBlockType,
+  list: CorporateBlueprintItem[],
+  type: CorporateWorkspaceBlockType,
 ): number {
   if (type === "header") return 0;
   if (type === "footer") return list.length;
@@ -176,7 +189,7 @@ export function useModalAiSiteBuilder({
     useState<ParallaxScope>("hero-only");
   const [bgMediaMode, setBgMediaMode] = useState<BgMediaMode>("hero-only");
 
-  const [blueprint, setBlueprint] = useState<BlueprintBlockItem[]>([]);
+  const [blueprint, setBlueprint] = useState<CorporateBlueprintItem[]>([]);
   const [selectedBlockUid, setSelectedBlockUid] = useState<string | null>(null);
   const [clearCanvasFirst, setClearCanvasFirst] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(false);
@@ -241,12 +254,12 @@ export function useModalAiSiteBuilder({
     if (chip.tone) setTone(chip.tone);
   }, []);
 
-  const handleToggleType = useCallback((type: LandingBlockType) => {
+  const handleToggleType = useCallback((type: CorporateWorkspaceBlockType) => {
     setError(null);
     setBlueprint((prev) => {
       const hasType = prev.some((item) => item.type === type);
       if (hasType) return prev.filter((item) => item.type !== type);
-      const created = createBlueprintBlock(type);
+      const created = createCorporateBlueprintBlock(type);
       const insertIndex = getSmartInsertIndex(prev, type);
       const next = [...prev];
       next.splice(insertIndex, 0, created);
@@ -255,7 +268,7 @@ export function useModalAiSiteBuilder({
     });
   }, []);
 
-  const handleAddBlock = useCallback((type: LandingBlockType) => {
+  const handleAddBlock = useCallback((type: CorporateWorkspaceBlockType) => {
     setError(null);
     setBlueprint((prev) => {
       if (SINGLETON_CHROME_TYPES.has(type)) {
@@ -265,7 +278,7 @@ export function useModalAiSiteBuilder({
           return prev;
         }
       }
-      const created = createBlueprintBlock(type);
+      const created = createCorporateBlueprintBlock(type);
       const insertIndex = getSmartInsertIndex(prev, type);
       const next = [...prev];
       next.splice(insertIndex, 0, created);
@@ -274,25 +287,28 @@ export function useModalAiSiteBuilder({
     });
   }, []);
 
-  const handleSelectTypeOnMap = useCallback((type: LandingBlockType) => {
-    setError(null);
-    setBlueprint((prev) => {
-      const existing = prev.find((item) => item.type === type);
-      if (existing) {
-        setSelectedBlockUid(existing.uid);
-        return prev;
-      }
-      const created = createBlueprintBlock(type);
-      const insertIndex = getSmartInsertIndex(prev, type);
-      const next = [...prev];
-      next.splice(insertIndex, 0, created);
-      setSelectedBlockUid(created.uid);
-      return next;
-    });
-  }, []);
+  const handleSelectTypeOnMap = useCallback(
+    (type: CorporateWorkspaceBlockType) => {
+      setError(null);
+      setBlueprint((prev) => {
+        const existing = prev.find((item) => item.type === type);
+        if (existing) {
+          setSelectedBlockUid(existing.uid);
+          return prev;
+        }
+        const created = createCorporateBlueprintBlock(type);
+        const insertIndex = getSmartInsertIndex(prev, type);
+        const next = [...prev];
+        next.splice(insertIndex, 0, created);
+        setSelectedBlockUid(created.uid);
+        return next;
+      });
+    },
+    [],
+  );
 
   const handleInsertPaletteBlock = useCallback(
-    (type: LandingBlockType, targetIndex: number) => {
+    (type: CorporateWorkspaceBlockType, targetIndex: number) => {
       setError(null);
       setBlueprint((prev) => {
         const clamped = Math.max(0, Math.min(targetIndex, prev.length));
@@ -307,7 +323,7 @@ export function useModalAiSiteBuilder({
             return next;
           }
         }
-        const created = createBlueprintBlock(type);
+        const created = createCorporateBlueprintBlock(type);
         const next = [...prev];
         next.splice(clamped, 0, created);
         setSelectedBlockUid(created.uid);
@@ -355,7 +371,7 @@ export function useModalAiSiteBuilder({
   }, []);
 
   const handleUpdateBlock = useCallback(
-    (uid: string, patch: Partial<BlueprintBlockItem>) => {
+    (uid: string, patch: Partial<CorporateBlueprintItem>) => {
       setBlueprint((prev) =>
         prev.map((item) => (item.uid === uid ? { ...item, ...patch } : item)),
       );
@@ -388,7 +404,7 @@ export function useModalAiSiteBuilder({
     setTotalCount(total);
     setCompletedCount(0);
     setProgress(5);
-    setStepText("Архитектор строит структуру страницы, якоря и ритм фонов...");
+    setStepText("Архитектор строит общую структуру страницы, якоря и ритм фонов...");
 
     try {
       const themeState = useThemeMappingStore.getState();
@@ -409,16 +425,46 @@ export function useModalAiSiteBuilder({
         bgMediaMode,
       };
 
-      const architecture = await generatePageArchitectureAction({
-        brief,
-        sections: blueprint.map((b) => ({
-          uid: b.uid,
-          type: b.type,
-          customNote: b.customNote,
-        })),
-      });
+      const hasCorporateContent = blueprint.some(
+        (b) =>
+          isNativeCorporateBlockType(b.type) &&
+          b.type !== "header" &&
+          b.type !== "footer",
+      );
+
+      const architecture = hasCorporateContent
+        ? await generateCorporateArchitectureAction({
+            brief,
+            sections: blueprint.map((b) => ({
+              uid: b.uid,
+              type: b.type,
+              customNote: b.customNote,
+            })),
+          })
+        : await generatePageArchitectureAction({
+            brief,
+            sections: blueprint.map((b) => ({
+              uid: b.uid,
+              type: b.type,
+              customNote: b.customNote,
+            })),
+          });
 
       const slotByUid = new Map(architecture.sections.map((s) => [s.uid, s]));
+
+      const editorialOrderByUid = new Map<string, number>();
+      let edCounter = 0;
+      for (const b of blueprint) {
+        if (
+          b.type !== "header" &&
+          b.type !== "footer" &&
+          b.type !== "corp-hero" &&
+          b.type !== "hero"
+        ) {
+          edCounter += 1;
+          editorialOrderByUid.set(b.uid, edCounter);
+        }
+      }
 
       if (isMountedRef.current) {
         setProgress(12);
@@ -495,6 +541,33 @@ export function useModalAiSiteBuilder({
               secondaryCtaLabel: architecture.secondaryCtaLabel,
               secondaryCtaHref: architecture.secondaryCtaHref,
             });
+          } else if (isNativeCorporateBlockType(item.type)) {
+            rawResponse = await generateCorporateSectionAction({
+              prompt: blockPrompt,
+              themeStyle,
+              themeMapping: activeThemeMapping,
+              sectionType: item.type,
+              layoutVariant: item.layoutVariant,
+              displayMode: item.displayMode,
+              sectionIndex:
+                editorialOrderByUid.get(item.uid) ?? currentIndex + 1,
+              brief,
+              anchorId: slot?.anchorId,
+              surfaceTone: slot?.surfaceTone,
+              density,
+              animPreset: slot?.animPreset,
+              parallaxSpeed: slot?.parallaxSpeed,
+              hasBgImage: slot?.hasBgImage,
+              bgOverlayOpacity: slot?.bgOverlayOpacity,
+              countUpStats: slot?.countUpStats,
+              focusAngle: slot?.focusAngle,
+              brandName: architecture.brandName,
+              navLinks: architecture.navLinks,
+              primaryCtaLabel: architecture.primaryCtaLabel,
+              primaryCtaHref: architecture.primaryCtaHref,
+              secondaryCtaLabel: architecture.secondaryCtaLabel,
+              secondaryCtaHref: architecture.secondaryCtaHref,
+            });
           } else {
             rawResponse = await generateAiSectionAction({
               prompt: blockPrompt,
@@ -502,7 +575,7 @@ export function useModalAiSiteBuilder({
               themeMapping: activeThemeMapping,
               sectionType: item.type as SectionType,
               layoutVariant: item.layoutVariant,
-              displayMode: item.displayMode ?? "default",
+              displayMode: (item.displayMode as SectionDisplayMode) ?? "default",
               brief,
               anchorId: slot?.anchorId,
               surfaceTone: slot?.surfaceTone,

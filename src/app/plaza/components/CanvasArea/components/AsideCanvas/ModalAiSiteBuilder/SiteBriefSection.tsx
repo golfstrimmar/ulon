@@ -40,6 +40,7 @@ export interface SiteBriefSectionProps {
   setParallaxScope: (val: ParallaxScope) => void;
   bgMediaMode: BgMediaMode;
   setBgMediaMode: (val: BgMediaMode) => void;
+  topicPresets?: TopicPresetChip[];
   activeTopicChip: TopicPresetChip | null;
   hasCustomPrompt: boolean;
   loading: boolean;
@@ -66,6 +67,7 @@ export function SiteBriefSection({
   setParallaxScope,
   bgMediaMode,
   setBgMediaMode,
+  topicPresets = TOPIC_PRESET_CHIPS,
   activeTopicChip,
   hasCustomPrompt,
   loading,
@@ -156,7 +158,7 @@ export function SiteBriefSection({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {TOPIC_PRESET_CHIPS.map((chip) => {
+        {topicPresets.map((chip) => {
           const isActiveChip = activeTopicChip?.label === chip.label;
           return (
             <button
