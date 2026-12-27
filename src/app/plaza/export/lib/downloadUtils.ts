@@ -27,43 +27,6 @@ export function downloadFile(filename: string, content: string): void {
 }
 
 /**
- * Упаковывает сгенерированные файлы бандла в zip-архив и запускает скачивание
- */
-export async function downloadZip(bundle: ProductionBundle): Promise<void> {
-  const JSZip = (await import("jszip")).default;
-  const zip = new JSZip();
-
-  zip.file("index.html", bundle.html);
-  zip.file("styles.css", bundle.css);
-  if (bundle.js.trim()) {
-    zip.file("scripts.js", bundle.js);
-  }
-
-  // Добавляем ассеты по их относительному пути (assets/...)
-  if (bundle.assets && bundle.assets.length > 0) {
-    for (const asset of bundle.assets) {
-      const targetPath = asset.path
-        ? asset.path.replace(/^\/+/, "")
-        : `assets/${asset.name}`;
-      zip.file(targetPath, asset.blob);
-    }
-  }
-
-  const blob = await zip.generateAsync({
-    type: "blob",
-    compression: "DEFLATE",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = Object.assign(document.createElement("a"), {
-    href: url,
-    download: "production-build.zip",
-  });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-
-/**
  * Собирает React Vite проект в zip-архив и запускает скачивание.
  * Берёт сгенерированные ИИ компоненты + шаблон Vite + ассеты из бандла.
  */
@@ -131,6 +94,49 @@ export async function downloadReactZip({
   const a = Object.assign(document.createElement("a"), {
     href: url,
     download: "react-project.zip",
+  });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+/**
+ * Собирает production-бандл в ZIP Blob
+ */
+export async function buildProductionZipBlob(
+  bundle: ProductionBundle,
+): Promise<Blob> {
+  const JSZip = (await import("jszip")).default;
+  const zip = new JSZip();
+
+  zip.file("index.html", bundle.html);
+  zip.file("styles.css", bundle.css);
+  if (bundle.js.trim()) {
+    zip.file("scripts.js", bundle.js);
+  }
+
+  if (bundle.assets && bundle.assets.length > 0) {
+    for (const asset of bundle.assets) {
+      const targetPath = asset.path
+        ? asset.path.replace(/^\/+/, "")
+        : `assets/${asset.name}`;
+      zip.file(targetPath, asset.blob);
+    }
+  }
+
+  return zip.generateAsync({
+    type: "blob",
+    compression: "DEFLATE",
+  });
+}
+
+/**
+ * Упаковывает сгенерированные файлы бандла в zip-архив и запускает скачивание
+ */
+export async function downloadZip(bundle: ProductionBundle): Promise<void> {
+  const blob = await buildProductionZipBlob(bundle);
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement("a"), {
+    href: url,
+    download: "production-build.zip",
   });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);

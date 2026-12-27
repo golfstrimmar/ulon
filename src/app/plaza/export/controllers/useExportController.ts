@@ -6,11 +6,19 @@ import {
   downloadFile,
   downloadZip,
   downloadReactZip,
+  buildProductionZipBlob,
 } from "../lib/downloadUtils";
 import { generateReactProjectAction } from "@/actions/reactGenerator.actions";
+import {
+  deployToNetlifyAction,
+  getNetlifyDeployStatusAction,
+} from "@/actions/netlifyDeploy.actions";
 
 export type ReactExportStatus =
   "idle" | "analyzing" | "generating" | "packing" | "done" | "error";
+
+export type NetlifyDeployStatus =
+  "idle" | "packing" | "uploading" | "processing" | "done" | "error";
 
 export function useExportController() {
   const [activeTab, setActiveTab] = useState<TabId>("preview");
@@ -21,6 +29,12 @@ export function useExportController() {
   // React AI export state
   const [reactStatus, setReactStatus] = useState<ReactExportStatus>("idle");
   const [reactError, setReactError] = useState<string | null>(null);
+
+  // Netlify deploy state
+  const [netlifyStatus, setNetlifyStatus] =
+    useState<NetlifyDeployStatus>("idle");
+  const [netlifyUrl, setNetlifyUrl] = useState<string | null>(null);
+  const [netlifyError, setNetlifyError] = useState<string | null>(null);
 
   const runBuild = useCallback(async () => {
     setIsBuilding(true);
@@ -35,7 +49,6 @@ export function useExportController() {
     }
   }, []);
 
-  // Автоматический билд при первом открытии страницы
   useEffect(() => {
     void runBuild();
   }, [runBuild]);
@@ -82,7 +95,6 @@ export function useExportController() {
     setReactStatus("analyzing");
 
     try {
-      // Шаг 1: Отправляем разметку, JS и CSS в Gemini через Server Action
       setReactStatus("generating");
       const result = await generateReactProjectAction({
         html: bundle.html,
@@ -96,7 +108,6 @@ export function useExportController() {
         return;
       }
 
-      // Шаг 2: Упаковываем проект в ZIP
       setReactStatus("packing");
       await downloadReactZip({
         appCode: result.appCode,
@@ -105,12 +116,82 @@ export function useExportController() {
       });
 
       setReactStatus("done");
-
-      // Через 3 секунды сбрасываем статус обратно
       setTimeout(() => setReactStatus("idle"), 3000);
     } catch (e) {
       setReactStatus("error");
       setReactError(String(e));
+    }
+  }, [bundle]);
+
+  // ─── Netlify CI/CD Deploy ──────────────────────────────────────────
+
+  const handleNetlifyDeploy = useCallback(async () => {
+    if (!bundle) return;
+    setNetlifyError(null);
+    setNetlifyStatus("packing");
+
+    try {
+      const zipBlob = await buildProductionZipBlob(bundle);
+
+      setNetlifyStatus("uploading");
+      const formData = new FormData();
+      formData.append("file", zipBlob, "production-build.zip");
+      formData.append("title", `Plaza deploy (${new Date().toLocaleString()})`);
+
+      const deployRes = await deployToNetlifyAction(formData);
+      if (!deployRes.success || !deployRes.deployId) {
+        setNetlifyStatus("error");
+        setNetlifyError(deployRes.error || "Failed to start Netlify deploy");
+        return;
+      }
+
+      if (deployRes.url) {
+        setNetlifyUrl(deployRes.url);
+      }
+
+      if (deployRes.state === "ready") {
+        setNetlifyStatus("done");
+        setTimeout(() => setNetlifyStatus("idle"), 3000);
+        return;
+      }
+
+      setNetlifyStatus("processing");
+      for (let attempt = 0; attempt < 30; attempt++) {
+        await new Promise((r) => setTimeout(r, 1500));
+        const statusRes = await getNetlifyDeployStatusAction(
+          deployRes.deployId,
+        );
+
+        if (!statusRes.success) {
+          setNetlifyStatus("error");
+          setNetlifyError(statusRes.error || "Failed to check deploy status");
+          return;
+        }
+
+        if (statusRes.url) {
+          setNetlifyUrl(statusRes.url);
+        }
+
+        if (statusRes.state === "ready") {
+          setNetlifyStatus("done");
+          setTimeout(() => setNetlifyStatus("idle"), 3000);
+          return;
+        }
+
+        if (statusRes.state === "error") {
+          setNetlifyStatus("error");
+          setNetlifyError(
+            statusRes.errorMessage || "Netlify reported a deploy error",
+          );
+          return;
+        }
+      }
+
+      setNetlifyStatus("done");
+      setTimeout(() => setNetlifyStatus("idle"), 3000);
+    } catch (e) {
+      setNetlifyStatus("error");
+      setNetlifyError(String(e));
     }
   }, [bundle]);
 
@@ -126,9 +207,12 @@ export function useExportController() {
     handleDownloadActiveTab,
     handleDownloadZip,
     handleDownloadFile,
-    // React AI export
     reactStatus,
     reactError,
     handleReactExport,
+    netlifyStatus,
+    netlifyUrl,
+    netlifyError,
+    handleNetlifyDeploy,
   };
 }

@@ -691,7 +691,7 @@ export function buildHeroFromTemplates({
 
     sliderRoot.class = `ai-hero__slider bunner-slider ${t.themeClass}`.trim();
     sliderRoot.attributes = anchorId ? { id: anchorId } : {};
-    sliderRoot.style = `${rootPrefix}${t.rootVarsDecl} width: 100%; max-width: none; min-height: 620px; height: auto; padding: 0; box-sizing: border-box; background: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; position: relative; overflow: hidden;`;
+    sliderRoot.style = `${rootPrefix}${t.rootVarsDecl} width: 100%; max-width: none; min-height: 920px; height: auto; padding: 0; box-sizing: border-box; background: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; position: relative; overflow: hidden;`;
 
     const sliderContainer =
       findNodeByClass(sliderRoot.children || [], "bunner-slider__track") ||
@@ -714,7 +714,7 @@ export function buildHeroFromTemplates({
       if (swiper) {
         swiper.class = "ai-hero__swiper bunner-slider__swiper swiper";
         swiper.style =
-          "width: 100%; height: auto; min-height: 620px; padding: 0; overflow: hidden; position: relative;";
+          "width: 100%; height: auto; min-height: 920px; padding: 0; overflow: hidden; position: relative;";
         if (animPreset && animPreset !== "none") {
           swiper.attributes = {
             ...(swiper.attributes || {}),
@@ -958,7 +958,7 @@ export function buildHeroFromTemplates({
             slide.class =
               "ai-hero__slider-slide bunner-slider__slide swiper-slide";
             slide.attributes = { "data-title": slidePlan.title };
-            slide.style = `display: flex; align-items: center; justify-content: center; width: 100%; height: auto; min-height: 620px; padding: 56px 20px 68px; background: ${t.bg}; position: relative; overflow: hidden; box-sizing: border-box;`;
+            slide.style = `display: flex; align-items: center; justify-content: center; width: 100%; height: auto; min-height: 920px; padding: 56px 20px 68px; background: ${t.bg}; position: relative; overflow: hidden; box-sizing: border-box;`;
             slide.children = showHeroBg
               ? [media, slideContainer]
               : [slideContainer];

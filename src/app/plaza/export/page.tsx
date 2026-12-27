@@ -6,7 +6,10 @@ import Link from "next/link";
 import ExportStats from "@/app/plaza/export/components/ExportStats";
 import { TABS } from "@/app/plaza/export/lib/constants";
 import { useExportController } from "@/app/plaza/export/controllers/useExportController";
-import type { ReactExportStatus } from "@/app/plaza/export/controllers/useExportController";
+import type {
+  ReactExportStatus,
+  NetlifyDeployStatus,
+} from "@/app/plaza/export/controllers/useExportController";
 
 const ExportFilePanel = dynamic(
   () => import("@/app/plaza/export/components/ExportFilePanel"),
@@ -27,6 +30,15 @@ const REACT_STATUS_LABELS: Record<ReactExportStatus, string> = {
   error: "⚛ Retry",
 };
 
+const NETLIFY_STATUS_LABELS: Record<NetlifyDeployStatus, string> = {
+  idle: "▲ Deploy",
+  packing: "Packing ZIP…",
+  uploading: "Pushing…",
+  processing: "Publishing…",
+  done: "✓ Live!",
+  error: "▲ Retry Deploy",
+};
+
 export default function ExportPage() {
   const {
     activeTab,
@@ -43,12 +55,26 @@ export default function ExportPage() {
     reactStatus,
     reactError,
     handleReactExport,
+    netlifyStatus,
+    netlifyUrl,
+    netlifyError,
+    handleNetlifyDeploy,
   } = useExportController();
 
   const isReactBusy =
     reactStatus === "analyzing" ||
     reactStatus === "generating" ||
     reactStatus === "packing";
+
+  const isNetlifyBusy =
+    netlifyStatus === "packing" ||
+    netlifyStatus === "uploading" ||
+    netlifyStatus === "processing";
+
+  const netlifyLabel =
+    netlifyStatus === "idle" && netlifyUrl
+      ? "▲ Redeploy"
+      : NETLIFY_STATUS_LABELS[netlifyStatus];
 
   return (
     <div className="flex flex-col h-screen bg-zinc-950 text-zinc-100 overflow-hidden">
@@ -119,21 +145,62 @@ export default function ExportPage() {
                 )}
                 {REACT_STATUS_LABELS[reactStatus]}
               </button>
+
+              {/* ▲ Deploy / Redeploy to Netlify */}
+              <button
+                type="button"
+                onClick={handleNetlifyDeploy}
+                disabled={isNetlifyBusy || isBuilding}
+                className={`px-4 py-1.5 rounded text-sm font-mono font-bold border transition cursor-pointer flex items-center gap-2 ${
+                  netlifyStatus === "done"
+                    ? "bg-teal-700 border-teal-500 text-white"
+                    : netlifyStatus === "error"
+                      ? "bg-red-900/60 hover:bg-red-800/60 border-red-600 text-red-200"
+                      : isNetlifyBusy
+                        ? "bg-teal-900/40 border-teal-700/40 text-teal-300 cursor-wait"
+                        : "bg-teal-600 hover:bg-teal-500 border-teal-400 text-white shadow-lg shadow-teal-900/30"
+                }`}
+              >
+                {isNetlifyBusy && (
+                  <span className="w-3 h-3 rounded-full border-2 border-teal-300 border-t-transparent animate-spin" />
+                )}
+                {netlifyLabel}
+              </button>
             </>
           )}
         </div>
       </header>
 
       {/* ══ Stats bar ══ */}
-      <div className="shrink-0 flex items-center gap-3 px-4 py-2 border-b border-zinc-800/60 bg-zinc-900/30 min-h-[40px]">
-        {error ? (
-          <span className="text-xs font-mono text-red-400">⚠ {error}</span>
-        ) : reactError ? (
-          <span className="text-xs font-mono text-red-400">
-            ⚠ React AI: {reactError}
-          </span>
-        ) : (
-          <ExportStats stats={bundle?.stats ?? null} isBuilding={isBuilding} />
+      <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-2 border-b border-zinc-800/60 bg-zinc-900/30 min-h-[40px]">
+        <div className="flex items-center gap-3">
+          {error ? (
+            <span className="text-xs font-mono text-red-400">⚠ {error}</span>
+          ) : reactError ? (
+            <span className="text-xs font-mono text-red-400">
+              ⚠ React AI: {reactError}
+            </span>
+          ) : netlifyError ? (
+            <span className="text-xs font-mono text-red-400">
+              ⚠ Netlify: {netlifyError}
+            </span>
+          ) : (
+            <ExportStats
+              stats={bundle?.stats ?? null}
+              isBuilding={isBuilding}
+            />
+          )}
+        </div>
+
+        {netlifyUrl && (
+          <a
+            href={netlifyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-mono px-2.5 py-1 rounded bg-teal-950/70 border border-teal-600/60 text-teal-300 hover:text-teal-200 hover:border-teal-400 transition shrink-0"
+          >
+            🌐 {netlifyUrl} ↗
+          </a>
         )}
       </div>
 
@@ -165,7 +232,6 @@ export default function ExportPage() {
           );
         })}
 
-        {/* Скачать активный файл */}
         {bundle && activeTab !== "preview" && (
           <div className="ml-auto pb-1 flex items-center gap-1.5">
             <button
@@ -183,14 +249,12 @@ export default function ExportPage() {
       <div className="flex-1 overflow-hidden">
         {bundle ? (
           <>
-            {/* Preview tab */}
             <div
               className={`h-full ${activeTab === "preview" ? "flex flex-col" : "hidden"}`}
             >
               <ExportPreview previewDoc={bundle.previewDoc} />
             </div>
 
-            {/* Code tabs */}
             {(["html", "css", "js"] as const).map((id) => {
               const tab = TABS.find((t) => t.id === id)!;
               return (
@@ -212,7 +276,6 @@ export default function ExportPage() {
             })}
           </>
         ) : (
-          /* ── Пустой стейт (пока идёт билд) ── */
           <div className="h-full flex flex-col items-center justify-center gap-4 text-zinc-500">
             {isBuilding ? (
               <>

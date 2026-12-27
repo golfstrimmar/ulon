@@ -12,7 +12,7 @@
         "tag": "div",
         "text": "",
         "class": "ai-estimator__glow",
-        "style": "position: absolute; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(620px circle at 15% 20%, color-mix(in srgb, var(--est-accent) 10%, transparent), transparent 70%), radial-gradient(520px circle at 85% 80%, color-mix(in srgb, var(--est-glow) 8%, transparent), transparent 70%);",
+        "style": "position: absolute; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(920px circle at 15% 20%, color-mix(in srgb, var(--est-accent) 10%, transparent), transparent 70%), radial-gradient(520px circle at 85% 80%, color-mix(in srgb, var(--est-glow) 8%, transparent), transparent 70%);",
         "attributes": {
           "aria-hidden": "true"
         },

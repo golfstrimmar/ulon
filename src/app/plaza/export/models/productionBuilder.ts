@@ -1422,20 +1422,20 @@ async function buildProductionCss({
     : "*, *::before, *::after { box-sizing: border-box; }\n";
 
   const baseReset = `/* === Reset === */
-${cleanedNullCss ? `${cleanedNullCss}\n` : ""}${boxSizingRule}html, body {
-  margin: 0;
-  padding: 0;
-  background: #ffffff;
-  color: #171717;
-  min-height: 100%;
-  ${bodyFontLine}
-}
-body > header,
-body > .site-header,
-body > *:has(> header),
-body > *:has(> .site-header) {
-  z-index: 100 !important;
-}`;
+    ${cleanedNullCss ? `${cleanedNullCss}\n` : ""}${boxSizingRule}html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--site-bg, #ffffff);
+      color: var(--site-text, #171717);
+      min-height: 100%;
+      ${bodyFontLine}
+    }
+    body > header,
+    body > .site-header,
+    body > *:has(> header),
+    body > *:has(> .site-header) {
+      z-index: 100 !important;
+    }`;
 
   const figmaVarsBlock = buildCssColorVariables(colorVariables);
   const protectedFigmaVarNames = new Set<string>();
