@@ -33,7 +33,7 @@ export default function ButtonThemeGenerator() {
         <span className="inline-flex items-center gap-0.5">
           <span
             className="size-2 rounded-full border border-white/25"
-            style={{ background: mapping.colors.primary }}
+            style={{ background: mapping.colors.bg }}
           />
           <span
             className="size-2 rounded-full border border-white/25"
@@ -41,7 +41,7 @@ export default function ButtonThemeGenerator() {
           />
           <span
             className="size-2 rounded-full border border-white/25"
-            style={{ background: mapping.colors.primary }}
+            style={{ background: mapping.colors.accent }}
           />
         </span>
         <span>Theme Generator</span>

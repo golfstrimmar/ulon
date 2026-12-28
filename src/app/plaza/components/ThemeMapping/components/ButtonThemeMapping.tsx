@@ -139,7 +139,6 @@ export default function ButtonThemeMapping() {
             : "bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 border-zinc-700/60"
         }`}
       >
-        <span>🎨</span>
         <span className="max-w-[140px] truncate">
           {isLoading
             ? "Loading..."
@@ -150,16 +149,19 @@ export default function ButtonThemeMapping() {
         {activePreset && (
           <span className="inline-flex items-center gap-0.5">
             <span
-              className="size-2 rounded-full border border-white/25"
+              className="size-2 rounded-full border border-white/55"
               style={{ background: activePreset.swatch.bg }}
             />
             <span
-              className="size-2 rounded-full border border-white/25"
+              className="size-2 rounded-full border border-white/55"
               style={{ background: activePreset.swatch.primary }}
+            />
+            <span
+              className="size-2 rounded-full border border-white/55"
+              style={{ background: activePreset.swatch.accent }}
             />
           </span>
         )}
-        <span className="text-[9px] text-zinc-400">▾</span>
       </button>
 
       {isOpen &&

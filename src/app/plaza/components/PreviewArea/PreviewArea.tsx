@@ -272,9 +272,6 @@ export function PreviewArea() {
           <div className="flex items-center justify-between gap-2 w-full">
             <div className="flex items-center gap-2 flex-wrap">
               <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-red-500/80" />
-                <span className="w-3 h-3 rounded-full bg-yellow-500/80" />
-                <span className="w-3 h-3 rounded-full bg-green-500/80" />
                 <span className="ml-1 text-[11px] font-mono text-zinc-400 tracking-widest hidden sm:inline">
                   Preview
                 </span>
@@ -348,11 +345,7 @@ export function PreviewArea() {
               )}
 
               <ButtonPixelPerfect />
-              <ButtonHtml />
-              <ButtonCss />
-              <ButtonJS />
               <ButtonFonts />
-              <BreakpointControls />
               <ButtonJson />
               <button
                 type="button"
@@ -364,14 +357,23 @@ export function PreviewArea() {
                 <span>↗</span>
                 <span className="hidden sm:inline">Tab</span>
               </button>
+
+              <span className="inline-block h-[18px] border-e border-slate-300" />
+
+              <ButtonHtml />
+              <ButtonCss />
+              <ButtonJS />
+              <span className="inline-block h-[18px] border-e border-slate-300" />
               <Link
                 href="/plaza/export"
                 target="_blank"
                 title="Production Build — 3 clean files (HTML, CSS, JS)"
-                className="text-[10px] font-mono px-2 py-0.5 rounded border transition duration-200 cursor-pointer flex items-center gap-1.5 bg-indigo-950/70 border-indigo-500/60 text-indigo-300 hover:bg-indigo-900/70"
+                className="text-[10px] font-mono px-2 py-0.5 rounded border transition duration-200 cursor-pointer flex items-center gap-1.5 bg-indigo-950/70 border-indigo-500/60 text-indigo-300 hover:bg-indigo-900/70 mx-4"
               >
                 🚀 Export
               </Link>
+              <span className="inline-block h-[18px] border-e border-slate-300" />
+              <BreakpointControls />
             </div>
 
             <button
