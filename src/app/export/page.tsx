@@ -3,21 +3,21 @@
 import React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import ExportStats from "@/app/plaza/export/components/ExportStats";
-import { TABS } from "@/app/plaza/export/lib/constants";
-import { useExportController } from "@/app/plaza/export/controllers/useExportController";
+import ExportStats from "@/app/export/components/ExportStats";
+import { TABS } from "@/app/export/lib/constants";
+import { useExportController } from "@/app/export/controllers/useExportController";
 import type {
   ReactExportStatus,
   NetlifyDeployStatus,
-} from "@/app/plaza/export/controllers/useExportController";
+} from "@/app/export/controllers/useExportController";
 
 const ExportFilePanel = dynamic(
-  () => import("@/app/plaza/export/components/ExportFilePanel"),
+  () => import("@/app/export/components/ExportFilePanel"),
   { ssr: false },
 );
 
 const ExportPreview = dynamic(
-  () => import("@/app/plaza/export/components/ExportPreview"),
+  () => import("@/app/export/components/ExportPreview"),
   { ssr: false },
 );
 

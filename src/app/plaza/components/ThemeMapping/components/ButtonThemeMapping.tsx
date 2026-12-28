@@ -139,13 +139,6 @@ export default function ButtonThemeMapping() {
             : "bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 border-zinc-700/60"
         }`}
       >
-        <span className="max-w-[140px] truncate">
-          {isLoading
-            ? "Loading..."
-            : activePreset
-              ? activePreset.name
-              : mapping.name}
-        </span>
         {activePreset && (
           <span className="inline-flex items-center gap-0.5">
             <span
@@ -162,6 +155,13 @@ export default function ButtonThemeMapping() {
             />
           </span>
         )}
+        <span className="max-w-[140px] truncate">
+          {isLoading
+            ? "Loading..."
+            : activePreset
+              ? activePreset.name
+              : mapping.name}
+        </span>
       </button>
 
       {isOpen &&

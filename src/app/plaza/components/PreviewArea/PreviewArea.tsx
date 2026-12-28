@@ -365,7 +365,7 @@ export function PreviewArea() {
               <ButtonJS />
               <span className="inline-block h-[18px] border-e border-slate-300" />
               <Link
-                href="/plaza/export"
+                href="/export"
                 target="_blank"
                 title="Production Build — 3 clean files (HTML, CSS, JS)"
                 className="text-[10px] font-mono px-2 py-0.5 rounded border transition duration-200 cursor-pointer flex items-center gap-1.5 bg-indigo-950/70 border-indigo-500/60 text-indigo-300 hover:bg-indigo-900/70 mx-4"
