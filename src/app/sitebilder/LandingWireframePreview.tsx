@@ -63,8 +63,8 @@ export function LandingWireframePreview({
       aria-hidden="true"
       className={
         compact
-          ? "w-14 h-8 shrink-0 rounded bg-zinc-950/90 border border-zinc-800"
-          : "w-full h-14 rounded-md bg-zinc-950/90 border border-zinc-800/80"
+          ? "w-28 h-16 shrink-0 rounded bg-zinc-950/90 border border-zinc-800"
+          : "w-full aspect-[140/76] min-h-[120px] rounded-md bg-zinc-950/90 border border-zinc-800/80"
       }
     >
       {shape}

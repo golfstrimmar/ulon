@@ -922,7 +922,7 @@ function buildAuthorDispatchContent(
     );
 
     root.class = `ai-reviews content-authors__reviews ${t.themeClass}`.trim();
-    root.style = `${t.rootVarsDecl} width: 100%; padding: 72px 20px; background: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; box-sizing: border-box;`;
+    root.style = `${t.rootVarsDecl} width: 100%; padding: 72px 0px; background: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; box-sizing: border-box;`;
 
     const badgeEl = findNodeByClass(root.children || [], "ai-reviews__badge");
     if (badgeEl) badgeEl.text = plan.eyebrow || "Reader Reviews";

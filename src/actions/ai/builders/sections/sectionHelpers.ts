@@ -430,38 +430,38 @@ export function getSectionSurfaceCss(
 
   if (density === "clean") {
     if (surfaceTone === "alt") {
-      return `background: ${t.surfaceAlt}; border-top: ${t.borderWidth} solid ${t.border}; border-bottom: ${t.borderWidth} solid ${t.border}; padding: ${padY} 20px;`;
+      return `background: ${t.surfaceAlt}; border-top: ${t.borderWidth} solid ${t.border}; border-bottom: ${t.borderWidth} solid ${t.border}; padding: ${padY} 0px;`;
     }
     if (surfaceTone === "accent") {
-      return `background: color-mix(in srgb, ${t.primary} 5%, ${t.surface}); border-top: ${t.borderWidth} solid ${t.border}; border-bottom: ${t.borderWidth} solid ${t.border}; padding: ${padY} 20px;`;
+      return `background: color-mix(in srgb, ${t.primary} 5%, ${t.surface}); border-top: ${t.borderWidth} solid ${t.border}; border-bottom: ${t.borderWidth} solid ${t.border}; padding: ${padY} 0px;`;
     }
-    return `background: ${t.bg}; padding: ${padY} 20px;`;
+    return `background: ${t.bg}; padding: ${padY} 0px;`;
   }
 
   if (density === "maximal") {
     const innerTopHighlight = `box-shadow: inset 0 1px 0 color-mix(in srgb, ${t.primary} 28%, transparent);`;
     if (surfaceTone === "alt") {
-      return `background: linear-gradient(180deg, ${t.surfaceAlt} 0%, color-mix(in srgb, ${t.primary} 7%, ${t.surfaceAlt}) 50%, ${t.surfaceAlt} 100%); border-top: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 34%, ${t.border}); border-bottom: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 34%, ${t.border}); ${innerTopHighlight} padding: ${padY} 20px;`;
+      return `background: linear-gradient(180deg, ${t.surfaceAlt} 0%, color-mix(in srgb, ${t.primary} 7%, ${t.surfaceAlt}) 50%, ${t.surfaceAlt} 100%); border-top: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 34%, ${t.border}); border-bottom: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 34%, ${t.border}); ${innerTopHighlight} padding: ${padY} 0px;`;
     }
     if (surfaceTone === "accent") {
-      return `background: linear-gradient(135deg, color-mix(in srgb, ${t.primary} 20%, ${t.surface}) 0%, color-mix(in srgb, ${t.accent} 18%, ${t.bg}) 55%, color-mix(in srgb, ${t.primary} 12%, ${t.surfaceAlt}) 100%); border-top: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 48%, ${t.border}); border-bottom: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 48%, ${t.border}); ${innerTopHighlight} padding: ${padY} 20px;`;
+      return `background: linear-gradient(135deg, color-mix(in srgb, ${t.primary} 20%, ${t.surface}) 0%, color-mix(in srgb, ${t.accent} 18%, ${t.bg}) 55%, color-mix(in srgb, ${t.primary} 12%, ${t.surfaceAlt}) 100%); border-top: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 48%, ${t.border}); border-bottom: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 48%, ${t.border}); ${innerTopHighlight} padding: ${padY} 0px;`;
     }
     if (surfaceTone === "contrast") {
-      return `background: linear-gradient(180deg, color-mix(in srgb, ${t.primary} 10%, ${t.surfaceAlt}) 0%, ${t.bg} 100%); border-top: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 36%, ${t.border}); ${innerTopHighlight} padding: ${padY} 20px;`;
+      return `background: linear-gradient(180deg, color-mix(in srgb, ${t.primary} 10%, ${t.surfaceAlt}) 0%, ${t.bg} 100%); border-top: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 36%, ${t.border}); ${innerTopHighlight} padding: ${padY} 0px;`;
     }
-    return `background: radial-gradient(ellipse 90% 60% at 50% 0%, color-mix(in srgb, ${t.primary} 9%, transparent), transparent 70%), ${t.bg}; border-top: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 16%, transparent); padding: ${padY} 20px;`;
+    return `background: radial-gradient(ellipse 90% 60% at 50% 0%, color-mix(in srgb, ${t.primary} 9%, transparent), transparent 70%), ${t.bg}; border-top: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 16%, transparent); padding: ${padY} 0px;`;
   }
 
   if (surfaceTone === "alt") {
-    return `background: ${t.surfaceAlt}; border-top: ${t.borderWidth} solid ${t.border}; border-bottom: ${t.borderWidth} solid ${t.border}; padding: ${padY} 20px;`;
+    return `background: ${t.surfaceAlt}; border-top: ${t.borderWidth} solid ${t.border}; border-bottom: ${t.borderWidth} solid ${t.border}; padding: ${padY} 0px;`;
   }
   if (surfaceTone === "accent") {
-    return `background: linear-gradient(135deg, color-mix(in srgb, ${t.primary} 12%, ${t.surface}) 0%, color-mix(in srgb, ${t.accent} 10%, ${t.bg}) 100%); border-top: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 28%, ${t.border}); border-bottom: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 28%, ${t.border}); padding: ${padY} 20px;`;
+    return `background: linear-gradient(135deg, color-mix(in srgb, ${t.primary} 12%, ${t.surface}) 0%, color-mix(in srgb, ${t.accent} 10%, ${t.bg}) 100%); border-top: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 28%, ${t.border}); border-bottom: ${t.borderWidth} solid color-mix(in srgb, ${t.primary} 28%, ${t.border}); padding: ${padY} 0px;`;
   }
   if (surfaceTone === "contrast") {
-    return `background: linear-gradient(180deg, ${t.surfaceAlt} 0%, ${t.bg} 100%); border-top: ${t.borderWidth} solid ${t.border}; padding: ${padY} 20px;`;
+    return `background: linear-gradient(180deg, ${t.surfaceAlt} 0%, ${t.bg} 100%); border-top: ${t.borderWidth} solid ${t.border}; padding: ${padY} 0px;`;
   }
-  return `background: ${t.bg}; padding: ${padY} 20px;`;
+  return `background: ${t.bg}; padding: ${padY} 0px;`;
 }
 
 export function makeSectionGlowNode(

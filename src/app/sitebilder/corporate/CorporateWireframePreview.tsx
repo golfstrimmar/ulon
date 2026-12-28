@@ -9,11 +9,17 @@ import type { HeaderBuilderOptions } from "@/actions/ai/builders/header/headerTe
 import type { FooterBuilderOptions } from "@/actions/ai/builders/footer/footerTemplateBuilder";
 import type { CorporateDisplayMode } from "@/actions/ai/builders/corporate/corporateTypes";
 import type { ContentDisplayMode } from "@/actions/ai/builders/content/contentTypes";
+import type {
+  EcommerceContentBlockType,
+  EcommerceDisplayMode,
+} from "@/actions/ai/builders/ecommerce/ecommerceTypes";
 import { renderChromeWireframe } from "../wireframes/ChromeWireframes";
 import { LandingWireframePreview } from "../LandingWireframePreview";
 import type { LandingBlockType } from "../aiSiteBuilderPresets";
 import { isNativeContentBlockType } from "../content/contentPresets";
 import { ContentWireframePreview } from "../content/ContentWireframePreview";
+import { isNativeEcommerceBlockType } from "../ecommerce/ecommercePresets";
+import { EcommerceWireframePreview } from "../ecommerce/EcommerceWireframePreview";
 import {
   isNativeCorporateBlockType,
   type WorkspaceBlockType,
@@ -22,7 +28,11 @@ import {
 interface CorporateWireframePreviewProps {
   type: WorkspaceBlockType;
   layoutVariant?: SectionLayoutVariant;
-  displayMode?: CorporateDisplayMode | ContentDisplayMode | SectionDisplayMode;
+  displayMode?:
+    | CorporateDisplayMode
+    | ContentDisplayMode
+    | EcommerceDisplayMode
+    | SectionDisplayMode;
   heroAsSlider?: boolean;
   headerOptions?: HeaderBuilderOptions;
   footerOptions?: FooterBuilderOptions;
@@ -40,6 +50,20 @@ export function CorporateWireframePreview({
   compact = false,
   active = false,
 }: CorporateWireframePreviewProps) {
+  if (isNativeEcommerceBlockType(type)) {
+    return (
+      <EcommerceWireframePreview
+        type={type as EcommerceContentBlockType}
+        layoutVariant={layoutVariant}
+        displayMode={displayMode as EcommerceDisplayMode}
+        headerOptions={headerOptions}
+        footerOptions={footerOptions}
+        compact={compact}
+        active={active}
+      />
+    );
+  }
+
   if (isNativeContentBlockType(type)) {
     return (
       <ContentWireframePreview
@@ -544,7 +568,6 @@ export function CorporateWireframePreview({
       </>
     );
   } else {
-    // offices-contact
     shape = (
       <>
         <rect x="10" y="12" width="18" height="6" className={accent} />
@@ -584,8 +607,8 @@ export function CorporateWireframePreview({
       aria-hidden="true"
       className={
         compact
-          ? "w-14 h-8 shrink-0 rounded bg-zinc-950/90 border border-zinc-800"
-          : "w-full h-14 rounded-md bg-zinc-950/90 border border-zinc-800/80"
+          ? "w-28 h-16 shrink-0 rounded bg-zinc-950/90 border border-zinc-800"
+          : "w-full aspect-[140/76] min-h-[120px] rounded-md bg-zinc-950/90 border border-zinc-800/80"
       }
     >
       {shape}

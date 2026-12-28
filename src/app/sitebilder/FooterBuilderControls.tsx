@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React from "react";
 import type {
@@ -26,17 +26,17 @@ const FOOTER_LAYOUT_OPTIONS: Array<{
   {
     id: "cta-top",
     label: "Верхний CTA",
-    title: "Выделенная карточка CTA/подписки над колонками",
+    title: "Выделенная карточка CTA или подписки над колонками",
   },
   {
     id: "compact",
     label: "Компактный",
-    title: "Одна компактная строка: лого, ссылки, соцсети",
+    title: "Одна компактная строка: логотип, ссылки, соцсети",
   },
   {
     id: "centered-editorial",
     label: "По центру",
-    title: "Центрированный editorial-макет с горизонтальным меню",
+    title: "Центрированный макет с горизонтальным меню",
   },
   {
     id: "split-asymmetric",
@@ -63,14 +63,14 @@ export function FooterBuilderControls({
   };
 
   return (
-    <div className="p-3.5 rounded-lg bg-zinc-950/80 border border-indigo-500/35 space-y-3">
+    <div className="space-y-3 rounded-lg border border-indigo-500/35 bg-zinc-950/80 p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-indigo-200 flex items-center gap-1.5">
-          <span>📌</span>
-          <span>Footer Elements (из шаблонов public/json)</span>
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-indigo-200">
+          <span aria-hidden="true">📌</span>
+          <span>Настройки подвала (Footer)</span>
         </span>
-        <span className="text-[10px] font-mono text-zinc-400">
-          footer + menu-vertical + input-field + soc + ...
+        <span className="font-mono text-[10px] text-zinc-400">
+          Лого · Колонки · Подписка
         </span>
       </div>
 
@@ -78,12 +78,12 @@ export function FooterBuilderControls({
       <div className="flex flex-wrap gap-1.5">
         {(
           [
-            { key: "includeLogo", label: "Лого (a + svg)" },
+            { key: "includeLogo", label: "Логотип" },
             { key: "includeDescription", label: "Описание" },
-            { key: "includeSocials", label: "Соцсети (soc)" },
-            { key: "includeLegalLinks", label: "Legal-ссылки" },
+            { key: "includeSocials", label: "Соцсети" },
+            { key: "includeLegalLinks", label: "Правовые ссылки" },
             { key: "includeCopyright", label: "Копирайт" },
-            { key: "includeLanguageSwitcher", label: "Языки (select)" },
+            { key: "includeLanguageSwitcher", label: "Языки" },
             { key: "includeBackToTop", label: "Кнопка «Наверх»" },
           ] as const
         ).map((item) => {
@@ -94,10 +94,10 @@ export function FooterBuilderControls({
               type="button"
               disabled={disabled}
               onClick={() => toggle(item.key)}
-              className={`px-2.5 py-1 text-xs rounded-lg border transition cursor-pointer disabled:opacity-50 ${
+              className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs transition disabled:opacity-50 ${
                 active
-                  ? "bg-indigo-600/25 border-indigo-400 text-indigo-100 font-semibold"
-                  : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
+                  ? "border-indigo-400 bg-indigo-600/25 font-semibold text-indigo-100"
+                  : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700"
               }`}
             >
               {active ? "✓ " : ""}
@@ -109,7 +109,7 @@ export function FooterBuilderControls({
 
       {/* Контакты */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] text-zinc-400 mr-1">Контакты:</span>
+        <span className="mr-1 text-[11px] text-zinc-400">Контакты:</span>
         {(
           [
             { key: "includePhone", label: "📞 Телефон" },
@@ -125,10 +125,10 @@ export function FooterBuilderControls({
               type="button"
               disabled={disabled}
               onClick={() => toggle(item.key)}
-              className={`px-2 py-0.5 text-[11px] rounded-md border transition cursor-pointer disabled:opacity-50 ${
+              className={`cursor-pointer rounded-md border px-2 py-0.5 text-[11px] transition disabled:opacity-50 ${
                 active
-                  ? "bg-indigo-600/25 border-indigo-400 text-indigo-100 font-semibold"
-                  : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
+                  ? "border-indigo-400 bg-indigo-600/25 font-semibold text-indigo-100"
+                  : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700"
               }`}
             >
               {active ? "✓ " : ""}
@@ -138,12 +138,12 @@ export function FooterBuilderControls({
         })}
       </div>
 
-      {/* Компоновка футера (6 макетов с визуальными схемами) */}
-      <div className="space-y-1.5 pt-1 border-t border-zinc-800/80">
-        <span className="text-[11px] text-zinc-400 block">
-          Компоновка футера:
+      {/* Компоновка футера */}
+      <div className="space-y-1.5 border-t border-zinc-800/80 pt-2">
+        <span className="block text-[11px] text-zinc-400">
+          Компоновка подвала:
         </span>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
           {FOOTER_LAYOUT_OPTIONS.map((mode) => {
             const isActive = options.layoutMode === mode.id;
             return (
@@ -153,14 +153,14 @@ export function FooterBuilderControls({
                 disabled={disabled}
                 title={mode.title}
                 onClick={() => onChange({ ...options, layoutMode: mode.id })}
-                className={`p-1.5 rounded-lg border text-left transition cursor-pointer disabled:opacity-50 flex flex-col gap-1 ${
+                className={`flex cursor-pointer flex-col gap-1 rounded-lg border p-1.5 text-left transition disabled:opacity-50 ${
                   isActive
-                    ? "bg-indigo-600/25 border-indigo-400 text-indigo-100 font-semibold"
-                    : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                    ? "border-indigo-400 bg-indigo-600/25 font-semibold text-indigo-100"
+                    : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
                 }`}
               >
                 <FooterLayoutDiagram mode={mode.id} active={isActive} />
-                <span className="text-[10px] leading-tight truncate">
+                <span className="truncate text-[10px] leading-tight">
                   {mode.label}
                 </span>
               </button>
@@ -170,10 +170,10 @@ export function FooterBuilderControls({
       </div>
 
       {/* Колонки ссылок и Подписка / CTA */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-zinc-800/80">
+      <div className="grid grid-cols-1 gap-2.5 border-t border-zinc-800/80 pt-2 sm:grid-cols-2">
         <div className="space-y-1">
-          <span className="text-[11px] text-zinc-400 block">
-            Колонки меню (menu-vertical):
+          <span className="block text-[11px] text-zinc-400">
+            Колонки меню:
           </span>
           <div className="flex gap-1">
             {([0, 2, 3, 4] as const).map((cnt) => (
@@ -182,10 +182,10 @@ export function FooterBuilderControls({
                 type="button"
                 disabled={disabled}
                 onClick={() => onChange({ ...options, menuColumnsCount: cnt })}
-                className={`flex-1 py-1 text-[11px] rounded border transition cursor-pointer disabled:opacity-50 ${
+                className={`flex-1 cursor-pointer rounded border py-1 text-[11px] transition disabled:opacity-50 ${
                   options.menuColumnsCount === cnt
-                    ? "bg-indigo-600/25 border-indigo-400 text-indigo-100 font-semibold"
-                    : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
+                    ? "border-indigo-400 bg-indigo-600/25 font-semibold text-indigo-100"
+                    : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700"
                 }`}
               >
                 {cnt === 0 ? "Нет" : `${cnt} кол.`}
@@ -195,8 +195,8 @@ export function FooterBuilderControls({
         </div>
 
         <div className="space-y-1">
-          <span className="text-[11px] text-zinc-400 block">
-            Подписка / CTA (input-field + button):
+          <span className="block text-[11px] text-zinc-400">
+            Подписка / CTA:
           </span>
           <div className="flex gap-1">
             {(
@@ -213,10 +213,10 @@ export function FooterBuilderControls({
                 onClick={() =>
                   onChange({ ...options, newsletterMode: item.id })
                 }
-                className={`flex-1 py-1 text-[11px] rounded border transition cursor-pointer disabled:opacity-50 ${
+                className={`flex-1 cursor-pointer rounded border py-1 text-[11px] transition disabled:opacity-50 ${
                   options.newsletterMode === item.id
-                    ? "bg-indigo-600/25 border-indigo-400 text-indigo-100 font-semibold"
-                    : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
+                    ? "border-indigo-400 bg-indigo-600/25 font-semibold text-indigo-100"
+                    : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700"
                 }`}
               >
                 {item.label}
@@ -228,8 +228,8 @@ export function FooterBuilderControls({
 
       {/* Дополнительная опция согласия */}
       {options.newsletterMode === "email-inline" && (
-        <div className="flex flex-wrap items-center justify-end gap-3 pt-1.5 border-t border-zinc-800/80">
-          <label className="flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer select-none">
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-zinc-800/80 pt-2">
+          <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-zinc-300 select-none">
             <input
               type="checkbox"
               checked={options.includeNewsletterConsent}
@@ -240,9 +240,9 @@ export function FooterBuilderControls({
                   includeNewsletterConsent: e.target.checked,
                 })
               }
-              className="rounded bg-zinc-900 border-zinc-700 text-indigo-600 focus:ring-indigo-500 size-3.5"
+              className="size-3.5 cursor-pointer rounded border-zinc-700 bg-zinc-900 text-indigo-600 focus:ring-indigo-500"
             />
-            <span>Согласие (f-check)</span>
+            <span>Чекбокс согласия</span>
           </label>
         </div>
       )}

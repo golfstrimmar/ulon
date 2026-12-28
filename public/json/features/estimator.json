@@ -3,7 +3,7 @@
     "tag": "section",
     "text": "",
     "class": "ai-estimator",
-    "style": "--est-bg: var(--site-bg, #f5f3ff); --est-surface: var(--site-surface, #ffffff); --est-surface-alt: var(--site-surface-alt, #eef2ff); --est-border: var(--site-border, #e0e7ff); --est-text: var(--site-text, #1e1b4b); --est-muted: var(--site-text-muted, #5b557a); --est-accent: var(--site-primary, #6366f1); --est-accent-hover: var(--site-primary-hover, #4f46e5); --est-on-accent: var(--site-on-primary, #ffffff); --est-glow: var(--site-accent, #f472b6); width: 100%; background: var(--est-bg); padding: 84px 20px; color: var(--est-text); font-family: var(--site-font-body, 'Open Sans', sans-serif); position: relative; overflow: hidden; box-sizing: border-box;",
+    "style": "--est-bg: var(--site-bg, #f5f3ff); --est-surface: var(--site-surface, #ffffff); --est-surface-alt: var(--site-surface-alt, #eef2ff); --est-border: var(--site-border, #e0e7ff); --est-text: var(--site-text, #1e1b4b); --est-muted: var(--site-text-muted, #5b557a); --est-accent: var(--site-primary, #6366f1); --est-accent-hover: var(--site-primary-hover, #4f46e5); --est-on-accent: var(--site-on-primary, #ffffff); --est-glow: var(--site-accent, #f472b6); width: 100%; background: var(--est-bg); padding: 84px 0px; color: var(--est-text); font-family: var(--site-font-body, 'Open Sans', sans-serif); position: relative; overflow: hidden; box-sizing: border-box;",
     "attributes": {
       "id": "estimator"
     },

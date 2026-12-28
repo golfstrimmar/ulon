@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import type { SectionDisplayMode } from "@/actions/generateAiSiteAction";
 import { Check, GripVertical, Plus } from "./builderIcons";
 import {
@@ -12,15 +12,23 @@ import {
   type LandingBlockType,
 } from "./aiSiteBuilderPresets";
 import type { CorporateBlueprintItem } from "./corporate/corporatePresets";
+import {
+  ActiveSkeletonBanner,
+  getSkeletonRecommendedSet,
+} from "./skeletons/ActiveSkeletonBanner";
+import type { ActiveSkeletonConfig } from "./skeletons/pageSkeletonPresets";
 import { LandingWireframePreview } from "./LandingWireframePreview";
 
 export interface LandingBlockPaletteProps {
   blueprint: Array<BlueprintBlockItem | CorporateBlueprintItem>;
   selectedBlockUid: string | null;
+  skeletonConfig?: ActiveSkeletonConfig;
+  initialHighlightType?: string | null;
   disabled?: boolean;
   onToggleType: (type: LandingBlockType) => void;
   onAddBlock: (type: LandingBlockType) => void;
   onSelectTypeOnMap: (type: LandingBlockType) => void;
+  onOpenSkeletonsTab?: () => void;
 }
 
 const SINGLETON_CHROME_TYPES = new Set<LandingBlockType>(["header", "footer"]);
@@ -28,11 +36,28 @@ const SINGLETON_CHROME_TYPES = new Set<LandingBlockType>(["header", "footer"]);
 export function LandingBlockPalette({
   blueprint,
   selectedBlockUid,
+  skeletonConfig,
+  initialHighlightType,
   disabled = false,
   onToggleType,
   onAddBlock,
   onSelectTypeOnMap,
+  onOpenSkeletonsTab,
 }: LandingBlockPaletteProps) {
+  const [onlySkeletonMatch, setOnlySkeletonMatch] = useState(false);
+
+  const recommendedSet = useMemo(
+    () => getSkeletonRecommendedSet(skeletonConfig),
+    [skeletonConfig],
+  );
+
+  const matchingCount = useMemo(
+    () =>
+      LANDING_BLOCK_CATALOG.filter((item) => recommendedSet.has(item.type))
+        .length,
+    [recommendedSet],
+  );
+
   const { countsByType, activeInstanceByType, selectedType } = useMemo(() => {
     const counts = new Map<string, number>();
     const firstInstance = new Map<
@@ -108,15 +133,15 @@ export function LandingBlockPalette({
   }, [countsByType]);
 
   return (
-    <div className="flex flex-col">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold text-white">
             Палитра блоков Landing Page
           </h3>
           <p className="text-[11px] text-slate-400">
-            Отмечайте чекбоксом, кликайте или перетаскивайте в общую карту
-            справа — можно смешивать с блоками любых других разделов
+            Отмечайте, кликайте или перетаскивайте блоки в карту страницы справа
+            — секции из разных разделов можно свободно комбинировать
           </p>
         </div>
         <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-slate-300">
@@ -124,9 +149,22 @@ export function LandingBlockPalette({
         </span>
       </div>
 
+      <ActiveSkeletonBanner
+        skeletonConfig={skeletonConfig}
+        disabled={disabled}
+        onOpenSkeletonsTab={onOpenSkeletonsTab}
+        showOnlySkeletonMatch={onlySkeletonMatch}
+        matchingCount={matchingCount}
+        onToggleSkeletonMatch={() => setOnlySkeletonMatch((prev) => !prev)}
+      />
+
       <div className="space-y-4">
         {LANDING_BLOCK_CATEGORIES.map((category) => {
-          const items = blocksByCategory.get(category.id) ?? [];
+          const allItems = blocksByCategory.get(category.id) ?? [];
+          const items =
+            onlySkeletonMatch && matchingCount > 0
+              ? allItems.filter((item) => recommendedSet.has(item.type))
+              : allItems;
           if (items.length === 0) return null;
 
           const activeInCategory = items.filter(
@@ -136,21 +174,21 @@ export function LandingBlockPalette({
           return (
             <section key={category.id} className="space-y-2">
               <div className="flex items-center justify-between border-b border-white/10 py-1.5">
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-                    {category.label}
-                  </span>
-                </div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                  {category.label}
+                </span>
                 <span className="text-[10px] font-medium text-slate-400">
                   {activeInCategory}/{items.length}
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-8">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                 {items.map((item) => {
                   const count = countsByType.get(item.type) ?? 0;
                   const isIncluded = count > 0;
                   const isSelected = selectedType === item.type;
+                  const isHighlighted = initialHighlightType === item.type;
+                  const isRecommended = recommendedSet.has(item.type);
                   const activeInstance = activeInstanceByType.get(item.type);
                   const isRepeatable = !SINGLETON_CHROME_TYPES.has(item.type);
 
@@ -187,12 +225,13 @@ export function LandingBlockPalette({
                         disabled ? "cursor-not-allowed opacity-60" : "",
                         isSelected
                           ? "border-indigo-400/80 bg-indigo-500/10 ring-1 ring-indigo-400/40"
-                          : isIncluded
-                            ? "border-emerald-400/40 bg-white/[0.05] hover:border-indigo-400/50 hover:bg-white/[0.07]"
-                            : "border-white/10 bg-white/[0.025] hover:border-white/25 hover:bg-white/[0.05]",
+                          : isHighlighted
+                            ? "border-amber-400/75 bg-amber-500/10 ring-1 ring-amber-400/35"
+                            : isIncluded
+                              ? "border-emerald-400/40 bg-white/[0.05] hover:border-indigo-400/50 hover:bg-white/[0.07]"
+                              : "border-white/10 bg-white/[0.025] hover:border-white/25 hover:bg-white/[0.05]",
                       ].join(" ")}
                     >
-                      {/* Top bar: checkbox, drag handle, count badge */}
                       <div className="mb-1.5 flex items-center justify-between gap-1">
                         <div className="flex items-center gap-1.5">
                           <label
@@ -225,6 +264,15 @@ export function LandingBlockPalette({
                           >
                             <GripVertical className="h-3.5 w-3.5" />
                           </span>
+
+                          {isRecommended && (
+                            <span
+                              title="Рекомендовано для выбранного скелетона"
+                              className="text-[10px] leading-none text-amber-300"
+                            >
+                              ★
+                            </span>
+                          )}
                         </div>
 
                         <div className="flex items-center gap-1">
@@ -244,7 +292,7 @@ export function LandingBlockPalette({
                                 e.stopPropagation();
                                 onAddBlock(item.type);
                               }}
-                              className="flex h-5 w-5 items-center justify-center rounded-md border border-white/10 bg-white/5 text-slate-300 transition-colors hover:border-indigo-400/60 hover:bg-indigo-500/20 hover:text-white disabled:pointer-events-none disabled:opacity-40"
+                              className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/5 text-slate-300 transition-colors hover:border-indigo-400/60 hover:bg-indigo-500/20 hover:text-white disabled:pointer-events-none disabled:opacity-40"
                             >
                               <Plus className="h-3 w-3" />
                             </button>
@@ -252,7 +300,6 @@ export function LandingBlockPalette({
                         </div>
                       </div>
 
-                      {/* Wireframe preview */}
                       <div className="mb-2 overflow-hidden rounded-lg border border-white/10 bg-[#090d16] p-1">
                         <LandingWireframePreview
                           type={item.type}
@@ -265,7 +312,6 @@ export function LandingBlockPalette({
                         />
                       </div>
 
-                      {/* Meta */}
                       <div className="flex min-w-0 flex-1 flex-col justify-between gap-1">
                         <div>
                           <div className="truncate text-[12px] font-medium leading-tight text-white">

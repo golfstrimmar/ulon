@@ -20,6 +20,16 @@ import {
   isNativeCorporateBlockType,
   type CorporateBlueprintItem,
 } from "./corporatePresets";
+import {
+  ECOMMERCE_BLOCK_CATALOG,
+  ECOMMERCE_DISPLAY_MODES,
+  isNativeEcommerceBlockType,
+} from "../ecommerce/ecommercePresets";
+import { EcommerceBlockMarkup } from "../ecommerce/EcommerceLivePreview";
+import {
+  getPageSkeletonById,
+  type ActiveSkeletonConfig,
+} from "../skeletons/pageSkeletonPresets";
 import { type PreviewDevice } from "../preview/previewPrimitives";
 import {
   DeviceToggle,
@@ -237,6 +247,17 @@ export function CorporateBlockMarkup({
   const [dummyFaq, setDummyFaq] = useState(0);
   const [careerDept, setCareerDept] = useState("all");
   const [activeCity, setActiveCity] = useState(0);
+
+  if (isNativeEcommerceBlockType(block.type)) {
+    return (
+      <EcommerceBlockMarkup
+        block={block}
+        theme={theme}
+        density={density}
+        isMobile={isMobile}
+      />
+    );
+  }
 
   if (isNativeContentBlockType(block.type)) {
     return (
@@ -1512,6 +1533,7 @@ export function CorporateSectionLivePreview({
 
   const meta = useMemo(
     () =>
+      ECOMMERCE_BLOCK_CATALOG.find((c) => c.type === block.type) ??
       CORPORATE_BLOCK_CATALOG.find((c) => c.type === block.type) ??
       CONTENT_BLOCK_CATALOG.find((c) => c.type === block.type) ??
       LANDING_BLOCK_CATALOG.find((c) => c.type === block.type),
@@ -1519,6 +1541,11 @@ export function CorporateSectionLivePreview({
   );
 
   const modeLabel = useMemo(() => {
+    const ecomMode = ECOMMERCE_DISPLAY_MODES[
+      block.type as keyof typeof ECOMMERCE_DISPLAY_MODES
+    ]?.find((m) => m.id === block.displayMode)?.label;
+    if (ecomMode) return ecomMode;
+
     const corpMode = CORPORATE_DISPLAY_MODES[
       block.type as keyof typeof CORPORATE_DISPLAY_MODES
     ]?.find((m) => m.id === block.displayMode)?.label;
@@ -1574,9 +1601,9 @@ export function CorporateSectionLivePreview({
       </div>
 
       <div className="p-2 bg-[radial-gradient(circle_at_top,rgba(99,102,241,0.12),transparent_65%)] flex justify-center">
-        <div
+       <div
           className={`overflow-hidden rounded-lg border border-white/15 shadow-lg ${
-            device === "mobile" ? "w-[190px]" : "w-full max-w-[1040px]"
+            device === "mobile" ? "w-[360px] max-w-full" : "w-full"
           }`}
         >
           {stage}
@@ -1602,6 +1629,7 @@ export function CorporateFullPagePreview({
   selectedBlockUid,
   theme,
   density = "rich",
+  skeletonConfig,
   onSelectBlock,
   onMoveBlock,
   onRemoveBlock,
@@ -1610,6 +1638,7 @@ export function CorporateFullPagePreview({
   selectedBlockUid: string | null;
   theme: ThemeMapping;
   density?: VisualDensity;
+  skeletonConfig?: ActiveSkeletonConfig;
   onSelectBlock: (uid: string) => void;
   onMoveBlock: (uid: string, dir: "up" | "down") => void;
   onRemoveBlock: (uid: string) => void;
@@ -1623,81 +1652,203 @@ export function CorporateFullPagePreview({
         ...LANDING_BLOCK_CATALOG.map((item) => [item.type, item] as const),
         ...CORPORATE_BLOCK_CATALOG.map((item) => [item.type, item] as const),
         ...CONTENT_BLOCK_CATALOG.map((item) => [item.type, item] as const),
+        ...ECOMMERCE_BLOCK_CATALOG.map((item) => [item.type, item] as const),
       ]),
     [],
   );
+
+  const activeSkeleton = useMemo(
+    () =>
+      skeletonConfig ? getPageSkeletonById(skeletonConfig.skeletonId) : null,
+    [skeletonConfig],
+  );
+
+  const renderBlockFrame = (block: CorporateBlueprintItem, index: number) => {
+    const isSelected = block.uid === selectedBlockUid;
+    const meta = catalogMap.get(block.type);
+    return (
+      <div
+        key={block.uid}
+        onClick={() => onSelectBlock(block.uid)}
+        className={`group relative cursor-pointer transition-shadow ${
+          isSelected
+            ? "ring-2 ring-inset ring-indigo-500 z-10"
+            : "hover:ring-1 hover:ring-inset hover:ring-indigo-400/70"
+        }`}
+      >
+        <CorporateBlockMarkup
+          block={block}
+          sectionIndex={index + 1}
+          theme={theme}
+          density={density}
+          isMobile={device === "mobile"}
+        />
+        <div
+          className={`pointer-events-none absolute top-2 left-2 right-2 flex items-center justify-between transition-opacity ${
+            isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+          }`}
+        >
+          <span className="pointer-events-auto inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-black/80 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm shadow">
+            <span className="font-mono text-indigo-300">#{index + 1}</span>
+            <span>{meta?.label ?? block.type}</span>
+          </span>
+          <div
+            className="pointer-events-auto flex items-center gap-1 rounded-md border border-white/15 bg-black/80 p-0.5 text-[11px] backdrop-blur-sm shadow"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              disabled={index === 0}
+              onClick={() => onMoveBlock(block.uid, "up")}
+              className="h-5 w-5 rounded text-slate-200 hover:bg-white/15 disabled:opacity-25 cursor-pointer"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              disabled={index === blueprint.length - 1}
+              onClick={() => onMoveBlock(block.uid, "down")}
+              className="h-5 w-5 rounded text-slate-200 hover:bg-white/15 disabled:opacity-25 cursor-pointer"
+            >
+              ↓
+            </button>
+            <button
+              type="button"
+              onClick={() => onRemoveBlock(block.uid)}
+              className="h-5 w-5 rounded text-slate-200 hover:bg-rose-500/40 hover:text-rose-200 cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderStageBody = () => {
+    const canUseMultiCol =
+      device === "desktop" &&
+      activeSkeleton &&
+      skeletonConfig &&
+      activeSkeleton.wireframe.columns.length >= 2;
+
+    if (!canUseMultiCol) {
+      return blueprint.map((block, index) => renderBlockFrame(block, index));
+    }
+
+    const colRoles = new Set(["sidebar-left", "main", "sidebar-right"]);
+    const buckets: Record<
+      "sidebar-left" | "main" | "sidebar-right",
+      Array<{ block: CorporateBlueprintItem; index: number }>
+    > = {
+      "sidebar-left": [],
+      main: [],
+      "sidebar-right": [],
+    };
+    const beforeCols: Array<{ block: CorporateBlueprintItem; index: number }> =
+      [];
+    const afterCols: Array<{ block: CorporateBlueprintItem; index: number }> =
+      [];
+    let seenCol = false;
+
+    blueprint.forEach((block, index) => {
+      const role = block.zoneRole;
+      if (role && colRoles.has(role)) {
+        seenCol = true;
+        buckets[role as "sidebar-left" | "main" | "sidebar-right"].push({
+          block,
+          index,
+        });
+      } else if (
+        role === "top-bar" ||
+        role === "header" ||
+        role === "hero" ||
+        role === "toolbar"
+      ) {
+        beforeCols.push({ block, index });
+      } else if (role === "below-fold" || role === "footer") {
+        afterCols.push({ block, index });
+      } else if (!seenCol) {
+        beforeCols.push({ block, index });
+      } else {
+        afterCols.push({ block, index });
+      }
+    });
+
+    const activeCols = activeSkeleton.wireframe.columns.filter(
+      (c) => buckets[c.role].length > 0,
+    );
+
+    if (activeCols.length < 2) {
+      return blueprint.map((block, index) => renderBlockFrame(block, index));
+    }
+
+    const hasNarrowSidebar = activeCols.some(
+      (c) =>
+        (c.role === "sidebar-left" || c.role === "sidebar-right") &&
+        c.widthPct < 35,
+    );
+
+    const gridTemplate = hasNarrowSidebar
+      ? activeCols
+          .map((c) => {
+            if (c.role === "main") return "minmax(0, 1fr)";
+            if (c.widthPct < 35) {
+              const px = Math.max(
+                180,
+                Math.min(340, Math.round(skeletonConfig.sidebarWidthPx * 0.88)),
+              );
+              return `${px}px`;
+            }
+            return `${c.widthPct}fr`;
+          })
+          .join(" ")
+      : activeCols.map((c) => `${Math.max(15, c.widthPct)}fr`).join(" ");
+
+    return (
+      <>
+        {beforeCols.map(({ block, index }) => renderBlockFrame(block, index))}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: gridTemplate,
+            gap: `${Math.min(28, skeletonConfig.gapPx)}px`,
+            padding: "16px 20px",
+            alignItems: "start",
+          }}
+        >
+          {activeCols.map((col) => (
+            <div
+              key={col.id}
+              style={{
+                minWidth: 0,
+                display: "flex",
+                flexDirection: "column",
+                gap: "14px",
+              }}
+            >
+              {buckets[col.role].map(({ block, index }) =>
+                renderBlockFrame(block, index),
+              )}
+            </div>
+          ))}
+        </div>
+        {afterCols.map(({ block, index }) => renderBlockFrame(block, index))}
+      </>
+    );
+  };
 
   const fullStage = (
     <ScaledStageFrame
       device={device}
       theme={theme}
-      initialOuterWidth={device === "mobile" ? 320 : 1040}
+      initialOuterWidth={device === "mobile" ? 360 : 1440}
       initialInnerHeight={400}
       minScale={0.2}
       minHeight={120}
-      watchKey={blueprint}
+      watchKey={[blueprint, skeletonConfig]}
     >
-      {blueprint.map((block, index) => {
-        const isSelected = block.uid === selectedBlockUid;
-        const meta = catalogMap.get(block.type);
-        return (
-          <div
-            key={block.uid}
-            onClick={() => onSelectBlock(block.uid)}
-            className={`group relative cursor-pointer transition-shadow ${
-              isSelected
-                ? "ring-2 ring-inset ring-indigo-500 z-10"
-                : "hover:ring-1 hover:ring-inset hover:ring-indigo-400/70"
-            }`}
-          >
-            <CorporateBlockMarkup
-              block={block}
-              sectionIndex={index + 1}
-              theme={theme}
-              density={density}
-              isMobile={device === "mobile"}
-            />
-            <div
-              className={`pointer-events-none absolute top-2 left-2 right-2 flex items-center justify-between transition-opacity ${
-                isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-              }`}
-            >
-              <span className="pointer-events-auto inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-black/80 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm shadow">
-                <span className="font-mono text-indigo-300">#{index + 1}</span>
-                <span>{meta?.label ?? block.type}</span>
-              </span>
-              <div
-                className="pointer-events-auto flex items-center gap-1 rounded-md border border-white/15 bg-black/80 p-0.5 text-[11px] backdrop-blur-sm shadow"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <button
-                  type="button"
-                  disabled={index === 0}
-                  onClick={() => onMoveBlock(block.uid, "up")}
-                  className="h-5 w-5 rounded text-slate-200 hover:bg-white/15 disabled:opacity-25 cursor-pointer"
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  disabled={index === blueprint.length - 1}
-                  onClick={() => onMoveBlock(block.uid, "down")}
-                  className="h-5 w-5 rounded text-slate-200 hover:bg-white/15 disabled:opacity-25 cursor-pointer"
-                >
-                  ↓
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onRemoveBlock(block.uid)}
-                  className="h-5 w-5 rounded text-slate-200 hover:bg-rose-500/40 hover:text-rose-200 cursor-pointer"
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })}
+      {renderStageBody()}
     </ScaledStageFrame>
   );
 
@@ -1712,6 +1863,11 @@ export function CorporateFullPagePreview({
           <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-slate-300">
             Секций: {blueprint.length}
           </span>
+          {activeSkeleton && (
+            <span className="rounded border border-cyan-400/30 bg-cyan-500/15 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
+              {activeSkeleton.badge}
+            </span>
+          )}
           <span className="rounded border border-indigo-400/30 bg-indigo-500/15 px-2 py-0.5 text-[10px] text-indigo-200">
             Тема: {theme.name}
           </span>
@@ -1741,11 +1897,9 @@ export function CorporateFullPagePreview({
             </p>
           </div>
         ) : (
-          <div
+         <div
             className={`overflow-hidden rounded-xl border border-white/15 shadow-2xl ${
-              device === "mobile"
-                ? "w-[320px] max-w-full"
-                : "w-full max-w-[1040px]"
+              device === "mobile" ? "w-[360px] max-w-full" : "w-full"
             }`}
           >
             {fullStage}
@@ -1760,7 +1914,7 @@ export function CorporateFullPagePreview({
         themeName={theme.name}
         device={device}
         onDeviceChange={setDevice}
-        maxWidthClass="max-w-[1120px]"
+        maxWidthClass="max-w-[96vw]"
       >
         {fullStage}
       </PreviewZoomModal>

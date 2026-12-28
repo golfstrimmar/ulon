@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import type { HtmlNode } from "@/types/HtmlNode";
 import {
   generateAiSectionAction,
   type SectionDisplayMode,
@@ -23,6 +25,12 @@ import { generateCorporateArchitectureAction } from "@/actions/corporate/generat
 import { generateCorporateSectionAction } from "@/actions/corporate/generateCorporateSectionAction";
 import { generateContentArchitectureAction } from "@/actions/content/generateContentArchitectureAction";
 import { generateContentSectionAction } from "@/actions/content/generateContentSectionAction";
+import { generateEcommerceArchitectureAction } from "@/actions/ecommerce/generateEcommerceArchitectureAction";
+import { generateEcommerceSectionAction } from "@/actions/ecommerce/generateEcommerceSectionAction";
+import {
+  composeSkeletonLayoutNodes,
+  type BlueprintZoneNodesEntry,
+} from "@/actions/ai/builders/skeletonLayoutComposer";
 import { applySectionScopeModifiers } from "@/actions/ai/themeTokens";
 import { DEFAULT_HEADER_OPTIONS } from "@/actions/ai/builders/header/headerTemplateBuilder";
 import { DEFAULT_FOOTER_OPTIONS } from "@/actions/ai/builders/footer/footerTemplateBuilder";
@@ -45,10 +53,21 @@ import {
   type CorporateBlueprintItem,
   type WorkspaceBlockType,
 } from "./corporate/corporatePresets";
+import {
+  ECOMMERCE_BLOCK_CATALOG,
+  isNativeEcommerceBlockType,
+} from "./ecommerce/ecommercePresets";
+import {
+  createDefaultSkeletonConfig,
+  getPageSkeletonById,
+  type ActiveSkeletonConfig,
+  type PageSkeletonPreset,
+} from "./skeletons/pageSkeletonPresets";
+
+export type BuilderWorkspaceView = "skeletons" | "palette";
 
 export interface UseModalAiSiteBuilderOptions {
-  open: boolean;
-  onClose: () => void;
+  onComplete?: () => void;
 }
 
 type ActionResultShape = {
@@ -58,13 +77,39 @@ type ActionResultShape = {
   error?: string;
 };
 
-const SINGLETON_CHROME_TYPES = new Set<WorkspaceBlockType>([
+const SINGLETON_CHROME_TYPES = new Set<string>([
   "header",
   "footer",
+  "ecom-announcement-bar",
+  "ecom-header",
+  "ecom-filter-sidebar",
+  "ecom-category-sidebar",
+  "ecom-mini-cart-rail",
+  "ecom-cart-items",
+  "ecom-order-summary",
+  "ecom-checkout-form",
+]);
+
+const SINGLE_CHOICE_ZONE_ROLES = new Set([
+  "top-bar",
+  "header",
+  "hero",
+  "toolbar",
+  "sidebar-left",
+  "sidebar-right",
+  "footer",
+]);
+
+const ALL_CATALOG_TYPES = new Set<string>([
+  ...LANDING_BLOCK_CATALOG.map((i) => i.type),
+  ...CORPORATE_BLOCK_CATALOG.map((i) => i.type),
+  ...CONTENT_BLOCK_CATALOG.map((i) => i.type),
+  ...ECOMMERCE_BLOCK_CATALOG.map((i) => i.type),
 ]);
 
 function getBlockLabel(type: WorkspaceBlockType): string {
   return (
+    ECOMMERCE_BLOCK_CATALOG.find((item) => item.type === type)?.label ??
     CORPORATE_BLOCK_CATALOG.find((item) => item.type === type)?.label ??
     CONTENT_BLOCK_CATALOG.find((item) => item.type === type)?.label ??
     LANDING_BLOCK_CATALOG.find((item) => item.type === type)?.label ??
@@ -174,17 +219,45 @@ function getSmartInsertIndex(
   list: CorporateBlueprintItem[],
   type: WorkspaceBlockType,
 ): number {
-  if (type === "header") return 0;
+  if (type === "ecom-announcement-bar") return 0;
+  if (type === "header" || type === "ecom-header") {
+    const annIdx = list.findIndex((i) => i.type === "ecom-announcement-bar");
+    return annIdx >= 0 ? annIdx + 1 : 0;
+  }
   if (type === "footer") return list.length;
   const footerIndex = list.findIndex((item) => item.type === "footer");
   return footerIndex >= 0 ? footerIndex : list.length;
 }
 
-export function useModalAiSiteBuilder({
-  open,
-  onClose,
-}: UseModalAiSiteBuilderOptions) {
+function createBlockForSkeleton(
+  type: WorkspaceBlockType,
+  skeletonId: string,
+): CorporateBlueprintItem {
+  const preset = getPageSkeletonById(skeletonId);
+  const matchedZone = preset.zones.find((z) =>
+    z.suggestedBlocks.includes(type),
+  );
+  return createCorporateBlueprintBlock(
+    type,
+    matchedZone ? { zoneRole: matchedZone.role } : undefined,
+  );
+}
+
+export function useModalAiSiteBuilder(
+  options: UseModalAiSiteBuilderOptions = {},
+) {
+  const { onComplete } = options;
+  const router = useRouter();
   const [archetype, setArchetype] = useState<ArchetypeId>("landing");
+  const [builderView, setBuilderView] =
+    useState<BuilderWorkspaceView>("palette");
+  const [highlightedBlockType, setHighlightedBlockType] = useState<
+    string | null
+  >(null);
+  const [skeletonConfig, setSkeletonConfig] = useState<ActiveSkeletonConfig>(
+    () => createDefaultSkeletonConfig("landing-single-flow"),
+  );
+
   const [prompt, setPrompt] = useState<string>("");
   const [usp, setUsp] = useState<string>("");
   const [audience, setAudience] = useState<string>("");
@@ -215,24 +288,6 @@ export function useModalAiSiteBuilder({
     };
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !loading) onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, loading, onClose]);
-
   const selectedBlock = useMemo(
     () => blueprint.find((item) => item.uid === selectedBlockUid) ?? null,
     [blueprint, selectedBlockUid],
@@ -261,55 +316,182 @@ export function useModalAiSiteBuilder({
     if (chip.tone) setTone(chip.tone);
   }, []);
 
-  const handleToggleType = useCallback((type: WorkspaceBlockType) => {
-    setError(null);
-    setBlueprint((prev) => {
-      const hasType = prev.some((item) => item.type === type);
-      if (hasType) return prev.filter((item) => item.type !== type);
-      const created = createCorporateBlueprintBlock(type);
-      const insertIndex = getSmartInsertIndex(prev, type);
-      const next = [...prev];
-      next.splice(insertIndex, 0, created);
-      setSelectedBlockUid(created.uid);
-      return next;
-    });
+  const handleOpenSkeletonsTab = useCallback(() => {
+    setBuilderView("skeletons");
+    setHighlightedBlockType(null);
   }, []);
 
-  const handleAddBlock = useCallback((type: WorkspaceBlockType) => {
-    setError(null);
-    setBlueprint((prev) => {
-      if (SINGLETON_CHROME_TYPES.has(type)) {
+  const handleJumpToPalette = useCallback((suggestedBlockType?: string) => {
+    if (suggestedBlockType) {
+      if (isNativeEcommerceBlockType(suggestedBlockType)) {
+        setArchetype("ecommerce");
+      } else if (isNativeContentBlockType(suggestedBlockType)) {
+        setArchetype("content");
+      } else if (
+        isNativeCorporateBlockType(suggestedBlockType as WorkspaceBlockType) &&
+        suggestedBlockType !== "header" &&
+        suggestedBlockType !== "footer"
+      ) {
+        setArchetype("corporate");
+      } else {
+        setArchetype("landing");
+      }
+      setHighlightedBlockType(suggestedBlockType);
+    } else {
+      setHighlightedBlockType(null);
+    }
+    setBuilderView("palette");
+  }, []);
+
+  const handleApplySkeletonBlocks = useCallback(
+    (preset: PageSkeletonPreset, config: ActiveSkeletonConfig) => {
+      setError(null);
+      setSkeletonConfig(config);
+
+      const nextBlueprint: CorporateBlueprintItem[] = [];
+      const addedSingletons = new Set<string>();
+
+      for (const zone of preset.zones) {
+        if (zone.role === "top-bar" && !config.includeAnnouncementBar) continue;
+        if (zone.role === "toolbar" && !config.includeTopToolbar) continue;
+        if (zone.role === "below-fold" && !config.includeBelowFold) continue;
+
+        const blockTypes = SINGLE_CHOICE_ZONE_ROLES.has(zone.role)
+          ? zone.suggestedBlocks.slice(0, 1)
+          : zone.suggestedBlocks;
+
+        for (const rawType of blockTypes) {
+          if (!ALL_CATALOG_TYPES.has(rawType)) continue;
+          const bType = rawType as WorkspaceBlockType;
+          if (SINGLETON_CHROME_TYPES.has(bType)) {
+            if (addedSingletons.has(bType)) continue;
+            addedSingletons.add(bType);
+          }
+
+          const overrides: Partial<CorporateBlueprintItem> = {
+            zoneRole: zone.role,
+          };
+
+          if (
+            bType === "ecom-catalog-toolbar" &&
+            preset.category === "product-detail"
+          ) {
+            overrides.displayMode = "toolbar-breadcrumbs-only";
+          } else if (
+            bType === "ecom-product-grid" &&
+            (preset.id === "catalog-top-filters" ||
+              preset.id === "catalog-drawer-minimal" ||
+              preset.id === "store-flash-deals")
+          ) {
+            overrides.displayMode = "grid-4col-compact";
+          } else if (
+            bType === "ecom-product-grid" &&
+            (preset.id === "store-editorial-lookbook" ||
+              preset.id === "catalog-split-preview")
+          ) {
+            overrides.displayMode = "grid-2col-editorial";
+          } else if (
+            bType === "ecom-product-gallery" &&
+            preset.id === "pdp-gallery-stack"
+          ) {
+            overrides.displayMode = "pdp-gallery-2x2";
+          }
+
+          nextBlueprint.push(createCorporateBlueprintBlock(bType, overrides));
+        }
+      }
+
+      setBlueprint(nextBlueprint);
+      const firstContent =
+        nextBlueprint.find(
+          (b) =>
+            b.type !== "header" &&
+            b.type !== "ecom-header" &&
+            b.type !== "ecom-announcement-bar" &&
+            b.type !== "footer",
+        ) ?? nextBlueprint[0];
+      setSelectedBlockUid(firstContent?.uid ?? null);
+
+      const recommended = preset.recommendedArchetypes[0];
+      if (recommended) {
+        setArchetype(recommended);
+      }
+      setHighlightedBlockType(null);
+      setBuilderView("palette");
+    },
+    [],
+  );
+
+  const handleToggleType = useCallback(
+    (type: WorkspaceBlockType) => {
+      setError(null);
+      setHighlightedBlockType(null);
+      setBlueprint((prev) => {
+        const hasType = prev.some((item) => item.type === type);
+        if (hasType) return prev.filter((item) => item.type !== type);
+        const created = createBlockForSkeleton(
+          type,
+          skeletonConfig.skeletonId,
+        );
+        const insertIndex = getSmartInsertIndex(prev, type);
+        const next = [...prev];
+        next.splice(insertIndex, 0, created);
+        setSelectedBlockUid(created.uid);
+        return next;
+      });
+    },
+    [skeletonConfig.skeletonId],
+  );
+
+  const handleAddBlock = useCallback(
+    (type: WorkspaceBlockType) => {
+      setError(null);
+      setHighlightedBlockType(null);
+      setBlueprint((prev) => {
+        if (SINGLETON_CHROME_TYPES.has(type)) {
+          const existing = prev.find((item) => item.type === type);
+          if (existing) {
+            setSelectedBlockUid(existing.uid);
+            return prev;
+          }
+        }
+        const created = createBlockForSkeleton(
+          type,
+          skeletonConfig.skeletonId,
+        );
+        const insertIndex = getSmartInsertIndex(prev, type);
+        const next = [...prev];
+        next.splice(insertIndex, 0, created);
+        setSelectedBlockUid(created.uid);
+        return next;
+      });
+    },
+    [skeletonConfig.skeletonId],
+  );
+
+  const handleSelectTypeOnMap = useCallback(
+    (type: WorkspaceBlockType) => {
+      setError(null);
+      setHighlightedBlockType(null);
+      setBlueprint((prev) => {
         const existing = prev.find((item) => item.type === type);
         if (existing) {
           setSelectedBlockUid(existing.uid);
           return prev;
         }
-      }
-      const created = createCorporateBlueprintBlock(type);
-      const insertIndex = getSmartInsertIndex(prev, type);
-      const next = [...prev];
-      next.splice(insertIndex, 0, created);
-      setSelectedBlockUid(created.uid);
-      return next;
-    });
-  }, []);
-
-  const handleSelectTypeOnMap = useCallback((type: WorkspaceBlockType) => {
-    setError(null);
-    setBlueprint((prev) => {
-      const existing = prev.find((item) => item.type === type);
-      if (existing) {
-        setSelectedBlockUid(existing.uid);
-        return prev;
-      }
-      const created = createCorporateBlueprintBlock(type);
-      const insertIndex = getSmartInsertIndex(prev, type);
-      const next = [...prev];
-      next.splice(insertIndex, 0, created);
-      setSelectedBlockUid(created.uid);
-      return next;
-    });
-  }, []);
+        const created = createBlockForSkeleton(
+          type,
+          skeletonConfig.skeletonId,
+        );
+        const insertIndex = getSmartInsertIndex(prev, type);
+        const next = [...prev];
+        next.splice(insertIndex, 0, created);
+        setSelectedBlockUid(created.uid);
+        return next;
+      });
+    },
+    [skeletonConfig.skeletonId],
+  );
 
   const handleInsertPaletteBlock = useCallback(
     (type: WorkspaceBlockType, targetIndex: number) => {
@@ -327,14 +509,17 @@ export function useModalAiSiteBuilder({
             return next;
           }
         }
-        const created = createCorporateBlueprintBlock(type);
+        const created = createBlockForSkeleton(
+          type,
+          skeletonConfig.skeletonId,
+        );
         const next = [...prev];
         next.splice(clamped, 0, created);
         setSelectedBlockUid(created.uid);
         return next;
       });
     },
-    [],
+    [skeletonConfig.skeletonId],
   );
 
   const handleReorderBlock = useCallback(
@@ -431,6 +616,9 @@ export function useModalAiSiteBuilder({
         bgMediaMode,
       };
 
+      const hasEcommerceBlocks = blueprint.some((b) =>
+        isNativeEcommerceBlockType(b.type),
+      );
       const hasContentBlocks = blueprint.some((b) =>
         isNativeContentBlockType(b.type),
       );
@@ -451,12 +639,15 @@ export function useModalAiSiteBuilder({
       };
 
       const architecture =
-        (archetype === "content" && !hasCorporateBlocks) ||
-        (hasContentBlocks && !hasCorporateBlocks)
-          ? await generateContentArchitectureAction(archPayload)
-          : hasCorporateBlocks
-            ? await generateCorporateArchitectureAction(archPayload)
-            : await generatePageArchitectureAction(archPayload);
+        hasEcommerceBlocks ||
+        (archetype === "ecommerce" && !hasContentBlocks && !hasCorporateBlocks)
+          ? await generateEcommerceArchitectureAction(archPayload)
+          : (archetype === "content" && !hasCorporateBlocks) ||
+              (hasContentBlocks && !hasCorporateBlocks)
+            ? await generateContentArchitectureAction(archPayload)
+            : hasCorporateBlocks
+              ? await generateCorporateArchitectureAction(archPayload)
+              : await generatePageArchitectureAction(archPayload);
 
       const slotByUid = new Map(architecture.sections.map((s) => [s.uid, s]));
 
@@ -465,9 +656,12 @@ export function useModalAiSiteBuilder({
       for (const b of blueprint) {
         if (
           b.type !== "header" &&
+          b.type !== "ecom-header" &&
+          b.type !== "ecom-announcement-bar" &&
           b.type !== "footer" &&
           b.type !== "corp-hero" &&
           b.type !== "docs-hero" &&
+          b.type !== "ecom-hero" &&
           b.type !== "hero"
         ) {
           edCounter += 1;
@@ -545,6 +739,34 @@ export function useModalAiSiteBuilder({
               hasBgImage: slot?.hasBgImage,
               bgOverlayOpacity: slot?.bgOverlayOpacity,
               countUpStats: slot?.countUpStats,
+              primaryCtaLabel: architecture.primaryCtaLabel,
+              primaryCtaHref: architecture.primaryCtaHref,
+              secondaryCtaLabel: architecture.secondaryCtaLabel,
+              secondaryCtaHref: architecture.secondaryCtaHref,
+            });
+          } else if (isNativeEcommerceBlockType(item.type)) {
+            rawResponse = await generateEcommerceSectionAction({
+              prompt: blockPrompt,
+              themeStyle,
+              themeMapping: activeThemeMapping,
+              sectionType: item.type,
+              layoutVariant: item.layoutVariant,
+              displayMode: item.displayMode,
+              zoneRole: item.zoneRole,
+              sectionIndex:
+                editorialOrderByUid.get(item.uid) ?? currentIndex + 1,
+              brief,
+              anchorId: slot?.anchorId,
+              surfaceTone: slot?.surfaceTone,
+              density,
+              animPreset: slot?.animPreset,
+              parallaxSpeed: slot?.parallaxSpeed,
+              hasBgImage: slot?.hasBgImage,
+              bgOverlayOpacity: slot?.bgOverlayOpacity,
+              countUpStats: slot?.countUpStats,
+              focusAngle: slot?.focusAngle,
+              brandName: architecture.brandName,
+              navLinks: architecture.navLinks,
               primaryCtaLabel: architecture.primaryCtaLabel,
               primaryCtaHref: architecture.primaryCtaHref,
               secondaryCtaLabel: architecture.secondaryCtaLabel,
@@ -646,7 +868,28 @@ export function useModalAiSiteBuilder({
 
       await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
 
-      const scopedNodes = applySectionScopeModifiers(resultsByIndex.flat());
+      const activeSkeleton = getPageSkeletonById(skeletonConfig.skeletonId);
+      const zoneEntries: BlueprintZoneNodesEntry[] = blueprint.map(
+        (item, idx) => ({
+          zoneRole: item.zoneRole,
+          nodes: (resultsByIndex[idx] ?? []) as HtmlNode[],
+        }),
+      );
+
+      const composedNodes = composeSkeletonLayoutNodes(zoneEntries, {
+        skeletonId: activeSkeleton.id,
+        containerMaxWidth: skeletonConfig.containerMaxWidth,
+        sidebarWidthPx: skeletonConfig.sidebarWidthPx,
+        gapPx: skeletonConfig.gapPx,
+        stickySidebar: skeletonConfig.stickySidebar,
+        columns: activeSkeleton.wireframe.columns.map((c) => ({
+          role: c.role,
+          widthPct: c.widthPct,
+          sticky: c.sticky,
+        })),
+      });
+
+      const scopedNodes = applySectionScopeModifiers(composedNodes);
       const mergedNodes = dedupeScriptNodes(scopedNodes);
       if (mergedNodes.length === 0) {
         throw new Error("Не удалось получить узлы ни для одной секции.");
@@ -679,7 +922,11 @@ export function useModalAiSiteBuilder({
         setCompletedCount(0);
         setTotalCount(0);
         setLoading(false);
-        onClose();
+        if (onComplete) {
+          onComplete();
+        } else {
+          router.push("/plaza");
+        }
       }
     } catch (err) {
       const message =
@@ -697,6 +944,7 @@ export function useModalAiSiteBuilder({
     }
   }, [
     archetype,
+    skeletonConfig,
     prompt,
     usp,
     audience,
@@ -708,12 +956,22 @@ export function useModalAiSiteBuilder({
     bgMediaMode,
     blueprint,
     clearCanvasFirst,
-    onClose,
+    onComplete,
+    router,
   ]);
 
   return {
     archetype,
     setArchetype,
+    builderView,
+    setBuilderView,
+    highlightedBlockType,
+    setHighlightedBlockType,
+    skeletonConfig,
+    setSkeletonConfig,
+    handleOpenSkeletonsTab,
+    handleJumpToPalette,
+    handleApplySkeletonBlocks,
     prompt,
     setPrompt,
     usp,

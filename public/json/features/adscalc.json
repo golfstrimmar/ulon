@@ -3,7 +3,7 @@
     "tag": "section",
     "text": "",
     "class": "ai-adscalc",
-    "style": "--ads-bg: var(--site-surface-alt, #eef2ff); --ads-surface: var(--site-surface, #ffffff); --ads-border: var(--site-border, #e0e7ff); --ads-text: var(--site-text, #1e1b4b); --ads-muted: var(--site-text-muted, #5b557a); --ads-accent: var(--site-primary, #6366f1); --ads-accent-hover: var(--site-primary-hover, #4f46e5); --ads-on-accent: var(--site-on-primary, #ffffff); --ads-glow: var(--site-accent, #f472b6); width: 100%; background: var(--ads-bg); border-top: var(--site-border-width, 1px) solid var(--ads-border); border-bottom: var(--site-border-width, 1px) solid var(--ads-border); padding: 84px 20px; color: var(--ads-text); font-family: var(--site-font-body, 'Open Sans', sans-serif); position: relative; overflow: hidden; box-sizing: border-box;",
+    "style": "--ads-bg: var(--site-surface-alt, #eef2ff); --ads-surface: var(--site-surface, #ffffff); --ads-border: var(--site-border, #e0e7ff); --ads-text: var(--site-text, #1e1b4b); --ads-muted: var(--site-text-muted, #5b557a); --ads-accent: var(--site-primary, #6366f1); --ads-accent-hover: var(--site-primary-hover, #4f46e5); --ads-on-accent: var(--site-on-primary, #ffffff); --ads-glow: var(--site-accent, #f472b6); width: 100%; background: var(--ads-bg); border-top: var(--site-border-width, 1px) solid var(--ads-border); border-bottom: var(--site-border-width, 1px) solid var(--ads-border); padding: 84px 0px; color: var(--ads-text); font-family: var(--site-font-body, 'Open Sans', sans-serif); position: relative; overflow: hidden; box-sizing: border-box;",
     "attributes": {
       "id": "ads-roi"
     },

@@ -7,7 +7,7 @@
 
 
 
-вынеси D:\WEB\ulon\src\app\plaza\components\CanvasArea\components\AsideCanvas\ModalAiSiteBuilder наверх в D:\WEB\ulon\src\app\plaza\components\CanvasArea\components . проверь все импорты.
+
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
@@ -212,7 +212,7 @@ npx repomix --include "src/actions/**,src/app/plaza/components/**"
 
 
 src/actions/sectionLandingBuilders.ts
-
+npx repomix --include "src/app/sitebilder/**"
 
 :where(body > *:not(#ulon-global-site-bg):not(.ulon-reading-progress):not(script):not(style)) {
   position: relative;

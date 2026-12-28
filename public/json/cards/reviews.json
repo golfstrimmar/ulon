@@ -3,7 +3,7 @@
     "tag": "section",
     "text": "",
     "class": "ai-reviews",
-    "style": "--reviews-radius: var(--site-radius, 35px); width: 100%; padding: 72px 20px; background: var(--site-bg, #f8f9fb); color: var(--site-text, #171825); font-family: var(--site-font-body, \"Inter\", sans-serif); box-sizing: border-box;",
+    "style": "--reviews-radius: var(--site-radius, 35px); width: 100%; padding: 72px 0px; background: var(--site-bg, #f8f9fb); color: var(--site-text, #171825); font-family: var(--site-font-body, \"Inter\", sans-serif); box-sizing: border-box;",
     "attributes": {},
     "children": [
       {

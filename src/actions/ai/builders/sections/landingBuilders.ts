@@ -621,7 +621,7 @@ export function buildServicesContent(
     root.class = `cards-more ai-services ${t.themeClass}`.trim();
     root.style = mergeInlineStyleWithNested(
       root.style,
-      `${t.rootVarsDecl} background-color: ${t.bg}; color: ${t.title}; padding: 72px 20px; width: 100%; position: relative; font-family: ${t.fontBody}; box-sizing: border-box;`,
+      `${t.rootVarsDecl} background-color: ${t.bg}; color: ${t.title}; padding: 72px 0px; width: 100%; position: relative; font-family: ${t.fontBody}; box-sizing: border-box;`,
     );
 
     const titleEl = findNodeByClass(root.children || [], "cards-more__title");

@@ -9,6 +9,25 @@ export type BreakpointId =
   | "xxs"
   | "custom";
 
+export interface DevicePreset {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+}
+
+export const DEVICE_PRESETS: DevicePreset[] = [
+  { id: "iphone-se", name: "iPhone SE", width: 375, height: 667 },
+  { id: "iphone-14", name: "iPhone 14", width: 390, height: 844 },
+  { id: "iphone-15-pro", name: "iPhone 15 Pro", width: 393, height: 852 },
+  { id: "iphone-16-pro-max", name: "iPhone 16 Pro Max", width: 430, height: 932 },
+  { id: "galaxy-s24", name: "Galaxy S24", width: 360, height: 780 },
+  { id: "pixel-8", name: "Pixel 8", width: 412, height: 915 },
+  { id: "ipad-mini", name: "iPad Mini", width: 768, height: 1024 },
+  { id: "ipad-air", name: "iPad Air", width: 820, height: 1180 },
+  { id: "macbook-air", name: "MacBook Air", width: 1440, height: 900 },
+];
+
 export interface BreakpointItem {
   id: BreakpointId;
   name: string;

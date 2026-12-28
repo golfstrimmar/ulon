@@ -469,15 +469,15 @@ export function buildHeroFromTemplates({
   const heroPadY =
     density === "maximal"
       ? isFloatingCard
-        ? "92px 20px"
-        : "118px 20px"
+        ? "92px 0px"
+        : "118px 0px"
       : density === "clean"
         ? isFloatingCard
-          ? "52px 20px"
-          : "64px 20px"
+          ? "52px 0px"
+          : "64px 0px"
         : isFloatingCard
-          ? "72px 20px"
-          : "92px 20px";
+          ? "72px 0px"
+          : "92px 0px";
 
   root.class = `ai-hero hero ${t.themeClass}`.trim();
   root.attributes = anchorId ? { id: anchorId } : {};
@@ -958,7 +958,7 @@ export function buildHeroFromTemplates({
             slide.class =
               "ai-hero__slider-slide bunner-slider__slide swiper-slide";
             slide.attributes = { "data-title": slidePlan.title };
-            slide.style = `display: flex; align-items: center; justify-content: center; width: 100%; height: auto; min-height: 920px; padding: 56px 20px 68px; background: ${t.bg}; position: relative; overflow: hidden; box-sizing: border-box;`;
+            slide.style = `display: flex; align-items: center; justify-content: center; width: 100%; height: auto; min-height: 920px; padding: 56px 0px 68px; background: ${t.bg}; position: relative; overflow: hidden; box-sizing: border-box;`;
             slide.children = showHeroBg
               ? [media, slideContainer]
               : [slideContainer];

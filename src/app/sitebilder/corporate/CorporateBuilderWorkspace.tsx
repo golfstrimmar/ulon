@@ -1,8 +1,13 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import type { CorporateWorkspaceBlockType } from "@/actions/ai/builders/corporate/corporateTypes";
 import { Check, GripVertical, Plus } from "../builderIcons";
+import {
+  ActiveSkeletonBanner,
+  getSkeletonRecommendedSet,
+} from "../skeletons/ActiveSkeletonBanner";
+import type { ActiveSkeletonConfig } from "../skeletons/pageSkeletonPresets";
 import {
   CORPORATE_BLOCK_CATALOG,
   CORPORATE_CATEGORIES,
@@ -14,20 +19,40 @@ import { CorporateWireframePreview } from "./CorporateWireframePreview";
 export interface CorporateBuilderWorkspaceProps {
   blueprint: CorporateBlueprintItem[];
   selectedBlockUid: string | null;
+  skeletonConfig?: ActiveSkeletonConfig;
+  initialHighlightType?: string | null;
   disabled?: boolean;
   onToggleType: (type: CorporateWorkspaceBlockType) => void;
   onAddBlock: (type: CorporateWorkspaceBlockType) => void;
   onSelectTypeOnMap: (type: CorporateWorkspaceBlockType) => void;
+  onOpenSkeletonsTab?: () => void;
 }
 
 export function CorporateBuilderWorkspace({
   blueprint,
   selectedBlockUid,
+  skeletonConfig,
+  initialHighlightType,
   disabled = false,
   onToggleType,
   onAddBlock,
   onSelectTypeOnMap,
+  onOpenSkeletonsTab,
 }: CorporateBuilderWorkspaceProps) {
+  const [onlySkeletonMatch, setOnlySkeletonMatch] = useState(false);
+
+  const recommendedSet = useMemo(
+    () => getSkeletonRecommendedSet(skeletonConfig),
+    [skeletonConfig],
+  );
+
+  const matchingCount = useMemo(
+    () =>
+      CORPORATE_BLOCK_CATALOG.filter((item) => recommendedSet.has(item.type))
+        .length,
+    [recommendedSet],
+  );
+
   const { countsByType, activeInstanceByType, selectedType } = useMemo(() => {
     const counts = new Map<string, number>();
     const firstInstance = new Map<string, CorporateBlueprintItem>();
@@ -80,15 +105,15 @@ export function CorporateBuilderWorkspace({
   };
 
   return (
-    <div className="flex flex-col">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold text-white">
             Палитра блоков Corporate & Portfolio
           </h3>
           <p className="text-[11px] text-slate-400">
-            Отмечайте, кликайте или перетаскивайте в общую карту справа — можно
-            свободно смешивать с блоками других разделов
+            Отмечайте, кликайте или перетаскивайте блоки в карту страницы справа
+            — секции из разных разделов можно свободно комбинировать
           </p>
         </div>
         <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-slate-300">
@@ -96,11 +121,24 @@ export function CorporateBuilderWorkspace({
         </span>
       </div>
 
+      <ActiveSkeletonBanner
+        skeletonConfig={skeletonConfig}
+        disabled={disabled}
+        onOpenSkeletonsTab={onOpenSkeletonsTab}
+        showOnlySkeletonMatch={onlySkeletonMatch}
+        matchingCount={matchingCount}
+        onToggleSkeletonMatch={() => setOnlySkeletonMatch((prev) => !prev)}
+      />
+
       <div className="space-y-4">
         {CORPORATE_CATEGORIES.map((category) => {
-          const items = CORPORATE_BLOCK_CATALOG.filter(
-            (item) => item.category === category.id,
-          );
+          const items = CORPORATE_BLOCK_CATALOG.filter((item) => {
+            if (item.category !== category.id) return false;
+            if (onlySkeletonMatch && matchingCount > 0) {
+              return recommendedSet.has(item.type);
+            }
+            return true;
+          });
           if (items.length === 0) return null;
 
           const activeInCategory = items.filter(
@@ -118,11 +156,13 @@ export function CorporateBuilderWorkspace({
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                 {items.map((item) => {
                   const count = countsByType.get(item.type) ?? 0;
                   const isIncluded = count > 0;
                   const isSelected = selectedType === item.type;
+                  const isHighlighted = initialHighlightType === item.type;
+                  const isRecommended = recommendedSet.has(item.type);
                   const activeInst = activeInstanceByType.get(item.type);
 
                   const resolvedDisplayMode =
@@ -156,9 +196,11 @@ export function CorporateBuilderWorkspace({
                         disabled ? "cursor-not-allowed opacity-60" : "",
                         isSelected
                           ? "border-indigo-400/80 bg-indigo-500/10 ring-1 ring-indigo-400/40"
-                          : isIncluded
-                            ? "border-emerald-400/40 bg-white/[0.05] hover:border-indigo-400/50 hover:bg-white/[0.07]"
-                            : "border-white/10 bg-white/[0.025] hover:border-white/25 hover:bg-white/[0.05]",
+                          : isHighlighted
+                            ? "border-amber-400/75 bg-amber-500/10 ring-1 ring-amber-400/35"
+                            : isIncluded
+                              ? "border-emerald-400/40 bg-white/[0.05] hover:border-indigo-400/50 hover:bg-white/[0.07]"
+                              : "border-white/10 bg-white/[0.025] hover:border-white/25 hover:bg-white/[0.05]",
                       ].join(" ")}
                     >
                       <div className="mb-1.5 flex items-center justify-between gap-1">
@@ -170,7 +212,7 @@ export function CorporateBuilderWorkspace({
                             <input
                               type="checkbox"
                               checked={isIncluded}
-                              disabled={loadingBool(disabled)}
+                              disabled={Boolean(disabled)}
                               onChange={() => onToggleType(item.type)}
                               aria-label={`Включить блок ${item.label}`}
                               className="peer sr-only"
@@ -193,6 +235,15 @@ export function CorporateBuilderWorkspace({
                           >
                             <GripVertical className="h-3.5 w-3.5" />
                           </span>
+
+                          {isRecommended && (
+                            <span
+                              title="Рекомендовано для выбранного скелетона"
+                              className="text-[10px] leading-none text-amber-300"
+                            >
+                              ★
+                            </span>
+                          )}
                         </div>
 
                         <div className="flex items-center gap-1">
@@ -210,7 +261,7 @@ export function CorporateBuilderWorkspace({
                                 onAddBlock(item.type);
                               }}
                               aria-label={`Добавить ещё ${item.label}`}
-                              className="flex h-5 w-5 items-center justify-center rounded-md border border-white/10 bg-white/5 text-slate-300 transition-colors hover:border-indigo-400/60 hover:bg-indigo-500/20 hover:text-white disabled:pointer-events-none disabled:opacity-40"
+                              className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/5 text-slate-300 transition-colors hover:border-indigo-400/60 hover:bg-indigo-500/20 hover:text-white disabled:pointer-events-none disabled:opacity-40"
                               title={`Добавить ещё «${item.label}»`}
                             >
                               <Plus className="h-3 w-3" />
@@ -258,10 +309,6 @@ export function CorporateBuilderWorkspace({
       </div>
     </div>
   );
-}
-
-function loadingBool(val: boolean): boolean {
-  return Boolean(val);
 }
 
 export const CorporateBlockPalette = CorporateBuilderWorkspace;

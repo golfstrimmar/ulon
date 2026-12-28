@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import type { ContentBlockType } from "@/actions/ai/builders/content/contentTypes";
+import type { EcommerceBlockType } from "@/actions/ai/builders/ecommerce/ecommerceTypes";
 import {
   ArrowDown,
   ArrowUp,
@@ -31,6 +32,11 @@ import {
   type WorkspaceBlockType,
 } from "./corporate/corporatePresets";
 import { CorporateWireframePreview } from "./corporate/CorporateWireframePreview";
+import {
+  ECOMMERCE_BLOCK_CATALOG,
+  ECOMMERCE_DISPLAY_MODES,
+  isNativeEcommerceBlockType,
+} from "./ecommerce/ecommercePresets";
 
 export interface LandingBlueprintMapProps {
   blueprint: CorporateBlueprintItem[];
@@ -68,12 +74,7 @@ function getLayoutLabel(
 function getBlockMetaLabel(item: CorporateBlueprintItem): string {
   if (item.type === "header") {
     const mode = item.headerOptions?.layoutMode;
-    const parts: string[] = [];
-    if (mode === "two-row") {
-      parts.push("2 ряда (Topbar)");
-    } else {
-      parts.push("1 ряд");
-    }
+    const parts: string[] = [mode === "two-row" ? "2 ряда (Topbar)" : "1 ряд"];
     if (
       item.headerOptions?.searchType &&
       item.headerOptions.searchType !== "none"
@@ -100,6 +101,21 @@ function getBlockMetaLabel(item: CorporateBlueprintItem): string {
       parts.push("языки");
     }
     return parts.length > 0 ? parts.join(" · ") : "Подвал сайта";
+  }
+
+  if (isNativeEcommerceBlockType(item.type)) {
+    const ecomModes = ECOMMERCE_DISPLAY_MODES[item.type as EcommerceBlockType];
+    const modeOpt = ecomModes?.find((opt) => opt.id === item.displayMode);
+    const parts: string[] = [];
+    if (modeOpt) parts.push(modeOpt.label);
+    if (item.type === "ecom-hero" && !modeOpt?.hideLayoutPicker) {
+      const layoutLabel = getLayoutLabel(
+        HERO_LAYOUT_OPTIONS,
+        item.layoutVariant,
+      );
+      if (layoutLabel) parts.push(layoutLabel);
+    }
+    return parts.length > 0 ? parts.join(" · ") : "E-commerce блок";
   }
 
   if (item.type === "hero") {
@@ -229,6 +245,9 @@ export function LandingBlueprintMap({
     for (const entry of CONTENT_BLOCK_CATALOG) {
       map.set(entry.type, entry);
     }
+    for (const entry of ECOMMERCE_BLOCK_CATALOG) {
+      map.set(entry.type, entry);
+    }
     return map;
   }, []);
 
@@ -345,7 +364,6 @@ export function LandingBlueprintMap({
 
   return (
     <div className="flex flex-col gap-2.5">
-      {/* Header & Clear */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Layers className="h-4 w-4 text-indigo-300" />
@@ -361,14 +379,13 @@ export function LandingBlueprintMap({
           type="button"
           disabled={disabled || blueprint.length === 0}
           onClick={onClearBlueprint}
-          className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-slate-300 transition-colors hover:border-rose-400/40 hover:bg-rose-500/15 hover:text-rose-200 disabled:pointer-events-none disabled:opacity-40"
+          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-slate-300 transition-colors hover:border-rose-400/40 hover:bg-rose-500/15 hover:text-rose-200 disabled:pointer-events-none disabled:opacity-40"
         >
           <Trash2 className="h-3 w-3" />
           Очистить
         </button>
       </div>
 
-      {/* Map list */}
       <div
         onDragOver={handleEndZoneDragOver}
         onDragLeave={(e) => {
@@ -388,11 +405,11 @@ export function LandingBlueprintMap({
         {blueprint.length === 0 ? (
           <div className="flex h-[140px] flex-col items-center justify-center rounded-lg border border-dashed border-white/15 px-4 text-center">
             <p className="text-xs font-medium text-slate-300">
-              Общая наборка пуста
+              Карта страницы пуста
             </p>
             <p className="mt-1 text-[11px] text-slate-500">
-              Переключайтесь между разделами сверху и набирайте секции как на
-              шведском столе — кликом, чекбоксом или перетаскиванием
+              Переключайтесь между разделами палитры и добавляйте секции кликом,
+              чекбоксом или перетаскиванием
             </p>
           </div>
         ) : (
@@ -407,16 +424,23 @@ export function LandingBlueprintMap({
               hoverTarget?.uid === item.uid && hoverTarget.position === "after";
             const hasNote = Boolean(item.customNote?.trim());
             const metaLabel = getBlockMetaLabel(item);
+            const isEcomBlock = isNativeEcommerceBlockType(item.type);
             const isContentBlock = isNativeContentBlockType(item.type);
             const isCorpContent =
               isNativeCorporateBlockType(item.type) &&
               item.type !== "header" &&
               item.type !== "footer";
             const isLandingContent =
+              !isEcomBlock &&
               !isContentBlock &&
-              !isNativeCorporateBlockType(item.type) &&
-              item.type !== "header" &&
-              item.type !== "footer";
+              !isNativeCorporateBlockType(item.type);
+
+            const showZoneBadge =
+              item.zoneRole === "sidebar-left" ||
+              item.zoneRole === "sidebar-right" ||
+              item.zoneRole === "toolbar" ||
+              item.zoneRole === "top-bar" ||
+              item.zoneRole === "below-fold";
 
             return (
               <div
@@ -447,7 +471,6 @@ export function LandingBlueprintMap({
                     : "border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.06]",
                 ].join(" ")}
               >
-                {/* Drop indicator lines */}
                 {showDropBefore ? (
                   <span className="pointer-events-none absolute -top-1 left-2 right-2 h-0.5 rounded-full bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.9)]" />
                 ) : null}
@@ -455,7 +478,6 @@ export function LandingBlueprintMap({
                   <span className="pointer-events-none absolute -bottom-1 left-2 right-2 h-0.5 rounded-full bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.9)]" />
                 ) : null}
 
-                {/* Index + drag handle */}
                 <div className="flex shrink-0 items-center gap-1 pl-0.5">
                   <GripVertical className="h-3.5 w-3.5 text-slate-500 transition-colors group-hover:text-slate-300" />
                   <span className="w-4 text-center text-[10px] font-medium text-slate-500">
@@ -463,8 +485,7 @@ export function LandingBlueprintMap({
                   </span>
                 </div>
 
-                {/* Compact wireframe */}
-                <div className="w-[52px] shrink-0 overflow-hidden rounded border border-white/10 bg-[#05080f] p-0.5">
+                <div className="w-[116px] shrink-0 overflow-hidden rounded border border-white/10 bg-[#05080f] p-0.5">
                   <CorporateWireframePreview
                     type={item.type}
                     displayMode={item.displayMode}
@@ -477,41 +498,48 @@ export function LandingBlueprintMap({
                   />
                 </div>
 
-                {/* Labels */}
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1">
                     <span className="truncate text-[12px] font-medium text-white">
                       {meta?.label ?? item.type}
                     </span>
-                    {isContentBlock ? (
-                      <span className="shrink-0 rounded border border-emerald-400/35 bg-emerald-500/15 px-1 py-0.2 text-[9px] font-medium text-emerald-200">
+                    {isEcomBlock ? (
+                      <span className="shrink-0 rounded border border-indigo-400/35 bg-indigo-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-indigo-200">
+                        Ecom
+                      </span>
+                    ) : isContentBlock ? (
+                      <span className="shrink-0 rounded border border-emerald-400/35 bg-emerald-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-emerald-200">
                         Docs
                       </span>
                     ) : isCorpContent ? (
-                      <span className="shrink-0 rounded border border-violet-400/35 bg-violet-500/15 px-1 py-0.2 text-[9px] font-medium text-violet-200">
+                      <span className="shrink-0 rounded border border-violet-400/35 bg-violet-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-violet-200">
                         Corp
                       </span>
                     ) : isLandingContent ? (
-                      <span className="shrink-0 rounded border border-cyan-400/30 bg-cyan-500/15 px-1 py-0.2 text-[9px] font-medium text-cyan-200">
+                      <span className="shrink-0 rounded border border-cyan-400/30 bg-cyan-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-cyan-200">
                         Landing
                       </span>
                     ) : null}
+                    {showZoneBadge && (
+                      <span className="shrink-0 rounded border border-white/10 bg-black/40 px-1 py-0.5 font-mono text-[8.5px] leading-none text-slate-300">
+                        {item.zoneRole}
+                      </span>
+                    )}
                     {hasNote ? (
                       <span
                         title={`Заметка: ${item.customNote}`}
-                        className="inline-flex shrink-0 items-center gap-0.5 rounded border border-amber-400/30 bg-amber-500/15 px-1 py-0.5 text-[9px] font-medium text-amber-200"
+                        className="inline-flex shrink-0 items-center gap-0.5 rounded border border-amber-400/30 bg-amber-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-amber-200"
                       >
                         <MessageSquareText className="h-2.5 w-2.5" />
                         note
                       </span>
                     ) : null}
                   </div>
-                  <div className="truncate text-[10px] text-slate-400">
+                  <div className="mt-0.5 truncate text-[10px] text-slate-400">
                     {metaLabel}
                   </div>
                 </div>
 
-                {/* Reorder & Remove actions */}
                 <div
                   className="flex shrink-0 items-center gap-0.5"
                   onClick={(e) => e.stopPropagation()}
@@ -522,7 +550,7 @@ export function LandingBlueprintMap({
                     onClick={() => onMoveBlock(item.uid, "up")}
                     title="Переместить выше"
                     aria-label="Переместить выше"
-                    className="flex h-6 w-6 items-center justify-center rounded border border-transparent text-slate-400 transition-colors hover:border-white/10 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-25"
+                    className="flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-transparent text-slate-400 transition-colors hover:border-white/10 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-25"
                   >
                     <ArrowUp className="h-3 w-3" />
                   </button>
@@ -532,7 +560,7 @@ export function LandingBlueprintMap({
                     onClick={() => onMoveBlock(item.uid, "down")}
                     title="Переместить ниже"
                     aria-label="Переместить ниже"
-                    className="flex h-6 w-6 items-center justify-center rounded border border-transparent text-slate-400 transition-colors hover:border-white/10 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-25"
+                    className="flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-transparent text-slate-400 transition-colors hover:border-white/10 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-25"
                   >
                     <ArrowDown className="h-3 w-3" />
                   </button>
@@ -542,7 +570,7 @@ export function LandingBlueprintMap({
                     onClick={() => onRemoveBlock(item.uid)}
                     title="Удалить блок из карты"
                     aria-label="Удалить блок из карты"
-                    className="flex h-6 w-6 items-center justify-center rounded border border-transparent text-slate-400 transition-colors hover:border-rose-400/30 hover:bg-rose-500/15 hover:text-rose-200 disabled:pointer-events-none disabled:opacity-25"
+                    className="flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-transparent text-slate-400 transition-colors hover:border-rose-400/30 hover:bg-rose-500/15 hover:text-rose-200 disabled:pointer-events-none disabled:opacity-25"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -552,7 +580,6 @@ export function LandingBlueprintMap({
           })
         )}
 
-        {/* Bottom drop zone hint */}
         {blueprint.length > 0 ? (
           <div
             onDragOver={handleEndZoneDragOver}
@@ -566,7 +593,7 @@ export function LandingBlueprintMap({
           >
             {isEndZoneActive
               ? "Отпустите, чтобы добавить в конец страницы"
-              : "Перетащите блок из любого раздела сюда, чтобы поставить в конец"}
+              : "Перетащите блок сюда, чтобы поставить в конец страницы"}
           </div>
         ) : null}
       </div>

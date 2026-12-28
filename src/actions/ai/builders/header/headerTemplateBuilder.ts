@@ -46,7 +46,7 @@ export function buildHeaderFromTemplates(params: {
 
   headerNode.class = `site-header ${t.themeClass}`.trim();
   headerNode.style = isFloatingPill
-    ? `${rootPrefix}${t.rootVarsDecl} width: 100%; padding: 14px 20px; background: transparent; font-family: ${t.fontBody}; ${stickyCss} box-sizing: border-box;`
+    ? `${rootPrefix}${t.rootVarsDecl} width: 100%; padding: 14px 0px; background: transparent; font-family: ${t.fontBody}; ${stickyCss} box-sizing: border-box;`
     : `${rootPrefix}${t.rootVarsDecl} width: 100%; background: ${headerBg}; border-bottom: ${t.borderWidth} solid ${t.border}; box-shadow: ${t.shadow}; ${t.backdropCss} font-family: ${t.fontBody}; ${stickyCss} box-sizing: border-box;`;
 
   const contactNodes = buildHeaderContactsNodes(plan, options, dualTheme);

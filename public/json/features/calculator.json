@@ -3,7 +3,7 @@
     "tag": "section",
     "text": "",
     "class": "ai-calculator",
-    "style": "--calc-bg: var(--site-surface-alt, #eef2ff); --calc-surface: var(--site-surface, #ffffff); --calc-border: var(--site-border, #e0e7ff); --calc-text: var(--site-text, #1e1b4b); --calc-muted: var(--site-text-muted, #5b557a); --calc-accent: var(--site-primary, #6366f1); --calc-accent-hover: var(--site-primary-hover, #4f46e5); --calc-on-accent: var(--site-on-primary, #ffffff); --calc-glow: var(--site-accent, #f472b6); width: 100%; background: var(--calc-bg); border-top: var(--site-border-width, 1px) solid var(--calc-border); border-bottom: var(--site-border-width, 1px) solid var(--calc-border); padding: 84px 20px; color: var(--calc-text); font-family: var(--site-font-body, 'Open Sans', sans-serif); position: relative; overflow: hidden; box-sizing: border-box;",
+    "style": "--calc-bg: var(--site-surface-alt, #eef2ff); --calc-surface: var(--site-surface, #ffffff); --calc-border: var(--site-border, #e0e7ff); --calc-text: var(--site-text, #1e1b4b); --calc-muted: var(--site-text-muted, #5b557a); --calc-accent: var(--site-primary, #6366f1); --calc-accent-hover: var(--site-primary-hover, #4f46e5); --calc-on-accent: var(--site-on-primary, #ffffff); --calc-glow: var(--site-accent, #f472b6); width: 100%; background: var(--calc-bg); border-top: var(--site-border-width, 1px) solid var(--calc-border); border-bottom: var(--site-border-width, 1px) solid var(--calc-border); padding: 84px 0px; color: var(--calc-text); font-family: var(--site-font-body, 'Open Sans', sans-serif); position: relative; overflow: hidden; box-sizing: border-box;",
     "attributes": {
       "id": "calculator"
     },

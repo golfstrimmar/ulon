@@ -50,7 +50,10 @@ export function ScaledStageFrame({
     return () => ro.disconnect();
   }, [watchKey, device, theme]);
 
-  const scale = Math.min(1, Math.max(minScale, outerWidth / virtualWidth));
+  const fillDesktopWidth = device === "desktop" && outerWidth >= virtualWidth;
+  const scale = fillDesktopWidth
+    ? 1
+    : Math.min(1, Math.max(minScale, outerWidth / virtualWidth));
   const scaledHeight = Math.max(minHeight, Math.round(innerHeight * scale));
 
   return (
@@ -62,8 +65,8 @@ export function ScaledStageFrame({
       <div
         ref={innerRef}
         style={{
-          width: `${virtualWidth}px`,
-          transform: `scale(${scale})`,
+          width: fillDesktopWidth ? "100%" : `${virtualWidth}px`,
+          transform: fillDesktopWidth ? "none" : `scale(${scale})`,
           transformOrigin: "top left",
           backgroundColor: theme.colors.bg,
           color: theme.colors.text,
@@ -130,7 +133,22 @@ export function PreviewZoomModal({
   themeName,
   device,
   onDeviceChange,
-  maxWidthClass = "max-w-[1080px]",
+  const fillDesktopWidth = device === "desktop" && outerWidth >= virtualWidth;
+  const scale = fillDesktopWidth
+    ? 1
+    : Math.min(1, Math.max(minScale, outerWidth / virtualWidth));
+  const scaledHeight = Math.max(minHeight, Math.round(innerHeight * scale));
+
+  return (
+    <div
+      ref={outerRef}
+      className="relative w-full overflow-hidden"
+      style={{ height: `${scaledHeight}px` }}
+    >
+      <div
+        ref={innerRef}
+        style={{
+          width: fillDesktopWidth ? maxWidthClass = "max-w-[96vw]",
   children,
 }: {
   open: boolean;
@@ -192,7 +210,22 @@ export function PreviewZoomModal({
           <div className="p-6 bg-[#060910]">
             <div
               className={`mx-auto overflow-hidden rounded-xl border border-white/15 shadow-2xl ${
-                device === "mobile" ? "w-[320px] max-w-full" : "w-full max-w-[1040px]"
+                const fillDesktopWidth = device === "desktop" && outerWidth >= virtualWidth;
+  const scale = fillDesktopWidth
+    ? 1
+    : Math.min(1, Math.max(minScale, outerWidth / virtualWidth));
+  const scaledHeight = Math.max(minHeight, Math.round(innerHeight * scale));
+
+  return (
+    <div
+      ref={outerRef}
+      className="relative w-full overflow-hidden"
+      style={{ height: `${scaledHeight}px` }}
+    >
+      <div
+        ref={innerRef}
+        style={{
+          width: fillDesktopWidth ? device === "mobile" ? "w-[360px] max-w-full" : "w-full"
               }`}
             >
               {children}

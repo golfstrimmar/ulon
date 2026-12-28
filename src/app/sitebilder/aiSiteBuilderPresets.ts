@@ -19,6 +19,7 @@ import type {
   SiteTone,
   VisualDensity,
 } from "@/actions/generatePageArchitectureAction";
+import type { SkeletonZoneRole } from "./skeletons/pageSkeletonPresets";
 
 export type ArchetypeId =
   | "landing"
@@ -66,7 +67,7 @@ export const ARCHETYPE_OPTIONS: ArchetypeOption[] = [
     icon: "🛍️",
     label: "E-commerce & Catalog",
     desc: "Storefront, filters, cart",
-    available: false,
+    available: true,
   },
   {
     id: "dashboard",
@@ -719,6 +720,7 @@ export interface BlueprintBlockItem {
   type: LandingBlockType;
   layoutVariant: SectionLayoutVariant;
   displayMode?: SectionDisplayMode;
+  zoneRole?: SkeletonZoneRole;
   heroAsSlider?: boolean;
   headerOptions?: HeaderBuilderOptions;
   footerOptions?: FooterBuilderOptions;
@@ -742,6 +744,7 @@ export function createBlueprintBlock(
       overrides.layoutVariant ?? catalogMeta?.defaultLayout ?? "auto",
     displayMode:
       overrides.displayMode ?? catalogMeta?.defaultDisplayMode ?? "default",
+    zoneRole: overrides.zoneRole,
     heroAsSlider: type === "hero" ? Boolean(overrides.heroAsSlider) : undefined,
     headerOptions:
       type === "header"

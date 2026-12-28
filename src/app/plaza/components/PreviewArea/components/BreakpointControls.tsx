@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useBreakpoint } from "@/app/plaza/components/PreviewArea/hooks/useBreakpoint";
+import { DEVICE_PRESETS } from "@/app/plaza/components/PreviewArea/types/breakpoints";
 
 export default function BreakpointControls() {
   const {
@@ -9,6 +10,7 @@ export default function BreakpointControls() {
     activeBreakpoint,
     effectiveWidth,
     customHeight,
+    resolvedViewportHeight,
     isRotated,
     selectBreakpoint,
     setCustomWidth,
@@ -70,6 +72,21 @@ export default function BreakpointControls() {
 
   const canRotate = Boolean(activeBreakpoint.rotatedWidth);
 
+  const activeDeviceId =
+    typeof effectiveWidth === "number" && resolvedViewportHeight !== null
+      ? (DEVICE_PRESETS.find(
+          (d) =>
+            d.width === effectiveWidth && d.height === resolvedViewportHeight,
+        )?.id ?? "")
+      : "";
+
+  const handleDeviceSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const device = DEVICE_PRESETS.find((d) => d.id === e.target.value);
+    if (!device) return;
+    setCustomWidth(device.width);
+    setCustomHeight(device.height);
+  };
+
   return (
     <div className="flex items-center gap-1 bg-zinc-950/70 p-0.5 rounded-lg border border-zinc-800 text-[11px] font-mono">
       {/* Кнопки с отрезками брейкпоинтов */}
@@ -102,6 +119,31 @@ export default function BreakpointControls() {
           );
         })}
       </div>
+
+      {/* Разделитель */}
+      <span className="w-px h-3.5 bg-zinc-800 mx-0.5" />
+
+      {/* Выбор популярного устройства */}
+      <select
+        value={activeDeviceId}
+        onChange={handleDeviceSelect}
+        title="Popular device presets"
+        aria-label="Popular device presets"
+        className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition cursor-pointer focus:outline-none focus:border-indigo-500 ${
+          activeDeviceId
+            ? "bg-indigo-600 text-white border-indigo-400 font-bold"
+            : "bg-zinc-900 text-zinc-300 border-zinc-700 hover:bg-zinc-800"
+        }`}
+      >
+        <option value="" disabled className="bg-zinc-900 text-zinc-400">
+          📱 Devices
+        </option>
+        {DEVICE_PRESETS.map((d) => (
+          <option key={d.id} value={d.id} className="bg-zinc-900 text-zinc-100">
+            {d.name}
+          </option>
+        ))}
+      </select>
 
       {/* Разделитель */}
       <span className="w-px h-3.5 bg-zinc-800 mx-0.5" />

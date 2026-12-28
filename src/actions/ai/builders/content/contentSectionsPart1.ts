@@ -684,7 +684,7 @@ export function buildFeaturedEditorialContent(
     const scripts = rawNodes.filter((n) => n.tag === "script");
 
     root.class = `cards-more content-editorial__more ${t.themeClass}`.trim();
-    root.style = `${t.rootVarsDecl} background-color: ${t.bg}; color: ${t.title}; padding: 72px 20px; width: 100%; position: relative; font-family: ${t.fontBody}; box-sizing: border-box;`;
+    root.style = `${t.rootVarsDecl} background-color: ${t.bg}; color: ${t.title}; padding: 72px 0px; width: 100%; position: relative; font-family: ${t.fontBody}; box-sizing: border-box;`;
 
     const titleEl = findNodeByClass(root.children || [], "cards-more__title");
     if (titleEl) {

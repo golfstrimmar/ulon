@@ -9,7 +9,6 @@ import type {
   SiteTone,
   VisualDensity,
 } from "@/actions/generatePageArchitectureAction";
-import { Globe } from "./builderIcons";
 import {
   BG_MEDIA_MODE_OPTIONS,
   MOTION_LEVEL_OPTIONS,
@@ -20,6 +19,7 @@ import {
   VISUAL_DENSITY_OPTIONS,
   type TopicPresetChip,
 } from "./aiSiteBuilderPresets";
+import { Globe } from "./builderIcons";
 
 export interface SiteBriefSectionProps {
   prompt: string;
@@ -97,17 +97,17 @@ export function SiteBriefSection({
           {activeTopicChip ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/45 bg-indigo-500/20 px-2.5 py-0.5 text-[10px] font-medium text-indigo-100">
               <span className="h-1.5 w-1.5 rounded-full bg-indigo-300" />
-              Мод: {activeTopicChip.label}
+              Пресет: {activeTopicChip.label}
             </span>
           ) : hasCustomPrompt ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-medium text-emerald-200">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Мод: Свой промпт
+              Свой промпт
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-[10px] font-medium text-slate-400">
               <span className="h-1.5 w-1.5 rounded-full bg-slate-500" />
-              Мод не выбран
+              Без пресета
             </span>
           )}
         </div>
@@ -120,7 +120,7 @@ export function SiteBriefSection({
                 type="button"
                 disabled={loading}
                 onClick={() => setLanguage(opt.id)}
-                className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition cursor-pointer ${
+                className={`cursor-pointer rounded-md px-2 py-0.5 text-[10px] font-semibold transition ${
                   language === opt.id
                     ? "bg-indigo-500 text-white"
                     : "text-slate-400 hover:text-white"
@@ -139,7 +139,7 @@ export function SiteBriefSection({
                 disabled={loading}
                 title={opt.desc}
                 onClick={() => setDensity(opt.id)}
-                className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition cursor-pointer ${
+                className={`cursor-pointer rounded-md px-2 py-0.5 text-[10px] font-semibold transition ${
                   density === opt.id
                     ? "bg-emerald-600 text-white"
                     : "text-slate-400 hover:text-white"
@@ -168,7 +168,7 @@ export function SiteBriefSection({
               aria-pressed={isActiveChip}
               onClick={() => applyTopicPreset(isActiveChip ? null : chip)}
               className={[
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] transition-all disabled:pointer-events-none disabled:opacity-40",
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] transition-all disabled:pointer-events-none disabled:opacity-40",
                 isActiveChip
                   ? "border-indigo-400/80 bg-indigo-500/25 font-medium text-white ring-1 ring-indigo-400/40 shadow-sm"
                   : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-indigo-400/50 hover:bg-indigo-500/15 hover:text-white",
@@ -245,9 +245,9 @@ export function SiteBriefSection({
             type="button"
             disabled={loading}
             onClick={() => setTone(tOpt.id)}
-            className={`rounded-md border px-2.5 py-1 text-[11px] transition cursor-pointer ${
+            className={`cursor-pointer rounded-md border px-2.5 py-1 text-[11px] transition ${
               tone === tOpt.id
-                ? "border-indigo-400/80 bg-indigo-500/25 text-white font-semibold"
+                ? "border-indigo-400/80 bg-indigo-500/25 font-semibold text-white"
                 : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white"
             }`}
           >
@@ -266,9 +266,9 @@ export function SiteBriefSection({
               disabled={loading}
               title={mOpt.desc}
               onClick={() => setMotionLevel(mOpt.id)}
-              className={`rounded-md border px-2 py-0.5 text-[10px] transition cursor-pointer ${
+              className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] transition ${
                 motionLevel === mOpt.id
-                  ? "border-cyan-400/80 bg-cyan-500/20 text-cyan-100 font-semibold"
+                  ? "border-cyan-400/80 bg-cyan-500/20 font-semibold text-cyan-100"
                   : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white"
               }`}
             >
@@ -286,9 +286,9 @@ export function SiteBriefSection({
               disabled={loading}
               title={pOpt.desc}
               onClick={() => setParallaxScope(pOpt.id)}
-              className={`rounded-md border px-2 py-0.5 text-[10px] transition cursor-pointer ${
+              className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] transition ${
                 parallaxScope === pOpt.id
-                  ? "border-violet-400/80 bg-violet-500/20 text-violet-100 font-semibold"
+                  ? "border-violet-400/80 bg-violet-500/20 font-semibold text-violet-100"
                   : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white"
               }`}
             >
@@ -299,7 +299,6 @@ export function SiteBriefSection({
 
         <div className="flex flex-wrap items-center gap-1">
           <span className="mr-1 text-[11px] text-slate-400">
-            {" "}
             Фоновые фото:
           </span>
           {BG_MEDIA_MODE_OPTIONS.map((bOpt) => (
@@ -309,9 +308,9 @@ export function SiteBriefSection({
               disabled={loading}
               title={bOpt.desc}
               onClick={() => setBgMediaMode(bOpt.id)}
-              className={`rounded-md border px-2 py-0.5 text-[10px] transition cursor-pointer ${
+              className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] transition ${
                 bgMediaMode === bOpt.id
-                  ? "border-amber-400/80 bg-amber-500/20 text-amber-100 font-semibold"
+                  ? "border-amber-400/80 bg-amber-500/20 font-semibold text-amber-100"
                   : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white"
               }`}
             >

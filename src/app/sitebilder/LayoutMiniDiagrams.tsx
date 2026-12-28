@@ -21,7 +21,7 @@ export function LayoutVariantDiagram({
     <svg
       viewBox="0 0 64 40"
       aria-hidden="true"
-      className="w-full h-9 rounded bg-[#070a12] border border-white/10"
+      className="w-full h-20 rounded bg-[#070a12] border border-white/10"
     >
       {variant === "auto" && (
         <>
@@ -222,7 +222,7 @@ export function HeaderArrangementDiagram({
     : "fill-slate-950 stroke-slate-700/80";
 
   return (
-    <svg viewBox="0 0 64 26" aria-hidden="true" className="w-full h-6 rounded">
+    <svg viewBox="0 0 64 26" aria-hidden="true" className="w-full h-14 rounded">
       {arrangement === "floating-pill" ? (
         <rect
           x="6"
@@ -339,7 +339,7 @@ export function FooterLayoutDiagram({
     : "fill-slate-950 stroke-slate-700/80";
 
   return (
-    <svg viewBox="0 0 64 32" aria-hidden="true" className="w-full h-7 rounded">
+    <svg viewBox="0 0 64 32" aria-hidden="true" className="w-full h-16 rounded">
       <rect
         x="2"
         y="2"

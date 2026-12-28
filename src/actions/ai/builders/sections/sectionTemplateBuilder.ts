@@ -1136,7 +1136,7 @@ function buildContactContent(
 
   if (displayMode === "contact-form") {
     contactSection.class = "contact-section";
-    contactSection.style = `${t.rootVarsDecl} --contact-bg: ${t.bg}; --contact-card-bg: ${t.surface}; --contact-title: ${t.title}; --contact-text: ${t.text}; --contact-accent: ${t.primary}; --contact-accent-hover: ${t.primaryHover}; --contact-on-accent: ${t.onPrimary}; --contact-border: ${t.border}; width: 100%; padding: 72px 20px; background-color: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; position: relative; box-sizing: border-box;`;
+    contactSection.style = `${t.rootVarsDecl} --contact-bg: ${t.bg}; --contact-card-bg: ${t.surface}; --contact-title: ${t.title}; --contact-text: ${t.text}; --contact-accent: ${t.primary}; --contact-accent-hover: ${t.primaryHover}; --contact-on-accent: ${t.onPrimary}; --contact-border: ${t.border}; width: 100%; padding: 72px 0px; background-color: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; position: relative; box-sizing: border-box;`;
 
     const titleEl = findNodeByClass(
       contactSection.children || [],

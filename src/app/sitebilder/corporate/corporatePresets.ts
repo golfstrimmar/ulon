@@ -19,16 +19,28 @@ import type {
   ContentBlockType,
   ContentDisplayMode,
 } from "@/actions/ai/builders/content/contentTypes";
+import type {
+  EcommerceBlockType,
+  EcommerceDisplayMode,
+} from "@/actions/ai/builders/ecommerce/ecommerceTypes";
 import {
   LANDING_BLOCK_CATALOG,
   type TopicPresetChip,
 } from "../aiSiteBuilderPresets";
 import { CONTENT_BLOCK_CATALOG } from "../content/contentPresets";
+import { ECOMMERCE_BLOCK_CATALOG } from "../ecommerce/ecommercePresets";
+import type { SkeletonZoneRole } from "../skeletons/pageSkeletonPresets";
 
-export type WorkspaceBlockType = CorporateWorkspaceBlockType | ContentBlockType;
+export type WorkspaceBlockType =
+  | CorporateWorkspaceBlockType
+  | ContentBlockType
+  | EcommerceBlockType;
 
 export type CorporateBlockCategory =
-  "chrome" | "company" | "portfolio" | "people";
+  | "chrome"
+  | "company"
+  | "portfolio"
+  | "people";
 
 export interface CorporateCategoryMeta {
   id: CorporateBlockCategory;
@@ -325,9 +337,14 @@ export function isNativeCorporateBlockType(
 export interface CorporateBlueprintItem {
   uid: string;
   type: WorkspaceBlockType;
-  sourceSection: "corporate" | "landing" | "content";
+  sourceSection: "corporate" | "landing" | "content" | "ecommerce";
+  zoneRole?: SkeletonZoneRole;
   layoutVariant: SectionLayoutVariant;
-  displayMode: CorporateDisplayMode | ContentDisplayMode | SectionDisplayMode;
+  displayMode:
+    | CorporateDisplayMode
+    | ContentDisplayMode
+    | EcommerceDisplayMode
+    | SectionDisplayMode;
   heroAsSlider?: boolean;
   headerOptions?: HeaderBuilderOptions;
   footerOptions?: FooterBuilderOptions;
@@ -335,6 +352,17 @@ export interface CorporateBlueprintItem {
 }
 
 let corpUidCounter = 0;
+
+function inferDefaultZoneRole(type: WorkspaceBlockType): SkeletonZoneRole {
+  if (type === "header" || type === "ecom-header") return "header";
+  if (type === "footer") return "footer";
+  if (type === "hero" || type === "corp-hero" || type === "docs-hero" || type === "ecom-hero") {
+    return "hero";
+  }
+  const ecomMeta = ECOMMERCE_BLOCK_CATALOG.find((b) => b.type === type);
+  if (ecomMeta) return ecomMeta.defaultZoneRole;
+  return "main";
+}
 
 export function createCorporateBlueprintBlock(
   type: WorkspaceBlockType,
@@ -345,8 +373,12 @@ export function createCorporateBlueprintBlock(
   const contentMeta = corpMeta
     ? undefined
     : CONTENT_BLOCK_CATALOG.find((b) => b.type === type);
-  const landingMeta =
+  const ecomMeta =
     corpMeta || contentMeta
+      ? undefined
+      : ECOMMERCE_BLOCK_CATALOG.find((b) => b.type === type);
+  const landingMeta =
+    corpMeta || contentMeta || ecomMeta
       ? undefined
       : LANDING_BLOCK_CATALOG.find((b) => b.type === type);
 
@@ -357,17 +389,22 @@ export function createCorporateBlueprintBlock(
       ? "corporate"
       : contentMeta
         ? "content"
-        : "landing",
+        : ecomMeta
+          ? "ecommerce"
+          : "landing",
+    zoneRole: overrides.zoneRole ?? inferDefaultZoneRole(type),
     layoutVariant:
       overrides.layoutVariant ??
       corpMeta?.defaultLayout ??
       contentMeta?.defaultLayout ??
+      ecomMeta?.defaultLayout ??
       landingMeta?.defaultLayout ??
       "auto",
     displayMode:
       overrides.displayMode ??
       corpMeta?.defaultDisplayMode ??
       contentMeta?.defaultDisplayMode ??
+      ecomMeta?.defaultDisplayMode ??
       landingMeta?.defaultDisplayMode ??
       "default",
     heroAsSlider: type === "hero" ? Boolean(overrides.heroAsSlider) : undefined,

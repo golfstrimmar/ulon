@@ -2,6 +2,7 @@
 
 import React, { useRef, useEffect, useState, useCallback } from "react";
 import { usePreviewResize } from "@/app/plaza/components/PreviewArea/hooks/usePreviewResize";
+import { DEVICE_PRESETS } from "@/app/plaza/components/PreviewArea/types/breakpoints";
 
 interface ExportPreviewProps {
   previewDoc: string;
@@ -72,6 +73,20 @@ export default function ExportPreview({ previewDoc }: ExportPreviewProps) {
       : bp?.width ?? "100%";
   const displayHeight = customHeight ?? iframeHeight;
 
+  const activeDeviceId =
+    activeWidth === "Custom" && customWidth !== null && customHeight !== null
+      ? (DEVICE_PRESETS.find(
+          (d) => d.width === customWidth && d.height === customHeight,
+        )?.id ?? "")
+      : "";
+
+  const handleDeviceSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const device = DEVICE_PRESETS.find((d) => d.id === e.target.value);
+    if (!device) return;
+    setCustomWidth(device.width);
+    setCustomHeight(device.height);
+  };
+
   return (
     <div className="flex flex-col h-full">
       {/* Мини-тулбар */}
@@ -89,10 +104,8 @@ export default function ExportPreview({ previewDoc }: ExportPreviewProps) {
               type="button"
               onClick={() => {
                 setActiveWidth(b.label);
-                if (b.label === "Full") {
-                  setCustomWidthState(null);
-                  setCustomHeightState(null);
-                }
+                setCustomWidthState(null);
+                setCustomHeightState(null);
               }}
               className={`text-[10px] font-mono px-2 py-1 rounded border transition cursor-pointer ${
                 activeWidth === b.label
@@ -103,7 +116,27 @@ export default function ExportPreview({ previewDoc }: ExportPreviewProps) {
               {b.icon} {b.label}
             </button>
           ))}
-          {activeWidth === "Custom" && customWidth !== null && (
+          <select
+            value={activeDeviceId}
+            onChange={handleDeviceSelect}
+            title="Popular device presets"
+            aria-label="Popular device presets"
+            className={`text-[10px] font-mono px-2 py-1 rounded border transition cursor-pointer focus:outline-none focus:border-indigo-500 ${
+              activeDeviceId
+                ? "bg-indigo-600/30 border-indigo-500/60 text-indigo-300"
+                : "bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            <option value="" disabled className="bg-zinc-900 text-zinc-400">
+              📱 Devices
+            </option>
+            {DEVICE_PRESETS.map((d) => (
+              <option key={d.id} value={d.id} className="bg-zinc-900 text-zinc-100">
+                {d.name}
+              </option>
+            ))}
+          </select>
+          {activeWidth === "Custom" && customWidth !== null && !activeDeviceId && (
             <span className="text-[10px] font-mono px-2 py-1 rounded border bg-indigo-600/30 border-indigo-500/60 text-indigo-300">
               ⚙ {customWidth}px
             </span>
