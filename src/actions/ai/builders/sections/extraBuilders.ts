@@ -154,7 +154,7 @@ export function buildLogosContent(
       text: "",
       class: "ai-logos__grid",
       style:
-        "display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 16px; width: 100%; align-items: stretch;",
+        "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr)); gap: 16px; width: 100%; align-items: stretch;",
       attributes: {},
       children: items.map((item, idx) => makeLogoTile(item, idx)),
     },
@@ -616,7 +616,7 @@ export function buildIntegrationsContent(
     class: "ai-integrations__grid",
     style: isBento
       ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; @media (max-width: 1023px) { grid-template-columns: 1fr; }"
-      : "display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; width: 100%;",
+      : "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 16px; width: 100%;",
     attributes: {},
     children: items.map((item, idx) => {
       const card = makeCardNode(
@@ -823,7 +823,7 @@ export function buildRoadmapContent(
         text: "",
         class: "ai-roadmap__row",
         style:
-          "display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; width: 100%;",
+          "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 18px; width: 100%;",
         attributes: {},
         children: items.map((item, idx) => {
           const card = makeCardNode(
@@ -957,7 +957,7 @@ export function buildBlogContent(
       text: "",
       class: "ai-blog__grid",
       style:
-        "display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 22px; width: 100%;",
+        "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 22px; width: 100%;",
       attributes: {},
       children: items.map((article, idx) => {
         const card = makeCardNode(
@@ -1236,7 +1236,7 @@ export function buildCountdownContent(
     text: "",
     class: "ai-countdown__timer",
     style:
-      "display: grid; grid-template-columns: repeat(4, minmax(64px, 1fr)); gap: 12px; width: 100%; max-width: 440px;",
+      "display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 440px; @media (max-width: 479px) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }",
     attributes: { "data-deadline-days": String(days) },
     children: units.map((u) => ({
       tag: "div",

@@ -354,7 +354,7 @@ export function buildDocsHeroSection(params: {
   const titleNode = cloneNodes(h1Json)[0];
   titleNode.class = "content-hero__title";
   titleNode.text = plan.title;
-  titleNode.style = `margin: 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeDisplay}; line-height: 1.08; font-weight: 800; letter-spacing: -0.025em; color: ${t.title}; max-width: 780px; @media (max-width: 767px) { font-size: ${t.sizeH1}; }`;
+  titleNode.style = `margin: 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeDisplay}; line-height: 1.08; font-weight: 800; letter-spacing: -0.025em; color: ${t.title}; max-width: 780px; overflow-wrap: break-word; @media (max-width: 767px) { font-size: ${t.sizeH1}; } @media (max-width: 479px) { font-size: min(${t.sizeH1}, 1.85rem); }`;
 
   const subtitleNode = cloneNodes(pJson)[0];
   subtitleNode.class = "content-hero__subtitle";
@@ -920,7 +920,7 @@ export function buildFeaturedEditorialContent(
       text: "",
       class: "content-editorial__feed-grid",
       style:
-        "display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 20px; width: 100%;",
+        "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 20px; width: 100%;",
       attributes: {},
       children: items.slice(0, 6).map((item, idx) => {
         const catSlug = (item.category || item.tag || "Article")
@@ -1271,7 +1271,7 @@ export function buildArticleReaderContent(
 
     root.class =
       `swiper-indicator-numbers content-reader__chapters ${t.themeClass}`.trim();
-    root.style = `${t.rootVarsDecl} --numbers-slider-bg: ${t.bg}; --numbers-slider-surface: ${t.surface}; --numbers-slider-surface-alt: ${t.surfaceAlt}; --numbers-slider-text: ${t.title}; --numbers-slider-muted: ${t.text}; --numbers-slider-border: ${t.border}; --numbers-slider-accent: ${t.primary}; --numbers-slider-accent-hover: ${t.primaryHover}; --numbers-slider-on-accent: ${t.onPrimary}; --numbers-slider-arrow-bg: ${t.surfaceAlt}; position: relative; padding: 36px 76px; width: 100%; box-sizing: border-box; background-color: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; @media (max-width: 640px) { padding: 24px 48px; }`;
+    root.style = `${t.rootVarsDecl} --numbers-slider-bg: ${t.bg}; --numbers-slider-surface: ${t.surface}; --numbers-slider-surface-alt: ${t.surfaceAlt}; --numbers-slider-text: ${t.title}; --numbers-slider-muted: ${t.text}; --numbers-slider-border: ${t.border}; --numbers-slider-accent: ${t.primary}; --numbers-slider-accent-hover: ${t.primaryHover}; --numbers-slider-on-accent: ${t.onPrimary}; --numbers-slider-arrow-bg: ${t.surfaceAlt}; position: relative; padding: 36px 76px; width: 100%; box-sizing: border-box; background-color: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; @media (max-width: 640px) { padding: 24px 48px; } @media (max-width: 479px) { padding: 20px 36px; }`;
 
     const wrapper = findNodeByClass(root.children || [], "swiper-wrapper");
     const tplSlide = wrapper?.children?.[0];
@@ -1283,7 +1283,7 @@ export function buildArticleReaderContent(
           "numbers-slider__card",
         );
         if (card) {
-          card.style = `height: 100%; min-height: 240px; padding: 30px; background-color: ${t.surface}; color: ${t.title}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;`;
+          card.style = `height: 100%; min-height: 240px; padding: 30px; background-color: ${t.surface}; color: ${t.title}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; @media (max-width: 479px) { padding: 20px 16px; }`;
           card.children = [
             {
               tag: "span",
@@ -1723,7 +1723,7 @@ export function buildDocsSidebarGuideContent(
         text: "",
         class: "content-docs__callouts",
         style:
-          "display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; width: 100%;",
+          "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px; width: 100%;",
         attributes: {},
         children: pages.map((item) => {
           const accent = toneColor(item.calloutType);
@@ -1840,7 +1840,7 @@ export function buildDocsSidebarGuideContent(
 
   const tabsG = findNodeByClass(rootWrapper.children || [], "tabsG")!;
   tabsG.class = "tabsG _has-active";
-  tabsG.style = `background-color: ${t.surface}; color: ${t.title}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; display: flex; width: 100%; max-width: 100%; overflow: hidden; box-sizing: border-box; @media (max-width: 767px) { flex-direction: column; } .tabsG__nav { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 14px; min-width: 230px; background-color: ${t.surfaceAlt}; border-right: ${t.borderWidth} solid ${t.border}; flex-shrink: 0; box-sizing: border-box; @media (max-width: 767px) { flex-direction: row; flex-wrap: wrap; min-width: 0; border-right: none; border-bottom: ${t.borderWidth} solid ${t.border}; } } .tabsG__btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; border: ${t.borderWidth} solid transparent; border-radius: ${t.radiusBtn}; background: transparent; cursor: pointer; font-family: ${t.fontDisplay}; font-size: ${t.sizeSm}; font-weight: 600; line-height: 1.3; color: ${t.text}; white-space: nowrap; text-align: left; user-select: none; box-sizing: border-box; transition: all 0.2s ease; @media (max-width: 767px) { width: auto; } &:hover { color: ${t.title}; background-color: ${t.accentSubtle}; } &._is-active { color: ${t.onPrimary}; background-color: ${t.primary}; border-color: ${t.primary}; } } .tabsG__content { background: transparent; padding: 26px; flex: 1 1 auto; min-width: 0; box-sizing: border-box; } .tabsG__pane { display: none; overflow: hidden; height: 0; opacity: 0; font-family: ${t.fontBody}; color: ${t.title}; transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease; box-sizing: border-box; &._is-active { display: block; height: auto; opacity: 1; overflow: visible; } }`;
+  tabsG.style = `background-color: ${t.surface}; color: ${t.title}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; display: flex; width: 100%; max-width: 100%; overflow: hidden; box-sizing: border-box; @media (max-width: 767px) { flex-direction: column; } .tabsG__nav { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 14px; min-width: 230px; background-color: ${t.surfaceAlt}; border-right: ${t.borderWidth} solid ${t.border}; flex-shrink: 0; box-sizing: border-box; @media (max-width: 767px) { flex-direction: row; flex-wrap: wrap; min-width: 0; border-right: none; border-bottom: ${t.borderWidth} solid ${t.border}; } @media (max-width: 479px) { padding: 10px; } } .tabsG__btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; border: ${t.borderWidth} solid transparent; border-radius: ${t.radiusBtn}; background: transparent; cursor: pointer; font-family: ${t.fontDisplay}; font-size: ${t.sizeSm}; font-weight: 600; line-height: 1.3; color: ${t.text}; white-space: nowrap; text-align: left; user-select: none; box-sizing: border-box; transition: all 0.2s ease; @media (max-width: 767px) { width: auto; } @media (max-width: 479px) { white-space: normal; word-break: break-word; padding: 8px 12px; } &:hover { color: ${t.title}; background-color: ${t.accentSubtle}; } &._is-active { color: ${t.onPrimary}; background-color: ${t.primary}; border-color: ${t.primary}; } } .tabsG__content { background: transparent; padding: 26px; flex: 1 1 auto; min-width: 0; box-sizing: border-box; @media (max-width: 479px) { padding: 16px; } } .tabsG__pane { display: none; overflow: hidden; height: 0; opacity: 0; font-family: ${t.fontBody}; color: ${t.title}; transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease; box-sizing: border-box; &._is-active { display: block; height: auto; opacity: 1; overflow: visible; } }`;
 
   const nav = findNodeByClass(tabsG.children || [], "tabsG__nav")!;
   const content = findNodeByClass(tabsG.children || [], "tabsG__content")!;

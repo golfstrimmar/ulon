@@ -560,7 +560,7 @@ function buildOfficesContactContent(
 
   formNode.class = "contact-form corp-contact__form";
   formNode.attributes = { action: "#", method: "post" };
-  formNode.style = `${contactVars} display: flex; flex-direction: column; gap: 16px; width: 100%; min-width: 0; margin: 0; text-align: left; background: ${t.surface}; padding: 28px; border-radius: 2px; border: ${t.borderWidth} solid ${t.border}; border-top: 3px solid ${t.primary}; box-sizing: border-box;`;
+  formNode.style = `${contactVars} display: flex; flex-direction: column; gap: 16px; width: 100%; min-width: 0; margin: 0; text-align: left; background: ${t.surface}; padding: 28px; border-radius: 2px; border: ${t.borderWidth} solid ${t.border}; border-top: 3px solid ${t.primary}; box-sizing: border-box; @media (max-width: 479px) { padding: 20px 16px; }`;
 
   const fieldsets = findAllNodesByClass(
     formNode.children || [],

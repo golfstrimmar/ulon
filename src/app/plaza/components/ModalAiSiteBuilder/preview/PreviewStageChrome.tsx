@@ -6,7 +6,7 @@ import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/th
 import type { PreviewDevice } from "./previewPrimitives";
 
 /**
- * Scales a virtual 1040px (desktop) or 375px (mobile) stage proportionally
+ * Scales a virtual 1040px (desktop) or 320px (mobile) stage proportionally
  * to fit the available container width using ResizeObserver.
  */
 export function ScaledStageFrame({
@@ -30,7 +30,7 @@ export function ScaledStageFrame({
 }) {
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
-  const virtualWidth = device === "mobile" ? 375 : 1040;
+  const virtualWidth = device === "mobile" ? 320 : 1040;
   const [outerWidth, setOuterWidth] = useState(initialOuterWidth);
   const [innerHeight, setInnerHeight] = useState(initialInnerHeight);
 
@@ -108,7 +108,7 @@ export function DeviceToggle({
       <button
         type="button"
         onClick={() => onChange("mobile")}
-        title="Mobile (375px)"
+        title="Mobile (320px)"
         className={`rounded cursor-pointer transition ${
           compact ? "px-1.5 py-0.5" : "px-2.5 py-1"
         } ${
@@ -192,7 +192,7 @@ export function PreviewZoomModal({
           <div className="p-6 bg-[#060910]">
             <div
               className={`mx-auto overflow-hidden rounded-xl border border-white/15 shadow-2xl ${
-                device === "mobile" ? "w-[375px]" : "w-full max-w-[1040px]"
+                device === "mobile" ? "w-[320px] max-w-full" : "w-full max-w-[1040px]"
               }`}
             >
               {children}

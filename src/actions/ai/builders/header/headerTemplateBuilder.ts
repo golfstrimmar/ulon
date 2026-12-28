@@ -204,7 +204,7 @@ export function buildHeaderFromTemplates(params: {
 
   let mainWrapChildren: HtmlNode[] = [];
   let mainWrapStyle =
-    "display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; position: relative;";
+    "display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; position: relative; @media screen and (max-width: 479px) { gap: 10px; }";
 
   if (isMenuLeft) {
     const leftCluster: HtmlNode[] = [];
@@ -272,7 +272,7 @@ export function buildHeaderFromTemplates(params: {
   }
 
   if (isFloatingPill) {
-    mainWrapStyle = `display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 10px 22px; background: ${headerBg}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radiusBtn}; box-shadow: ${t.shadow}; ${t.backdropCss} position: relative; box-sizing: border-box;`;
+    mainWrapStyle = `display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 10px 22px; background: ${headerBg}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radiusBtn}; box-shadow: ${t.shadow}; ${t.backdropCss} position: relative; box-sizing: border-box; @media screen and (max-width: 479px) { padding: 10px 14px; gap: 10px; }`;
   }
 
   const mainContainer = cloneNodes([containerTpl])[0];

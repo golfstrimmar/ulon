@@ -174,7 +174,10 @@ export function makeHeadingNode(
   className: string,
   style: string,
 ): HtmlNode {
-  return { tag, text, class: className, style, attributes: {}, children: [] };
+  const safeStyle = /overflow-wrap\s*:/i.test(style)
+    ? style
+    : `${style}${style && !style.trim().endsWith(";") ? ";" : ""} overflow-wrap: break-word;`;
+  return { tag, text, class: className, style: safeStyle, attributes: {}, children: [] };
 }
 
 export function makeParagraphNode(

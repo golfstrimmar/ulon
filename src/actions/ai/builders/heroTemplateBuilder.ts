@@ -539,7 +539,7 @@ export function buildHeroFromTemplates({
   const titleTemplate = cloneNodes(h1Json)[0];
   titleTemplate.class = "ai-hero__title hero__title";
   titleTemplate.text = plan.title;
-  titleTemplate.style = `margin: 0; max-width: 760px; font-family: ${t.fontDisplay}; font-size: ${t.sizeDisplay}; line-height: ${t.lhHeading}; font-weight: 800; color: ${t.title}; @media (max-width: 767px) { font-size: ${t.sizeH1}; }`;
+  titleTemplate.style = `margin: 0; max-width: 760px; font-family: ${t.fontDisplay}; font-size: ${t.sizeDisplay}; line-height: ${t.lhHeading}; font-weight: 800; color: ${t.title}; overflow-wrap: break-word; @media (max-width: 767px) { font-size: ${t.sizeH1}; } @media (max-width: 479px) { font-size: min(${t.sizeH1}, 1.85rem); }`;
 
   const subtitleTemplate = cloneNodes(pJson)[0];
   subtitleTemplate.class = "ai-hero__subtitle hero__subtitle";
@@ -810,7 +810,7 @@ export function buildHeroFromTemplates({
             slideTitle.class = "ai-hero__slider-title";
             slideTitle.text = slidePlan.title;
             slideTitle.children = [];
-            slideTitle.style = `margin: 0; max-width: 620px; color: ${t.title}; font-family: ${t.fontDisplay}; font-size: ${t.sizeDisplay}; line-height: ${t.lhHeading}; font-weight: 800; @media (max-width: 767px) { font-size: ${t.sizeH1}; }`;
+            slideTitle.style = `margin: 0; max-width: 620px; color: ${t.title}; font-family: ${t.fontDisplay}; font-size: ${t.sizeDisplay}; line-height: ${t.lhHeading}; font-weight: 800; overflow-wrap: break-word; @media (max-width: 767px) { font-size: ${t.sizeH1}; } @media (max-width: 479px) { font-size: min(${t.sizeH1}, 1.85rem); }`;
 
             const slideSubtitle = cloneNodes(pJson)[0];
             slideSubtitle.class = "ai-hero__slider-subtitle";
@@ -980,7 +980,7 @@ export function buildHeroFromTemplates({
       tag: "div",
       text: "",
       class: "ai-hero__wrap",
-      style: `position: relative; z-index: 2; width: 100%; margin: 0 auto; ${containerLayoutCss}${floatingCardCss} @media (max-width: 1023px) { display: flex; flex-direction: column; gap: 32px;${isFloatingCard ? " padding: 32px 20px;" : ""} }`,
+      style: `position: relative; z-index: 2; width: 100%; margin: 0 auto; ${containerLayoutCss}${floatingCardCss} @media (max-width: 1023px) { display: flex; flex-direction: column; gap: 32px;${isFloatingCard ? " padding: 32px 20px;" : ""} } @media (max-width: 479px) {${isFloatingCard ? " padding: 24px 14px;" : ""} gap: 24px; }`,
       attributes: {},
       children: isSplit
         ? layoutVariant === "split-right"

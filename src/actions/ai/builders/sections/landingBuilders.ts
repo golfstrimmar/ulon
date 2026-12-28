@@ -415,7 +415,7 @@ export function buildStatsContent(
       ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; width: 100%; @media (max-width: 1023px) { grid-template-columns: 1fr; }"
       : isStacked
         ? "display: flex; flex-direction: column; gap: 14px; width: 100%;"
-        : "display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; width: 100%;",
+        : "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 18px; width: 100%;",
     attributes: {},
     children: items.map((item, idx) => {
       const isWide = isBento && (idx === 0 || idx === 3);
@@ -516,7 +516,7 @@ export function buildRatingsContent(
       ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; width: 100%; @media (max-width: 1023px) { grid-template-columns: 1fr; }"
       : isStacked
         ? "display: flex; flex-direction: column; gap: 14px; width: 100%;"
-        : "display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; width: 100%;",
+        : "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 18px; width: 100%;",
     attributes: {},
     children: items.map((item, idx) => {
       const isWide = isBento && idx === 0;
@@ -910,7 +910,7 @@ export function buildServicesContent(
       ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 1023px) { grid-template-columns: 1fr; }"
       : isStacked
         ? "display: flex; flex-direction: column; gap: 16px; width: 100%;"
-        : "display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; width: 100%;",
+        : "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 20px; width: 100%;",
     attributes: {},
     children: items.slice(0, 6).map((item, idx) => {
       const isWide = isBento && (idx === 0 || idx === 3);
@@ -1074,7 +1074,7 @@ export function buildStepsContent(
       ? "display: flex; flex-direction: column; gap: 16px; width: 100%;"
       : isBento
         ? "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 767px) { grid-template-columns: 1fr; }"
-        : "display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; width: 100%;",
+        : "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 20px; width: 100%;",
     attributes: {},
     children: items.map((item, idx) => {
       const card = makeCardNode(
@@ -1788,7 +1788,7 @@ export function buildTeamContent(
     text: "",
     class: "ai-team__grid",
     style:
-      "display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; width: 100%;",
+      "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px; width: 100%;",
     attributes: {},
     children: items.map((member, idx) => {
       const card = makeCardNode(

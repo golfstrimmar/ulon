@@ -178,7 +178,7 @@ function buildFeaturesContent(
       ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 1023px) { grid-template-columns: 1fr; }"
       : isRow
         ? "display: flex; flex-direction: column; gap: 16px; width: 100%;"
-        : "display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; width: 100%;",
+        : "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 20px; width: 100%;",
     attributes: {},
     children: items.map((item, idx) => {
       const isWide = isBento && (idx === 0 || idx === 3);
@@ -294,7 +294,7 @@ function buildPricingContent(
       class: "ai-pricing__grid",
       style: isAlternating
         ? "display: flex; flex-direction: column; gap: 16px; width: 100%;"
-        : "display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; width: 100%; align-items: stretch;",
+        : "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 22px; width: 100%; align-items: stretch;",
       attributes: {},
       children: plan.items.slice(0, 4).map((tier) => {
         const card = makeCardNode(
@@ -932,7 +932,7 @@ function buildTestimonialsContent(
         ? "display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 1023px) { grid-template-columns: 1fr; }"
         : isRow
           ? "display: flex; flex-direction: column; gap: 16px; width: 100%;"
-          : "display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; width: 100%;",
+          : "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 20px; width: 100%;",
       attributes: {},
       children: items.slice(0, 4).map((review, idx) => {
         const isWide = isBento && idx === 0;
@@ -968,7 +968,7 @@ function hydrateContactFormNode(
 
   formNode.class = "contact-form ai-contact__form";
   formNode.attributes = { action: "#", method: "post" };
-  formNode.style = `${contactVars} display: flex; flex-direction: column; gap: 16px; width: 100%; min-width: 0; ${maxWidthCss} margin: 0 auto; text-align: left; background: ${t.surface}; padding: 32px; border-radius: ${t.radius}; border: ${t.borderWidth} solid ${t.border}; box-shadow: ${t.shadow}; ${t.backdropCss} box-sizing: border-box;`;
+  formNode.style = `${contactVars} display: flex; flex-direction: column; gap: 16px; width: 100%; min-width: 0; ${maxWidthCss} margin: 0 auto; text-align: left; background: ${t.surface}; padding: 32px; border-radius: ${t.radius}; border: ${t.borderWidth} solid ${t.border}; box-shadow: ${t.shadow}; ${t.backdropCss} box-sizing: border-box; @media (max-width: 479px) { padding: 20px 16px; }`;
 
   const fieldsets = findAllNodesByClass(
     formNode.children || [],
@@ -1203,7 +1203,7 @@ function buildContactContent(
   if (isSplitContacts) {
     const infoCard = makeCardNode(
       "ai-contact__info-card",
-      `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 32px; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; gap: 16px; box-shadow: ${t.shadow};`,
+      `background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 32px; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; gap: 16px; box-shadow: ${t.shadow}; @media (max-width: 479px) { padding: 20px 16px; }`,
     );
     infoCard.children = [
       makeHeadingNode(

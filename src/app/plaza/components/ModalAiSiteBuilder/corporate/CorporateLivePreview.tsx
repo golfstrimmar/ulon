@@ -1631,7 +1631,7 @@ export function CorporateFullPagePreview({
     <ScaledStageFrame
       device={device}
       theme={theme}
-      initialOuterWidth={device === "mobile" ? 375 : 1040}
+      initialOuterWidth={device === "mobile" ? 320 : 1040}
       initialInnerHeight={400}
       minScale={0.2}
       minHeight={120}
@@ -1744,7 +1744,7 @@ export function CorporateFullPagePreview({
           <div
             className={`overflow-hidden rounded-xl border border-white/15 shadow-2xl ${
               device === "mobile"
-                ? "w-[375px] max-w-full"
+                ? "w-[320px] max-w-full"
                 : "w-full max-w-[1040px]"
             }`}
           >

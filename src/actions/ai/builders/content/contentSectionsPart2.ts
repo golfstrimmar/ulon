@@ -79,7 +79,7 @@ function buildChangelogReleasesContent(
 
     root.class =
       `swiper-indicator-ellipsis content-changelog__slider ${t.themeClass}`.trim();
-    root.style = `${t.rootVarsDecl} --ellipsis-slider-bg: ${t.bg}; --ellipsis-slider-surface: ${t.surface}; --ellipsis-slider-surface-alt: ${t.surfaceAlt}; --ellipsis-slider-text: ${t.title}; --ellipsis-slider-muted: ${t.text}; --ellipsis-slider-border: ${t.border}; --ellipsis-slider-accent: ${t.primary}; --ellipsis-slider-accent-hover: ${t.primaryHover}; --ellipsis-slider-on-accent: ${t.onPrimary}; --ellipsis-slider-arrow-bg: ${t.surfaceAlt}; position: relative; padding: 32px 76px; width: 100%; box-sizing: border-box; background-color: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; @media (max-width: 640px) { padding: 24px 48px; }`;
+    root.style = `${t.rootVarsDecl} --ellipsis-slider-bg: ${t.bg}; --ellipsis-slider-surface: ${t.surface}; --ellipsis-slider-surface-alt: ${t.surfaceAlt}; --ellipsis-slider-text: ${t.title}; --ellipsis-slider-muted: ${t.text}; --ellipsis-slider-border: ${t.border}; --ellipsis-slider-accent: ${t.primary}; --ellipsis-slider-accent-hover: ${t.primaryHover}; --ellipsis-slider-on-accent: ${t.onPrimary}; --ellipsis-slider-arrow-bg: ${t.surfaceAlt}; position: relative; padding: 32px 76px; width: 100%; box-sizing: border-box; background-color: ${t.bg}; color: ${t.title}; font-family: ${t.fontBody}; @media (max-width: 640px) { padding: 24px 48px; } @media (max-width: 479px) { padding: 20px 36px; }`;
 
     const wrapper = findNodeByClass(root.children || [], "swiper-wrapper");
     const tplSlide = wrapper?.children?.[0];
@@ -189,7 +189,7 @@ function buildChangelogReleasesContent(
         text: "",
         class: "content-changelog__cards",
         style:
-          "display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; width: 100%;",
+          "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px; width: 100%;",
         attributes: {},
         children: items.map((rel, idx) => {
           const accent = changeColor(rel.category || rel.tag);
@@ -459,7 +459,7 @@ function buildCourseCurriculumContent(
         text: "",
         class: "content-course__tracks",
         style:
-          "display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; width: 100%;",
+          "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 18px; width: 100%;",
         attributes: {},
         children: modules.map((mod, idx) => ({
           tag: "div",
@@ -760,7 +760,7 @@ function buildKnowledgeCategoriesContent(
         text: "",
         class: "content-kb__hover-grid",
         style:
-          "display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; width: 100%; align-items: start;",
+          "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; width: 100%; align-items: start;",
         attributes: {},
         children: nodes,
       },
@@ -817,7 +817,7 @@ function buildKnowledgeCategoriesContent(
       text: "",
       class: "content-kb__grid",
       style:
-        "display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; width: 100%;",
+        "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px; width: 100%;",
       attributes: {},
       children: items.map((cat) => ({
         tag: "div",
@@ -1059,7 +1059,7 @@ function buildAuthorDispatchContent(
       text: "",
       class: "content-authors__grid",
       style:
-        "display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; width: 100%;",
+        "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 18px; width: 100%;",
       attributes: {},
       children: authors.map((writer, idx) => ({
         tag: "div",

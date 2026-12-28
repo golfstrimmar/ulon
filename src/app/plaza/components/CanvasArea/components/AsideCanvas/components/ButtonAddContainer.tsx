@@ -1,3 +1,4 @@
+// @file: src/app/plaza/components/ButtonAddContainer.tsx
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -16,6 +17,7 @@ export default function ButtonAddContainer() {
   const [mounted, setMounted] = useState(false);
   const [maxWidth, setMaxWidth] = useState<number>(1790);
   const [vwOffset, setVwOffset] = useState<number>(40);
+  const [sidePadding, setSidePadding] = useState<number>(10);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -30,15 +32,29 @@ export default function ButtonAddContainer() {
         if (!active || !scss) return;
         const snippet = extractClassSnippet(scss, "container");
         if (!snippet) return;
+
         const maxWMatch = /max-width:\s*(\d+)px/i.exec(snippet);
         if (maxWMatch) {
           const parsed = parseInt(maxWMatch[1], 10);
-          if (!isNaN(parsed)) setMaxWidth(Math.max(320, Math.min(2560, parsed)));
+          if (!isNaN(parsed)) {
+            setMaxWidth(Math.max(320, Math.min(2560, parsed)));
+          }
         }
+
         const vwMatch = /calc\(\s*100vw\s*-\s*(\d+)px\s*\)/i.exec(snippet);
         if (vwMatch) {
           const parsed = parseInt(vwMatch[1], 10);
-          if (!isNaN(parsed)) setVwOffset(Math.max(0, Math.min(200, parsed)));
+          if (!isNaN(parsed)) {
+            setVwOffset(Math.max(0, Math.min(200, parsed)));
+          }
+        }
+
+        const padMatch = /padding-(?:left|right):\s*(\d+)px/i.exec(snippet);
+        if (padMatch) {
+          const parsed = parseInt(padMatch[1], 10);
+          if (!isNaN(parsed)) {
+            setSidePadding(Math.max(0, Math.min(100, parsed)));
+          }
         }
       })
       .catch(() => {});
@@ -46,6 +62,22 @@ export default function ButtonAddContainer() {
       active = false;
     };
   }, [isOpen]);
+
+  const mediaBreakpoint = maxWidth + vwOffset;
+
+  const fullSnippet = [
+    ".container {",
+    `  max-width: ${maxWidth}px;`,
+    "  margin: 0 auto;",
+    `  width: calc(100vw - ${vwOffset}px);`,
+    "  box-sizing: border-box;",
+    `  @media (max-width: ${mediaBreakpoint}px) {`,
+    "    width: 100%;",
+    `    padding-right: ${sidePadding}px;`,
+    `    padding-left: ${sidePadding}px;`,
+    "  }",
+    "}",
+  ].join("\n");
 
   const handleSaveContainer = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -55,7 +87,6 @@ export default function ButtonAddContainer() {
     try {
       const store = useCanvasStore.getState();
       const currentScss = (await getGlobalScss().catch(() => "")) || "";
-      const fullSnippet = `.container {\n  max-width: ${maxWidth}px;\n  margin: 0 auto;\n  width: calc(100vw - ${vwOffset}px);\n}`;
       const nextScss = updateClassInGlobalScss(
         currentScss,
         "container",
@@ -194,14 +225,34 @@ export default function ButtonAddContainer() {
                 </div>
               </div>
 
-              {/* Превью CSS */}
-              <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 font-mono text-[11px] text-emerald-400 leading-relaxed">
-                <div>.container {"{"}</div>
-                <div className="pl-3">max-width: {maxWidth}px;</div>
-                <div className="pl-3">margin: 0 auto;</div>
-                <div className="pl-3">width: calc(100vw - {vwOffset}px);</div>
-                <div>{"}"}</div>
+              {/* Боковые отступы при <= maxWidth + vwOffset */}
+              <div className="flex items-center justify-between text-xs font-mono">
+                <span className="text-zinc-400">
+                  padding &lt;= {mediaBreakpoint}px:
+                </span>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={2}
+                    value={sidePadding}
+                    onChange={(e) => {
+                      const v = parseInt(e.target.value, 10);
+                      if (!isNaN(v)) {
+                        setSidePadding(Math.max(0, Math.min(100, v)));
+                      }
+                    }}
+                    className="w-16 bg-zinc-950 border border-zinc-700 focus:border-blue-500 rounded-lg px-2 py-0.5 text-right text-xs font-mono text-zinc-200 outline-none"
+                  />
+                  <span className="text-zinc-500">px</span>
+                </div>
               </div>
+
+              {/* Превью SCSS */}
+              <pre className="bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 font-mono text-[11px] text-emerald-400 leading-relaxed overflow-x-auto m-0">
+                {fullSnippet}
+              </pre>
 
               <div className="flex items-center justify-end gap-2 pt-1 border-t border-zinc-800">
                 <button

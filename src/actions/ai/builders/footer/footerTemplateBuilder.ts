@@ -110,7 +110,7 @@ export function buildFooterFromTemplates(params: {
       tag: "div",
       text: "",
       class: "footer__cta-bar",
-      style: `display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 28px 32px; border-radius: ${t.radius}; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; box-shadow: ${t.shadow}; ${t.backdropCss} flex-wrap: wrap; box-sizing: border-box;`,
+      style: `display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 28px 32px; border-radius: ${t.radius}; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; box-shadow: ${t.shadow}; ${t.backdropCss} flex-wrap: wrap; box-sizing: border-box; @media screen and (max-width: 479px) { padding: 20px 16px; gap: 16px; }`,
       attributes: {},
       children: [
         {
@@ -346,7 +346,7 @@ export function buildFooterFromTemplates(params: {
           tag: "div",
           text: "",
           class: "footer__split-card",
-          style: `display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 28px; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; ${t.backdropCss} box-sizing: border-box;`,
+          style: `display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 28px; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; ${t.backdropCss} box-sizing: border-box; @media screen and (max-width: 479px) { padding: 20px 16px; }`,
           attributes: {},
           children: leftHighlight,
         },
@@ -355,14 +355,14 @@ export function buildFooterFromTemplates(params: {
           text: "",
           class: "footer__split-cols",
           style:
-            "display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 28px;",
+            "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 28px;",
           attributes: {},
           children: rightGridItems,
         },
       ],
     });
   } else if (options.layoutMode === "bento-cards") {
-    const bentoCardStyle = `display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 22px; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; ${t.backdropCss} box-sizing: border-box;`;
+    const bentoCardStyle = `display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 22px; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; box-shadow: ${t.shadow}; ${t.backdropCss} box-sizing: border-box; @media screen and (max-width: 479px) { padding: 18px 16px; }`;
     const bentoTiles: HtmlNode[] = [];
 
     const brandChildren: HtmlNode[] = [];
@@ -438,7 +438,7 @@ export function buildFooterFromTemplates(params: {
       text: "",
       class: "footer__bento",
       style:
-        "display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: stretch;",
+        "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px; align-items: stretch;",
       attributes: {},
       children: bentoTiles,
     });

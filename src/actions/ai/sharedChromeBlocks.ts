@@ -49,7 +49,7 @@ export function buildBrandLogoNode(params: {
         tag: "span",
         text: brandName || "Brand",
         class: `${classPrefix}__logo-text`,
-        style: `font-family: ${t.fontDisplay}; font-size: 18px; font-weight: 700; line-height: ${t.lhHeading}; color: ${t.title}; white-space: nowrap;`,
+        style: `font-family: ${t.fontDisplay}; font-size: 18px; font-weight: 700; line-height: ${t.lhHeading}; color: ${t.title}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; @media screen and (max-width: 479px) { font-size: 15px; }`,
         attributes: {},
         children: [],
       },
