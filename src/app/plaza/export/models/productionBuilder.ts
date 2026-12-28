@@ -33,9 +33,24 @@ const DB_KEY = "plaza_tree";
    ТИПЫ
    ============================================================================ */
 
+export interface SeoMetadata {
+  title: string;
+  description: string;
+  lang: string;
+  locale: string;
+  siteName?: string;
+  image?: string;
+  favicon?: string;
+  themeColor?: string;
+  robots?: string;
+  canonicalUrl?: string;
+  keywords?: string;
+}
+
 export interface BuildOptions {
   purge?: boolean;
   dedup?: boolean;
+  seo?: Partial<SeoMetadata>;
 }
 
 export interface BundleAsset {
@@ -59,8 +74,8 @@ export interface ProductionBundle {
     htmlBytes: number;
     cssBytes: number;
     jsBytes: number;
-    assetsBytes: number;
-    assetsCount: number;
+    assetsBytes?: number;
+    assetsCount?: number;
     htmlLines: number;
     cssLines: number;
     jsLines: number;
@@ -86,6 +101,13 @@ function escapeHtmlAttr(str: string): string {
   return str
     .replace(/&/g, "&amp;")
     .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function escapeHtmlText(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
 }
@@ -536,7 +558,7 @@ function pruneUnusedRootVariables(
 }
 
 /* ============================================================================
-   ОПТИМИЗАЦИЯ ШРИФТОВ (GOOGLE FONTS + @font-face)
+   ОПТИМИЗАЦИЯ ШРИФТОВ (SELF-HOSTING GOOGLE FONTS + @font-face ДЛЯ DSGVO)
    ============================================================================ */
 
 const GENERIC_FONT_FAMILIES = new Set([
@@ -752,6 +774,189 @@ function optimizeFontEntries(
 
   result.push(...otherTags);
   return result;
+}
+
+function getFontExtensionFromUrlOrMime(url: string, mimeType: string): string {
+  const clean = url.split(/[?#]/)[0].toLowerCase();
+  if (clean.endsWith(".woff2") || mimeType.includes("woff2")) return "woff2";
+  if (clean.endsWith(".woff") || mimeType.includes("woff")) return "woff";
+  if (clean.endsWith(".ttf") || mimeType.includes("ttf") || mimeType.includes("truetype"))
+    return "ttf";
+  if (clean.endsWith(".otf") || mimeType.includes("otf") || mimeType.includes("opentype"))
+    return "otf";
+  return "woff2";
+}
+
+function buildFontSlug(rawUrl: string): string {
+  const clean = rawUrl.split(/[?#]/)[0];
+  const gMatch = clean.match(/\/s\/([^/]+)\//i);
+  if (gMatch?.[1]) {
+    return gMatch[1].toLowerCase().replace(/[^a-z0-9_-]+/g, "-");
+  }
+  const filePart = (clean.split("/").pop() || "font").replace(/\.[^.]+$/, "");
+  const decoded = decodeURIComponent(filePart)
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return decoded || "font";
+}
+
+/**
+ * Скачивает внешние шрифты (Google Fonts) и локальные /fonts/* в assets/fonts/,
+ * встраивает @font-face в styles.css и удаляет внешние <link> к Google (для соблюдения DSGVO/GDPR).
+ */
+async function selfHostFontTags(fontTags: string[]): Promise<{
+  productionFontTags: string[];
+  inlineFontCss: string;
+  fontAssets: BundleAsset[];
+}> {
+  if (!fontTags.length) {
+    return { productionFontTags: [], inlineFontCss: "", fontAssets: [] };
+  }
+
+  const fontAssets: BundleAsset[] = [];
+  const downloadedMap = new Map<string, string>();
+  const usedFilenames = new Set<string>();
+  const cssBlocks: string[] = [];
+  const keptTags: string[] = [];
+
+  const downloadFontFile = async (fontUrl: string): Promise<string | null> => {
+    if (downloadedMap.has(fontUrl)) {
+      return downloadedMap.get(fontUrl)!;
+    }
+
+    try {
+      const res = await fetch(fontUrl);
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      if (blob.size === 0 || blob.type.includes("text/html")) return null;
+
+      const ext = getFontExtensionFromUrlOrMime(fontUrl, blob.type || "");
+      const baseSlug = buildFontSlug(fontUrl);
+      let filename = `${baseSlug}.${ext}`;
+      let counter = 1;
+      while (usedFilenames.has(filename)) {
+        filename = `${baseSlug}-${counter++}.${ext}`;
+      }
+      usedFilenames.add(filename);
+
+      const assetPath = `assets/fonts/${filename}`;
+      fontAssets.push({
+        name: filename,
+        path: assetPath,
+        blob,
+        size: blob.size,
+        mimeType: blob.type || `font/${ext}`,
+      });
+      downloadedMap.set(fontUrl, assetPath);
+      return assetPath;
+    } catch {
+      return null;
+    }
+  };
+
+  const localizeCssFontUrls = async (
+    rawCss: string,
+  ): Promise<{ css: string; fullyLocalized: boolean }> => {
+    const urlRe = /url\(\s*(["']?)([^)"']+)\1\s*\)/gi;
+    const matches: Array<{ rawUrl: string }> = [];
+    let m: RegExpExecArray | null;
+    while ((m = urlRe.exec(rawCss)) !== null) {
+      const rawUrl = (m[2] || "").trim();
+      if (
+        rawUrl &&
+        !rawUrl.startsWith("data:") &&
+        !rawUrl.startsWith("assets/")
+      ) {
+        matches.push({ rawUrl });
+      }
+    }
+
+    if (matches.length === 0) {
+      return { css: rawCss, fullyLocalized: true };
+    }
+
+    let nextCss = rawCss;
+    let allOk = true;
+    const uniqueUrls = Array.from(new Set(matches.map((x) => x.rawUrl))).sort(
+      (a, b) => b.length - a.length,
+    );
+
+    for (const fontUrl of uniqueUrls) {
+      const localPath = await downloadFontFile(fontUrl);
+      if (!localPath) {
+        allOk = false;
+        continue;
+      }
+      nextCss = nextCss.replaceAll(fontUrl, localPath);
+    }
+
+    return { css: nextCss, fullyLocalized: allOk };
+  };
+
+  let hasLocalizedGoogleFonts = false;
+  const pendingGooglePreconnects: string[] = [];
+
+  for (const tag of fontTags) {
+    if (
+      /<link\b/i.test(tag) &&
+      /\brel=(["'])preconnect\1/i.test(tag) &&
+      /fonts\.g(?:oogleapis|static)\.com/i.test(tag)
+    ) {
+      pendingGooglePreconnects.push(tag);
+      continue;
+    }
+
+    const googleCssMatch = tag.match(
+      /<link\b[^>]*\bhref=(["'])(https:\/\/fonts\.googleapis\.com\/css[^"']+)\1[^>]*>/i,
+    );
+    if (googleCssMatch?.[2]) {
+      const cssUrl = googleCssMatch[2].replace(/&amp;/g, "&");
+      try {
+        const res = await fetch(cssUrl);
+        if (res.ok) {
+          const googleCssText = await res.text();
+          if (googleCssText.includes("@font-face")) {
+            const { css: localizedCss, fullyLocalized } =
+              await localizeCssFontUrls(googleCssText);
+            if (fullyLocalized) {
+              cssBlocks.push(`/* === Self-Hosted Google Fonts === */\n${localizedCss.trim()}`);
+              hasLocalizedGoogleFonts = true;
+              continue;
+            }
+          }
+        }
+      } catch {
+        // Если сеть недоступна, оставляем исходный <link> как фоллбек
+      }
+      keptTags.push(tag);
+      continue;
+    }
+
+    if (/^<style\b/i.test(tag) && /@font-face\b/i.test(tag)) {
+      const innerCss = tag
+        .replace(/^<style\b[^>]*>/i, "")
+        .replace(/<\/style>\s*$/i, "")
+        .trim();
+      const { css: localizedCss } = await localizeCssFontUrls(innerCss);
+      cssBlocks.push(`/* === Local Fonts === */\n${localizedCss}`);
+      continue;
+    }
+
+    keptTags.push(tag);
+  }
+
+  // Если Google Fonts НЕ удалось скачать (офлайн), возвращаем их preconnect-теги
+  const productionFontTags =
+    !hasLocalizedGoogleFonts && pendingGooglePreconnects.length > 0
+      ? [...pendingGooglePreconnects, ...keptTags]
+      : keptTags;
+
+  return {
+    productionFontTags,
+    inlineFontCss: cssBlocks.join("\n\n"),
+    fontAssets,
+  };
 }
 
 /* ============================================================================
@@ -1246,10 +1451,385 @@ export function extractAndProcessSvgSprite(html: string): SvgSpriteResult {
   };
 }
 
+/* ============================================================================
+   FAVICON & SEO-ГЕНЕРАТОР ДЛЯ <head>
+   ============================================================================ */
+
+function cleanTextFromHtml(raw: string): string {
+  return decodeHtmlEntities(raw.replace(/<[^>]+>/g, " "))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function truncateAtWord(text: string, maxLen: number): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= maxLen) return clean;
+  const slice = clean.slice(0, Math.max(10, maxLen - 1));
+  const lastSpace = slice.lastIndexOf(" ");
+  const cut = lastSpace > maxLen * 0.55 ? slice.slice(0, lastSpace) : slice;
+  return `${cut.replace(/[,.;:!?-]+$/, "").trim()}…`;
+}
+
+function isValidCssColor(color?: string): string | undefined {
+  if (!color || typeof color !== "string") return undefined;
+  const trimmed = color.trim();
+  if (
+    /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(trimmed) ||
+    /^rgba?\([^)]+\)$/i.test(trimmed)
+  ) {
+    return trimmed;
+  }
+  return undefined;
+}
+
+function buildFaviconAsset(params: {
+  bodyHtml: string;
+  spriteContainer: string;
+  themeColor?: string;
+}): { svgText: string; dataUri: string } {
+  const { bodyHtml, spriteContainer, themeColor } = params;
+  const bgColor = isValidCssColor(themeColor) || "#4f46e5";
+
+  let innerIconSvg =
+    `<svg x="5" y="5" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">` +
+    `<path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/>` +
+    `<path d="M12 12l8-4.5M12 12v9M12 12 4 7.5"/>` +
+    `</svg>`;
+
+  const logoUseMatch = bodyHtml.match(
+    /class=(["'])[^"']*(?:header__logo-icon|footer__logo-icon)[^"']*\1[\s\S]*?<use[^>]*href=(["'])#([^"']+)\2/i,
+  );
+  const symbolId = logoUseMatch?.[3];
+
+  if (symbolId && spriteContainer) {
+    const escapedId = symbolId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const symbolMatch = spriteContainer.match(
+      new RegExp(
+        `<symbol\\b([^>]*\\bid=["']${escapedId}["'][^>]*)>([\\s\\S]*?)<\\/symbol>`,
+        "i",
+      ),
+    );
+    if (symbolMatch?.[2]?.trim()) {
+      const symbolAttrs = symbolMatch[1] || "";
+      const vbMatch = symbolAttrs.match(/\bviewBox=(["'])(.*?)\1/i);
+      const vb = vbMatch?.[2]?.trim() || "0 0 24 24";
+      const fillMatch = symbolAttrs.match(/\bfill=(["'])(.*?)\1/i);
+      const strokeMatch = symbolAttrs.match(/\bstroke=(["'])(.*?)\1/i);
+
+      const resolvedFill = fillMatch
+        ? fillMatch[2].replace(/currentColor/gi, "#ffffff")
+        : "none";
+      const resolvedStroke = strokeMatch
+        ? strokeMatch[2].replace(/currentColor/gi, "#ffffff")
+        : resolvedFill === "none"
+          ? "#ffffff"
+          : "none";
+
+      const cleanedInner = symbolMatch[2]
+        .replace(/currentColor/gi, "#ffffff")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      innerIconSvg =
+        `<svg x="5" y="5" width="22" height="22" viewBox="${vb}" fill="${resolvedFill}" stroke="${resolvedStroke}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">` +
+        `${cleanedInner}` +
+        `</svg>`;
+    }
+  }
+
+  const svgText =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">` +
+    `<rect width="32" height="32" rx="8" fill="${bgColor}"/>` +
+    `${innerIconSvg}` +
+    `</svg>`;
+
+  const compactForUri = svgText.replace(/"/g, "'");
+  const dataUri = `data:image/svg+xml,${encodeURIComponent(compactForUri)}`;
+
+  return { svgText, dataUri };
+}
+
+function resolveAbsoluteUrl(
+  maybeRelative: string | undefined,
+  baseUrl: string | undefined,
+): string | undefined {
+  if (!maybeRelative) return undefined;
+  if (/^https?:\/\//i.test(maybeRelative) || maybeRelative.startsWith("data:")) {
+    return maybeRelative;
+  }
+  if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) {
+    return maybeRelative;
+  }
+  try {
+    return new URL(maybeRelative.replace(/^\/+/, ""), baseUrl).toString();
+  } catch {
+    return maybeRelative;
+  }
+}
+
+export function extractSeoMetadata({
+  bodyHtml,
+  themeColor,
+  overrides,
+}: {
+  bodyHtml: string;
+  themeColor?: string;
+  overrides?: Partial<SeoMetadata>;
+}): SeoMetadata {
+  const strippedAll = (bodyHtml || "")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, " ")
+    .replace(/<dialog\b[^>]*>[\s\S]*?<\/dialog>/gi, " ");
+
+  const plainAll = cleanTextFromHtml(strippedAll);
+  const hasCyrillic = /[\u0400-\u04FF]/.test(plainAll);
+
+  const lang = overrides?.lang?.trim() || (hasCyrillic ? "ru" : "en");
+  const locale = overrides?.locale?.trim() || (lang === "ru" ? "ru_RU" : "en_US");
+
+  const brandMatch = strippedAll.match(
+    /<span\b[^>]*\bclass=(["'])[^"']*logo-text\b[^"']*\1[^>]*>([\s\S]*?)<\/span>/i,
+  );
+  const detectedBrand = brandMatch?.[2] ? cleanTextFromHtml(brandMatch[2]) : "";
+  const siteName = overrides?.siteName?.trim() || detectedBrand || undefined;
+
+  const h1Match = strippedAll.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+  const h2Match = strippedAll.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i);
+  const h1Text = h1Match?.[1] ? cleanTextFromHtml(h1Match[1]) : "";
+  const h2Text = h2Match?.[1] ? cleanTextFromHtml(h2Match[1]) : "";
+
+  let defaultTitle = "";
+  if (h1Text && siteName && !h1Text.toLowerCase().includes(siteName.toLowerCase())) {
+    const separator = " — ";
+    const maxHeadlineLen = Math.max(24, 70 - siteName.length - separator.length);
+    defaultTitle = `${truncateAtWord(h1Text, maxHeadlineLen)}${separator}${siteName}`;
+  } else if (h1Text) {
+    defaultTitle = truncateAtWord(h1Text, 70);
+  } else if (siteName && h2Text) {
+    defaultTitle = `${truncateAtWord(h2Text, 46)} — ${siteName}`;
+  } else if (siteName) {
+    defaultTitle = siteName;
+  } else if (h2Text) {
+    defaultTitle = truncateAtWord(h2Text, 70);
+  } else {
+    defaultTitle = lang === "ru" ? "Веб-страница" : "Production Page";
+  }
+
+  const title = overrides?.title?.trim() || defaultTitle;
+
+  const bodyWithoutChrome = strippedAll
+    .replace(/<header\b[^>]*>[\s\S]*?<\/header>/gi, " ")
+    .replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi, " ");
+
+  let defaultDescription = "";
+  const heroSubtitleMatch = bodyWithoutChrome.match(
+    /<p\b[^>]*\bclass=(["'])[^"']*\b(?:hero__subtitle|corp-hero__subtitle|ai-hero__subtitle)\b[^"']*\1[^>]*>([\s\S]*?)<\/p>/i,
+  );
+  if (heroSubtitleMatch?.[2]) {
+    defaultDescription = cleanTextFromHtml(heroSubtitleMatch[2]);
+  }
+
+  if (!defaultDescription) {
+    const pRe = /<p\b[^>]*>([\s\S]*?)<\/p>/gi;
+    for (const source of [bodyWithoutChrome, strippedAll]) {
+      pRe.lastIndex = 0;
+      let pm: RegExpExecArray | null;
+      while ((pm = pRe.exec(source)) !== null) {
+        const candidate = cleanTextFromHtml(pm[1]);
+        if (candidate.length >= 20 && !candidate.startsWith("©")) {
+          defaultDescription = candidate;
+          break;
+        }
+      }
+      if (defaultDescription) break;
+    }
+  }
+
+  if (!defaultDescription && h1Text && h1Text !== title) {
+    defaultDescription = h1Text;
+  }
+
+  const description = overrides?.description?.trim()
+    ? truncateAtWord(overrides.description.trim(), 160)
+    : defaultDescription
+      ? truncateAtWord(defaultDescription, 160)
+      : "";
+
+  const headingKeywords: string[] = [];
+  const seenKw = new Set<string>();
+  const headingRe = /<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/gi;
+  let hm: RegExpExecArray | null;
+  while ((hm = headingRe.exec(bodyWithoutChrome)) !== null) {
+    const txt = cleanTextFromHtml(hm[1]);
+    if (txt.length < 3 || txt.length > 60) continue;
+    const norm = txt.toLowerCase();
+    if (!seenKw.has(norm)) {
+      seenKw.add(norm);
+      headingKeywords.push(txt);
+    }
+    if (headingKeywords.length >= 6) break;
+  }
+  const keywords =
+    overrides?.keywords?.trim() ||
+    (headingKeywords.length > 0 ? headingKeywords.join(", ") : undefined);
+
+  let bestImage: string | undefined = overrides?.image?.trim() || undefined;
+  if (!bestImage && bodyHtml) {
+    const imgRe = /<img\b([^>]*?)>/gi;
+    let im: RegExpExecArray | null;
+    let bestScore = -999;
+
+    while ((im = imgRe.exec(bodyHtml)) !== null) {
+      const attrs = im[1];
+      if (/\baria-hidden=(["'])true\1/i.test(attrs)) continue;
+      const srcMatch = attrs.match(/\bsrc=(["'])([^"']+)\1/i);
+      const src = srcMatch?.[2]?.trim();
+      if (!src || src.startsWith("data:image/svg+xml")) continue;
+
+      let score = 0;
+      if (/\b(?:hero|showcase|screenshot|poster|cover)\b/i.test(attrs)) {
+        score += 3;
+      }
+      if (/\b(?:logo|avatar|icon|section-bg)\b/i.test(attrs)) {
+        score -= 2;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestImage = src;
+      }
+    }
+  }
+
+  const rawCanonical = overrides?.canonicalUrl?.trim();
+  let canonicalUrl = rawCanonical || "/";
+  if (/^https?:\/\/[^/]+$/i.test(canonicalUrl)) {
+    canonicalUrl = `${canonicalUrl}/`;
+  }
+
+  const resolvedImage = resolveAbsoluteUrl(bestImage, canonicalUrl);
+
+  return {
+    title,
+    description,
+    lang,
+    locale,
+    siteName,
+    image: resolvedImage,
+    favicon: overrides?.favicon?.trim() || "favicon.svg",
+    themeColor: isValidCssColor(overrides?.themeColor) || isValidCssColor(themeColor),
+    robots: overrides?.robots?.trim() || "index, follow",
+    canonicalUrl,
+    keywords,
+  };
+}
+
+function buildSeoHeadTags(seo: SeoMetadata): string {
+  const tags: string[] = [
+    `<title>${escapeHtmlText(seo.title)}</title>`,
+    `<meta name="robots" content="${escapeHtmlAttr(seo.robots || "index, follow")}" />`,
+  ];
+
+  if (seo.favicon) {
+    tags.push(
+      `<link rel="icon" type="image/svg+xml" href="${escapeHtmlAttr(seo.favicon)}" />`,
+    );
+  }
+  if (seo.description) {
+    tags.push(
+      `<meta name="description" content="${escapeHtmlAttr(seo.description)}" />`,
+    );
+  }
+  if (seo.keywords) {
+    tags.push(
+      `<meta name="keywords" content="${escapeHtmlAttr(seo.keywords)}" />`,
+    );
+  }
+  if (seo.themeColor) {
+    tags.push(
+      `<meta name="theme-color" content="${escapeHtmlAttr(seo.themeColor)}" />`,
+    );
+  }
+  if (seo.canonicalUrl) {
+    tags.push(
+      `<link rel="canonical" href="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
+    );
+  }
+
+  const isAbsoluteCanonical = Boolean(
+    seo.canonicalUrl && /^https?:\/\//i.test(seo.canonicalUrl),
+  );
+
+  // Open Graph
+  tags.push(
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:locale" content="${escapeHtmlAttr(seo.locale)}" />`,
+    `<meta property="og:title" content="${escapeHtmlAttr(seo.title)}" />`,
+  );
+  if (seo.description) {
+    tags.push(
+      `<meta property="og:description" content="${escapeHtmlAttr(seo.description)}" />`,
+    );
+  }
+  if (seo.siteName) {
+    tags.push(
+      `<meta property="og:site_name" content="${escapeHtmlAttr(seo.siteName)}" />`,
+    );
+  }
+  if (isAbsoluteCanonical && seo.canonicalUrl) {
+    tags.push(
+      `<meta property="og:url" content="${escapeHtmlAttr(seo.canonicalUrl)}" />`,
+    );
+  }
+  if (seo.image) {
+    tags.push(
+      `<meta property="og:image" content="${escapeHtmlAttr(seo.image)}" />`,
+    );
+  }
+
+  // Twitter Card
+  tags.push(
+    `<meta name="twitter:card" content="${seo.image ? "summary_large_image" : "summary"}" />`,
+    `<meta name="twitter:title" content="${escapeHtmlAttr(seo.title)}" />`,
+  );
+  if (seo.description) {
+    tags.push(
+      `<meta name="twitter:description" content="${escapeHtmlAttr(seo.description)}" />`,
+    );
+  }
+  if (seo.image) {
+    tags.push(
+      `<meta name="twitter:image" content="${escapeHtmlAttr(seo.image)}" />`,
+    );
+  }
+
+  // JSON-LD (Schema.org WebPage)
+  const jsonLdObj: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: seo.title,
+    inLanguage: seo.lang,
+  };
+  if (seo.description) jsonLdObj.description = seo.description;
+  if (isAbsoluteCanonical && seo.canonicalUrl) jsonLdObj.url = seo.canonicalUrl;
+  if (seo.image) jsonLdObj.image = seo.image;
+  if (seo.siteName) {
+    jsonLdObj.isPartOf = {
+      "@type": "WebSite",
+      name: seo.siteName,
+    };
+  }
+  const safeJsonLd = JSON.stringify(jsonLdObj).replace(/</g, "\\u003c");
+  tags.push(`<script type="application/ld+json">${safeJsonLd}</script>`);
+
+  return tags.join("\n  ");
+}
+
 function buildProductionHtml({
   bodyHtml,
   fontTags,
   compiledCss,
+  seo,
   spriteContainer = "",
   usesTailwind = false,
   usesSwiper = false,
@@ -1258,12 +1838,14 @@ function buildProductionHtml({
   bodyHtml: string;
   fontTags: string[];
   compiledCss: string;
+  seo: SeoMetadata;
   spriteContainer?: string;
   usesTailwind?: boolean;
   usesSwiper?: boolean;
   usesPlyr?: boolean;
 }): string {
   const fontsHtml = fontTags.join("\n  ");
+  const seoHeadHtml = buildSeoHeadTags(seo);
 
   let tailwindHeadHtml = "";
   if (usesTailwind) {
@@ -1294,10 +1876,11 @@ function buildProductionHtml({
     .join("\n  ");
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtmlAttr(seo.lang)}">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />${tailwindHeadHtml}
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  ${seoHeadHtml}${tailwindHeadHtml}
 ${fontsHtml ? "\n  " + fontsHtml : ""}${vendorCssHtml ? "\n  " + vendorCssHtml : ""}
 
   <!-- Project styles -->
@@ -1322,6 +1905,7 @@ function buildPreviewDoc({
   fontTags,
   css,
   js,
+  seo,
   spriteContainer = "",
   usesTailwind = false,
   usesSwiper = false,
@@ -1331,12 +1915,14 @@ function buildPreviewDoc({
   fontTags: string[];
   css: string;
   js: string;
+  seo: SeoMetadata;
   spriteContainer?: string;
   usesTailwind?: boolean;
   usesSwiper?: boolean;
   usesPlyr?: boolean;
 }): string {
   const fontsHtml = fontTags.join("\n  ");
+  const seoHeadHtml = buildSeoHeadTags(seo);
 
   let tailwindHeadHtml = "";
   if (usesTailwind) {
@@ -1367,10 +1953,11 @@ function buildPreviewDoc({
     .join("\n  ");
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtmlAttr(seo.lang)}">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />${tailwindHeadHtml}
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  ${seoHeadHtml}${tailwindHeadHtml}
 ${fontsHtml ? "\n  " + fontsHtml : ""}${vendorCssHtml ? "\n  " + vendorCssHtml : ""}
 ${css ? `\n  <style id="compiled-classes-styles">\n${css}\n  </style>` : ""}
 </head>
@@ -1530,7 +2117,7 @@ function buildProductionJs(rawJs: string): string {
    ============================================================================ */
 
 export async function buildProductionBundle(
-  _options?: BuildOptions,
+  options?: BuildOptions,
 ): Promise<ProductionBundle> {
   const [
     rawTree,
@@ -1615,12 +2202,25 @@ export async function buildProductionBundle(
 
   const {
     productionHtml: productionBodyHtml,
-    productionCss: css,
+    productionCss: extractedCss,
     assets: imageAssets,
   } = await extractAndProcessAssets(bodyHtmlWithSprite, previewCss);
 
-  const usedFontFamilies = extractUsedFontFamilies(css, productionBodyHtml);
+  const usedFontFamilies = extractUsedFontFamilies(
+    extractedCss,
+    productionBodyHtml,
+  );
   const optimizedFontTags = optimizeFontEntries(fontEntries, usedFontFamilies);
+
+  const {
+    productionFontTags,
+    inlineFontCss,
+    fontAssets,
+  } = await selfHostFontTags(optimizedFontTags);
+
+  const css = inlineFontCss
+    ? `${inlineFontCss}\n\n${extractedCss}`
+    : extractedCss;
 
   const usesTailwind = detectTailwindUsage(
     productionBodyHtml,
@@ -1628,7 +2228,7 @@ export async function buildProductionBundle(
     effectiveRawJs,
   );
 
-  const allAssets: BundleAsset[] = [...imageAssets];
+  const allAssets: BundleAsset[] = [...imageAssets, ...fontAssets];
   const localVendorFiles: Array<{
     url: string;
     name: string;
@@ -1724,10 +2324,47 @@ export async function buildProductionBundle(
     });
   }
 
+  const themeColor =
+    activeThemeMapping?.colors?.primary || activeThemeMapping?.colors?.bg;
+
+  const { svgText: faviconSvg, dataUri: faviconDataUri } = buildFaviconAsset({
+    bodyHtml: productionBodyHtml,
+    spriteContainer,
+    themeColor,
+  });
+
+  const faviconBlob = new Blob([faviconSvg], { type: "image/svg+xml" });
+  allAssets.push({
+    name: "favicon.svg",
+    path: "favicon.svg",
+    blob: faviconBlob,
+    size: faviconBlob.size,
+    mimeType: "image/svg+xml",
+  });
+
+  const seo = extractSeoMetadata({
+    bodyHtml: productionBodyHtml,
+    themeColor,
+    overrides: {
+      favicon: "favicon.svg",
+      ...options?.seo,
+    },
+  });
+
+  const previewSeo = extractSeoMetadata({
+    bodyHtml: bodyHtmlWithSprite,
+    themeColor,
+    overrides: {
+      favicon: faviconDataUri,
+      ...options?.seo,
+    },
+  });
+
   const html = buildProductionHtml({
     bodyHtml: productionBodyHtml,
-    fontTags: optimizedFontTags,
+    fontTags: productionFontTags,
     compiledCss: css,
+    seo,
     spriteContainer,
     usesTailwind,
     usesSwiper,
@@ -1744,6 +2381,7 @@ export async function buildProductionBundle(
     fontTags: optimizedFontTags,
     css: previewCss,
     js: previewJs,
+    seo: previewSeo,
     spriteContainer,
     usesTailwind,
     usesSwiper,

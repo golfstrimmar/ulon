@@ -15,16 +15,29 @@ import {
 } from "@/actions/netlifyDeploy.actions";
 
 export type ReactExportStatus =
-  "idle" | "analyzing" | "generating" | "packing" | "done" | "error";
+  | "idle"
+  | "analyzing"
+  | "generating"
+  | "packing"
+  | "done"
+  | "error";
 
 export type NetlifyDeployStatus =
-  "idle" | "packing" | "uploading" | "processing" | "done" | "error";
+  | "idle"
+  | "packing"
+  | "uploading"
+  | "processing"
+  | "done"
+  | "error";
+
+const SITE_URL_STORAGE_KEY = "plaza_export_site_url";
 
 export function useExportController() {
   const [activeTab, setActiveTab] = useState<TabId>("preview");
   const [bundle, setBundle] = useState<ProductionBundle | null>(null);
   const [isBuilding, setIsBuilding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [siteUrl, setSiteUrlState] = useState<string>("");
 
   // React AI export state
   const [reactStatus, setReactStatus] = useState<ReactExportStatus>("idle");
@@ -36,22 +49,51 @@ export function useExportController() {
   const [netlifyUrl, setNetlifyUrl] = useState<string | null>(null);
   const [netlifyError, setNetlifyError] = useState<string | null>(null);
 
-  const runBuild = useCallback(async () => {
-    setIsBuilding(true);
-    setError(null);
-    try {
-      const result = await buildProductionBundle();
-      setBundle(result);
-    } catch (e) {
-      setError(String(e));
-    } finally {
-      setIsBuilding(false);
+  const setSiteUrl = useCallback((value: string) => {
+    setSiteUrlState(value);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(SITE_URL_STORAGE_KEY, value);
+      } catch {
+        // Ignore storage errors
+      }
     }
   }, []);
 
+  const runBuild = useCallback(
+    async (overrideSiteUrl?: string) => {
+      setIsBuilding(true);
+      setError(null);
+      const rawUrl = (overrideSiteUrl ?? siteUrl).trim();
+      try {
+        const result = await buildProductionBundle(
+          rawUrl ? { seo: { canonicalUrl: rawUrl } } : undefined,
+        );
+        setBundle(result);
+      } catch (e) {
+        setError(String(e));
+      } finally {
+        setIsBuilding(false);
+      }
+    },
+    [siteUrl],
+  );
+
   useEffect(() => {
-    void runBuild();
-  }, [runBuild]);
+    let initialUrl = "";
+    if (typeof window !== "undefined") {
+      try {
+        initialUrl = window.localStorage.getItem(SITE_URL_STORAGE_KEY) || "";
+      } catch {
+        initialUrl = "";
+      }
+      if (initialUrl) {
+        setSiteUrlState(initialUrl);
+      }
+    }
+    void runBuild(initialUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleBuild = useCallback(() => {
     void runBuild();
@@ -113,6 +155,7 @@ export function useExportController() {
         appCode: result.appCode,
         components: result.components || [],
         bundle,
+        canonicalUrl: siteUrl.trim() || undefined,
       });
 
       setReactStatus("done");
@@ -121,7 +164,7 @@ export function useExportController() {
       setReactStatus("error");
       setReactError(String(e));
     }
-  }, [bundle]);
+  }, [bundle, siteUrl]);
 
   // ─── Netlify CI/CD Deploy ──────────────────────────────────────────
 
@@ -145,11 +188,16 @@ export function useExportController() {
         return;
       }
 
-      if (deployRes.url) {
-        setNetlifyUrl(deployRes.url);
+      const initialLiveUrl = deployRes.url || null;
+      if (initialLiveUrl) {
+        setNetlifyUrl(initialLiveUrl);
       }
 
       if (deployRes.state === "ready") {
+        if (initialLiveUrl && !siteUrl.trim()) {
+          setSiteUrl(initialLiveUrl);
+          void runBuild(initialLiveUrl);
+        }
         setNetlifyStatus("done");
         setTimeout(() => setNetlifyStatus("idle"), 3000);
         return;
@@ -168,11 +216,16 @@ export function useExportController() {
           return;
         }
 
-        if (statusRes.url) {
-          setNetlifyUrl(statusRes.url);
+        const liveUrl = statusRes.url || initialLiveUrl;
+        if (liveUrl) {
+          setNetlifyUrl(liveUrl);
         }
 
         if (statusRes.state === "ready") {
+          if (liveUrl && !siteUrl.trim()) {
+            setSiteUrl(liveUrl);
+            void runBuild(liveUrl);
+          }
           setNetlifyStatus("done");
           setTimeout(() => setNetlifyStatus("idle"), 3000);
           return;
@@ -193,7 +246,7 @@ export function useExportController() {
       setNetlifyStatus("error");
       setNetlifyError(String(e));
     }
-  }, [bundle]);
+  }, [bundle, siteUrl, setSiteUrl, runBuild]);
 
   return {
     activeTab,
@@ -201,6 +254,8 @@ export function useExportController() {
     bundle,
     isBuilding,
     error,
+    siteUrl,
+    setSiteUrl,
     handleBuild,
     getContent,
     activeTabMeta,

@@ -46,6 +46,8 @@ export default function ExportPage() {
     bundle,
     isBuilding,
     error,
+    siteUrl,
+    setSiteUrl,
     handleBuild,
     getContent,
     activeTabMeta,
@@ -172,7 +174,7 @@ export default function ExportPage() {
       </header>
 
       {/* ══ Stats bar ══ */}
-      <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-2 border-b border-zinc-800/60 bg-zinc-900/30 min-h-[40px]">
+      <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-2 border-b border-zinc-800/60 bg-zinc-900/30 min-h-[40px] flex-wrap">
         <div className="flex items-center gap-3">
           {error ? (
             <span className="text-xs font-mono text-red-400">⚠ {error}</span>
@@ -192,16 +194,32 @@ export default function ExportPage() {
           )}
         </div>
 
-        {netlifyUrl && (
-          <a
-            href={netlifyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs font-mono px-2.5 py-1 rounded bg-teal-950/70 border border-teal-600/60 text-teal-300 hover:text-teal-200 hover:border-teal-400 transition shrink-0"
-          >
-            🌐 {netlifyUrl} ↗
-          </a>
-        )}
+        <div className="flex items-center gap-2 shrink-0">
+          <label className="flex items-center gap-1.5 text-[11px] font-mono text-zinc-400">
+            <span>Canonical:</span>
+            <input
+              type="url"
+              value={siteUrl}
+              onChange={(e) => setSiteUrl(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleBuild();
+              }}
+              placeholder="https://yourdomain.com"
+              className="w-52 px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500 text-[11px] font-mono"
+            />
+          </label>
+
+          {netlifyUrl && (
+            <a
+              href={netlifyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-mono px-2.5 py-1 rounded bg-teal-950/70 border border-teal-600/60 text-teal-300 hover:text-teal-200 hover:border-teal-400 transition shrink-0"
+            >
+              🌐 {netlifyUrl} ↗
+            </a>
+          )}
+        </div>
       </div>
 
       {/* ══ Tabs ══ */}

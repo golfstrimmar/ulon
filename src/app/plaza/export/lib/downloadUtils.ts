@@ -26,6 +26,33 @@ export function downloadFile(filename: string, content: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function extractReactSeoFromHtml(
+  html: string,
+  canonicalUrl?: string,
+): {
+  title?: string;
+  description?: string;
+  canonicalUrl?: string;
+  lang?: string;
+} {
+  const langMatch = html.match(/<html\b[^>]*\blang=(["'])([^"']+)\1/i);
+  const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
+  const descMatch = html.match(
+    /<meta\b[^>]*\bname=(["'])description\1[^>]*\bcontent=(["'])([^"']*)\2/i,
+  );
+  const canonicalMatch = html.match(
+    /<link\b[^>]*\brel=(["'])canonical\1[^>]*\bhref=(["'])([^"']*)\2/i,
+  );
+
+  return {
+    lang: langMatch?.[2]?.trim() || undefined,
+    title: titleMatch?.[1]?.trim() || undefined,
+    description: descMatch?.[3]?.trim() || undefined,
+    canonicalUrl:
+      canonicalUrl?.trim() || canonicalMatch?.[3]?.trim() || undefined,
+  };
+}
+
 /**
  * Собирает React Vite проект в zip-архив и запускает скачивание.
  * Берёт сгенерированные ИИ компоненты + шаблон Vite + ассеты из бандла.
@@ -34,10 +61,12 @@ export async function downloadReactZip({
   appCode,
   components,
   bundle,
+  canonicalUrl,
 }: {
   appCode: string;
   components: GeneratedComponent[];
   bundle: ProductionBundle;
+  canonicalUrl?: string;
 }): Promise<void> {
   const JSZip = (await import("jszip")).default;
   const zip = new JSZip();
@@ -50,8 +79,9 @@ export async function downloadReactZip({
   zip.file("postcss.config.js", buildPostcssConfig());
   zip.file("README.md", buildReadme());
 
-  // 2. index.html c SVG-спрайтом (если есть)
-  zip.file("index.html", buildIndexHtml(bundle.spriteContainer || ""));
+  // 2. index.html c SVG-спрайтом, favicon и canonical
+  const seo = extractReactSeoFromHtml(bundle.html || "", canonicalUrl);
+  zip.file("index.html", buildIndexHtml(bundle.spriteContainer || "", seo));
 
   // 3. src/main.tsx — точка входа React
   const srcFolder = zip.folder("src")!;
@@ -74,7 +104,7 @@ export async function downloadReactZip({
     }
   }
 
-  // 7. public/assets/ — картинки, спрайт и статика для Vite
+  // 7. public/ — картинки, favicon.svg, спрайт и статика для Vite
   if (bundle.assets && bundle.assets.length > 0) {
     const publicFolder = zip.folder("public")!;
     for (const asset of bundle.assets) {
@@ -98,6 +128,7 @@ export async function downloadReactZip({
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
 /**
  * Собирает production-бандл в ZIP Blob
  */

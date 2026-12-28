@@ -2,6 +2,21 @@
  * Генерирует статические файлы окружения для Vite + React + TypeScript + Tailwind
  */
 
+function escapeHtmlAttr(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function escapeHtmlText(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 export function buildPackageJson(): string {
   const pkg = {
     name: "plaza-react-export",
@@ -90,13 +105,30 @@ export function buildPostcssConfig(): string {
 `;
 }
 
-export function buildIndexHtml(spriteContainer = ""): string {
+export function buildIndexHtml(
+  spriteContainer = "",
+  seo?: {
+    title?: string;
+    description?: string;
+    canonicalUrl?: string;
+    lang?: string;
+  },
+): string {
+  const lang = seo?.lang?.trim() || "en";
+  const title = seo?.title?.trim() || "Plaza React App";
+  const canonicalUrl = seo?.canonicalUrl?.trim() || "/";
+  const descriptionTag = seo?.description?.trim()
+    ? `\n    <meta name="description" content="${escapeHtmlAttr(seo.description.trim())}" />`
+    : "";
+
   return `<!doctype html>
-<html lang="en">
+<html lang="${escapeHtmlAttr(lang)}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Plaza React App</title>
+    <title>${escapeHtmlText(title)}</title>${descriptionTag}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}" />
   </head>
   <body class="bg-white text-zinc-900">
 ${spriteContainer ? `    ${spriteContainer}\n` : ""}

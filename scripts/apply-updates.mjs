@@ -18,19 +18,19 @@ const IGNORE_DIRS = new Set([
 ]);
 const CODE_EXT_RE = /\.(ts|tsx|js|jsx|mjs|cjs)$/i;
 
-async function collectFiles(dir, ignoreSet = new Set()) {
+async function collectFiles(dir, ignoreSet = new Set(), baseDir = dir) {
   const result = [];
   const entries = await fsp.readdir(dir, { withFileTypes: true });
   for (const entry of entries) {
     if (ignoreSet.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      result.push(...(await collectFiles(full, ignoreSet)));
+      result.push(...(await collectFiles(full, ignoreSet, baseDir)));
     } else if (entry.isFile()) {
       result.push({
         full,
         name: entry.name,
-        rel: path.relative(dir, full).split(path.sep).join("/"),
+        rel: path.relative(baseDir, full).split(path.sep).join("/"),
       });
     }
   }
@@ -55,7 +55,7 @@ function extractFileTag(text) {
 
 function extractExports(text) {
   const re =
-    /\bexport\s+(?:async\s+)?(?:function|const|let|var|class|interface|type|enum)\s+([A-Za-z_$][\w$]{2,})/g;
+    /\bexport\s+(?:default\s+)?(?:async\s+)?(?:function|const|let|var|class|interface|type|enum)\s+([A-Za-z_$][\w$]{2,})/g;
   const names = new Set();
   let m;
   while ((m = re.exec(text)) !== null) names.add(m[1]);
@@ -75,7 +75,7 @@ async function findByExports(incomingText, projectFiles) {
     let hits = 0;
     for (const sym of symbols) {
       const declRe = new RegExp(
-        `\\bexport\\s+(?:async\\s+)?(?:function|const|let|var|class|interface|type|enum)\\s+${sym}\\b`,
+        `\\bexport\\s+(?:default\\s+)?(?:async\\s+)?(?:function|const|let|var|class|interface|type|enum)\\s+${sym}\\b`,
       );
       if (declRe.test(content)) hits += 1;
     }
@@ -123,8 +123,13 @@ async function main() {
 
     // 1. Поиск по метке // @file: ...
     if (targetPath) {
+      const cleanTarget = targetPath.replace(/^\/+/, "");
       matches = projectFiles.filter(
-        (p) => p.rel === targetPath || p.rel.endsWith(`/${targetPath}`),
+        (p) =>
+          p.full.replace(/\\/g, "/").toLowerCase() ===
+            targetPath.toLowerCase() ||
+          p.rel === cleanTarget ||
+          p.rel.endsWith(`/${cleanTarget}`),
       );
     }
 
