@@ -19,6 +19,11 @@ import {
   TOPIC_PRESET_CHIPS,
 } from "./aiSiteBuilderPresets";
 import {
+  CONTENT_BLOCK_CATALOG,
+  CONTENT_TOPIC_PRESETS,
+} from "./content/contentPresets";
+import { ContentBuilderWorkspace } from "./content/ContentBuilderWorkspace";
+import {
   CORPORATE_BLOCK_CATALOG,
   CORPORATE_TOPIC_PRESETS,
 } from "./corporate/corporatePresets";
@@ -108,6 +113,9 @@ export function ModalAiSiteBuilder({
       CORPORATE_BLOCK_CATALOG.find(
         (item) => item.type === selectedBlock.type,
       ) ??
+      CONTENT_BLOCK_CATALOG.find(
+        (item) => item.type === selectedBlock.type,
+      ) ??
       null
     );
   }, [selectedBlock]);
@@ -116,9 +124,11 @@ export function ModalAiSiteBuilder({
     const normalized = prompt.trim();
     if (!normalized) return null;
     return (
-      [...TOPIC_PRESET_CHIPS, ...CORPORATE_TOPIC_PRESETS].find(
-        (chip) => chip.prompt.trim() === normalized,
-      ) ?? null
+      [
+        ...TOPIC_PRESET_CHIPS,
+        ...CORPORATE_TOPIC_PRESETS,
+        ...CONTENT_TOPIC_PRESETS,
+      ].find((chip) => chip.prompt.trim() === normalized) ?? null
     );
   }, [prompt]);
 
@@ -255,6 +265,15 @@ export function ModalAiSiteBuilder({
                     onAddBlock={handleAddBlock}
                     onSelectTypeOnMap={handleSelectTypeOnMap}
                   />
+                ) : archetype === "content" ? (
+                  <ContentBuilderWorkspace
+                    blueprint={blueprint}
+                    selectedBlockUid={selectedBlockUid}
+                    disabled={loading}
+                    onToggleType={handleToggleType}
+                    onAddBlock={handleAddBlock}
+                    onSelectTypeOnMap={handleSelectTypeOnMap}
+                  />
                 ) : (
                   <LandingBlockPalette
                     blueprint={blueprint}
@@ -373,7 +392,9 @@ export function ModalAiSiteBuilder({
               topicPresets={
                 archetype === "corporate"
                   ? CORPORATE_TOPIC_PRESETS
-                  : TOPIC_PRESET_CHIPS
+                  : archetype === "content"
+                    ? CONTENT_TOPIC_PRESETS
+                    : TOPIC_PRESET_CHIPS
               }
               activeTopicChip={activeTopicChip}
               hasCustomPrompt={hasCustomPrompt}

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import type { CorporateWorkspaceBlockType } from "@/actions/ai/builders/corporate/corporateTypes";
+import type { ContentBlockType } from "@/actions/ai/builders/content/contentTypes";
 import {
   ArrowDown,
   ArrowUp,
@@ -19,10 +19,16 @@ import {
   type LandingBlockType,
 } from "./aiSiteBuilderPresets";
 import {
+  CONTENT_BLOCK_CATALOG,
+  CONTENT_DISPLAY_MODES,
+  isNativeContentBlockType,
+} from "./content/contentPresets";
+import {
   CORPORATE_BLOCK_CATALOG,
   CORPORATE_DISPLAY_MODES,
   isNativeCorporateBlockType,
   type CorporateBlueprintItem,
+  type WorkspaceBlockType,
 } from "./corporate/corporatePresets";
 import { CorporateWireframePreview } from "./corporate/CorporateWireframePreview";
 
@@ -34,7 +40,7 @@ export interface LandingBlueprintMapProps {
   onMoveBlock: (uid: string, direction: "up" | "down") => void;
   onRemoveBlock: (uid: string) => void;
   onInsertPaletteBlock: (
-    type: CorporateWorkspaceBlockType,
+    type: WorkspaceBlockType,
     targetIndex: number,
   ) => void;
   onReorderBlock: (sourceUid: string, targetIndex: number) => void;
@@ -103,6 +109,24 @@ function getBlockMetaLabel(item: CorporateBlueprintItem): string {
     const layoutLabel = getLayoutLabel(HERO_LAYOUT_OPTIONS, item.layoutVariant);
     if (layoutLabel) heroParts.push(layoutLabel);
     return heroParts.join(" · ");
+  }
+
+  if (isNativeContentBlockType(item.type)) {
+    const contentModes = CONTENT_DISPLAY_MODES[item.type as ContentBlockType];
+    const modeOpt = contentModes?.find((opt) => opt.id === item.displayMode);
+    const parts: string[] = [];
+    if (modeOpt) {
+      parts.push(modeOpt.label);
+    }
+    if (!modeOpt?.hideLayoutPicker) {
+      const layoutList =
+        item.type === "docs-hero"
+          ? HERO_LAYOUT_OPTIONS
+          : SECTION_LAYOUT_OPTIONS;
+      const layoutLabel = getLayoutLabel(layoutList, item.layoutVariant);
+      if (layoutLabel) parts.push(layoutLabel);
+    }
+    return parts.length > 0 ? parts.join(" · ") : "Контент-секция";
   }
 
   if (isNativeCorporateBlockType(item.type)) {
@@ -202,6 +226,9 @@ export function LandingBlueprintMap({
     for (const entry of CORPORATE_BLOCK_CATALOG) {
       map.set(entry.type, entry);
     }
+    for (const entry of CONTENT_BLOCK_CATALOG) {
+      map.set(entry.type, entry);
+    }
     return map;
   }, []);
 
@@ -269,7 +296,7 @@ export function LandingBlueprintMap({
     if (payload.kind === "palette" && payload.value) {
       if (catalogMap.has(payload.value)) {
         onInsertPaletteBlock(
-          payload.value as CorporateWorkspaceBlockType,
+          payload.value as WorkspaceBlockType,
           insertIndex,
         );
       }
@@ -303,7 +330,7 @@ export function LandingBlueprintMap({
     if (payload.kind === "palette" && payload.value) {
       if (catalogMap.has(payload.value)) {
         onInsertPaletteBlock(
-          payload.value as CorporateWorkspaceBlockType,
+          payload.value as WorkspaceBlockType,
           blueprint.length,
         );
       }
@@ -380,11 +407,13 @@ export function LandingBlueprintMap({
               hoverTarget?.uid === item.uid && hoverTarget.position === "after";
             const hasNote = Boolean(item.customNote?.trim());
             const metaLabel = getBlockMetaLabel(item);
+            const isContentBlock = isNativeContentBlockType(item.type);
             const isCorpContent =
               isNativeCorporateBlockType(item.type) &&
               item.type !== "header" &&
               item.type !== "footer";
             const isLandingContent =
+              !isContentBlock &&
               !isNativeCorporateBlockType(item.type) &&
               item.type !== "header" &&
               item.type !== "footer";
@@ -454,7 +483,11 @@ export function LandingBlueprintMap({
                     <span className="truncate text-[12px] font-medium text-white">
                       {meta?.label ?? item.type}
                     </span>
-                    {isCorpContent ? (
+                    {isContentBlock ? (
+                      <span className="shrink-0 rounded border border-emerald-400/35 bg-emerald-500/15 px-1 py-0.2 text-[9px] font-medium text-emerald-200">
+                        Docs
+                      </span>
+                    ) : isCorpContent ? (
                       <span className="shrink-0 rounded border border-violet-400/35 bg-violet-500/15 px-1 py-0.2 text-[9px] font-medium text-violet-200">
                         Corp
                       </span>

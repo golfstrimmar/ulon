@@ -9,6 +9,12 @@ import {
   type BlueprintBlockItem,
 } from "../aiSiteBuilderPresets";
 import {
+  CONTENT_BLOCK_CATALOG,
+  CONTENT_DISPLAY_MODES,
+  isNativeContentBlockType,
+} from "../content/contentPresets";
+import { ContentBlockMarkup } from "../content/ContentLivePreview";
+import {
   CORPORATE_BLOCK_CATALOG,
   CORPORATE_DISPLAY_MODES,
   isNativeCorporateBlockType,
@@ -231,6 +237,17 @@ export function CorporateBlockMarkup({
   const [dummyFaq, setDummyFaq] = useState(0);
   const [careerDept, setCareerDept] = useState("all");
   const [activeCity, setActiveCity] = useState(0);
+
+  if (isNativeContentBlockType(block.type)) {
+    return (
+      <ContentBlockMarkup
+        block={block}
+        theme={theme}
+        density={density}
+        isMobile={isMobile}
+      />
+    );
+  }
 
   if (
     !isNativeCorporateBlockType(block.type) ||
@@ -1496,6 +1513,7 @@ export function CorporateSectionLivePreview({
   const meta = useMemo(
     () =>
       CORPORATE_BLOCK_CATALOG.find((c) => c.type === block.type) ??
+      CONTENT_BLOCK_CATALOG.find((c) => c.type === block.type) ??
       LANDING_BLOCK_CATALOG.find((c) => c.type === block.type),
     [block.type],
   );
@@ -1505,6 +1523,11 @@ export function CorporateSectionLivePreview({
       block.type as keyof typeof CORPORATE_DISPLAY_MODES
     ]?.find((m) => m.id === block.displayMode)?.label;
     if (corpMode) return corpMode;
+
+    const contentMode = CONTENT_DISPLAY_MODES[
+      block.type as keyof typeof CONTENT_DISPLAY_MODES
+    ]?.find((m) => m.id === block.displayMode)?.label;
+    if (contentMode) return contentMode;
 
     const landingMode = BLOCK_DISPLAY_MODES[
       block.type as keyof typeof BLOCK_DISPLAY_MODES
@@ -1599,6 +1622,7 @@ export function CorporateFullPagePreview({
       new Map<string, { label: string }>([
         ...LANDING_BLOCK_CATALOG.map((item) => [item.type, item] as const),
         ...CORPORATE_BLOCK_CATALOG.map((item) => [item.type, item] as const),
+        ...CONTENT_BLOCK_CATALOG.map((item) => [item.type, item] as const),
       ]),
     [],
   );

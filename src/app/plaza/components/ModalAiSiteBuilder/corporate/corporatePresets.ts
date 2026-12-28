@@ -15,10 +15,17 @@ import type {
   CorporateDisplayMode,
   CorporateWorkspaceBlockType,
 } from "@/actions/ai/builders/corporate/corporateTypes";
+import type {
+  ContentBlockType,
+  ContentDisplayMode,
+} from "@/actions/ai/builders/content/contentTypes";
 import {
   LANDING_BLOCK_CATALOG,
   type TopicPresetChip,
 } from "../aiSiteBuilderPresets";
+import { CONTENT_BLOCK_CATALOG } from "../content/contentPresets";
+
+export type WorkspaceBlockType = CorporateWorkspaceBlockType | ContentBlockType;
 
 export type CorporateBlockCategory =
   "chrome" | "company" | "portfolio" | "people";
@@ -310,17 +317,17 @@ export const IMPORTABLE_LANDING_BLOCKS = LANDING_BLOCK_CATALOG.filter(
 );
 
 export function isNativeCorporateBlockType(
-  type: CorporateWorkspaceBlockType,
+  type: WorkspaceBlockType,
 ): type is CorporateBlockType {
   return CORPORATE_BLOCK_CATALOG.some((item) => item.type === type);
 }
 
 export interface CorporateBlueprintItem {
   uid: string;
-  type: CorporateWorkspaceBlockType;
-  sourceSection: "corporate" | "landing";
+  type: WorkspaceBlockType;
+  sourceSection: "corporate" | "landing" | "content";
   layoutVariant: SectionLayoutVariant;
-  displayMode: CorporateDisplayMode | SectionDisplayMode;
+  displayMode: CorporateDisplayMode | ContentDisplayMode | SectionDisplayMode;
   heroAsSlider?: boolean;
   headerOptions?: HeaderBuilderOptions;
   footerOptions?: FooterBuilderOptions;
@@ -330,27 +337,37 @@ export interface CorporateBlueprintItem {
 let corpUidCounter = 0;
 
 export function createCorporateBlueprintBlock(
-  type: CorporateWorkspaceBlockType,
+  type: WorkspaceBlockType,
   overrides: Partial<CorporateBlueprintItem> = {},
 ): CorporateBlueprintItem {
   corpUidCounter += 1;
   const corpMeta = CORPORATE_BLOCK_CATALOG.find((b) => b.type === type);
-  const landingMeta = corpMeta
+  const contentMeta = corpMeta
     ? undefined
-    : LANDING_BLOCK_CATALOG.find((b) => b.type === type);
+    : CONTENT_BLOCK_CATALOG.find((b) => b.type === type);
+  const landingMeta =
+    corpMeta || contentMeta
+      ? undefined
+      : LANDING_BLOCK_CATALOG.find((b) => b.type === type);
 
   return {
     uid: `cbp-${type}-${Date.now().toString(36)}-${corpUidCounter}`,
     type,
-    sourceSection: corpMeta ? "corporate" : "landing",
+    sourceSection: corpMeta
+      ? "corporate"
+      : contentMeta
+        ? "content"
+        : "landing",
     layoutVariant:
       overrides.layoutVariant ??
       corpMeta?.defaultLayout ??
+      contentMeta?.defaultLayout ??
       landingMeta?.defaultLayout ??
       "auto",
     displayMode:
       overrides.displayMode ??
       corpMeta?.defaultDisplayMode ??
+      contentMeta?.defaultDisplayMode ??
       landingMeta?.defaultDisplayMode ??
       "default",
     heroAsSlider: type === "hero" ? Boolean(overrides.heroAsSlider) : undefined,

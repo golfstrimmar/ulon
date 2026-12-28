@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+// @file: scripts/apply-updates.mjs
 import fsp from "node:fs/promises";
 import path from "node:path";
 import readline from "node:readline/promises";
@@ -17,6 +17,24 @@ const IGNORE_DIRS = new Set([
   "_updates",
 ]);
 const CODE_EXT_RE = /\.(ts|tsx|js|jsx|mjs|cjs)$/i;
+
+async function fileExists(filePath) {
+  try {
+    await fsp.access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isInsideRoot(targetFull) {
+  const normalizedRoot = path.resolve(ROOT);
+  const normalizedTarget = path.resolve(targetFull);
+  return (
+    normalizedTarget === normalizedRoot ||
+    normalizedTarget.startsWith(normalizedRoot + path.sep)
+  );
+}
 
 async function collectFiles(dir, ignoreSet = new Set(), baseDir = dir) {
   const result = [];
@@ -88,13 +106,13 @@ async function findByExports(incomingText, projectFiles) {
   return scored.filter((s) => s.hits === topHits).map((s) => s.pf);
 }
 
-async function pickMatch(label, matches) {
+async function pickMatch(label, matches, actionLabel = "совпадений") {
   if (matches.length === 1) return matches[0];
   if (!input.isTTY) return null;
 
   const rl = readline.createInterface({ input, output });
   try {
-    console.log(`\nНайдено несколько совпадений для "${label}":`);
+    console.log(`\nНайдено несколько ${actionLabel} для "${label}":`);
     matches.forEach((m, i) => console.log(`  ${i + 1}) ${m.rel}`));
     const ans = await rl.question("Номер (0 — пропустить): ");
     const idx = Number.parseInt(ans.trim(), 10) - 1;
@@ -102,6 +120,77 @@ async function pickMatch(label, matches) {
   } finally {
     rl.close();
   }
+}
+
+async function resolveNewFileTarget(targetPath, projectFiles) {
+  const normalized = targetPath.replace(/\\/g, "/").trim();
+  const rootPosix = ROOT.split(path.sep).join("/");
+
+  // Если передан абсолютный путь внутри ROOT
+  if (path.isAbsolute(targetPath) || /^[a-zA-Z]:\//.test(normalized)) {
+    const absFull = path.resolve(targetPath);
+    if (!isInsideRoot(absFull)) return null;
+    const rel = path.relative(ROOT, absFull).split(path.sep).join("/");
+    return { full: absFull, name: path.basename(absFull), rel };
+  }
+
+  const cleanTarget = normalized.replace(/^\/+/, "");
+  const dirPart = path.posix.dirname(cleanTarget);
+  const dirSegments = dirPart === "." ? [] : dirPart.split("/").filter(Boolean);
+
+  // Ищем самый длинный совпадающий префикс директорий в проекте,
+  // чтобы "ModalAiSiteBuilder/content/..." лёг в "src/.../ModalAiSiteBuilder/content/..."
+  const candidateRels = [];
+  const seenRels = new Set();
+
+  for (let len = dirSegments.length; len >= 1; len--) {
+    const prefix = dirSegments.slice(0, len).join("/");
+    const bases = new Set();
+
+    for (const pf of projectFiles) {
+      if (pf.rel.startsWith(`${prefix}/`)) {
+        bases.add("");
+      } else {
+        const marker = `/${prefix}/`;
+        const idx = pf.rel.indexOf(marker);
+        if (idx !== -1) {
+          bases.add(pf.rel.slice(0, idx));
+        }
+      }
+    }
+
+    if (bases.size > 0) {
+      for (const base of bases) {
+        const rel = base ? `${base}/${cleanTarget}` : cleanTarget;
+        if (!seenRels.has(rel)) {
+          seenRels.add(rel);
+          candidateRels.push(rel);
+        }
+      }
+      break;
+    }
+  }
+
+  if (candidateRels.length === 0) {
+    candidateRels.push(cleanTarget);
+  }
+
+  const candidates = candidateRels
+    .map((rel) => {
+      const full = path.resolve(ROOT, rel);
+      return {
+        full,
+        name: path.posix.basename(rel),
+        rel,
+      };
+    })
+    .filter((c) => isInsideRoot(c.full));
+
+  if (candidates.length === 0) return null;
+  if (candidates.length === 1) return candidates[0];
+
+  // Если один из вариантов лежит в src/..., приоритезируем или даём выбрать в TTY
+  return pickMatch(targetPath, candidates, "путей для создания");
 }
 
 async function main() {
@@ -121,7 +210,7 @@ async function main() {
 
     let matches = [];
 
-    // 1. Поиск по метке // @file: ...
+    // 1. Поиск существующего файла по метке // @file: ...
     if (targetPath) {
       const cleanTarget = targetPath.replace(/^\/+/, "");
       matches = projectFiles.filter(
@@ -133,7 +222,31 @@ async function main() {
       );
     }
 
-    // 2. Поиск по имени файла (если это не ai_studio_code*)
+    // 2. Если @file есть, но файла нет в проекте — создаём новый по пути из ссылки
+    if (targetPath && matches.length === 0) {
+      const newTarget = await resolveNewFileTarget(targetPath, projectFiles);
+      if (!newTarget) {
+        console.log(
+          `⏭️  Пропущен (некорректный путь или не выбран): ${targetPath}`,
+        );
+        continue;
+      }
+
+      const alreadyExists = await fileExists(newTarget.full);
+      await fsp.mkdir(path.dirname(newTarget.full), { recursive: true });
+      await fsp.writeFile(newTarget.full, cleanText, "utf8");
+      await fsp.unlink(file.full);
+
+      if (!alreadyExists) {
+        projectFiles.push(newTarget);
+        console.log(`✨ Создан: ${newTarget.rel}`);
+      } else {
+        console.log(`✅ ${newTarget.rel}`);
+      }
+      continue;
+    }
+
+    // 3. Поиск по имени файла (только если нет явного @file)
     if (matches.length === 0 && !/^ai_studio_code/i.test(file.name)) {
       const cleanName = file.name.replace(/\s+\(\d+\)(\.[^.]+)$/, "$1");
       matches = projectFiles.filter(
@@ -141,7 +254,7 @@ async function main() {
       );
     }
 
-    // 3. Поиск по экспортируемым функциям/компонентам внутри файла
+    // 4. Поиск по экспортируемым функциям/компонентам внутри файла (если нет @file)
     if (matches.length === 0) {
       matches = await findByExports(cleanText, projectFiles);
     }
@@ -157,9 +270,14 @@ async function main() {
       continue;
     }
 
+    const existsOnDisk = await fileExists(target.full);
+    if (!existsOnDisk) {
+      await fsp.mkdir(path.dirname(target.full), { recursive: true });
+    }
+
     await fsp.writeFile(target.full, cleanText, "utf8");
     await fsp.unlink(file.full);
-    console.log(`✅ ${target.rel}`);
+    console.log(`${existsOnDisk ? "✅" : "✨ Создан:"} ${target.rel}`);
   }
 }
 

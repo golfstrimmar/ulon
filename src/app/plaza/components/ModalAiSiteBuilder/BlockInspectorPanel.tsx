@@ -4,7 +4,7 @@ import React from "react";
 import { DEFAULT_HEADER_OPTIONS } from "@/actions/ai/builders/header/headerTemplateBuilder";
 import { DEFAULT_FOOTER_OPTIONS } from "@/actions/ai/builders/footer/footerTemplateBuilder";
 import type { SectionLayoutVariant } from "@/actions/generateAiSiteAction";
-import type { CorporateWorkspaceBlockType } from "@/actions/ai/builders/corporate/corporateTypes";
+import type { ContentBlockType } from "@/actions/ai/builders/content/contentTypes";
 import {
   BLOCK_DISPLAY_MODES,
   HERO_LAYOUT_OPTIONS,
@@ -12,6 +12,10 @@ import {
   type BlueprintBlockItem,
   type LandingBlockType,
 } from "./aiSiteBuilderPresets";
+import {
+  CONTENT_DISPLAY_MODES,
+  isNativeContentBlockType,
+} from "./content/contentPresets";
 import {
   CORPORATE_DISPLAY_MODES,
   isNativeCorporateBlockType,
@@ -162,9 +166,88 @@ export function BlockInspectorPanel({
     );
   }
 
-  const blockType = block.type as CorporateWorkspaceBlockType;
-  if (isNativeCorporateBlockType(blockType)) {
-    const corpModes = CORPORATE_DISPLAY_MODES[blockType];
+  if (isNativeContentBlockType(block.type)) {
+    const contentType = block.type as ContentBlockType;
+    const contentModes = CONTENT_DISPLAY_MODES[contentType];
+    const resolvedContentMode = block.displayMode ?? "default";
+    const activeContentModeMeta = contentModes?.find(
+      (opt) => opt.id === resolvedContentMode,
+    );
+    const hideContentLayout = Boolean(activeContentModeMeta?.hideLayoutPicker);
+
+    return (
+      <div className="space-y-3">
+        {contentModes && contentModes.length > 0 ? (
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-medium text-slate-300">
+              Формат контент-секции
+            </span>
+            <div className="space-y-1.5">
+              {contentModes.map((modeOpt) => {
+                const isActive = resolvedContentMode === modeOpt.id;
+                return (
+                  <button
+                    key={modeOpt.id}
+                    type="button"
+                    disabled={loading}
+                    onClick={() =>
+                      onUpdateBlock(block.uid, { displayMode: modeOpt.id })
+                    }
+                    className={[
+                      "flex w-full items-start justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors disabled:pointer-events-none disabled:opacity-50",
+                      isActive
+                        ? "border-indigo-400/80 bg-indigo-500/20 text-white"
+                        : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white",
+                    ].join(" ")}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium leading-tight">
+                        {modeOpt.label}
+                      </div>
+                      {modeOpt.desc ? (
+                        <div className="mt-0.5 text-[10px] leading-snug text-slate-400">
+                          {modeOpt.desc}
+                        </div>
+                      ) : null}
+                    </div>
+                    <span className="shrink-0 rounded border border-white/10 bg-black/30 px-1.5 py-0.5 font-mono text-[9px] text-slate-300">
+                      {modeOpt.templateHint}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {hideContentLayout ? (
+          <div className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2 text-[11px] text-slate-400">
+            Раскладка этого блока задаётся выбранным контент-шаблоном
+            {activeContentModeMeta?.templateHint
+              ? ` (${activeContentModeMeta.templateHint})`
+              : ""}
+            .
+          </div>
+        ) : (
+          <LayoutVariantGrid
+            label="Композиция портала"
+            options={
+              contentType === "docs-hero"
+                ? HERO_LAYOUT_OPTIONS
+                : SECTION_LAYOUT_OPTIONS
+            }
+            activeId={block.layoutVariant}
+            disabled={loading}
+            onSelect={(id) => onUpdateBlock(block.uid, { layoutVariant: id })}
+          />
+        )}
+      </div>
+    );
+  }
+
+  if (isNativeCorporateBlockType(block.type)) {
+    const corpType = block.type;
+    const corpModes = CORPORATE_DISPLAY_MODES[corpType];
     const resolvedCorpMode = block.displayMode ?? "default";
     const activeCorpModeMeta = corpModes?.find(
       (opt) => opt.id === resolvedCorpMode,
@@ -228,7 +311,7 @@ export function BlockInspectorPanel({
           <LayoutVariantGrid
             label="Композиция секции"
             options={
-              blockType === "corp-hero"
+              corpType === "corp-hero"
                 ? HERO_LAYOUT_OPTIONS
                 : SECTION_LAYOUT_OPTIONS
             }

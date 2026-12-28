@@ -7,19 +7,22 @@ import type {
 } from "@/actions/generateAiSiteAction";
 import type { HeaderBuilderOptions } from "@/actions/ai/builders/header/headerTemplateBuilder";
 import type { FooterBuilderOptions } from "@/actions/ai/builders/footer/footerTemplateBuilder";
-import type {
-  CorporateDisplayMode,
-  CorporateWorkspaceBlockType,
-} from "@/actions/ai/builders/corporate/corporateTypes";
+import type { CorporateDisplayMode } from "@/actions/ai/builders/corporate/corporateTypes";
+import type { ContentDisplayMode } from "@/actions/ai/builders/content/contentTypes";
 import { renderChromeWireframe } from "../wireframes/ChromeWireframes";
 import { LandingWireframePreview } from "../LandingWireframePreview";
 import type { LandingBlockType } from "../aiSiteBuilderPresets";
-import { isNativeCorporateBlockType } from "./corporatePresets";
+import { isNativeContentBlockType } from "../content/contentPresets";
+import { ContentWireframePreview } from "../content/ContentWireframePreview";
+import {
+  isNativeCorporateBlockType,
+  type WorkspaceBlockType,
+} from "./corporatePresets";
 
 interface CorporateWireframePreviewProps {
-  type: CorporateWorkspaceBlockType;
+  type: WorkspaceBlockType;
   layoutVariant?: SectionLayoutVariant;
-  displayMode?: CorporateDisplayMode | SectionDisplayMode;
+  displayMode?: CorporateDisplayMode | ContentDisplayMode | SectionDisplayMode;
   heroAsSlider?: boolean;
   headerOptions?: HeaderBuilderOptions;
   footerOptions?: FooterBuilderOptions;
@@ -37,6 +40,20 @@ export function CorporateWireframePreview({
   compact = false,
   active = false,
 }: CorporateWireframePreviewProps) {
+  if (isNativeContentBlockType(type)) {
+    return (
+      <ContentWireframePreview
+        type={type}
+        layoutVariant={layoutVariant}
+        displayMode={displayMode as ContentDisplayMode}
+        headerOptions={headerOptions}
+        footerOptions={footerOptions}
+        compact={compact}
+        active={active}
+      />
+    );
+  }
+
   if (!isNativeCorporateBlockType(type)) {
     return (
       <LandingWireframePreview

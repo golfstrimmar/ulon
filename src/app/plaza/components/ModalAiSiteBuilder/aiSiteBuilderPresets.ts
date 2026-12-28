@@ -59,7 +59,7 @@ export const ARCHETYPE_OPTIONS: ArchetypeOption[] = [
     icon: "📚",
     label: "Content, Blog & Docs",
     desc: "Editorial, wiki, courses",
-    available: false,
+    available: true,
   },
   {
     id: "ecommerce",
