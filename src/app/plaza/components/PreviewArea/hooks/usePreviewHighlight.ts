@@ -47,6 +47,19 @@ export interface SelectionPayload {
 interface UsePreviewHighlightOptions {
   iframeRef: React.RefObject<HTMLIFrameElement | null>;
   srcDoc: string;
+  isInspectMode?: boolean;
+}
+
+function queryByNodeKey(doc: Document, key: string): Element | null {
+  try {
+    return doc.querySelector(`[data-node-key="${CSS.escape(key)}"]`);
+  } catch {
+    try {
+      return doc.querySelector(`[data-node-key="${key}"]`);
+    } catch {
+      return null;
+    }
+  }
 }
 
 function resolveTargetNodeElement(
@@ -97,14 +110,49 @@ function buildNodePayload(nodeEl: Element): SelectionPayload {
   };
 }
 
+function scrollToAnchorInIframe(doc: Document, rawHref: string): void {
+  const rawId = rawHref.slice(1);
+  let targetId = rawId;
+  try {
+    targetId = decodeURIComponent(rawId);
+  } catch {}
+
+  if (!targetId || targetId === "!") {
+    return;
+  }
+
+  let anchorEl: Element | null = doc.getElementById(targetId);
+  if (!anchorEl) {
+    try {
+      anchorEl = doc.querySelector(`[name="${CSS.escape(targetId)}"]`);
+    } catch {
+      anchorEl = null;
+    }
+  }
+
+  if (anchorEl) {
+    anchorEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+
+  if (targetId === "top") {
+    doc.defaultView?.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
 export function usePreviewHighlight({
   iframeRef,
   srcDoc,
+  isInspectMode = false,
 }: UsePreviewHighlightOptions) {
   const [activeSelection, setActiveSelection] =
     useState<SelectionPayload | null>(null);
   const activeSelectionRef = useRef<SelectionPayload | null>(null);
   activeSelectionRef.current = activeSelection;
+
+  const isInspectModeRef = useRef<boolean>(isInspectMode);
+  isInspectModeRef.current = isInspectMode;
+
   const clickTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -141,7 +189,7 @@ export function usePreviewHighlight({
 
       let targetEl: Element | null = null;
       if (payload.key) {
-        targetEl = doc.querySelector(`[data-node-key="${payload.key}"]`);
+        targetEl = queryByNodeKey(doc, payload.key);
       }
 
       if (!targetEl && payload.className) {
@@ -153,18 +201,19 @@ export function usePreviewHighlight({
 
         if (classes.length > 0) {
           const selector = `${payload.tag || ""}.${classes[0]}`.trim();
-          const candidates = Array.from(doc.querySelectorAll(selector));
-
-          if (candidates.length === 1) {
-            targetEl = candidates[0];
-          } else if (candidates.length > 1) {
-            targetEl =
-              candidates.find((el) =>
-                payload.text
-                  ? el.textContent?.trim().includes(payload.text.trim())
-                  : false,
-              ) || candidates[0];
-          }
+          try {
+            const candidates = Array.from(doc.querySelectorAll(selector));
+            if (candidates.length === 1) {
+              targetEl = candidates[0];
+            } else if (candidates.length > 1) {
+              targetEl =
+                candidates.find((el) =>
+                  payload.text
+                    ? el.textContent?.trim().includes(payload.text.trim())
+                    : false,
+                ) || candidates[0];
+            }
+          } catch {}
         }
       }
 
@@ -192,7 +241,7 @@ export function usePreviewHighlight({
 
       if (!key) return;
 
-      const targetEl = doc.querySelector(`[data-node-key="${key}"]`);
+      const targetEl = queryByNodeKey(doc, key);
       if (targetEl) {
         targetEl.classList.add("plaza-node-hovered");
       }
@@ -235,7 +284,7 @@ export function usePreviewHighlight({
     applyHighlight(activeSelectionRef.current);
   }, [srcDoc, applyHighlight]);
 
-  // Iframe click & double-click interceptor
+  // Iframe click, submit & double-click interceptor
   const initHighlighting = useCallback(
     (doc: Document) => {
       applyHighlight(activeSelectionRef.current);
@@ -246,6 +295,35 @@ export function usePreviewHighlight({
           return;
         }
 
+        // В режиме Interact обычные клики работают нативно, но блокируем уход srcdoc-iframe на родительский URL (/plaza)
+        if (!isInspectModeRef.current && !e.altKey) {
+          const linkEl = target.closest("a[href]") as HTMLAnchorElement | null;
+          if (linkEl) {
+            const rawHref = (linkEl.getAttribute("href") || "").trim();
+            if (/^(?:mailto:|tel:)/i.test(rawHref)) {
+              return;
+            }
+
+            const alreadyPrevented = e.defaultPrevented;
+            e.preventDefault();
+
+            if (rawHref.startsWith("#")) {
+              if (!alreadyPrevented) {
+                scrollToAnchorInIframe(doc, rawHref);
+              }
+              return;
+            }
+
+            if (
+              /^https?:\/\//i.test(rawHref) &&
+              linkEl.getAttribute("target") === "_blank"
+            ) {
+              window.open(rawHref, "_blank", "noopener,noreferrer");
+            }
+          }
+          return;
+        }
+
         const isFormInteractive =
           target.tagName === "INPUT" ||
           target.tagName === "TEXTAREA" ||
@@ -253,7 +331,7 @@ export function usePreviewHighlight({
           target.tagName === "LABEL" ||
           Boolean(target.closest("label"));
 
-        if (!isFormInteractive) {
+        if (!isFormInteractive || e.altKey) {
           e.preventDefault();
         }
         e.stopPropagation();
@@ -263,16 +341,14 @@ export function usePreviewHighlight({
           clickTimeoutRef.current = null;
         }
 
-        if (e.detail >= 2) {
+        if (e.detail >= 2 && isInspectModeRef.current) {
           return;
         }
 
         const nodeEl = resolveTargetNodeElement(target, false);
         const payload = buildNodePayload(nodeEl);
 
-        clickTimeoutRef.current = setTimeout(() => {
-          clickTimeoutRef.current = null;
-
+        const selectNow = () => {
           doc.querySelectorAll(".plaza-node-hovered").forEach((el) => {
             el.classList.remove("plaza-node-hovered");
           });
@@ -283,10 +359,30 @@ export function usePreviewHighlight({
           window.dispatchEvent(
             new CustomEvent("plaza-node-selected", { detail: payload }),
           );
+        };
+
+        if (e.altKey && !isInspectModeRef.current) {
+          selectNow();
+          return;
+        }
+
+        clickTimeoutRef.current = setTimeout(() => {
+          clickTimeoutRef.current = null;
+          selectNow();
         }, SINGLE_CLICK_DELAY_MS);
       };
 
+      const handleDocSubmit = (e: Event) => {
+        if (!isInspectModeRef.current) {
+          e.preventDefault();
+        }
+      };
+
       const handleDocDblClick = (e: MouseEvent) => {
+        if (!isInspectModeRef.current) {
+          return;
+        }
+
         if (clickTimeoutRef.current) {
           clearTimeout(clickTimeoutRef.current);
           clickTimeoutRef.current = null;
@@ -336,6 +432,7 @@ export function usePreviewHighlight({
       };
 
       doc.addEventListener("click", handleDocClick);
+      doc.addEventListener("submit", handleDocSubmit);
       doc.addEventListener("dblclick", handleDocDblClick);
       return () => {
         if (clickTimeoutRef.current) {
@@ -343,6 +440,7 @@ export function usePreviewHighlight({
           clickTimeoutRef.current = null;
         }
         doc.removeEventListener("click", handleDocClick);
+        doc.removeEventListener("submit", handleDocSubmit);
         doc.removeEventListener("dblclick", handleDocDblClick);
       };
     },

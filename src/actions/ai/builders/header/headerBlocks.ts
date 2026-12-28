@@ -7,6 +7,7 @@ import {
   findNodeByClass,
   makeIconNode,
   makeUid,
+  mergeInlineStyleWithNested,
 } from "../../nodeHelpers";
 import type {
   HeaderAiPlan,
@@ -226,6 +227,101 @@ function buildDropdownMenuItem(
   };
 }
 
+function buildResponsiveDrawerSyncScript(): HtmlNode {
+  return {
+    tag: "script",
+    text: `/* @component: header-responsive-drawer */
+(function () {
+  var DRAWER_BREAKPOINT = 1023;
+  if (!window.__ulonHeaderDrawerStore) {
+    window.__ulonHeaderDrawerStore = new WeakMap();
+  }
+
+  function setupHeader(header) {
+    var store = window.__ulonHeaderDrawerStore;
+    if (store.has(header)) return store.get(header);
+
+    var menuRoot = header.querySelector('.header-menu');
+    var drawer = header.querySelector('.header-menu__drawer');
+    if (!menuRoot || !drawer) return null;
+
+    var list = drawer.querySelector('.header-menu__list');
+    var candidates = header.querySelectorAll('.site-header__contacts, .site-header__top-right, .site-header__actions');
+    var items = [];
+
+    for (var i = 0; i < candidates.length; i++) {
+      var el = candidates[i];
+      if (!el || drawer.contains(el) || !el.parentNode) continue;
+      if (el.children.length === 0 && !el.textContent.trim()) continue;
+      var anchor = document.createComment('ulon-drawer-slot');
+      el.parentNode.insertBefore(anchor, el);
+      items.push({ el: el, anchor: anchor });
+    }
+
+    var record = { drawer: drawer, list: list, items: items };
+    store.set(header, record);
+    return record;
+  }
+
+  function syncAllHeaders() {
+    var isMobile = window.innerWidth <= DRAWER_BREAKPOINT;
+    var headers = document.querySelectorAll('.site-header');
+
+    for (var i = 0; i < headers.length; i++) {
+      var rec = setupHeader(headers[i]);
+      if (!rec || !rec.drawer || !rec.drawer.isConnected) continue;
+
+      if (isMobile) {
+        if (rec.list && rec.list.parentNode === rec.drawer && rec.drawer.firstElementChild !== rec.list) {
+          rec.drawer.insertBefore(rec.list, rec.drawer.firstElementChild);
+        }
+        for (var j = 0; j < rec.items.length; j++) {
+          var item = rec.items[j];
+          if (item.el) {
+            rec.drawer.appendChild(item.el);
+          }
+        }
+      } else {
+        for (var k = 0; k < rec.items.length; k++) {
+          var restoreItem = rec.items[k];
+          if (restoreItem.el && restoreItem.anchor && restoreItem.anchor.parentNode) {
+            restoreItem.anchor.parentNode.insertBefore(restoreItem.el, restoreItem.anchor);
+          }
+        }
+      }
+    }
+  }
+
+  window.__ulonHeaderDrawerSync = syncAllHeaders;
+
+  if (!window.__ulonHeaderDrawerBound) {
+    window.__ulonHeaderDrawerBound = true;
+    window.addEventListener('resize', syncAllHeaders, { passive: true });
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(max-width: ' + DRAWER_BREAKPOINT + 'px)');
+      if (mq.addEventListener) {
+        mq.addEventListener('change', syncAllHeaders);
+      } else if (mq.addListener) {
+        mq.addListener(syncAllHeaders);
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncAllHeaders);
+  } else {
+    syncAllHeaders();
+  }
+  setTimeout(syncAllHeaders, 50);
+})();
+/* @end: header-responsive-drawer */`,
+    class: "",
+    style: "",
+    attributes: {},
+    children: [],
+  };
+}
+
 export function buildHeaderMenuBlock(
   plan: HeaderAiPlan,
   options: HeaderBuilderOptions,
@@ -239,6 +335,11 @@ export function buildHeaderMenuBlock(
   if (rootMenu.style) {
     rootMenu.style = normalizeHeaderMenuVars(rootMenu.style, t);
   }
+
+  rootMenu.style = mergeInlineStyleWithNested(
+    rootMenu.style,
+    "@media screen and (max-width: 1023px) { margin-left: auto; order: 99; display: flex; align-items: center; }",
+  );
 
   const isAlwaysDrawer = options.arrangement === "minimal-drawer";
   const desktopHideBurger = isAlwaysDrawer
@@ -286,11 +387,13 @@ export function buildHeaderMenuBlock(
     }
   }
 
+  const drawerRelocatedChildrenCss = `> * { flex-shrink: 0; } .site-header__contacts, .site-header__top-right, .site-header__actions { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 14px !important; width: 100%; margin-left: 0 !important; } .header__contact-item, .header__contact-link { color: rgba(248, 250, 252, 0.92); } .header-soc__link { background: rgba(255, 255, 255, 0.12); color: #ffffff; &:hover { background: ${t.primary}; color: ${t.onPrimary}; } } .header-search__trigger { color: #ffffff; } .search-dropdown { left: 50%; right: auto; margin-left: -135px; } [class*="header__btn--outline"], [class*="header__btn--ghost"] { color: #ffffff; border-color: rgba(255, 255, 255, 0.3); }`;
+
   const drawerNode = findNodeByClass(rootMenu.children, "header-menu__drawer");
   if (drawerNode) {
     drawerNode.style = isAlwaysDrawer
-      ? "display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 64px 24px 24px; position: fixed; top: 0; right: 0; height: 100vh; width: min(420px, 100vw); background: rgba(9, 13, 22, 0.96); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #ffffff; z-index: 5000; transform: translateX(100%); transition: transform 0.22s ease-in-out; overflow-y: auto; &._active { transform: translateX(0); }"
-      : `display: flex; align-items: center; @media screen and (max-width: 1023px) { flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 64px 24px 24px; position: fixed; top: 0; right: 0; height: 100vh; width: 100vw; background: rgba(9, 13, 22, 0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #ffffff; z-index: 5000; transform: translateX(100%); transition: transform 0.22s ease-in-out; overflow-y: auto; &._active { transform: translateX(0); } }`;
+      ? `display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 18px; padding: 72px 24px 32px; position: fixed; top: 0; right: 0; height: 100vh; width: min(420px, 100vw); background: rgba(9, 13, 22, 0.96); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #ffffff; z-index: 5000; transform: translateX(100%); transition: transform 0.22s ease-in-out; overflow-y: auto; box-sizing: border-box; &._active { transform: translateX(0); } ${drawerRelocatedChildrenCss}`
+      : `display: flex; align-items: center; @media screen and (max-width: 1023px) { flex-direction: column; align-items: center; justify-content: flex-start; gap: 18px; padding: 72px 24px 32px; position: fixed; top: 0; right: 0; height: 100vh; width: 100vw; background: rgba(9, 13, 22, 0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #ffffff; z-index: 5000; transform: translateX(100%); transition: transform 0.22s ease-in-out; overflow-y: auto; box-sizing: border-box; &._active { transform: translateX(0); } ${drawerRelocatedChildrenCss} }`;
   }
 
   const listNode = findNodeByClass(rootMenu.children, "header-menu__list");
@@ -343,7 +446,7 @@ export function buildHeaderMenuBlock(
     });
   }
 
-  const scripts = [...menuScripts];
+  const scripts = [...menuScripts, buildResponsiveDrawerSyncScript()];
   if (hasDropdowns) {
     const tabScripts = cloneNodes(tabUnoJson).filter((n) => n.tag === "script");
     scripts.push(...tabScripts);
@@ -372,11 +475,11 @@ export function buildButtonsNodes(
 
     let style = "";
     if (isPrimary) {
-      style = `display: inline-flex; align-items: center; justify-content: center; padding: 9px 18px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: ${t.primary}; color: ${t.onPrimary}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap; box-shadow: ${t.shadow}; transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: ${t.primaryHover}; border-color: ${t.primaryHover}; }`;
+      style = `display: inline-flex; align-items: center; justify-content: center; padding: 9px 18px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: ${t.primary}; color: ${t.onPrimary}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; white-space: nowrap; box-shadow: ${t.shadow}; transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease; &:hover { background: ${t.primaryHover}; border-color: ${t.primaryHover}; }`;
     } else if (isOutline) {
-      style = `display: inline-flex; align-items: center; justify-content: center; padding: 9px 18px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: transparent; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap; transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease; &:hover { border-color: ${t.primary}; background: ${t.surfaceAlt}; color: ${t.primary}; }`;
+      style = `display: inline-flex; align-items: center; justify-content: center; padding: 9px 18px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: transparent; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; white-space: nowrap; transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease; &:hover { border-color: ${t.primary}; background: ${t.surfaceAlt}; color: ${t.primary}; }`;
     } else {
-      style = `display: inline-flex; align-items: center; justify-content: center; padding: 9px 14px; border-radius: ${t.radiusBtn}; border: none; background: transparent; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap; transition: background 0.2s ease, color 0.2s ease; &:hover { background: ${t.accentSubtle}; color: ${t.primary}; }`;
+      style = `display: inline-flex; align-items: center; justify-content: center; padding: 9px 14px; border-radius: ${t.radiusBtn}; border: none; background: transparent; color: ${t.title}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; white-space: nowrap; transition: background 0.2s ease, color 0.2s ease; &:hover { background: ${t.accentSubtle}; color: ${t.primary}; }`;
     }
 
     if (shouldUseActionModal(btn.label, btn.href)) {
@@ -401,6 +504,20 @@ export function buildButtonsNodes(
       return modalRes.node;
     }
 
+    if (btn.href) {
+      return {
+        ...tplButton,
+        tag: "a",
+        text: btn.label,
+        class: `${modifier} ${tplButton.class || "btn"}`.trim(),
+        style,
+        attributes: {
+          href: btn.href,
+        },
+        children: [],
+      };
+    }
+
     return {
       ...tplButton,
       tag: "button",
@@ -409,7 +526,6 @@ export function buildButtonsNodes(
       style,
       attributes: {
         type: "button",
-        ...(btn.href ? { "data-href": btn.href } : {}),
       },
       children: [],
     };

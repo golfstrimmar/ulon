@@ -8,8 +8,8 @@ import {
   type ElementFolder,
 } from "@/app/plaza/components/CanvasArea/lib/elementsManifest";
 import { listPresetFoldersAction } from "@/actions/presets.actions";
-import ButtonAddImg from "@/app/plaza/components/CanvasArea/components/ButtonAddImg";
-import ButtonAddContainer from "@/app/plaza/components/CanvasArea/components/ButtonAddContainer";
+import ButtonAddImg from "@/app/plaza/components/CanvasArea/components/AsideCanvas/components/ButtonAddImg/ButtonAddImg";
+import ButtonAddContainer from "@/app/plaza/components/CanvasArea/components/AsideCanvas/components/ButtonAddContainer";
 import { useAsideCanvas } from "@/app/plaza/components/CanvasArea/components/AsideCanvas/hooks/useAsideCanvas";
 import { useAsideFloatingDrag } from "@/app/plaza/components/CanvasArea/components/AsideCanvas/hooks/useAsideFloatingDrag";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
@@ -17,9 +17,9 @@ import {
   ArrowDownCircleIcon,
   ArrowUpCircleIcon,
 } from "@heroicons/react/24/outline";
-import ButtonAddSwiper from "@/app/plaza/components/CanvasArea/components/ButtonAddSwiper";
-import ButtonAddRange from "@/app/plaza/components/CanvasArea/components/ButtonAddRange";
-import ButtonAiSiteBuilder from "@/app/plaza/components/CanvasArea/components/AsideCanvas/ButtonAiSiteBuilder";
+import ButtonAddSwiper from "@/app/plaza/components/CanvasArea/components/AsideCanvas/components/ButtonAddSwiper";
+import ButtonAddRange from "@/app/plaza/components/CanvasArea/components/AsideCanvas/components/ButtonAddRange";
+import ButtonAiSiteBuilder from "@/app/plaza/components/CanvasArea/components/AsideCanvas/components/ButtonAiSiteBuilder/ButtonAiSiteBuilder";
 import { SectionsExplorer } from "./components/SectionsExplorer";
 import ButtonClear from "@/app/plaza/components/CanvasArea/components/AsideCanvas/components/ButtonClear";
 

@@ -13,11 +13,6 @@ import {
 } from "@/store/htmlStorage";
 import { syncColorsFromScssToDb } from "@/store/figmaColorStorage";
 import {
-  extractClassSnippet,
-  hasClassInScss,
-  updateClassInGlobalScss,
-} from "@/lib/scssCompiler";
-import {
   extractFontFaceBlocks,
   extractFontFamiliesFromCss,
 } from "@/app/plaza/components/PreviewArea/models/fontFaceUtils";
@@ -26,14 +21,10 @@ import {
   findNodeInTree,
   collectAllDescendantKeys,
   normalizeSelectedKeys,
-  applyBemClassesToSection,
-  isSyntheticNodeClass,
   removeNodesByKeys,
   prepareAppendedNodes,
   mergeScssWithoutDuplicates,
   mergeScriptsWithoutDuplicates,
-  deduplicateScssBlocks,
-  pruneEmptyClassesFromNodes,
   findMarkerKeyInTree,
 } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 import { collectAllTreeKeys } from "@/app/plaza/components/CanvasArea/models/canvas/treeUtils";
@@ -388,108 +379,6 @@ export const createTreeHistorySlice: StateCreator<
       restoreBundlesFromSnapshot(nextSnapshot),
       syncTreeToDbAndNotify(nextSnapshot.nodes),
     ]);
-  },
-
-  applyBemClasses: async () => {
-    const { currentJson, clickedKey, selectedKeys } = get();
-    const targetKeys =
-      selectedKeys.size > 0
-        ? Array.from(selectedKeys)
-        : clickedKey
-          ? [clickedKey]
-          : [null];
-
-    const oldSyntheticByKey = new Map<string, string[]>();
-    const collectOld = (list: HtmlNode[]) => {
-      for (const n of list) {
-        const k = n._key || "";
-        const syns = (n.class || "")
-          .trim()
-          .split(/\s+/)
-          .filter((c) => c && isSyntheticNodeClass(c));
-        if (k && syns.length > 0) oldSyntheticByKey.set(k, syns);
-        if (Array.isArray(n.children)) collectOld(n.children);
-      }
-    };
-    collectOld(currentJson);
-
-    let updated = currentJson;
-    for (const key of targetKeys) {
-      updated = applyBemClassesToSection(updated, key);
-    }
-
-    const [rawScss, rawJs] = await Promise.all([
-      getGlobalScss().catch(() => ""),
-      getGlobalJs().catch(() => ""),
-    ]);
-
-    let currentScss = rawScss || "";
-    const currentJs = rawJs || "";
-
-    if (oldSyntheticByKey.size > 0) {
-      const usedInUpdated = new Set<string>();
-      const collectUsed = (list: HtmlNode[]) => {
-        for (const n of list) {
-          (n.class || "")
-            .trim()
-            .split(/\s+/)
-            .filter(Boolean)
-            .forEach((c) => usedInUpdated.add(c));
-          if (Array.isArray(n.children)) collectUsed(n.children);
-        }
-      };
-      collectUsed(updated);
-
-      const migrateWalk = (list: HtmlNode[]) => {
-        for (const n of list) {
-          const k = n._key || "";
-          const oldSyns = k ? oldSyntheticByKey.get(k) : undefined;
-          if (oldSyns && oldSyns.length > 0) {
-            const newClasses = (n.class || "")
-              .trim()
-              .split(/\s+/)
-              .filter(Boolean);
-            const targetBem =
-              newClasses.find((c) => c.includes("__")) || newClasses[0];
-
-            for (const oldCls of oldSyns) {
-              if (newClasses.includes(oldCls)) continue;
-              if (
-                targetBem &&
-                hasClassInScss(currentScss, oldCls) &&
-                !hasClassInScss(currentScss, targetBem)
-              ) {
-                const snippet = extractClassSnippet(currentScss, oldCls);
-                const body = snippet
-                  .replace(/^[^{]*\{/, "")
-                  .replace(/\}[^}]*$/, "");
-                currentScss = updateClassInGlobalScss(
-                  currentScss,
-                  targetBem,
-                  `.${targetBem} {${body}}`,
-                );
-              }
-              if (!usedInUpdated.has(oldCls)) {
-                currentScss = updateClassInGlobalScss(currentScss, oldCls, "");
-              }
-            }
-          }
-          if (Array.isArray(n.children)) migrateWalk(n.children);
-        }
-      };
-      migrateWalk(updated);
-    }
-
-    currentScss = deduplicateScssBlocks(currentScss);
-    let prevScssForHistory: string | undefined;
-    if (currentScss !== (rawScss || "")) {
-      prevScssForHistory = rawScss || "";
-      await persistGlobalScss(currentScss);
-    }
-
-    updated = pruneEmptyClassesFromNodes(updated, currentScss, currentJs);
-
-    await get().persist(updated, true, { scss: prevScssForHistory });
   },
 
   clearCanvasTree: async (options) => {

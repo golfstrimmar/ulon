@@ -47,7 +47,6 @@ export interface TreeHistorySlice {
     recordHistory?: boolean,
     bundles?: { scss?: string; js?: string },
   ) => Promise<void>;
-  applyBemClasses: () => Promise<void>;
   deleteNode: (key: string) => Promise<void>;
   deleteSelectedNodes: () => Promise<void>;
   recordSnapshot: (bundles?: {

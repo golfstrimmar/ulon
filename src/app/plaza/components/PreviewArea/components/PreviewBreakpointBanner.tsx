@@ -8,6 +8,8 @@ interface PreviewBreakpointBannerProps {
   effectiveWidth: number | "100%";
   customHeight: number | null;
   effectiveHeight: number;
+  displayHeight?: number;
+  isFullPageHeight?: boolean;
   isRotated: boolean;
 }
 
@@ -16,8 +18,17 @@ export function PreviewBreakpointBanner({
   effectiveWidth,
   customHeight,
   effectiveHeight,
+  displayHeight,
+  isFullPageHeight = false,
   isRotated,
 }: PreviewBreakpointBannerProps) {
+  const shownHeight = displayHeight ?? customHeight ?? effectiveHeight;
+  const heightModeLabel = isFullPageHeight
+    ? "Full Page"
+    : customHeight !== null
+      ? "Custom"
+      : "Viewport";
+
   return (
     <div className="relative z-20 flex items-center justify-center px-3 py-1.5 bg-zinc-900 border-b border-zinc-700/80 text-xs font-mono select-none flex-wrap gap-2">
       <div className="flex items-center gap-2 flex-wrap">
@@ -53,11 +64,19 @@ export function PreviewBreakpointBanner({
       </div>
 
       <div className="flex items-center gap-1.5 font-mono text-[11px]">
-        <span className="text-zinc-400">Viewport:</span>
+        <span className="text-zinc-400">{heightModeLabel}:</span>
         <span className="px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-600/70 text-emerald-300 font-bold">
           {effectiveWidth === "100%" ? "100%" : `${effectiveWidth}px`} ×{" "}
-          {customHeight !== null ? `${customHeight}px` : `${effectiveHeight}px (auto)`}
+          {shownHeight}px
         </span>
+        {!isFullPageHeight && effectiveHeight > shownHeight && (
+          <span
+            title="Total document height inside iframe"
+            className="text-[10px] text-zinc-400"
+          >
+            (page: {effectiveHeight}px)
+          </span>
+        )}
       </div>
     </div>
   );

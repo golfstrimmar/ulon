@@ -50,9 +50,14 @@ export function PreviewArea() {
     iframeRef,
     srcDoc,
     confirmIframeLoaded,
+    getFullDocumentHtml,
     isEmpty,
     isCollapsed,
     setIsCollapsed,
+    isInspectMode,
+    setIsInspectMode,
+    isFullPageHeight,
+    setIsFullPageHeight,
   } = previewState;
 
   const {
@@ -76,6 +81,7 @@ export function PreviewArea() {
     effectiveWidthStyle,
     effectiveWidth,
     customHeight,
+    defaultViewportHeight,
     setCustomWidth,
     setCustomHeight,
     isFullWidth,
@@ -88,10 +94,21 @@ export function PreviewArea() {
   const [isTracingActive, setIsTracingActive] = useState(false);
   const [tracingBoxes, setTracingBoxes] = useState<WireframeBox[]>([]);
   const [naturalImgWidth, setNaturalImgWidth] = useState<number>(0);
+  const [windowViewportHeight, setWindowViewportHeight] = useState<number>(720);
 
   // Реф экрана превью для точного позиционирования BoxModelOverlay
   const viewportFrameRef = useRef<HTMLDivElement>(null);
   const screenContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const updateViewportHeight = () => {
+      const nextH = Math.max(420, Math.round(window.innerHeight * 0.78));
+      setWindowViewportHeight((prev) => (prev !== nextH ? nextH : prev));
+    };
+    updateViewportHeight();
+    window.addEventListener("resize", updateViewportHeight, { passive: true });
+    return () => window.removeEventListener("resize", updateViewportHeight);
+  }, []);
 
   useEffect(() => {
     if (isCollapsed) return;
@@ -119,8 +136,11 @@ export function PreviewArea() {
   const { isResizing, startResize } = usePreviewResize({
     viewportFrameRef,
     screenContainerRef,
-    setCustomWidth,
-    setCustomHeight,
+    setCustomWidth: (w) => setCustomWidth(w),
+    setCustomHeight: (h) => {
+      setIsFullPageHeight(false);
+      setCustomHeight(h);
+    },
   });
 
   // 🔹 Контроллер Box Model (Margin / Padding / Размеры при ховере на ноду в холсте)
@@ -130,18 +150,33 @@ export function PreviewArea() {
     isEmpty,
   });
 
-  const { effectiveHeight, initHeightMeasurement, setNaturalImgHeight } =
-    usePreviewHeight({
-      iframeRef,
-      isEmpty,
-      overlayImage,
-      hasImage,
-      isOverlayActive,
-      overlayHeight,
-      offsetY,
-    });
+  const {
+    effectiveHeight,
+    iframeScrollY,
+    initHeightMeasurement,
+    setNaturalImgHeight,
+  } = usePreviewHeight({
+    iframeRef,
+    isEmpty,
+    overlayImage,
+    hasImage,
+    isOverlayActive,
+    overlayHeight,
+    offsetY,
+  });
 
-  const displayHeight = customHeight ?? effectiveHeight;
+  const expandedFullPage = isTracingActive || isFullPageHeight;
+  const displayHeight = expandedFullPage
+    ? effectiveHeight
+    : customHeight !== null
+      ? customHeight
+      : defaultViewportHeight !== null
+        ? defaultViewportHeight
+        : isEmpty
+          ? 280
+          : windowViewportHeight;
+
+  const syncedOverlayOffsetY = offsetY - (expandedFullPage ? 0 : iframeScrollY);
   const effectiveOverlayWidth = overlayWidth || naturalImgWidth;
 
   const tracing = useTracingWireframe({
@@ -163,6 +198,7 @@ export function PreviewArea() {
   const { initHighlighting } = usePreviewHighlight({
     iframeRef,
     srcDoc,
+    isInspectMode,
   });
 
   const highlightCleanupRef = useRef<(() => void) | null>(null);
@@ -219,6 +255,15 @@ export function PreviewArea() {
     [stepOffset],
   );
 
+  const handleOpenInNewTab = useCallback(() => {
+    const html = getFullDocumentHtml();
+    if (!html.trim()) return;
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    window.open(url, "_blank", "noopener,noreferrer");
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }, [getFullDocumentHtml]);
+
   return (
     <PreviewAreaContext.Provider value={previewState}>
       <div className="w-full flex flex-col border border-zinc-800 rounded-xl overflow-hidden bg-zinc-900 shadow-xl">
@@ -236,6 +281,26 @@ export function PreviewArea() {
               </div>
               <ButtonClear />
               <ButtonThemeMapping />
+
+              {/* Переключатель режима: живой интерактив vs инспектор кликов */}
+              <button
+                type="button"
+                onClick={() => setIsInspectMode((v) => !v)}
+                title={
+                  isInspectMode
+                    ? "Inspect Mode: click selects node, double-click deletes. Click to switch to Live Interact"
+                    : "Interact Mode: links, anchors & scroll-to-top work natively (Alt+Click to select node). Click to switch to Inspect"
+                }
+                className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono font-bold transition cursor-pointer border ${
+                  isInspectMode
+                    ? "bg-rose-500/20 text-rose-300 border-rose-400/70"
+                    : "bg-emerald-500/15 text-emerald-300 border-emerald-500/50 hover:bg-emerald-500/25"
+                }`}
+              >
+                <span>{isInspectMode ? "🎯" : "👆"}</span>
+                <span>{isInspectMode ? "Inspect" : "Interact"}</span>
+              </button>
+
               {/* Кнопка кальки (Tracing Mode) */}
               <button
                 type="button"
@@ -289,6 +354,16 @@ export function PreviewArea() {
               <ButtonFonts />
               <BreakpointControls />
               <ButtonJson />
+              <button
+                type="button"
+                onClick={handleOpenInNewTab}
+                disabled={isEmpty}
+                title="Open clean rendered page in a new browser tab"
+                className="text-[10px] font-mono px-2 py-0.5 rounded border transition duration-200 cursor-pointer flex items-center gap-1 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed border-zinc-700 text-zinc-200"
+              >
+                <span>↗</span>
+                <span className="hidden sm:inline">Tab</span>
+              </button>
               <Link
                 href="/plaza/export"
                 target="_blank"
@@ -345,6 +420,7 @@ export function PreviewArea() {
                   width: isFullWidth ? "100%" : effectiveWidthStyle,
                   minWidth:
                     isFullWidth &&
+                    expandedFullPage &&
                     hasImage &&
                     isOverlayActive &&
                     effectiveOverlayWidth > 0
@@ -359,6 +435,8 @@ export function PreviewArea() {
                     effectiveWidth={effectiveWidth}
                     customHeight={customHeight}
                     effectiveHeight={effectiveHeight}
+                    displayHeight={displayHeight}
+                    isFullPageHeight={expandedFullPage}
                     isRotated={isRotated}
                   />
                 )}
@@ -410,8 +488,8 @@ export function PreviewArea() {
                         left: align === "center" ? "50%" : 0,
                         transform:
                           align === "center"
-                            ? `translateX(calc(-50% + ${offsetX}px)) translateY(${offsetY}px)`
-                            : `translate(${offsetX}px, ${offsetY}px)`,
+                            ? `translateX(calc(-50% + ${offsetX}px)) translateY(${syncedOverlayOffsetY}px)`
+                            : `translate(${offsetX}px, ${syncedOverlayOffsetY}px)`,
                       }}
                     >
                       <img
@@ -485,11 +563,14 @@ export function PreviewArea() {
                   <span className="w-0.5 h-8 rounded-full bg-zinc-500 group-hover:bg-white" />
                 </div>
 
-                {/* Bottom resize handle (height, double-click resets to auto) */}
+                {/* Bottom resize handle (height, double-click resets to viewport default) */}
                 <div
                   onPointerDown={(e) => startResize("y", e)}
-                  onDoubleClick={() => setCustomHeight(null)}
-                  title="Drag to resize height (double-click for auto)"
+                  onDoubleClick={() => {
+                    setIsFullPageHeight(false);
+                    setCustomHeight(null);
+                  }}
+                  title="Drag to resize height (double-click to reset)"
                   className="absolute left-0 right-2.5 bottom-0 h-2.5 cursor-ns-resize z-30 flex items-center justify-center bg-zinc-900/70 hover:bg-indigo-600/80 transition-colors group select-none touch-none"
                 >
                   <span className="h-0.5 w-8 rounded-full bg-zinc-500 group-hover:bg-white" />
@@ -498,7 +579,10 @@ export function PreviewArea() {
                 {/* Bottom-right corner resize handle (width & height) */}
                 <div
                   onPointerDown={(e) => startResize("xy", e)}
-                  onDoubleClick={() => setCustomHeight(null)}
+                  onDoubleClick={() => {
+                    setIsFullPageHeight(false);
+                    setCustomHeight(null);
+                  }}
                   title="Drag to resize width & height"
                   className="absolute right-0 bottom-0 w-2.5 h-2.5 cursor-nwse-resize z-30 bg-zinc-800 hover:bg-indigo-500 border-t border-l border-zinc-600 transition-colors select-none touch-none"
                 />

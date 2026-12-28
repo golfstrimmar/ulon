@@ -32,6 +32,7 @@ import {
   renderTree,
   extractFontFamilies,
   buildDocument,
+  detectDocumentHeadDependencies,
   addFont,
   removeFont,
   toggleDefaultFont,
@@ -144,10 +145,41 @@ function resolveScriptsWithAutoMotion(
 
 function reinitMotionInIframe(doc: Document): void {
   const win = doc.defaultView as
-    (Window & { __ulonMotionReinit?: () => void }) | null;
+    | (Window & { __ulonMotionReinit?: () => void })
+    | null;
   if (win && typeof win.__ulonMotionReinit === "function") {
     win.__ulonMotionReinit();
   }
+}
+
+function needsHeadRebuildForBody(
+  doc: Document,
+  bodyHtml: string,
+  compiledCss: string,
+  scripts: Record<string, string>,
+): boolean {
+  const rawJs = scripts.__bundle__ || Object.values(scripts).join("\n\n");
+  const deps = detectDocumentHeadDependencies(bodyHtml, compiledCss, rawJs);
+
+  if (deps.usesTailwind && !doc.getElementById("plaza-tailwind-cdn")) {
+    return true;
+  }
+  if (
+    deps.usesSwiper &&
+    !/id=["']swiper-css["']/i.test(bodyHtml) &&
+    !doc.getElementById("swiper-css")
+  ) {
+    return true;
+  }
+  if (
+    deps.usesPlyr &&
+    !/id=["']plyr-css["']/i.test(bodyHtml) &&
+    !doc.getElementById("plyr-css")
+  ) {
+    return true;
+  }
+
+  return false;
 }
 
 export function usePreviewAreaProviderState() {
@@ -177,6 +209,11 @@ export function usePreviewAreaProviderState() {
   const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
   const isCollapsedRef = useRef<boolean>(false);
   isCollapsedRef.current = isCollapsed;
+
+  // 🔹 Режим взаимодействия с превью: по умолчанию Interact (живой сайт), Inspect — для кликов по нодам
+  const [isInspectMode, setIsInspectMode] = useState<boolean>(false);
+  // 🔹 Режим высоты превью: по умолчанию Viewport (ограниченное окно со скроллом), FullPage — вся длина документа
+  const [isFullPageHeight, setIsFullPageHeight] = useState<boolean>(false);
 
   const [isFontsPanelOpen, setIsFontsPanelOpen] = useState<boolean>(false);
   const [newFontInput, setNewFontInput] = useState<string>("");
@@ -434,7 +471,16 @@ export function usePreviewAreaProviderState() {
         }
 
         const iframeDoc = canPatchIframeDom();
-        if (iframeDoc && nextHtml.trim()) {
+        if (
+          iframeDoc &&
+          nextHtml.trim() &&
+          !needsHeadRebuildForBody(
+            iframeDoc,
+            nextHtml,
+            compiledCssRef.current,
+            scriptsJsRef.current,
+          )
+        ) {
           currentBodyHtmlRef.current = nextHtml;
           setCurrentBodyHtml(nextHtml);
           setIsEmpty(false);
@@ -1047,6 +1093,10 @@ export function usePreviewAreaProviderState() {
     isEmpty,
     isCollapsed,
     setIsCollapsed,
+    isInspectMode,
+    setIsInspectMode,
+    isFullPageHeight,
+    setIsFullPageHeight,
     isFontsPanelOpen,
     setIsFontsPanelOpen,
     openModalFonts,
@@ -1074,6 +1124,10 @@ export type PreviewAreaContextValue = ReturnType<
 export const PreviewAreaContext = createContext<PreviewAreaContextValue | null>(
   null,
 );
+
+export function useOptionalPreviewArea(): PreviewAreaContextValue | null {
+  return useContext(PreviewAreaContext);
+}
 
 export function usePreviewArea(): PreviewAreaContextValue {
   const ctx = useContext(PreviewAreaContext);

@@ -1,6 +1,6 @@
 import type { HtmlNode } from "@/types/HtmlNode";
 import { buildDualLayerThemeProxy, type ThemeConfig } from "../../themeTokens";
-import { cloneNodes } from "../../nodeHelpers";
+import { cloneNodes, mergeInlineStyleWithNested } from "../../nodeHelpers";
 import {
   buildBrandLogoNode,
   buildLangSelectBlock,
@@ -106,6 +106,13 @@ export function buildHeaderFromTemplates(params: {
       })
     : null;
 
+  if (logoNode && options.includeMenu) {
+    logoNode.style = mergeInlineStyleWithNested(
+      logoNode.style,
+      "@media screen and (max-width: 1023px) { order: 1; }",
+    );
+  }
+
   const hasTopBarElements =
     contactNodes.length > 0 || Boolean(socialsNode) || Boolean(langNode);
   const useTwoRows = options.layoutMode === "two-row" && hasTopBarElements;
@@ -129,15 +136,19 @@ export function buildHeaderFromTemplates(params: {
           "display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; flex-wrap: wrap;",
         attributes: {},
         children: [
-          {
-            tag: "div",
-            text: "",
-            class: "site-header__contacts",
-            style:
-              "display: flex; align-items: center; gap: 18px; flex-wrap: wrap;",
-            attributes: {},
-            children: topLeftNodes,
-          },
+          ...(topLeftNodes.length > 0
+            ? [
+                {
+                  tag: "div",
+                  text: "",
+                  class: "site-header__contacts",
+                  style:
+                    "display: flex; align-items: center; gap: 18px; flex-wrap: wrap;",
+                  attributes: {},
+                  children: topLeftNodes,
+                },
+              ]
+            : []),
           ...(topRightNodes.length > 0
             ? [
                 {
@@ -158,7 +169,11 @@ export function buildHeaderFromTemplates(params: {
       tag: "div",
       text: "",
       class: "site-header__top",
-      style: `width: 100%; border-bottom: ${t.borderWidth} solid ${t.border}; background: ${t.bg};`,
+      style: `width: 100%; border-bottom: ${t.borderWidth} solid ${t.border}; background: ${t.bg};${
+        options.includeMenu
+          ? " @media screen and (max-width: 1023px) { display: none; }"
+          : ""
+      }`,
       attributes: {},
       children: [topContainer],
     });
@@ -201,7 +216,7 @@ export function buildHeaderFromTemplates(params: {
         text: "",
         class: "site-header__left",
         style:
-          "display: flex; align-items: center; gap: 32px; flex-wrap: wrap;",
+          "display: flex; align-items: center; gap: 32px; flex-wrap: wrap; @media screen and (max-width: 1023px) { width: 100%; justify-content: space-between; flex-wrap: nowrap; }",
         attributes: {},
         children: leftCluster,
       },
@@ -211,20 +226,26 @@ export function buildHeaderFromTemplates(params: {
     mainWrapStyle =
       "display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; padding: 14px 0; position: relative; @media screen and (max-width: 1023px) { display: flex; justify-content: space-between; }";
     if (menuNode) {
-      menuNode.style = `${menuNode.style || ""} justify-self: start;`;
+      menuNode.style = mergeInlineStyleWithNested(
+        menuNode.style,
+        "justify-self: start;",
+      );
       mainWrapChildren.push(menuNode);
     } else {
       mainWrapChildren.push({
         tag: "div",
         text: "",
         class: "site-header__spacer",
-        style: "",
+        style: "@media screen and (max-width: 1023px) { display: none; }",
         attributes: {},
         children: [],
       });
     }
     if (logoNode) {
-      logoNode.style = `${logoNode.style || ""} justify-self: center;`;
+      logoNode.style = mergeInlineStyleWithNested(
+        logoNode.style,
+        "justify-self: center;",
+      );
       mainWrapChildren.push(logoNode);
     }
     if (actionsBlock) mainWrapChildren.push(actionsBlock);
@@ -238,7 +259,8 @@ export function buildHeaderFromTemplates(params: {
         tag: "div",
         text: "",
         class: "site-header__right-drawer",
-        style: "display: flex; align-items: center; gap: 14px;",
+        style:
+          "display: flex; align-items: center; gap: 14px; @media screen and (max-width: 1023px) { margin-left: auto; }",
         attributes: {},
         children: rightMinimal,
       });

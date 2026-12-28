@@ -13,7 +13,6 @@ interface UsePreviewHeightOptions {
 }
 
 export function usePreviewHeight({
-  iframeRef,
   isEmpty,
   overlayImage,
   hasImage,
@@ -22,6 +21,7 @@ export function usePreviewHeight({
   offsetY = 0,
 }: UsePreviewHeightOptions) {
   const [iframeHeight, setIframeHeight] = useState(140);
+  const [iframeScrollY, setIframeScrollY] = useState(0);
   const [naturalImgHeight, setNaturalImgHeight] = useState<number>(0);
   const cleanupRef = useRef<(() => void) | null>(null);
 
@@ -40,27 +40,27 @@ export function usePreviewHeight({
 
   const activeImageHeight = overlayHeight || naturalImgHeight;
 
-  // Calculate prototype target height with 40px buffer
+  // Calculate prototype target height with buffer (used in full-page / trace modes)
   const isOverlayOn = hasImage && isOverlayActive;
   const prototypeHeight =
     isOverlayOn && activeImageHeight > 0
       ? activeImageHeight + Math.max(0, offsetY) + 80
       : null;
 
+  const contentHeight = isEmpty ? 140 : iframeHeight;
   const effectiveHeight = prototypeHeight
-    ? Math.max(isEmpty ? 140 : iframeHeight, prototypeHeight)
-    : isEmpty
-      ? 140
-      : iframeHeight;
+    ? Math.max(contentHeight, prototypeHeight)
+    : contentHeight;
 
   // Reset when workspace is emptied
   useEffect(() => {
     if (isEmpty) {
       setIframeHeight(140);
+      setIframeScrollY(0);
     }
   }, [isEmpty]);
 
-  // Height measurement observer runner
+  // Height & scroll measurement observer runner
   const initHeightMeasurement = useCallback((doc: Document) => {
     if (cleanupRef.current) {
       cleanupRef.current();
@@ -121,7 +121,20 @@ export function usePreviewHeight({
       setIframeHeight((prev) => (prev !== finalHeight ? finalHeight : prev));
     };
 
+    const updateScroll = () => {
+      const win = doc.defaultView;
+      if (!win) return;
+      const nextScrollY = Math.round(
+        win.scrollY || doc.documentElement.scrollTop || 0,
+      );
+      setIframeScrollY((prev) => (prev !== nextScrollY ? nextScrollY : prev));
+    };
+
     update();
+    updateScroll();
+
+    const win = doc.defaultView;
+    win?.addEventListener("scroll", updateScroll, { passive: true });
 
     const resizeObserver = new ResizeObserver(() => {
       requestAnimationFrame(update);
@@ -180,6 +193,7 @@ export function usePreviewHeight({
     window.addEventListener("plaza-live-style", handleLiveStyle);
 
     cleanupRef.current = () => {
+      win?.removeEventListener("scroll", updateScroll);
       resizeObserver.disconnect();
       mutationObserver.disconnect();
       window.removeEventListener("plaza-styles-updated", handleLiveStyle);
@@ -197,6 +211,8 @@ export function usePreviewHeight({
 
   return {
     effectiveHeight,
+    contentHeight,
+    iframeScrollY,
     initHeightMeasurement,
     setNaturalImgHeight,
   };

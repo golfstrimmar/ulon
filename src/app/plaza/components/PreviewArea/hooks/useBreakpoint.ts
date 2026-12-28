@@ -47,6 +47,18 @@ export function useBreakpoint() {
     }
   }
 
+  let defaultViewportHeight: number | null = null;
+  if (activeId !== "full" && activeId !== "custom") {
+    if (isRotated && activeBreakpoint.rotatedHeight) {
+      defaultViewportHeight = activeBreakpoint.rotatedHeight;
+    } else if (activeBreakpoint.height) {
+      defaultViewportHeight = activeBreakpoint.height;
+    }
+  }
+
+  const resolvedViewportHeight =
+    customHeight !== null ? customHeight : defaultViewportHeight;
+
   const effectiveWidthStyle =
     effectiveWidth === "100%" ? "100%" : `${effectiveWidth}px`;
 
@@ -60,6 +72,8 @@ export function useBreakpoint() {
     activeBreakpoint,
     customWidth,
     customHeight,
+    defaultViewportHeight,
+    resolvedViewportHeight,
     isRotated,
     isFullWidth: activeId === "full",
     effectiveWidth,

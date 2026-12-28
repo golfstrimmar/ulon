@@ -7,7 +7,6 @@ import {
   ArrowUpCircleIcon,
   ArrowDownCircleIcon,
   SparklesIcon,
-  TagIcon,
   Square3Stack3DIcon,
   CloudArrowUpIcon,
   BookmarkSquareIcon,
@@ -45,7 +44,6 @@ export function CanvasToolbar({
   const hasNodes = useCanvasStore((s) => s.currentJson.length > 0);
   const isCanvasFloating = useCanvasStore((s) => s.isCanvasFloating);
   const toggleCanvasFloating = useCanvasStore((s) => s.toggleCanvasFloating);
-  const applyBemClasses = useCanvasStore((s) => s.applyBemClasses);
   const isTemplateMode = useCanvasStore((s) => s.isTemplateMode);
   const toggleTemplateMode = useCanvasStore((s) => s.toggleTemplateMode);
   const templateSlotKeys = useCanvasStore((s) => s.templateSlotKeys);
@@ -155,16 +153,6 @@ export function CanvasToolbar({
             <span>Themeify</span>
           </button>
         )}
-
-        <button
-          type="button"
-          onClick={applyBemClasses}
-          title="Auto-generate BEM classes for selected parent"
-          className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono transition-all cursor-pointer border bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700 border-zinc-700/50 hover:border-indigo-500/50"
-        >
-          <TagIcon className="size-3.5 text-indigo-400" />
-          <span>+ class</span>
-        </button>
 
         {/* TEMPLATE MODE BUTTON */}
         <button

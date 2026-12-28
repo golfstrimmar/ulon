@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
-import ModalAddImg from "@/app/plaza/components/CanvasArea/components/ModalAddImg";
-import ModalAddSvg from "@/app/plaza/components/CanvasArea/components/ModalAddSvg";
+import ModalAddImg from "@/app/plaza/components/CanvasArea/components/AsideCanvas/components/ButtonAddImg/ModalAddImg";
+import ModalAddSvg from "@/app/plaza/components/CanvasArea/components/AsideCanvas/components/ButtonAddImg/ModalAddSvg";
 
 //  ─────🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹🔹──────
 export default function ButtonAddImg() {

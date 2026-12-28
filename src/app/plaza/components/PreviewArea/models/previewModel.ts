@@ -38,6 +38,12 @@ export interface FontMutationResult {
   defaultFont: string;
 }
 
+export interface DocumentHeadDependencies {
+  usesTailwind: boolean;
+  usesSwiper: boolean;
+  usesPlyr: boolean;
+}
+
 /* ==========================================================================
    2. КОНСТАНТЫ
    ========================================================================== */
@@ -181,6 +187,21 @@ function hasTailwindUtilityClasses(bodyHtml: string): boolean {
   }
 
   return false;
+}
+
+export function detectDocumentHeadDependencies(
+  bodyHtml: string,
+  compiledClassesStyles: string = "",
+  rawJs: string = "",
+): DocumentHeadDependencies {
+  const combinedSource = `${bodyHtml}\n${compiledClassesStyles}\n${rawJs}`;
+  const usesSwiper =
+    /\/vendor\/swiper\//i.test(combinedSource) || /\bswiper\b/i.test(bodyHtml);
+  const usesPlyr =
+    /\/vendor\/plyr\//i.test(combinedSource) || /\bplyr\b/i.test(bodyHtml);
+  const usesTailwind = hasTailwindUtilityClasses(bodyHtml);
+
+  return { usesTailwind, usesSwiper, usesPlyr };
 }
 
 export function parseFontHeaderTag(entry: string): string {
@@ -457,12 +478,11 @@ export function buildDocument({
   rawJs = deduplicateJsComponentBlocks(rawJs);
   const compiledBundleScripts = prepareScriptsForExecution(rawJs);
 
-  const combinedSource = `${bodyHtml}\n${compiledClassesStyles}\n${rawJs}`;
-  const usesSwiper =
-    /\/vendor\/swiper\//i.test(combinedSource) || /\bswiper\b/i.test(bodyHtml);
-  const usesPlyr =
-    /\/vendor\/plyr\//i.test(combinedSource) || /\bplyr\b/i.test(bodyHtml);
-  const usesTailwind = hasTailwindUtilityClasses(bodyHtml);
+  const { usesTailwind, usesSwiper, usesPlyr } = detectDocumentHeadDependencies(
+    bodyHtml,
+    compiledClassesStyles,
+    rawJs,
+  );
 
   const vendorStylesHtml = [
     usesSwiper && !/id=["']swiper-css["']/i.test(bodyHtml)
@@ -493,12 +513,12 @@ export function buildDocument({
     .join(",\n          ");
 
   const tailwindScriptHtml = usesTailwind
-    ? `<script src="/vendor/tailwindcss.js"></script>`
+    ? `<script id="plaza-tailwind-cdn" src="/vendor/tailwindcss.js"></script>`
     : "";
 
   const tailwindConfigHtml =
     usesTailwind && tailwindFamiliesObj
-      ? `<script>
+      ? `<script id="plaza-tailwind-config">
      tailwind.config = {
        theme: {
          extend: {
@@ -557,12 +577,6 @@ ${themeMappingCss}
        color: var(--site-text, #171717);
        min-height: 100%;
        ${bodyFontLine}
-     }
-     body > header,
-     body > .site-header,
-     body > *:has(> header),
-     body > *:has(> .site-header) {
-       z-index: 100!important;
      }
      ${helperClasses}
 
