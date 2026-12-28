@@ -133,22 +133,7 @@ export function PreviewZoomModal({
   themeName,
   device,
   onDeviceChange,
-  const fillDesktopWidth = device === "desktop" && outerWidth >= virtualWidth;
-  const scale = fillDesktopWidth
-    ? 1
-    : Math.min(1, Math.max(minScale, outerWidth / virtualWidth));
-  const scaledHeight = Math.max(minHeight, Math.round(innerHeight * scale));
-
-  return (
-    <div
-      ref={outerRef}
-      className="relative w-full overflow-hidden"
-      style={{ height: `${scaledHeight}px` }}
-    >
-      <div
-        ref={innerRef}
-        style={{
-          width: fillDesktopWidth ? maxWidthClass = "max-w-[96vw]",
+  maxWidthClass = "max-w-[96vw]",
   children,
 }: {
   open: boolean;
@@ -210,22 +195,7 @@ export function PreviewZoomModal({
           <div className="p-6 bg-[#060910]">
             <div
               className={`mx-auto overflow-hidden rounded-xl border border-white/15 shadow-2xl ${
-                const fillDesktopWidth = device === "desktop" && outerWidth >= virtualWidth;
-  const scale = fillDesktopWidth
-    ? 1
-    : Math.min(1, Math.max(minScale, outerWidth / virtualWidth));
-  const scaledHeight = Math.max(minHeight, Math.round(innerHeight * scale));
-
-  return (
-    <div
-      ref={outerRef}
-      className="relative w-full overflow-hidden"
-      style={{ height: `${scaledHeight}px` }}
-    >
-      <div
-        ref={innerRef}
-        style={{
-          width: fillDesktopWidth ? device === "mobile" ? "w-[360px] max-w-full" : "w-full"
+                device === "mobile" ? "w-[360px] max-w-full" : "w-full"
               }`}
             >
               {children}

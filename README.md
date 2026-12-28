@@ -201,28 +201,79 @@ npx repomix --include "public/json/demo/**"
 npx repomix --include "public/json/buttons/**,public/json/cards/**,public/json/features/**,public/json/forms/**,public/json/galleryes/**,public/json/inputs/**,public/json/sections/**,public/json/sliders/**,src/app/plaza/components/ThemeMapping/**"
 npx repomix --include "src/app/plaza/components/ThemeMapping/**"
 npx repomix --include "public/themes/**"
-
-
 npx repomix --include "src/app/plaza/components/**"
 npx repomix --include "src/store/**"
-npx repomix --include "src/actions/**,src/features/preset-saver/**"
-
-
+npx repomix --include "src/actions/**,public/json/buttons/**,public/json/cards/**,public/json/features/**,public/json/forms/**,public/json/galleryes/**,public/json/inputs/**,public/json/sections/**,public/json/sliders/**"
 npx repomix --include "src/actions/**,src/app/plaza/components/**"
-
-
-src/actions/sectionLandingBuilders.ts
 npx repomix --include "src/app/sitebilder/**"
 
-:where(body > *:not(#ulon-global-site-bg):not(.ulon-reading-progress):not(script):not(style)) {
-  position: relative;
-  z-index: 1;
-}
 
-body > header,
-body > .site-header,
-body > *:has(> header),
-body > *:has(> .site-header) {
-  position: relative;
-  z-index: 100;
-}
+
+Ниже — единая последовательность правил и задач по доводке всей системы перед началом правки кода.
+Правило 1. Геометрическая типизация зон скелетона
+Каждая зона выбранного скелетона классифицируется не только по имени роли, но и по реальной ширине колонки:
+top-bar — верхняя тонкая полоса (100%).
+header — шапка сайта (100%).
+hero — первый экран (100%).
+toolbar — панель фильтров / крошек / тегов над сеткой (100%).
+rail — узкий сайдбар (sidebar-left / sidebar-right при ширине < 35%, ~240–300px).
+half — средняя колонка (sidebar-left / sidebar-right / main при ширине 35%–50%, как в 50/50, 65/35, 40/35/25).
+wide — широкая рабочая зона (main > 50% и below-fold — туда идут все широкие блоки).
+footer — подвал (100%).
+Правило 2. Матрица «Зона ↔ Допустимые блоки» (Этап 3)
+При клике по зоне на скелетоне справа показываются только логически подходящие блоки текущей тематики, плюс кнопка-переключатель Показать все блоки темы на случай ручного исключения:
+top-bar: ecom-announcement-bar («Промо-полоса объявления», доступна во всех темах, включая Landing / Corporate / Content) + компактный countdown (countdown-strip).
+header: header (во всех темах) и ecom-header (в E-commerce).
+hero: hero, corp-hero, docs-hero, ecom-hero, ecom-bento-showcase, ecom-promo-banner.
+toolbar: ecom-catalog-toolbar, ecom-top-filter-bar, ecom-filter-drawer-bar, logos, stats (полоса), knowledge-categories (теги/рубрики).
+rail (узкая колонка < 35%) — только компактные вертикальные блоки в 1 колонку:
+E-commerce: ecom-filter-sidebar, ecom-category-sidebar, ecom-mini-cart-rail, ecom-order-summary, ecom-product-detail, ecom-store-locator.
+Content: docs-sidebar-guide, knowledge-categories, author-dispatch, newsletter-archive.
+Corporate: offices-contact, about-mission, client-impact, awards-press, careers-culture.
+Landing: contact, lead-magnet, faq, ratings, countdown, stats, story.
+(Запрещены в rail по умолчанию: широкие каталоги, галереи, карусели, слайдеры, pricing из 3 колонок, таблицы сравнения, Bento-мозаики, api-reference split).
+half (колонка 35%–50%): всё из rail + визуальные/сплит-секции, рассчитанные на половину экрана (ecom-product-gallery, ecom-product-buybox, ecom-lookbook-media, ecom-product-specs-inline, ecom-checkout-form, video, calculator, steps, article-reader, api-reference).
+wide (main > 50% и below-fold): все широкие контентные секции выбранной тематики (без header, footer, top-bar и чисто узких сайдбар-виджетов вроде ecom-filter-sidebar / ecom-mini-cart-rail).
+footer: только footer.
+Правило 3. Оптимизация поведения при наполнении и адаптивности узких колонок
+При переключении на зону top-bar, header, hero, footer клик по карточке сразу подставляет выбранный блок в эту зону; при клике в rail / half / wide / toolbar — добавляет блок в активную зону.
+В живом предпросмотре Этапа 4 (CorporateFullPagePreview): блоки внутри колонок с widthPct < 45 автоматически рендерятся в компактном 1-колоночном режиме (isMobile={device === "mobile" || col.widthPct < 45}), чтобы превью не сжимало 3-колоночную сетку в 260px.
+В генераторе сетки (skeletonLayoutComposer.ts): колонки sidebar-left / sidebar-right получают container-type: inline-size и @container-правила для автоматического перестроения внутренних заголовков/форм в 1 колонку на узкой ширине.
+Правило 4. Балансировка JSON-библиотеки (public/json/**) с превью и билдерами (src/actions/**)
+Исправить сломанную гидрацию JSON-доноров:
+gallery.json (gal-title, gal-filter-nav, gal-filter-btn, gal-grid, gal-item) в landingBuilders.ts и corporateSectionsPart1.ts.
+cards-more.json (card-more__content) в landingBuilders.ts (services → load-more).
+Единые слаги категорий в ecommerceFallbacks.ts и generateEcommerceSectionAction.ts, чтобы чекбоксы и дерево категорий на русском (RU) реально фильтровали товары на сайте.
+Синхронизировать настройки Этапа 4 и превью с выходным кодом:
+ecom-hero: поддержать layoutVariant (centered, split-left, split-right, floating-card) и в EcommerceLivePreview.tsx, и в ecommerceSectionsPart1.ts.
+ecom-product-buybox: добавить цветовые свотчи (colors) в генерируемый HTML (ecommerceSectionsPart2.ts).
+ecom-product-reviews: добавить гистограмму оценок 5★..1★ в ecommerceSectionsPart2.ts.
+ecom-checkout-form: собрать 3 шага на базе tabs.json и выбор доставки/оплаты на базе fieldset-radio.json (ecommerceSectionsPart2.ts).
+ecom-product-gallery: гидрировать double-slider.json заголовком и картинками товара.
+course-curriculum (video-lessons-slider): добавить подписи модулей/длительности к видео-слайдам video-gallery-slider.json (contentSectionsPart2.ts).
+Задействовать недостающие JSON-заготовки (опционально в рамках доводки):
+input-underline.json (для редакционной формы offices-contact в Corporate),
+fildset-input-data.json (выбор даты для консультации/записи в form-request),
+fade-slider.json (плавный fade-режим в Hero / Lookbook),
+swiper-indicator-uno.json (слайдер 1 / 4 для портфолио или глав статьи).
+Последовательность реализации (пошагово по файлам)
+Матрица совместимости зон и форматов
+Создать модуль правил совместимости (например, src/app/sitebilder/skeletons/zoneCompatibility.ts): определение формата зоны (top-bar | header | hero | toolbar | rail | half | wide | footer), списки подходящих блоков для каждой из 4 тематик, хелпер фильтрации и разрешение cross-theme ecom-announcement-bar для top-bar.
+Палитры блоков (Этап 3)
+Обновить LandingBlockPalette.tsx, CorporateBuilderWorkspace.tsx, ContentBuilderWorkspace.tsx, EcommerceBuilderWorkspace.tsx:
+принимать допустимый список/формат активной зоны (zoneAllowedSet, activeZoneFormat),
+по умолчанию показывать только логичные для кликнутой зоны блоки,
+добавить аккуратный тумблер Показать все блоки темы («а вдруг хочу»),
+при активной зоне top-bar подмешивать универсальную карточку «Промо-полоса объявления».
+Страница и хук конструктора (useModalAiSiteBuilder.ts, page.tsx)
+Передавать в палитры активную зону и её ширину/формат (rail vs half vs wide) из activeSkeletonPreset + skeletonConfig.
+Защитить от лишней путаницы при смене скелетона.
+Адаптация узких колонок в превью и сборщике сетки
+src/app/sitebilder/corporate/CorporateLivePreview.tsx (превью узких колонок в 1 колонку).
+src/actions/ai/builders/skeletonLayoutComposer.ts (@container адаптация для узких сайдбаров).
+Исправление JSON-гидрации и синхронизация билдеров
+src/actions/ai/builders/sections/landingBuilders.ts (gallery.json + cards-more.json).
+src/actions/ai/builders/corporate/corporateSectionsPart1.ts (gallery.json).
+src/actions/ecommerce/ecommerceFallbacks.ts и src/actions/ecommerce/generateEcommerceSectionAction.ts (RU/EN фильтрация категорий).
+src/actions/ai/builders/ecommerce/ecommerceSectionsPart1.ts, ecommerceSectionsPart2.ts и src/app/sitebilder/ecommerce/EcommerceLivePreview.tsx (ecom-hero layoutVariant, Buybox свотчи, Reviews гистограмма, Checkout 3-step, Gallery гидрация).
+src/actions/ai/builders/content/contentSectionsPart2.ts (подписи к video-lessons-slider).
