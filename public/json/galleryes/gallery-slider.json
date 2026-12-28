@@ -9,8 +9,8 @@
       {
         "tag": "div",
         "text": "",
-        "class": "gs-container",
-        "style": "max-width: 1200px; margin: 0 auto; padding: 0 1rem; width: 100%; box-sizing: border-box; position: relative;",
+        "class": "container",
+        "style": "max-width: 1790px; margin: 0 auto; width: calc(100vw - 40px); box-sizing: border-box; @media (max-width: 1830px) { width: 100%; padding-right: 10px; padding-left: 10px; } position: relative;",
         "attributes": {},
         "children": [
           {

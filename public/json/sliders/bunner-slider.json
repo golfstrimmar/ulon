@@ -59,8 +59,8 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "bunner-slider__container",
-                        "style": "max-width: 1790px; margin: 0 auto; width: calc(100% - 40px); position: relative; z-index: 50;",
+                        "class": "container",
+                        "style": "max-width: 1790px; margin: 0 auto; width: calc(100vw - 40px); box-sizing: border-box; @media (max-width: 1830px) { width: 100%; padding-right: 10px; padding-left: 10px; } position: relative; z-index: 50;",
                         "attributes": {},
                         "children": [
                           {
@@ -190,8 +190,8 @@
                       {
                         "tag": "div",
                         "text": "",
-                        "class": "bunner-slider__container",
-                        "style": "max-width: 1790px; margin: 0 auto; width: calc(100% - 40px); position: relative; z-index: 50;",
+                        "class": "container",
+                        "style": "max-width: 1790px; margin: 0 auto; width: calc(100vw - 40px); box-sizing: border-box; @media (max-width: 1830px) { width: 100%; padding-right: 10px; padding-left: 10px; } position: relative; z-index: 50;",
                         "attributes": {},
                         "children": [
                           {

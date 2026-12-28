@@ -9,8 +9,8 @@
       {
         "tag": "div",
         "text": "",
-        "class": "carousel__container",
-        "style": "max-width: 1200px; margin: 0 auto; padding: 0 15px; box-sizing: border-box;",
+        "class": "container",
+        "style": "max-width: 1790px; margin: 0 auto; width: calc(100vw - 40px); box-sizing: border-box; @media (max-width: 1830px) { width: 100%; padding-right: 10px; padding-left: 10px; }",
         "attributes": {},
         "children": [
           {
