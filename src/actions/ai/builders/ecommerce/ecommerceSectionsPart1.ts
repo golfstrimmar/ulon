@@ -83,52 +83,6 @@ export function makeEcomCatalogEngineScript(): HtmlNode {
       : cur + String(rounded).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ' ');
   }
 
-  function applyCatalogFilters() {
-    var checkedCats = [];
-    var checkedBrands = [];
-    var inStockOnly = false;
-    var onSaleOnly = false;
-    var maxPrice = Infinity;
-
-    document.querySelectorAll('.ecom-filter-input').forEach(function (inp) {
-      if (inp.type === 'checkbox' && inp.checked) {
-        var group = inp.getAttribute('data-filter-group') || '';
-        var val = (inp.value || '').toLowerCase();
-        if (group === 'category') checkedCats.push(val);
-        else if (group === 'brand') checkedBrands.push(val);
-        else if (val === 'in-stock') inStockOnly = true;
-        else if (val === 'on-sale') onSaleOnly = true;
-      }
-      if (inp.type === 'range' && inp.getAttribute('data-filter-group') === 'price') {
-        var pVal = parseFloat(inp.value);
-        if (!isNaN(pVal)) maxPrice = pVal;
-      }
-    });
-
-    var visibleCount = 0;
-    document.querySelectorAll('.ecom-product-card, .ecom-product-row').forEach(function (card) {
-      var cat = (card.getAttribute('data-category') || '').toLowerCase();
-      var brand = (card.getAttribute('data-brand') || '').toLowerCase();
-      var price = parseFloat(card.getAttribute('data-price') || '0') || 0;
-      var inStock = card.getAttribute('data-in-stock') !== 'false';
-      var onSale = card.getAttribute('data-on-sale') === 'true';
-
-      var ok = true;
-      if (checkedCats.length > 0 && checkedCats.indexOf(cat) === -1) ok = false;
-      if (checkedBrands.length > 0 && checkedBrands.indexOf(brand) === -1) ok = false;
-      if (inStockOnly && !inStock) ok = false;
-      if (onSaleOnly && !onSale) ok = false;
-      if (price > maxPrice) ok = false;
-
-      card.style.display = ok ? '' : 'none';
-      if (ok) visibleCount += 1;
-    });
-
-    document.querySelectorAll('.ecom-toolbar__count').forEach(function (el) {
-      el.textContent = visibleCount + ' items';
-    });
-  }
-
   document.addEventListener('change', function (e) {
     if (e.target && e.target.classList && e.target.classList.contains('ecom-filter-input')) {
       if (e.target.type === 'range') {
@@ -139,7 +93,6 @@ export function makeEcomCatalogEngineScript(): HtmlNode {
           valEl.textContent = formatMoney(parseFloat(e.target.value || '0'), unit);
         }
       }
-      applyCatalogFilters();
     }
   });
 
@@ -151,14 +104,14 @@ export function makeEcomCatalogEngineScript(): HtmlNode {
         var unit = e.target.getAttribute('data-unit') || '$';
         valEl.textContent = formatMoney(parseFloat(e.target.value || '0'), unit);
       }
-      applyCatalogFilters();
     }
   });
 
   document.addEventListener('click', function (e) {
     var resetBtn = e.target.closest('.ecom-filter__reset');
     if (resetBtn) {
-      document.querySelectorAll('.ecom-filter-input').forEach(function (inp) {
+      var scope = resetBtn.closest('.ecom-filter-sidebar, .ecom-top-filter-bar, .ecom-filter-drawer-bar, section') || document;
+      scope.querySelectorAll('.ecom-filter-input').forEach(function (inp) {
         if (inp.type === 'checkbox') inp.checked = false;
         if (inp.type === 'range') {
           inp.value = inp.max || inp.value;
@@ -169,21 +122,16 @@ export function makeEcomCatalogEngineScript(): HtmlNode {
           }
         }
       });
-      applyCatalogFilters();
       return;
     }
 
     var catLink = e.target.closest('[data-ecom-cat-filter]');
     if (catLink) {
       e.preventDefault();
-      var targetCat = (catLink.getAttribute('data-ecom-cat-filter') || 'all').toLowerCase();
-      document.querySelectorAll('[data-ecom-cat-filter]').forEach(function (el) {
+      var root = catLink.closest('.ecom-category-sidebar, .ecom-filter-sidebar, section') || document;
+      root.querySelectorAll('[data-ecom-cat-filter]').forEach(function (el) {
         el.classList.toggle('_is-active', el === catLink);
       });
-      document.querySelectorAll('.ecom-filter-input[data-filter-group="category"]').forEach(function (cb) {
-        cb.checked = targetCat !== 'all' && (cb.value || '').toLowerCase() === targetCat;
-      });
-      applyCatalogFilters();
       return;
     }
 
