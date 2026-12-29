@@ -132,6 +132,11 @@ export type LandingBlockType =
   | "countdown"
   | "cta"
   | "contact"
+  | "table-kpi-dashboard"
+  | "table-data-grid"
+  | "table-finance-ledger"
+  | "table-pricing-matrix"
+  | "table-schedule-sla"
   | "footer";
 
 export type LandingBlockCategory = "chrome" | "trust" | "offer" | "conversion";
@@ -712,6 +717,51 @@ export const LANDING_BLOCK_CATALOG: LandingBlockCatalogItem[] = [
     repeatable: true,
     defaultLayout: "split-left",
     defaultDisplayMode: "contact-form",
+  },
+  {
+    type: "table-kpi-dashboard",
+    label: "Grouped Summary & Footer Table",
+    shortDesc: "Two-level colspan header, progress bars & tfoot totals",
+    category: "offer",
+    repeatable: true,
+    defaultLayout: "centered",
+    defaultDisplayMode: "default",
+  },
+  {
+    type: "table-data-grid",
+    label: "Action Grid with Row Controls",
+    shortDesc: "Checkboxes left, options middle, Update / Delete right",
+    category: "offer",
+    repeatable: true,
+    defaultLayout: "centered",
+    defaultDisplayMode: "default",
+  },
+  {
+    type: "table-finance-ledger",
+    label: "Master-Detail Hierarchical Table",
+    shortDesc: "Nested sub-rows under each item + Pay / Remove actions",
+    category: "conversion",
+    repeatable: true,
+    defaultLayout: "centered",
+    defaultDisplayMode: "default",
+  },
+  {
+    type: "table-pricing-matrix",
+    label: "Sticky Key Column Matrix",
+    shortDesc: "Fixed left parameter column and action buttons at bottom",
+    category: "conversion",
+    repeatable: true,
+    defaultLayout: "centered",
+    defaultDisplayMode: "default",
+  },
+  {
+    type: "table-schedule-sla",
+    label: "Rowspan Grouped Table",
+    shortDesc: "Left parent cell spans multiple option rows & commands",
+    category: "offer",
+    repeatable: true,
+    defaultLayout: "centered",
+    defaultDisplayMode: "default",
   },
 ];
 

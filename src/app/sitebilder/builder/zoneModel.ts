@@ -5,24 +5,31 @@ import type {
 } from "../skeletons/pageSkeletonPresets";
 
 export const ZONE_LABELS: Record<SkeletonZoneRole, string> = {
-  "top-bar": "Верхняя полоса",
-  header: "Шапка",
-  hero: "Первый экран",
-  toolbar: "Панель инструментов",
-  "sidebar-left": "Левая колонка",
-  main: "Основная область",
-  "sidebar-right": "Правая колонка",
-  "below-fold": "Нижняя полоса",
-  footer: "Подвал",
+  "top-bar": "Top Bar",
+  header: "Header Panel",
+  hero: "Hero Band",
+  toolbar: "Toolbar",
+  "sidebar-left": "Left Column",
+  main: "Main Area",
+  "sidebar-right": "Right Column",
+  "below-fold": "Below Fold",
+  footer: "Footer Panel",
 };
 
 export const MULTI_BLOCK_ZONES = new Set<SkeletonZoneRole>([
+  "top-bar",
+  "header",
+  "hero",
+  "toolbar",
+  "sidebar-left",
   "main",
+  "sidebar-right",
   "below-fold",
+  "footer",
 ]);
 
-export function zoneIsMulti(role: SkeletonZoneRole): boolean {
-  return MULTI_BLOCK_ZONES.has(role);
+export function zoneIsMulti(_role: SkeletonZoneRole): boolean {
+  return true;
 }
 
 export interface ZoneDisplayInfo {

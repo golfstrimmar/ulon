@@ -59,6 +59,11 @@ export type SectionType =
   | "blog"
   | "story"
   | "countdown"
+  | "table-kpi-dashboard"
+  | "table-data-grid"
+  | "table-finance-ledger"
+  | "table-pricing-matrix"
+  | "table-schedule-sla"
   | "header"
   | "footer";
 
@@ -142,7 +147,7 @@ ${langRule}
    - "lead-magnet": 1 item (title = guide/checklist name, description = short summary), leadMagnetFileLabel (e.g. "PDF Playbook · 24 pages"), proofBullets (3 takeaways), formEmailLabel, formSubmitLabel.
    - "roadmap": 3 to 4 milestones (date = "Q1 2026" or "Week 1", status = "Shipped" | "In Progress" | "Next", title, description).
    - "blog": 3 articles (title, category, date, readTime e.g. "5 min read", description, ctaLabel).
-   - "story": 1-2 items (description = founder narrative, author, role), quoteAuthor, quoteRole, expandedText (2-3 crisp sentences revealed on click), primaryButtonLabel.
+   - "story": 1 item (title = short heading, description = 2-3 clear sentences of founder narrative, author = realistic full name, role = founder role), quoteAuthor, quoteRole, expandedText (2-3 concise sentences revealed on click, plain prose with normal spaces), primaryButtonLabel.
    - "countdown": deadlineDays (number 2..14), countdownLabel (respectful launch/event label like "Next Cohort Starts In"), 1 item (title = milestone headline, description = ""), primaryButtonLabel.
 4. Do NOT write HTML, CSS, or JS. Output ONLY valid JSON matching the schema.`;
 }

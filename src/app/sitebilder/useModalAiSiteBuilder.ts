@@ -31,6 +31,7 @@ import { applySectionScopeModifiers } from "@/actions/ai/themeTokens";
 import { DEFAULT_HEADER_OPTIONS } from "@/actions/ai/builders/header/headerTemplateBuilder";
 import { DEFAULT_FOOTER_OPTIONS } from "@/actions/ai/builders/footer/footerTemplateBuilder";
 import { clearColorVariables } from "@/store/figmaColorStorage";
+import { useSkeletonLayoutStore } from "./builder/useSkeletonLayoutStore";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import { useThemeMappingStore } from "@/app/plaza/components/ThemeMapping/store/useThemeMappingStore";
 import {
@@ -39,6 +40,7 @@ import {
   type TopicPresetChip,
 } from "./aiSiteBuilderPresets";
 import type { ZoneLayoutVariantId } from "./builder/zoneLayoutVariants";
+import type { BuilderPanel } from "./builder/panelModel";
 import { composeTransformedZones } from "./builder/zoneTransformComposer";
 import {
   CONTENT_BLOCK_CATALOG,
@@ -71,6 +73,7 @@ export interface UseModalAiSiteBuilderOptions {
 export interface GenerateTransformOptions {
   zoneLayouts?: Map<string, ZoneLayoutVariantId>;
   deletedAreas?: Set<string>;
+  panels?: BuilderPanel[];
 }
 
 type ActionResultShape = {
@@ -259,7 +262,7 @@ export function useModalAiSiteBuilder(
     string | null
   >(null);
   const [skeletonConfig, setSkeletonConfig] = useState<ActiveSkeletonConfig>(
-    () => createDefaultSkeletonConfig("landing-single-flow"),
+    () => createDefaultSkeletonConfig("geo-top-1col-bottom"),
   );
 
   const [prompt, setPrompt] = useState<string>("");
@@ -908,14 +911,21 @@ export function useModalAiSiteBuilder(
         await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
 
         const activeSkeleton = getPageSkeletonById(skeletonConfig.skeletonId);
+        const areaWidths = useSkeletonLayoutStore.getState().areaWidths;
+        const resizedColumns = activeSkeleton.wireframe.columns.map((c) => ({
+          ...c,
+          widthPct: areaWidths[c.id] ?? c.widthPct,
+        }));
         const { zoneEntries, activeColumns, extractedScripts } =
           composeTransformedZones({
             blueprint,
             resultsByIndex,
             zoneLayouts: genOpts?.zoneLayouts,
             deletedAreas: genOpts?.deletedAreas,
+            panels: genOpts?.panels,
+            areaWidths,
             gapPx: skeletonConfig.gapPx,
-            columns: activeSkeleton.wireframe.columns,
+            columns: resizedColumns,
           });
 
         const composedNodes = composeSkeletonLayoutNodes(zoneEntries, {

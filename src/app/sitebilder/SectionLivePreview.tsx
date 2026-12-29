@@ -57,6 +57,11 @@ const INTERACTIVE_TYPES = new Set([
   "pricing",
   "calculator",
   "comparison",
+  "table-kpi-dashboard",
+  "table-data-grid",
+  "table-finance-ledger",
+  "table-pricing-matrix",
+  "table-schedule-sla",
 ]);
 
 function renderSectionComponent(fullProps: SectionPreviewRenderProps) {

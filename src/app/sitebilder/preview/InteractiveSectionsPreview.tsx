@@ -835,5 +835,202 @@ export function InteractiveSectionsPreview({
       </div>
     );
   }
+  if (block.type === "table-data-grid") {
+    return (
+      <div className="px-7 py-7">
+        <div className="mb-3 text-[15px] font-bold" style={{ color: theme.colors.text }}>
+          Action Grid
+        </div>
+        <Card theme={theme} className="overflow-hidden p-0">
+          <table className="w-full border-collapse text-left text-[11px]">
+            <thead>
+              <tr style={{ borderBottom: `1px solid ${theme.colors.border}` }}>
+                <th className="px-2 py-2">✓</th>
+                <th className="px-3 py-2">Item</th>
+                <th className="px-3 py-2">Environment</th>
+                <th className="px-3 py-2 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ["Auth Service", "Production"],
+                ["Billing Worker", "Production"],
+                ["Search Indexer", "Staging"],
+              ].map(([name, env]) => (
+                <tr key={name} style={{ borderBottom: `1px solid ${theme.colors.border}` }}>
+                  <td className="px-2 py-2">☐</td>
+                  <td className="px-3 py-2 font-semibold" style={{ color: theme.colors.text }}>{name}</td>
+                  <td className="px-3 py-2" style={{ color: theme.colors.textMuted }}>{env}</td>
+                  <td className="px-3 py-2 text-right space-x-1">
+                    <span className="rounded border px-1.5 py-0.5 text-[10px]" style={{ borderColor: theme.colors.border }}>Update</span>
+                    <span className="rounded px-1.5 py-0.5 text-[10px] text-rose-500 bg-rose-500/10">Delete</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      </div>
+    );
+  }
+
+  if (block.type === "table-kpi-dashboard") {
+    return (
+      <div className="px-7 py-7">
+        <div className="mb-3 text-[15px] font-bold" style={{ color: theme.colors.text }}>
+          Grouped Summary Table
+        </div>
+        <Card theme={theme} className="overflow-hidden p-0">
+          <table className="w-full border-collapse text-left text-[11px]">
+            <thead>
+              <tr style={{ borderBottom: `1px solid ${theme.colors.border}` }}>
+                <th rowSpan={2} className="px-3 py-2 border-r" style={{ borderColor: theme.colors.border }}>Segment</th>
+                <th colSpan={2} className="px-3 py-1 text-center border-r" style={{ borderColor: theme.colors.border }}>Periods</th>
+                <th colSpan={2} className="px-3 py-1 text-center">Target</th>
+              </tr>
+              <tr style={{ borderBottom: `1px solid ${theme.colors.border}` }}>
+                <th className="px-2 py-1">Q3</th>
+                <th className="px-2 py-1 border-r" style={{ borderColor: theme.colors.border }}>Q4</th>
+                <th className="px-2 py-1">%</th>
+                <th className="px-2 py-1">Growth</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style={{ borderBottom: `1px solid ${theme.colors.border}` }}>
+                <td className="px-3 py-2 font-semibold border-r" style={{ borderColor: theme.colors.border }}>SaaS</td>
+                <td className="px-2 py-2">$124k</td>
+                <td className="px-2 py-2 border-r" style={{ borderColor: theme.colors.border }}>$148k</td>
+                <td className="px-2 py-2">88%</td>
+                <td className="px-2 py-2 text-emerald-500">+19%</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr className="font-bold">
+                <td className="px-3 py-2 border-r" style={{ borderColor: theme.colors.border }}>TOTAL</td>
+                <td className="px-2 py-2">$241k</td>
+                <td className="px-2 py-2 border-r" style={{ borderColor: theme.colors.border }}>$285k</td>
+                <td className="px-2 py-2">84%</td>
+                <td className="px-2 py-2 text-emerald-500">+18%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </Card>
+      </div>
+    );
+  }
+
+  if (block.type === "table-finance-ledger") {
+    return (
+      <div className="px-7 py-7">
+        <div className="mb-3 text-[15px] font-bold" style={{ color: theme.colors.text }}>
+          Master-Detail Table
+        </div>
+        <Card theme={theme} className="overflow-hidden p-0">
+          <table className="w-full border-collapse text-left text-[11px]">
+            <thead>
+              <tr style={{ borderBottom: `1px solid ${theme.colors.border}` }}>
+                <th className="px-3 py-2">Item / Breakdown</th>
+                <th className="px-3 py-2">Amount</th>
+                <th className="px-3 py-2 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style={{ borderBottom: `1px solid ${theme.colors.border}` }}>
+                <td className="px-3 py-2 font-bold">Order #ORD-412</td>
+                <td className="px-3 py-2 font-bold">$3,400</td>
+                <td className="px-3 py-2 text-right">
+                  <span className="rounded px-2 py-0.5 text-[10px] text-white" style={{ background: theme.colors.primary }}>Pay</span>
+                </td>
+              </tr>
+              <tr style={{ borderBottom: `1px solid ${theme.colors.border}`, color: theme.colors.textMuted }}>
+                <td className="pl-6 pr-3 py-1.5">└ EU-Central Cluster</td>
+                <td className="px-3 py-1.5">$2,200</td>
+                <td className="px-3 py-1.5 text-right text-[10px]">Remove</td>
+              </tr>
+              <tr style={{ color: theme.colors.textMuted }}>
+                <td className="pl-6 pr-3 py-1.5">└ S3 Backups (5 TB)</td>
+                <td className="px-3 py-1.5">$750</td>
+                <td className="px-3 py-1.5 text-right text-[10px]">Remove</td>
+              </tr>
+            </tbody>
+          </table>
+        </Card>
+      </div>
+    );
+  }
+
+  if (block.type === "table-pricing-matrix") {
+    return (
+      <div className="px-7 py-7">
+        <div className="mb-3 text-[15px] font-bold" style={{ color: theme.colors.text }}>
+          Sticky Column Matrix
+        </div>
+        <Card theme={theme} className="overflow-hidden p-0">
+          <table className="w-full border-collapse text-left text-[11px]">
+            <thead>
+              <tr style={{ borderBottom: `1px solid ${theme.colors.border}` }}>
+                <th className="px-3 py-2 border-r" style={{ borderColor: theme.colors.border }}>Parameter</th>
+                <th className="px-3 py-2 text-center">Base</th>
+                <th className="px-3 py-2 text-center" style={{ color: theme.colors.primary }}>Pro Cluster</th>
+                <th className="px-3 py-2 text-center">Dedicated</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style={{ borderBottom: `1px solid ${theme.colors.border}` }}>
+                <td className="px-3 py-2 font-semibold border-r" style={{ borderColor: theme.colors.border }}>CPU</td>
+                <td className="px-3 py-2 text-center">4 vCPU</td>
+                <td className="px-3 py-2 text-center font-semibold">16 vCPU</td>
+                <td className="px-3 py-2 text-center">64 vCPU</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2 font-semibold border-r" style={{ borderColor: theme.colors.border }}>Action</td>
+                <td className="px-3 py-2 text-center text-[10px]">Select</td>
+                <td className="px-3 py-2 text-center text-[10px]" style={{ color: theme.colors.primary }}>Deploy</td>
+                <td className="px-3 py-2 text-center text-[10px]">Request</td>
+              </tr>
+            </tbody>
+          </table>
+        </Card>
+      </div>
+    );
+  }
+
+  if (block.type === "table-schedule-sla") {
+    return (
+      <div className="px-7 py-7">
+        <div className="mb-3 text-[15px] font-bold" style={{ color: theme.colors.text }}>
+          Rowspan Grouped Table
+        </div>
+        <Card theme={theme} className="overflow-hidden p-0">
+          <table className="w-full border-collapse text-left text-[11px]">
+            <thead>
+              <tr style={{ borderBottom: `1px solid ${theme.colors.border}` }}>
+                <th className="px-3 py-2 border-r" style={{ borderColor: theme.colors.border }}>Service</th>
+                <th className="px-3 py-2">Node</th>
+                <th className="px-3 py-2">Latency</th>
+                <th className="px-3 py-2 text-right">Command</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style={{ borderBottom: `1px solid ${theme.colors.border}` }}>
+                <td rowSpan={2} className="px-3 py-2 font-bold border-r align-middle" style={{ borderColor: theme.colors.border }}>
+                  API Gateway
+                </td>
+                <td className="px-3 py-2">EU-West</td>
+                <td className="px-3 py-2 font-mono">14 ms</td>
+                <td className="px-3 py-2 text-right text-[10px]">Restart · Logs</td>
+              </tr>
+              <tr>
+                <td className="px-3 py-2">US-East</td>
+                <td className="px-3 py-2 font-mono">48 ms</td>
+                <td className="px-3 py-2 text-right text-[10px]">Restart · Logs</td>
+              </tr>
+            </tbody>
+          </table>
+        </Card>
+      </div>
+    );
+  }
+
   return null;
 }

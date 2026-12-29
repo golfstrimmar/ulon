@@ -2,8 +2,11 @@
 
 import React, { useMemo } from "react";
 import { AlertCircle, Loader2, Sparkles } from "../../builderIcons";
-import type { ArchetypeId, TopicPresetChip } from "../../aiSiteBuilderPresets";
-import { TOPIC_PRESET_CHIPS } from "../../aiSiteBuilderPresets";
+import {
+  TOPIC_PRESET_CHIPS,
+  type ArchetypeId,
+  type TopicPresetChip,
+} from "../../aiSiteBuilderPresets";
 import { CONTENT_TOPIC_PRESETS } from "../../content/contentPresets";
 import { CORPORATE_TOPIC_PRESETS } from "../../corporate/corporatePresets";
 import { ECOMMERCE_TOPIC_PRESETS } from "../../ecommerce/ecommercePresets";
@@ -33,6 +36,7 @@ function getTopicPresets(topicId: ArchetypeId): TopicPresetChip[] {
 
 interface Phase6GenerateProps {
   topicId: ArchetypeId;
+  onlyLibraryNodes?: boolean;
   blueprintLength: number;
 
   prompt: string;
@@ -70,6 +74,7 @@ interface Phase6GenerateProps {
 
 export function Phase6Generate({
   topicId,
+  onlyLibraryNodes = false,
   blueprintLength,
   prompt,
   setPrompt,
@@ -122,17 +127,19 @@ export function Phase6Generate({
   };
 
   const canGenerate =
-    !loading && blueprintLength > 0 && prompt.trim().length > 0;
+    !loading &&
+    blueprintLength > 0 &&
+    (prompt.trim().length > 0 || onlyLibraryNodes);
 
   return (
     <div className="flex flex-col gap-5">
       <div>
         <h2 className="text-lg font-semibold text-white">
-          Бриф и запуск генерации
+          Generate Page
         </h2>
         <p className="text-[12px] text-slate-400">
-          Опишите проект и настройте стиль. Скелетон и секции уже собраны —
-          можно генерировать страницу на канвасе.
+          Describe your project, adjust generation settings, and launch on the
+          canvas.
         </p>
       </div>
 
@@ -175,7 +182,7 @@ export function Phase6Generate({
             <div className="flex min-w-0 items-center gap-2 text-xs text-slate-200">
               <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-indigo-400" />
               <span className="truncate font-medium">
-                {stepText || "Генерация страницы..."}
+                {stepText || "Generating page..."}
               </span>
               {totalCount > 0 ? (
                 <span className="shrink-0 rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
@@ -218,13 +225,13 @@ export function Phase6Generate({
             onChange={(e) => setClearCanvasFirst(e.target.checked)}
             className="h-4 w-4 cursor-pointer rounded border-white/25 bg-black/40 accent-indigo-500"
           />
-          <span>Очистить канвас перед генерацией</span>
+          <span>Clear canvas before generation</span>
         </label>
 
         <div className="flex items-center gap-3">
           {!loading ? (
             <span className="hidden text-[11px] text-slate-500 sm:inline">
-              Ctrl + Enter для запуска
+              Ctrl + Enter to generate
             </span>
           ) : null}
 
@@ -237,12 +244,12 @@ export function Phase6Generate({
             {loading ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Генерация {progress}%...
+                Generating {progress}%...
               </>
             ) : (
               <>
                 <Sparkles className="h-3.5 w-3.5" />
-                Сгенерировать ({blueprintLength})
+                Generate ({blueprintLength})
               </>
             )}
           </button>

@@ -20,12 +20,11 @@ import {
 import { CorporateFullPagePreview } from "../../corporate/CorporateLivePreview";
 import { ECOMMERCE_BLOCK_CATALOG } from "../../ecommerce/ecommercePresets";
 import {
-  getPageSkeletonById,
   type ActiveSkeletonConfig,
   type SkeletonZoneRole,
 } from "../../skeletons/pageSkeletonPresets";
+import type { BuilderPanel } from "../panelModel";
 import type { ZoneLayoutVariantId } from "../zoneLayoutVariants";
-import { ZONE_LABELS } from "../zoneModel";
 import {
   buildZoneTree,
   collectLeafIds,
@@ -36,7 +35,7 @@ import {
 
 function getBlockLabel(block: CorporateBlueprintItem): string {
   if (block.type === "library-node") {
-    return block.libraryNodeName ?? "Нода";
+    return block.libraryNodeName ?? "Node";
   }
   return (
     ECOMMERCE_BLOCK_CATALOG.find((b) => b.type === block.type)?.label ??
@@ -54,27 +53,16 @@ interface LeafSlotOption {
 }
 
 function collectActiveLeafSlots(
-  skeletonId: string,
+  panels: BuilderPanel[],
   zoneLayouts: Map<string, ZoneLayoutVariantId>,
   deletedAreas: Set<string>,
 ): LeafSlotOption[] {
-  const preset = getPageSkeletonById(skeletonId);
-  const wf = preset.wireframe;
-  const roles: SkeletonZoneRole[] = [];
-  if (wf.hasAnnouncementBar) roles.push("top-bar");
-  if (wf.hasHeader) roles.push("header");
-  if (wf.hasHeroBand) roles.push("hero");
-  if (wf.hasTopToolbar) roles.push("toolbar");
-  for (const col of wf.columns) roles.push(col.role);
-  if (wf.hasBelowFold) roles.push("below-fold");
-  if (wf.hasFooter) roles.push("footer");
-
   const slots: LeafSlotOption[] = [];
-  for (const role of roles) {
+  for (const panel of panels) {
     const tree = buildZoneTree(
-      role,
-      role,
-      ZONE_LABELS[role],
+      panel.id,
+      panel.role,
+      panel.label,
       zoneLayouts,
       deletedAreas,
     );
@@ -82,8 +70,8 @@ function collectActiveLeafSlots(
     for (const leafId of collectLeafIds(tree)) {
       slots.push({
         id: leafId,
-        role: getRootZoneRole(leafId),
-        label: getAreaFullLabel(leafId, zoneLayouts),
+        role: panel.role ?? getRootZoneRole(leafId),
+        label: getAreaFullLabel(leafId, zoneLayouts, panels),
       });
     }
   }
@@ -91,7 +79,7 @@ function collectActiveLeafSlots(
 }
 
 interface Phase5RefineProps {
-  skeletonId: string;
+  panels: BuilderPanel[];
   blueprint: CorporateBlueprintItem[];
   selectedUid: string | null;
   skeletonConfig: ActiveSkeletonConfig;
@@ -111,7 +99,7 @@ interface Phase5RefineProps {
 }
 
 export function Phase5Refine({
-  skeletonId,
+  panels,
   blueprint,
   selectedUid,
   skeletonConfig,
@@ -129,24 +117,24 @@ export function Phase5Refine({
   const selectedBlock = blueprint.find((b) => b.uid === selectedUid) ?? null;
 
   const leafSlots = useMemo(
-    () => collectActiveLeafSlots(skeletonId, zoneLayouts, deletedAreas),
-    [skeletonId, zoneLayouts, deletedAreas],
+    () => collectActiveLeafSlots(panels, zoneLayouts, deletedAreas),
+    [panels, zoneLayouts, deletedAreas],
   );
 
   return (
     <div className="flex flex-col gap-5">
       <div>
         <h2 className="text-lg font-semibold text-white">
-          Доводка и трансформация секций
+          Refine & Transform Sections
         </h2>
         <p className="text-[12px] text-slate-400">
-          Кликните секцию или ноду на странице слева — справа можно изменить
-          слот в скелетоне, вариант отображения или заменить элемент.
+          Click a section or node on the left to change its slot, layout
+          variant, or replace the block.
         </p>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[7fr_3fr]">
-        <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+        <div className="min-w-0 rounded-xl border border-white/20 bg-white/[0.02] p-3">
           <CorporateFullPagePreview
             blueprint={blueprint}
             selectedBlockUid={selectedUid}
@@ -165,6 +153,7 @@ export function Phase5Refine({
           {selectedBlock ? (
             <SectionSettingsPanel
               block={selectedBlock}
+              panels={panels}
               blueprint={blueprint}
               leafSlots={leafSlots}
               zoneLayouts={zoneLayouts}
@@ -176,9 +165,9 @@ export function Phase5Refine({
               onReplaceBlock={onReplaceBlock}
             />
           ) : (
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5 text-center text-[12px] text-slate-400">
-              Кликните секцию на странице слева, чтобы настроить её вид или
-              трансформировать в другой блок.
+            <div className="rounded-xl border border-white/20 bg-white/[0.02] p-5 text-center text-[12px] text-slate-300">
+              Click any section on the left to configure its appearance or
+              transform it into another block.
             </div>
           )}
         </div>
@@ -189,6 +178,7 @@ export function Phase5Refine({
 
 function SectionSettingsPanel({
   block,
+  panels,
   blueprint,
   leafSlots,
   zoneLayouts,
@@ -200,6 +190,7 @@ function SectionSettingsPanel({
   onReplaceBlock,
 }: {
   block: CorporateBlueprintItem;
+  panels: BuilderPanel[];
   blueprint: CorporateBlueprintItem[];
   leafSlots: LeafSlotOption[];
   zoneLayouts: Map<string, ZoneLayoutVariantId>;
@@ -214,9 +205,9 @@ function SectionSettingsPanel({
   onReplaceBlock: (uid: string, newType: WorkspaceBlockType) => void;
 }) {
   const label = getBlockLabel(block);
-  const resolvedSlot = resolveBlockSlot(block, zoneLayouts, deletedAreas);
+  const resolvedSlot = resolveBlockSlot(block, zoneLayouts, deletedAreas, panels);
   const areaKey = resolvedSlot ?? block.zoneSlot ?? block.zoneRole;
-  const zoneLabel = areaKey ? getAreaFullLabel(areaKey, zoneLayouts) : null;
+  const zoneLabel = areaKey ? getAreaFullLabel(areaKey, zoneLayouts, panels) : null;
   const index = blueprint.findIndex((b) => b.uid === block.uid);
   const canMoveUp = index > 0;
   const canMoveDown = index >= 0 && index < blueprint.length - 1;
@@ -237,8 +228,8 @@ function SectionSettingsPanel({
               disabled={!canMoveUp || loading}
               onClick={() => onMoveBlock(block.uid, "up")}
               className={ctrlBtn}
-              title="Переместить выше"
-              aria-label="Переместить выше"
+              title="Move up"
+              aria-label="Move up"
             >
               ↑
             </button>
@@ -247,8 +238,8 @@ function SectionSettingsPanel({
               disabled={!canMoveDown || loading}
               onClick={() => onMoveBlock(block.uid, "down")}
               className={ctrlBtn}
-              title="Переместить ниже"
-              aria-label="Переместить ниже"
+              title="Move down"
+              aria-label="Move down"
             >
               ↓
             </button>
@@ -257,15 +248,15 @@ function SectionSettingsPanel({
               disabled={loading}
               onClick={() => onRemoveBlock(block.uid)}
               className={`${ctrlBtn} hover:border-rose-400/50 hover:bg-rose-500/10 hover:text-rose-200`}
-              title="Удалить секцию"
-              aria-label="Удалить секцию"
+              title="Remove section"
+              aria-label="Remove section"
             >
               ×
             </button>
           </div>
         </div>
         <span className="text-[10px] font-mono text-slate-500">
-          {zoneLabel ? `Область: ${zoneLabel} · ` : ""}#{index + 1} из{" "}
+          {zoneLabel ? `Area: ${zoneLabel} · ` : ""}#{index + 1} of{" "}
           {blueprint.length}
         </span>
       </div>
@@ -276,7 +267,7 @@ function SectionSettingsPanel({
             htmlFor="phase5-slot-select"
             className="block text-[11px] font-medium text-slate-300"
           >
-            Область / Слот в скелетоне
+            Area / Slot
           </label>
           <select
             id="phase5-slot-select"
@@ -306,7 +297,7 @@ function SectionSettingsPanel({
         <div className="space-y-2 rounded-lg border border-cyan-400/25 bg-cyan-500/[0.06] p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold text-cyan-200">
-              Нода библиотеки
+              Library Node
             </span>
             {block.libraryNodeCategory && (
               <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[9px] text-cyan-100">
@@ -350,7 +341,7 @@ function SectionSettingsPanel({
           htmlFor="phase5-block-custom-note"
           className="block text-[11px] font-medium text-slate-300"
         >
-          Заметка для блока (опционально)
+          Block Note (optional)
         </label>
         <input
           id="phase5-block-custom-note"
@@ -360,7 +351,7 @@ function SectionSettingsPanel({
           onChange={(e) =>
             onUpdateBlock(block.uid, { customNote: e.target.value })
           }
-          placeholder="Например: упор на безопасность или 4 тарифа"
+          placeholder="e.g., focus on security or 4 pricing tiers"
           className="w-full rounded-lg border border-white/10 bg-[#090d16] px-3 py-2 text-[12px] text-white placeholder:text-slate-500 focus:border-indigo-400/70 focus:outline-none disabled:opacity-50"
         />
       </div>
@@ -455,7 +446,7 @@ function ReplaceBlockPicker({
       map.set(item.path, {
         name: item.name,
         path: item.path,
-        category: "Базовые ноды (root)",
+        category: "Root Nodes",
       });
     }
     for (const folder of ELEMENT_FOLDERS) {
@@ -520,7 +511,7 @@ function ReplaceBlockPicker({
         onClick={() => setOpen((v) => !v)}
         className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[11px] font-medium text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 disabled:opacity-50"
       >
-        <span>Трансформировать / Заменить</span>
+        <span>Transform / Replace</span>
         <span className="font-mono">{open ? "▲" : "▼"}</span>
       </button>
 
@@ -536,7 +527,7 @@ function ReplaceBlockPicker({
                   : "text-slate-400 hover:text-white"
               }`}
             >
-              Монолиты ({filteredMonoliths.length})
+              Monoliths ({filteredMonoliths.length})
             </button>
             <button
               type="button"
@@ -547,7 +538,7 @@ function ReplaceBlockPicker({
                   : "text-slate-400 hover:text-white"
               }`}
             >
-              Ноды ({filteredNodes.length})
+              Nodes ({filteredNodes.length})
             </button>
           </div>
 
@@ -555,7 +546,7 @@ function ReplaceBlockPicker({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Фильтр..."
+            placeholder="Filter..."
             className="w-full rounded border border-white/10 bg-black/40 px-2.5 py-1 text-[11px] text-white placeholder:text-slate-500 focus:border-indigo-400/70 focus:outline-none"
           />
 

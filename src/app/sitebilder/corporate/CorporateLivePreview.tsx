@@ -26,6 +26,7 @@ import {
   ECOMMERCE_DISPLAY_MODES,
   isNativeEcommerceBlockType,
 } from "../ecommerce/ecommercePresets";
+import { EcommerceBlockMarkup } from "../ecommerce/EcommerceLivePreview";
 import {
   LIBRARY_NODE_CATALOG,
   getLibraryNodeMeta,

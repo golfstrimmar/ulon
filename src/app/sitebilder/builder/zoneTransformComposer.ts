@@ -5,6 +5,11 @@ import type {
   SkeletonWireframeColumn,
   SkeletonZoneRole,
 } from "../skeletons/pageSkeletonPresets";
+import {
+  getSlotContainerCss,
+  unwrapSlotContainers,
+} from "@/actions/ai/themeTokens";
+import type { BuilderPanel } from "./panelModel";
 import type { ZoneLayoutVariantId } from "./zoneLayoutVariants";
 import { ZONE_LABELS } from "./zoneModel";
 import { buildZoneTree, resolveBlockSlot, type ZoneAreaNode } from "./zoneTree";
@@ -80,13 +85,16 @@ function buildTransformedAreaNode(
   slotNodesMap: Map<string, HtmlNode[]>,
   gapPx: number,
   extractedScripts: HtmlNode[],
+  areaWidths?: Record<string, number>,
 ): HtmlNode {
   if (node.children.length === 0) {
-    const contentNodes = slotNodesMap.get(node.id) ?? [];
+    const contentNodes = unwrapSlotContainers(
+      slotNodesMap.get(node.id) ?? [],
+    );
     const slotGap = node.isCompact ? Math.min(10, gapPx) : gapPx;
     return makeDiv(
       node.isCompact ? "zone-slot zone-slot--compact" : "zone-slot",
-      `min-width: 0; display: flex; flex-direction: column; gap: ${slotGap}px; width: 100%; box-sizing: border-box;`,
+      `${getSlotContainerCss()} display: flex; flex-direction: column; gap: ${slotGap}px;`,
       contentNodes,
       { "data-zone-slot": node.id },
     );
@@ -237,7 +245,13 @@ function buildTransformedAreaNode(
   }
 
   const childNodes = node.children.map((child) =>
-    buildTransformedAreaNode(child, slotNodesMap, gapPx, extractedScripts),
+    buildTransformedAreaNode(
+      child,
+      slotNodesMap,
+      gapPx,
+      extractedScripts,
+      areaWidths,
+    ),
   );
 
   if (node.containerKind === "grid-2") {
@@ -259,7 +273,7 @@ function buildTransformedAreaNode(
   }
 
   const trackTemplate = node.children
-    .map((c) => `minmax(0, ${c.weight}fr)`)
+    .map((c) => `minmax(0, ${areaWidths?.[c.id] ?? c.weight}fr)`)
     .join(" ");
 
   return makeDiv(
@@ -275,6 +289,8 @@ export function composeTransformedZones(params: {
   resultsByIndex: unknown[][];
   zoneLayouts?: Map<string, ZoneLayoutVariantId>;
   deletedAreas?: Set<string>;
+  panels?: BuilderPanel[];
+  areaWidths?: Record<string, number>;
   gapPx: number;
   columns: SkeletonWireframeColumn[];
 }): {
@@ -286,8 +302,16 @@ export function composeTransformedZones(params: {
   }>;
   extractedScripts: HtmlNode[];
 } {
-  const { blueprint, resultsByIndex, zoneLayouts, deletedAreas, gapPx, columns } =
-    params;
+  const {
+    blueprint,
+    resultsByIndex,
+    zoneLayouts,
+    deletedAreas,
+    panels,
+    areaWidths,
+    gapPx,
+    columns,
+  } = params;
 
   const effectiveLayouts =
     zoneLayouts ?? new Map<string, ZoneLayoutVariantId>();
@@ -301,6 +325,103 @@ export function composeTransformedZones(params: {
       widthPct: c.widthPct,
       sticky: c.sticky,
     }));
+
+  if (panels && panels.length > 0) {
+    const entriesByPanel = new Map<
+      string,
+      Array<{ item: CorporateBlueprintItem; nodes: HtmlNode[] }>
+    >();
+
+    blueprint.forEach((item, idx) => {
+      const slotRoot = item.zoneSlot?.split("/")[0];
+      const matchedPanel =
+        (slotRoot ? panels.find((p) => p.id === slotRoot) : undefined) ??
+        panels.find((p) => p.role === (item.zoneRole ?? "main"));
+      if (!matchedPanel || effectiveDeleted.has(matchedPanel.id)) return;
+      const nodes = (resultsByIndex[idx] ?? []) as HtmlNode[];
+      const list = entriesByPanel.get(matchedPanel.id);
+      if (list) list.push({ item, nodes });
+      else entriesByPanel.set(matchedPanel.id, [{ item, nodes }]);
+    });
+
+    const zoneEntries: BlueprintZoneNodesEntry[] = [];
+
+    for (const panel of panels) {
+      if (effectiveDeleted.has(panel.id)) continue;
+      const entries = entriesByPanel.get(panel.id);
+      if (!entries || entries.length === 0) continue;
+
+      const tree = buildZoneTree(
+        panel.id,
+        panel.role,
+        panel.label,
+        effectiveLayouts,
+        effectiveDeleted,
+      );
+      if (!tree) continue;
+
+      if (tree.children.length === 0) {
+        for (const entry of entries) {
+          zoneEntries.push({
+            zoneRole: panel.role,
+            nodes: entry.nodes,
+          });
+        }
+        continue;
+      }
+
+      const slotNodesMap = new Map<string, HtmlNode[]>();
+      for (const entry of entries) {
+        const targetSlot = resolveBlockSlot(
+          entry.item,
+          effectiveLayouts,
+          effectiveDeleted,
+          panels,
+        );
+        if (!targetSlot) continue;
+        const { visual, scripts } = splitVisualAndScripts(entry.nodes);
+        extractedScripts.push(...scripts);
+        const bucket = slotNodesMap.get(targetSlot);
+        if (bucket) bucket.push(...visual);
+        else slotNodesMap.set(targetSlot, [...visual]);
+      }
+
+      const composedTreeNode = buildTransformedAreaNode(
+        tree,
+        slotNodesMap,
+        gapPx,
+        extractedScripts,
+        areaWidths,
+      );
+
+      const maxW = tree.layoutId === "full-width" ? "100%" : "1440px";
+      const wrappedSection: HtmlNode = {
+        tag: "section",
+        text: "",
+        class: "page-skeleton-shell",
+        style:
+          "width: 100%; padding: 32px 0px; background: var(--site-bg, #ffffff); color: var(--site-text, #0f172a); font-family: var(--site-font-body, sans-serif); box-sizing: border-box;",
+        attributes: {
+          "data-panel-id": panel.id,
+          "data-skeleton-zone": panel.role,
+        },
+        children: [
+          makeDiv(
+            "page-skeleton-container container",
+            `width: 100%; max-width: ${maxW}; margin: 0 auto; padding: 0 20px; box-sizing: border-box;`,
+            [composedTreeNode],
+          ),
+        ],
+      };
+
+      zoneEntries.push({
+        zoneRole: panel.role,
+        nodes: [wrappedSection],
+      });
+    }
+
+    return { zoneEntries, activeColumns, extractedScripts };
+  }
 
   if (effectiveLayouts.size === 0 && effectiveDeleted.size === 0) {
     const zoneEntries: BlueprintZoneNodesEntry[] = blueprint.map(

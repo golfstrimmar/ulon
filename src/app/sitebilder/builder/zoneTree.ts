@@ -1,5 +1,6 @@
 import type { CorporateBlueprintItem } from "../corporate/corporatePresets";
 import type { SkeletonZoneRole } from "../skeletons/pageSkeletonPresets";
+import type { BuilderPanel } from "./panelModel";
 import type { ZoneLayoutVariantId } from "./zoneLayoutVariants";
 import { ZONE_LABELS } from "./zoneModel";
 
@@ -41,55 +42,55 @@ export function getChildrenSpec(layoutId: ZoneLayoutVariantId): ZoneSlotSpec[] {
   switch (layoutId) {
     case "grid-2":
       return [
-        { suffix: "0", label: "Колонка 1", weight: 50 },
-        { suffix: "1", label: "Колонка 2", weight: 50 },
+        { suffix: "0", label: "Column 1", weight: 50 },
+        { suffix: "1", label: "Column 2", weight: 50 },
       ];
     case "grid-3":
       return [
-        { suffix: "0", label: "Колонка 1", weight: 33.33 },
-        { suffix: "1", label: "Колонка 2", weight: 33.33 },
-        { suffix: "2", label: "Колонка 3", weight: 33.33 },
+        { suffix: "0", label: "Column 1", weight: 33.33 },
+        { suffix: "1", label: "Column 2", weight: 33.33 },
+        { suffix: "2", label: "Column 3", weight: 33.33 },
       ];
     case "grid-4":
       return [
-        { suffix: "0", label: "Колонка 1", weight: 25 },
-        { suffix: "1", label: "Колонка 2", weight: 25 },
-        { suffix: "2", label: "Колонка 3", weight: 25 },
-        { suffix: "3", label: "Колонка 4", weight: 25 },
+        { suffix: "0", label: "Column 1", weight: 25 },
+        { suffix: "1", label: "Column 2", weight: 25 },
+        { suffix: "2", label: "Column 3", weight: 25 },
+        { suffix: "3", label: "Column 4", weight: 25 },
       ];
     case "tiles":
       return [
-        { suffix: "0", label: "Плитка 1", weight: 50 },
-        { suffix: "1", label: "Плитка 2", weight: 50 },
-        { suffix: "2", label: "Плитка 3", weight: 50 },
-        { suffix: "3", label: "Плитка 4", weight: 50 },
+        { suffix: "0", label: "Tile 1", weight: 50 },
+        { suffix: "1", label: "Tile 2", weight: 50 },
+        { suffix: "2", label: "Tile 3", weight: 50 },
+        { suffix: "3", label: "Tile 4", weight: 50 },
       ];
     case "split-image-left":
       return [
-        { suffix: "0", label: "Медиа (40%)", weight: 40 },
-        { suffix: "1", label: "Контент (60%)", weight: 60 },
+        { suffix: "0", label: "Media (40%)", weight: 40 },
+        { suffix: "1", label: "Content (60%)", weight: 60 },
       ];
     case "split-image-right":
       return [
-        { suffix: "0", label: "Контент (60%)", weight: 60 },
-        { suffix: "1", label: "Медиа (40%)", weight: 40 },
+        { suffix: "0", label: "Content (60%)", weight: 60 },
+        { suffix: "1", label: "Media (40%)", weight: 40 },
       ];
     case "heading-stack":
       return [
-        { suffix: "0", label: "Заголовок", weight: 1, isCompact: true },
-        { suffix: "1", label: "Контент", weight: 3, isCompact: false },
+        { suffix: "0", label: "Heading", weight: 1, isCompact: true },
+        { suffix: "1", label: "Content", weight: 3, isCompact: false },
       ];
     case "accordion":
       return [
-        { suffix: "0", label: "Пункт 1", weight: 1 },
-        { suffix: "1", label: "Пункт 2", weight: 1 },
-        { suffix: "2", label: "Пункт 3", weight: 1 },
+        { suffix: "0", label: "Item 1", weight: 1 },
+        { suffix: "1", label: "Item 2", weight: 1 },
+        { suffix: "2", label: "Item 3", weight: 1 },
       ];
     case "carousel":
       return [
-        { suffix: "0", label: "Слайд 1", weight: 33.33 },
-        { suffix: "1", label: "Слайд 2", weight: 33.33 },
-        { suffix: "2", label: "Слайд 3", weight: 33.33 },
+        { suffix: "0", label: "Slide 1", weight: 33.33 },
+        { suffix: "1", label: "Slide 2", weight: 33.33 },
+        { suffix: "2", label: "Slide 3", weight: 33.33 },
       ];
     case "full-width":
     case "auto":
@@ -222,12 +223,21 @@ export function resolveBlockSlot(
   block: CorporateBlueprintItem,
   zoneLayouts: Map<string, ZoneLayoutVariantId>,
   deletedAreas: Set<string>,
+  panels?: BuilderPanel[],
 ): string | null {
-  const role = block.zoneRole ?? "main";
+  const slotRoot = block.zoneSlot?.split("/")[0];
+  const matchedPanel =
+    (slotRoot ? panels?.find((p) => p.id === slotRoot) : undefined) ??
+    panels?.find((p) => p.role === (block.zoneRole ?? "main"));
+
+  const rootId = matchedPanel?.id ?? block.zoneRole ?? "main";
+  const role = matchedPanel?.role ?? block.zoneRole ?? "main";
+  const label = matchedPanel?.label ?? ZONE_LABELS[role];
+
   const tree = buildZoneTree(
+    rootId,
     role,
-    role,
-    ZONE_LABELS[role],
+    label,
     zoneLayouts,
     deletedAreas,
   );
@@ -243,10 +253,13 @@ export function resolveBlockSlot(
 export function getAreaFullLabel(
   areaId: string,
   zoneLayouts: Map<string, ZoneLayoutVariantId>,
+  panels?: BuilderPanel[],
 ): string {
-  const role = getRootZoneRole(areaId);
-  const rootLabel = ZONE_LABELS[role] ?? role;
-  const tree = buildZoneTree(role, role, rootLabel, zoneLayouts, new Set());
+  const rootId = areaId.split("/")[0];
+  const matchedPanel = panels?.find((p) => p.id === rootId);
+  const role = matchedPanel?.role ?? getRootZoneRole(areaId);
+  const rootLabel = matchedPanel?.label ?? ZONE_LABELS[role] ?? role;
+  const tree = buildZoneTree(rootId, role, rootLabel, zoneLayouts, new Set());
   const trail = getNodeBreadcrumb(tree, areaId);
   if (trail.length === 0) return rootLabel;
   return trail.map((t) => t.label).join(" › ");

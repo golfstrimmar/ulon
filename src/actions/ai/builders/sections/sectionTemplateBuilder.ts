@@ -54,6 +54,7 @@ import {
   buildRoadmapContent,
   buildStoryContent,
 } from "./extraBuilders";
+import { buildDashboardTableContent } from "./tableBuilders";
 import type {
   SectionAnimPreset,
   SectionSurfaceTone,
@@ -100,7 +101,12 @@ export type TemplateSectionType =
   | "roadmap"
   | "blog"
   | "story"
-  | "countdown";
+  | "countdown"
+  | "table-kpi-dashboard"
+  | "table-data-grid"
+  | "table-finance-ledger"
+  | "table-pricing-matrix"
+  | "table-schedule-sla";
 
 function pickSectionPoster(sectionType: string): string {
   let hash = 0;
@@ -1589,6 +1595,16 @@ export function buildSectionFromTemplates(params: {
     pushUniqueScripts(res.scripts);
   } else if (sectionType === "countdown") {
     const res = buildCountdownContent(plan, displayMode, dualTheme);
+    contentNode = res.node;
+    pushUniqueScripts(res.scripts);
+  } else if (
+    sectionType === "table-kpi-dashboard" ||
+    sectionType === "table-data-grid" ||
+    sectionType === "table-finance-ledger" ||
+    sectionType === "table-pricing-matrix" ||
+    sectionType === "table-schedule-sla"
+  ) {
+    const res = buildDashboardTableContent(sectionType, plan, dualTheme);
     contentNode = res.node;
     pushUniqueScripts(res.scripts);
   } else {

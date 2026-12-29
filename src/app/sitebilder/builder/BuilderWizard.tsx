@@ -9,8 +9,6 @@ import { Sparkles } from "../builderIcons";
 import type { useModalAiSiteBuilder } from "../useModalAiSiteBuilder";
 import { useBuilderWizard, type PhaseGate } from "./useBuilderWizard";
 import { WIZARD_PHASES, type WizardPhase } from "./flowTypes";
-import { Phase1SkeletonField } from "./phases/Phase1SkeletonField";
-import { Phase2ThemePicker } from "./phases/Phase2ThemePicker";
 import { Phase3Customize } from "./phases/Phase3Customize";
 import { Phase4FillZones } from "./phases/Phase4FillZones";
 import { Phase5Refine } from "./phases/Phase5Refine";
@@ -27,7 +25,7 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#0d111a]">
-      <header className="sticky top-0 z-30 w-full border-b border-white/10 bg-[#0d111a]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 w-full border-b border-white/20 bg-[#0d111a]/90 backdrop-blur-md">
         <div className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-indigo-400/30 bg-indigo-500/15 text-indigo-300">
@@ -38,7 +36,7 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
                 AI Site Builder
               </h1>
               <p className="text-xs text-slate-400">
-                Пошаговая сборка страницы
+                Step-by-step page builder
               </p>
             </div>
           </div>
@@ -61,52 +59,45 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
 
       <main className="w-full flex-1 px-4 py-5 sm:px-6 lg:px-8">
         {wizard.phase === 1 && (
-          <Phase1SkeletonField
-            selectedId={wizard.skeletonId}
-            picked={wizard.skeletonPicked}
-            onPick={wizard.pickSkeleton}
-          />
-        )}
-
-        {wizard.phase === 2 && (
-          <Phase2ThemePicker
-            skeletonId={wizard.skeletonId}
-            topicId={wizard.topicId}
-            onPick={wizard.pickTopic}
-          />
-        )}
-
-        {wizard.phase === 3 && (
           <Phase3Customize
-            skeletonId={wizard.skeletonId}
+            panels={wizard.panels}
             deletedAreas={wizard.deletedAreas}
             zoneLayouts={wizard.zoneLayouts}
             onToggleAreaDeleted={wizard.toggleAreaDeleted}
             onRestoreAllAreas={wizard.restoreAllAreas}
             onSetAreaLayout={wizard.setAreaLayout}
+            onAddPanel={wizard.addPanel}
+            onDuplicatePanel={wizard.duplicatePanel}
+            onMovePanel={wizard.movePanel}
+            onReset={wizard.resetWizard}
           />
         )}
 
-        {wizard.phase === 4 && (
+        {wizard.phase === 2 && (
           <Phase4FillZones
-            skeletonId={wizard.skeletonId}
+            panels={wizard.panels}
             topicId={topicId}
+            topicSelected={wizard.topicSelected}
             mixedTopics={wizard.mixedTopics}
             blueprint={builder.blueprint}
             selectedAreaId={wizard.selectedAreaId}
             deletedAreas={wizard.deletedAreas}
             zoneLayouts={wizard.zoneLayouts}
             onSelectArea={wizard.selectArea}
+            onPickTopic={wizard.pickTopic}
+            onResetTopic={wizard.resetTopic}
             onAddBlock={wizard.addBlockToSelectedArea}
             onAddLibraryNode={wizard.addLibraryNodeToSelectedArea}
             onRemoveBlock={wizard.removeBlock}
+            onMoveBlockToArea={wizard.moveBlockToArea}
+            onMoveBlockInArea={wizard.moveBlockInArea}
             onToggleMixedTopic={wizard.toggleMixedTopic}
           />
         )}
 
-        {wizard.phase === 5 && (
+        {wizard.phase === 3 && (
           <Phase5Refine
-            skeletonId={wizard.skeletonId}
+            panels={wizard.panels}
             blueprint={builder.blueprint}
             selectedUid={wizard.selectedForRefine}
             skeletonConfig={builder.skeletonConfig}
@@ -123,9 +114,13 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
           />
         )}
 
-        {wizard.phase === 6 && (
+        {wizard.phase === 4 && (
           <Phase6Generate
             topicId={topicId}
+            onlyLibraryNodes={
+              builder.blueprint.length > 0 &&
+              builder.blueprint.every((b) => b.type === "library-node")
+            }
             blueprintLength={builder.blueprint.length}
             prompt={builder.prompt}
             setPrompt={builder.setPrompt}
@@ -158,6 +153,7 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
               builder.handleGenerate({
                 zoneLayouts: wizard.zoneLayouts,
                 deletedAreas: wizard.deletedAreas,
+                panels: wizard.panels,
               })
             }
           />
@@ -192,7 +188,7 @@ function PhaseStepper({
               <div
                 className={[
                   "h-px w-4",
-                  isPast ? "bg-indigo-400/50" : "bg-white/10",
+                  isPast ? "bg-indigo-400/60" : "bg-white/20",
                 ].join(" ")}
               />
             )}
@@ -208,8 +204,8 @@ function PhaseStepper({
                   : clickable
                     ? isPast
                       ? "cursor-pointer border-emerald-400/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20"
-                      : "cursor-pointer border-white/15 bg-white/[0.03] text-slate-300 hover:border-white/30 hover:bg-white/[0.06]"
-                    : "cursor-not-allowed border-white/10 bg-white/[0.02] text-slate-500",
+                      : "cursor-pointer border-white/25 bg-white/[0.03] text-slate-300 hover:border-white/40 hover:bg-white/[0.06]"
+                    : "cursor-not-allowed border-white/20 bg-white/[0.02] text-slate-400",
               ].join(" ")}
             >
               <span

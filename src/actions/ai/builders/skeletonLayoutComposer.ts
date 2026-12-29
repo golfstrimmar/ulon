@@ -1,6 +1,11 @@
 import type { HtmlNode } from "@/types/HtmlNode";
 import { cloneNodes, mergeInlineStyleWithNested } from "../nodeHelpers";
-import { applySectionScopeModifiers, makeShortUid } from "../themeTokens";
+import {
+  applySectionScopeModifiers,
+  getSlotContainerCss,
+  makeShortUid,
+  unwrapSlotContainers,
+} from "../themeTokens";
 
 export type SkeletonLayoutZoneRole =
   | "top-bar"
@@ -423,19 +428,21 @@ export function composeSkeletonLayoutNodes(
       ? "position: sticky; top: 24px; align-self: start; @media (max-width: 639px) { position: static; }"
       : "";
 
-    const colChildren = buildZoneVisualNodes(
-      buckets[col.role],
-      skeleton.zoneTrees?.[col.role],
-      gapPx,
-      true,
-      allScripts,
+    const colChildren = unwrapSlotContainers(
+      buildZoneVisualNodes(
+        buckets[col.role],
+        skeleton.zoneTrees?.[col.role],
+        gapPx,
+        true,
+        allScripts,
+      ),
     );
 
     return {
       tag: "div",
       text: "",
       class: `page-skeleton-col page-skeleton-col--${col.role}`,
-      style: `min-width: 0; width: 100%; display: flex; flex-direction: column; gap: ${gapPx}px; box-sizing: border-box; ${stickyCss}`,
+      style: `${getSlotContainerCss()} display: flex; flex-direction: column; gap: ${gapPx}px; ${stickyCss}`,
       attributes: { "data-skeleton-zone": col.role },
       children: colChildren,
     };

@@ -48,7 +48,12 @@ export type ImportedLandingBlockType =
   | "lead-magnet"
   | "countdown"
   | "cta"
-  | "contact";
+  | "contact"
+  | "table-kpi-dashboard"
+  | "table-data-grid"
+  | "table-finance-ledger"
+  | "table-pricing-matrix"
+  | "table-schedule-sla";
 
 export type CorporateWorkspaceBlockType =
   CorporateBlockType | ImportedLandingBlockType;

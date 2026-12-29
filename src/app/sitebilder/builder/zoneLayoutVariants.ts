@@ -18,22 +18,22 @@ export interface ZoneLayoutVariant {
 }
 
 export const ZONE_LAYOUT_VARIANTS: ZoneLayoutVariant[] = [
-  { id: "auto", label: "Авто", shortDesc: "Стандартная раскладка" },
-  { id: "full-width", label: "Широкий", shortDesc: "Одна колонка во всю ширину" },
-  { id: "grid-2", label: "2 колонки", shortDesc: "Сетка из 2 колонок" },
-  { id: "grid-3", label: "3 колонки", shortDesc: "Сетка из 3 колонок" },
-  { id: "grid-4", label: "4 колонки", shortDesc: "Плотная сетка" },
-  { id: "tiles", label: "Плитка", shortDesc: "Мелкие квадратные плитки" },
-  { id: "split-image-left", label: "Фото слева", shortDesc: "Картинка слева, контент справа" },
-  { id: "split-image-right", label: "Фото справа", shortDesc: "Контент слева, картинка справа" },
-  { id: "heading-stack", label: "Заголовок + стопка", shortDesc: "Крупный заголовок сверху" },
-  { id: "accordion", label: "Аккордеон", shortDesc: "Сворачиваемые пункты" },
-  { id: "carousel", label: "Карусель", shortDesc: "Горизонтальная лента" },
+  { id: "auto", label: "Auto", shortDesc: "Standard layout" },
+  { id: "full-width", label: "Full Width", shortDesc: "Single full-width column" },
+  { id: "grid-2", label: "2 Columns", shortDesc: "2-column grid" },
+  { id: "grid-3", label: "3 Columns", shortDesc: "3-column grid" },
+  { id: "grid-4", label: "4 Columns", shortDesc: "Dense 4-column grid" },
+  { id: "tiles", label: "Tiles", shortDesc: "2x2 square tiles" },
+  { id: "split-image-left", label: "Image Left", shortDesc: "Media left, content right" },
+  { id: "split-image-right", label: "Image Right", shortDesc: "Content left, media right" },
+  { id: "heading-stack", label: "Heading + Stack", shortDesc: "Large heading on top" },
+  { id: "accordion", label: "Accordion", shortDesc: "Collapsible items" },
+  { id: "carousel", label: "Carousel", shortDesc: "Horizontal slide track" },
 ];
 
 export function getZoneLayoutLabel(
   id: ZoneLayoutVariantId | undefined,
 ): string {
-  if (!id) return "Авто";
-  return ZONE_LAYOUT_VARIANTS.find((v) => v.id === id)?.label ?? "Авто";
+  if (!id) return "Auto";
+  return ZONE_LAYOUT_VARIANTS.find((v) => v.id === id)?.label ?? "Auto";
 }

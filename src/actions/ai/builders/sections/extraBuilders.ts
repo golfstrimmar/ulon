@@ -1076,11 +1076,16 @@ export function buildStoryContent(
   const authorName = plan.quoteAuthor || plan.items[0]?.author || "Alex Mercer";
   const authorRole =
     plan.quoteRole || plan.items[0]?.role || "Founder & Architect";
-  const mainCopy = plan.items[0]?.description || plan.subtitle;
+  const mainCopy =
+    plan.items[0]?.description ||
+    plan.subtitle ||
+    "We built this product to remove unnecessary complexity and give teams their speed back.";
   const extraCopy =
     plan.expandedText ||
     plan.items[1]?.description ||
-    "Our architecture focuses on clarity, speed, and zero redundant bloat so your team stays focused on customers.";
+    "Our architecture focuses on clarity, predictable outcomes, and zero redundant bloat so your team stays focused on customers.";
+  const moreLabel = plan.primaryButtonLabel || "Read full story ↓";
+  const lessLabel = "Collapse ↑";
 
   const authorBar: HtmlNode = {
     tag: "div",
@@ -1128,7 +1133,7 @@ export function buildStoryContent(
   if (isQuote) {
     const quoteCard = makeCardNode(
       "ai-story__quote-card",
-      `max-width: 860px; margin: 0 auto; width: 100%; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-left: 4px solid ${t.primary}; border-radius: ${t.radius}; padding: 34px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; box-shadow: ${t.shadow}; ${t.backdropCss}`,
+      `max-width: 860px; margin: 0 auto; width: 100%; min-width: 0; overflow: hidden; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-left: 4px solid ${t.primary}; border-radius: ${t.radius}; padding: 34px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; box-shadow: ${t.shadow}; ${t.backdropCss}`,
     );
     quoteCard.children = [
       {
@@ -1142,7 +1147,7 @@ export function buildStoryContent(
       makeParagraphNode(
         mainCopy,
         "ai-story__quote-text",
-        `margin: 0; font-family: ${t.fontDisplay}; font-size: ${t.sizeH3}; line-height: ${t.lhBody}; font-weight: 600; color: ${t.title};`,
+        `margin: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; word-break: break-word; font-family: ${t.fontDisplay}; font-size: ${t.sizeH3}; line-height: ${t.lhBody}; font-weight: 600; color: ${t.title};`,
       ),
       authorBar,
     ];
@@ -1151,38 +1156,38 @@ export function buildStoryContent(
 
   const card = makeCardNode(
     "ai-story__card",
-    `max-width: 860px; margin: 0 auto; width: 100%; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; box-shadow: ${t.shadow}; ${t.backdropCss}`,
+    `max-width: 860px; margin: 0 auto; width: 100%; min-width: 0; overflow: hidden; background: ${t.surface}; border: ${t.borderWidth} solid ${t.border}; border-radius: ${t.radius}; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; box-shadow: ${t.shadow}; ${t.backdropCss}`,
   );
   card.children = [
     makeParagraphNode(
       mainCopy,
       "ai-story__lead",
-      `margin: 0; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; line-height: ${t.lhBody}; color: ${t.title};`,
+      `margin: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; word-break: break-word; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; line-height: ${t.lhBody}; color: ${t.title};`,
     ),
     {
       tag: "div",
       text: "",
       class: "ai-story__more-wrap",
       style:
-        "overflow: hidden; max-height: 0; opacity: 0; transition: max-height 0.35s ease, opacity 0.3s ease; &._is-open { max-height: 500px; opacity: 1; }",
+        "width: 100%; min-width: 0; overflow: hidden; max-height: 0; opacity: 0; transition: max-height 0.35s ease, opacity 0.3s ease; &._is-open { max-height: 2000px; opacity: 1; }",
       attributes: {},
       children: [
         makeParagraphNode(
           extraCopy,
           "ai-story__extra",
-          `margin: 0; padding-top: 4px; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; line-height: ${t.lhBody}; color: ${t.text};`,
+          `margin: 0; padding-top: 4px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; word-break: break-word; font-family: ${t.fontBody}; font-size: ${t.sizeBody}; line-height: ${t.lhBody}; color: ${t.text};`,
         ),
       ],
     },
     {
       tag: "button",
-      text: plan.primaryButtonLabel || "Read full story ↓",
+      text: moreLabel,
       class: "ai-story__toggle",
       style: `align-self: flex-start; padding: 8px 16px; border-radius: ${t.radiusBtn}; border: ${t.borderWidth} solid ${t.border}; background: ${t.surfaceAlt}; color: ${t.primary}; font-family: ${t.fontBody}; font-size: ${t.sizeSm}; font-weight: 700; cursor: pointer; transition: border-color 0.2s ease; &:hover { border-color: ${t.primary}; }`,
       attributes: {
         type: "button",
-        "data-more-label": plan.primaryButtonLabel || "Read full story ↓",
-        "data-less-label": "Collapse ↑",
+        "data-more-label": moreLabel,
+        "data-less-label": lessLabel,
       },
       children: [],
     },
@@ -1236,7 +1241,7 @@ export function buildCountdownContent(
     text: "",
     class: "ai-countdown__timer",
     style:
-      "display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 440px; @media (max-width: 479px) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }",
+      "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(72px, 100%), 1fr)); gap: 12px; width: 100%; max-width: 440px;",
     attributes: { "data-deadline-days": String(days) },
     children: units.map((u) => ({
       tag: "div",

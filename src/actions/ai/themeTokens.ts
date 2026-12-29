@@ -652,3 +652,83 @@ export function applySectionScopeModifiers<T>(
   const styleRegistry = new Map<string, string>();
   return nodes.map((node) => cleanNodeClassesRecursive(node, styleRegistry));
 }
+
+const SLOT_CONTAINER_CSS =
+  "container-type: inline-size; container-name: sb-slot; min-width: 0; width: 100%; box-sizing: border-box; " +
+  "@container sb-slot (max-width: 560px) { " +
+  "section, .container { padding-left: 12px !important; padding-right: 12px !important; max-width: 100% !important; min-width: 0 !important; } " +
+  "[style*=\"grid-template-columns\"] { grid-template-columns: minmax(0, 1fr) !important; } " +
+  "}";
+
+export function getSlotContainerCss(): string {
+  return SLOT_CONTAINER_CSS;
+}
+
+function convertMediaToContainerInStyle(style: string): string {
+  if (!style.includes("@media")) return style;
+  return style.replace(
+    /@media\s+(?:screen\s+and\s+)?\(\s*(max-width|min-width)\s*:\s*([^)]+)\)/gi,
+    "@container sb-slot ($1: $2)",
+  );
+}
+
+function hasClassToken(classStr: unknown, token: string): boolean {
+  if (typeof classStr !== "string" || !classStr) return false;
+  return classStr.split(/\s+/).includes(token);
+}
+
+function unwrapSingleNodeContainer(node: unknown): unknown[] {
+  if (!node || typeof node !== "object") return [node];
+  const raw = node as Record<string, unknown>;
+  const tag = typeof raw.tag === "string" ? raw.tag.toLowerCase() : "";
+
+  if (tag === "script" || tag === "style") return [node];
+
+  if (hasClassToken(raw.class, "container")) {
+    if (Array.isArray(raw.children) && raw.children.length > 0) {
+      return raw.children.flatMap(unwrapSingleNodeContainer);
+    }
+    return [node];
+  }
+
+  if (
+    (tag === "section" || tag === "div" || tag === "aside" || tag === "main") &&
+    Array.isArray(raw.children)
+  ) {
+    const containerChild = raw.children.find(
+      (ch) =>
+        ch &&
+        typeof ch === "object" &&
+        hasClassToken((ch as Record<string, unknown>).class, "container"),
+    ) as Record<string, unknown> | undefined;
+
+    if (containerChild && Array.isArray(containerChild.children)) {
+      return containerChild.children.flatMap(unwrapSingleNodeContainer);
+    }
+  }
+
+  return [node];
+}
+
+export function unwrapSlotContainers<T>(nodes: T[]): T[] {
+  const unwrapped = nodes.flatMap((n) => unwrapSingleNodeContainer(n)) as T[];
+  return adaptNodesToSlotContainer(unwrapped);
+}
+
+export function adaptNodesToSlotContainer<T>(nodes: T[]): T[] {
+  return nodes.map((node) => {
+    if (!node || typeof node !== "object") return node;
+    const raw = node as Record<string, unknown>;
+    const next: Record<string, unknown> = { ...raw };
+
+    if (typeof raw.style === "string" && raw.style.length > 0) {
+      next.style = convertMediaToContainerInStyle(raw.style);
+    }
+
+    if (Array.isArray(raw.children)) {
+      next.children = adaptNodesToSlotContainer(raw.children);
+    }
+
+    return next as T;
+  });
+}

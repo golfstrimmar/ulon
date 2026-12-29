@@ -210,7 +210,7 @@ export function buildStatsContent(
       tag: "div",
       text: "",
       class: "ai-stats__strip",
-      style: `display: grid; grid-template-columns: repeat(${colsCount}, minmax(0, 1fr)); width: 100%; border-top: ${t.borderWidth} solid ${t.border}; border-bottom: ${t.borderWidth} solid ${t.border}; @media (max-width: 1023px) { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 639px) { grid-template-columns: 1fr; }`,
+      style: "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); width: 100%; border-top: " + t.borderWidth + " solid " + t.border + "; border-bottom: " + t.borderWidth + " solid " + t.border + ";",
       attributes: {},
       children: stripItems.map((item, idx) => {
         const valText = item.metricValue || item.price || item.title;
@@ -1765,7 +1765,7 @@ export function buildComparisonContent(
     text: "",
     class: "ai-comparison__grid",
     style:
-      "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; width: 100%; @media (max-width: 767px) { grid-template-columns: 1fr; }",
+      "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 20px; width: 100%;",
     attributes: {},
     children: [proCard, conCard],
   };
