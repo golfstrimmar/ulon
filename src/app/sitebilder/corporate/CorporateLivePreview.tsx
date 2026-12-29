@@ -44,6 +44,8 @@ import {
   ScaledStageFrame,
 } from "../preview/PreviewStageChrome";
 import { SectionMarkupPreview } from "../SectionLivePreview";
+import { useSkeletonLayoutStore } from "../builder/useSkeletonLayoutStore";
+import type { BuilderPanel } from "../builder/panelModel";
 import type { ZoneLayoutVariantId } from "../builder/zoneLayoutVariants";
 import { ZONE_LABELS } from "../builder/zoneModel";
 import {
@@ -2370,6 +2372,7 @@ export function CorporateFullPagePreview({
   theme,
   density = "rich",
   skeletonConfig,
+  panels,
   zoneLayouts,
   deletedAreas,
   onSelectBlock,
@@ -2381,6 +2384,7 @@ export function CorporateFullPagePreview({
   theme: ThemeMapping;
   density?: VisualDensity;
   skeletonConfig?: ActiveSkeletonConfig;
+  panels?: BuilderPanel[];
   zoneLayouts?: Map<string, ZoneLayoutVariantId>;
   deletedAreas?: Set<string>;
   onSelectBlock: (uid: string) => void;
@@ -2389,6 +2393,7 @@ export function CorporateFullPagePreview({
 }) {
   const [device, setDevice] = useState<PreviewDevice>("desktop");
   const [isZoomed, setIsZoomed] = useState(false);
+  const areaWidths = useSkeletonLayoutStore((s) => s.areaWidths);
 
   const catalogMap = useMemo(
     () =>
@@ -2484,7 +2489,7 @@ export function CorporateFullPagePreview({
     if (node.children.length === 0) {
       const slotItems = items.filter(
         ({ block }) =>
-          resolveBlockSlot(block, effectiveLayouts, effectiveDeleted) ===
+          resolveBlockSlot(block, effectiveLayouts, effectiveDeleted, panels) ===
           node.id,
       );
       if (slotItems.length === 0) {
@@ -2497,7 +2502,7 @@ export function CorporateFullPagePreview({
               color: theme.colors.textMuted,
             }}
           >
-            {node.label} (пусто)
+            {node.label} (empty)
           </div>
         );
       }
@@ -2557,7 +2562,7 @@ export function CorporateFullPagePreview({
         style={{
           display: "grid",
           gridTemplateColumns: node.children
-            .map((c) => `minmax(0, ${c.weight}fr)`)
+            .map((c) => `minmax(0, ${areaWidths[c.id] ?? c.weight}fr)`)
             .join(" "),
           gap: "12px",
           alignItems: "start",
@@ -2619,6 +2624,69 @@ export function CorporateFullPagePreview({
   };
 
   const renderStageBody = () => {
+    if (panels && panels.length > 0) {
+      const entriesByPanel = new Map<
+        string,
+        Array<{ block: CorporateBlueprintItem; index: number }>
+      >();
+
+      blueprint.forEach((block, index) => {
+        const slotRoot = block.zoneSlot?.split("/")[0];
+        const matchedPanel =
+          (slotRoot ? panels.find((p) => p.id === slotRoot) : undefined) ??
+          panels.find((p) => p.role === (block.zoneRole ?? "main"));
+        if (!matchedPanel || effectiveDeleted.has(matchedPanel.id)) return;
+        const arr = entriesByPanel.get(matchedPanel.id);
+        if (arr) arr.push({ block, index });
+        else entriesByPanel.set(matchedPanel.id, [{ block, index }]);
+      });
+
+      return panels.map((panel) => {
+        if (effectiveDeleted.has(panel.id)) return null;
+        const items = entriesByPanel.get(panel.id);
+        if (!items || items.length === 0) return null;
+
+        if (device === "mobile") {
+          return (
+            <React.Fragment key={panel.id}>
+              {items.map(({ block, index }) => renderBlockFrame(block, index))}
+            </React.Fragment>
+          );
+        }
+
+        const tree = buildZoneTree(
+          panel.id,
+          panel.role,
+          panel.label,
+          effectiveLayouts,
+          effectiveDeleted,
+        );
+        if (!tree || tree.children.length === 0) {
+          return (
+            <React.Fragment key={panel.id}>
+              {items.map(({ block, index }) => renderBlockFrame(block, index))}
+            </React.Fragment>
+          );
+        }
+
+        const maxW = tree.layoutId === "full-width" ? "100%" : "1440px";
+        return (
+          <div
+            key={panel.id}
+            style={{
+              width: "100%",
+              maxWidth: maxW,
+              margin: "0 auto",
+              padding: "12px 20px",
+              boxSizing: "border-box",
+            }}
+          >
+            {renderAreaNodePreview(tree, items)}
+          </div>
+        );
+      });
+    }
+
     const visibleBlueprint = blueprint
       .map((block, index) => ({ block, index }))
       .filter(({ block }) => !effectiveDeleted.has(block.zoneRole ?? "main"));
@@ -2743,7 +2811,7 @@ export function CorporateFullPagePreview({
       initialInnerHeight={400}
       minScale={0.2}
       minHeight={120}
-      watchKey={[blueprint, skeletonConfig, zoneLayouts, deletedAreas]}
+      watchKey={[blueprint, skeletonConfig, panels, areaWidths, zoneLayouts, deletedAreas]}
     >
       {renderStageBody()}
     </ScaledStageFrame>

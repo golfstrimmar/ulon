@@ -1494,6 +1494,7 @@ export function buildCasesContent(
 
   const titleEl =
     findNodeByClass(root.children || [], "gallery-title") ||
+    findNodeByClass(root.children || [], "gal-title") ||
     findNodeByClass(root.children || [], "gp-title") ||
     findNodeByClass(root.children || [], "gsp-title");
   if (titleEl) {
@@ -1514,6 +1515,8 @@ export function buildCasesContent(
 
   const filterNav =
     findNodeByClass(root.children || [], "filter-nav") ||
+    findNodeByClass(root.children || [], "gal-filter-nav") ||
+    findNodeByClass(root.children || [], "gs-filter-nav") ||
     findNodeByClass(root.children || [], "gp-filter-nav") ||
     findNodeByClass(root.children || [], "gsp-filter-nav");
 
@@ -1538,7 +1541,9 @@ export function buildCasesContent(
 
   const itemsParent =
     findNodeByClass(root.children || [], "gallery-source") ||
+    findNodeByClass(root.children || [], "gs-source") ||
     findNodeByClass(root.children || [], "gallery-grid") ||
+    findNodeByClass(root.children || [], "gal-grid") ||
     findNodeByClass(root.children || [], "gp-grid") ||
     findNodeByClass(root.children || [], "gsp-grid");
 

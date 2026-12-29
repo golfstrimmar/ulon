@@ -141,6 +141,7 @@ export function Phase5Refine({
             theme={theme}
             density={density}
             skeletonConfig={skeletonConfig}
+            panels={panels}
             zoneLayouts={zoneLayouts}
             deletedAreas={deletedAreas}
             onSelectBlock={onSelect}

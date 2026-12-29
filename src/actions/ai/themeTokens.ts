@@ -466,6 +466,72 @@ const GENERIC_WRAPPER_CLASSES = new Set([
   "svg-wrapper",
 ]);
 
+const JS_SELECTOR_HOOK_CLASSES = new Set([
+  "carousel-section",
+  "carouselSwiper",
+  "carousel__btn--prev",
+  "carousel__btn--next",
+  "swiper-custom",
+  "custom-swiper",
+  "custom-swiper__prev",
+  "custom-swiper__next",
+  "swiper-center-scale",
+  "center-scale-slider__swiper",
+  "center-scale-slider__prev",
+  "center-scale-slider__next",
+  "double-slider-section",
+  "double-slider__top",
+  "double-slider__thumbs",
+  "bunner-slider",
+  "bunner-slider__swiper",
+  "fade-slider-section",
+  "fade-slider__swiper",
+  "slider-last-flexible",
+  "flexible-slider__swiper",
+  "flexible-slider__prev",
+  "flexible-slider__next",
+  "gallery--slider",
+  "gs-filter-btn",
+  "gs-source",
+  "gs-item",
+  "ms-swiper-container",
+  "ms-prev",
+  "ms-next",
+  "gallery-section",
+  "gal-filter-btn",
+  "gal-item",
+  "gallery--popup",
+  "gp-filter-btn",
+  "gp-item",
+  "gp-modal",
+  "gp-modal-backdrop",
+  "gp-modal-close",
+  "gallery--slider-popup",
+  "gsp-filter-btn",
+  "gsp-item",
+  "gsp-modal",
+  "gsp-swiper-container",
+  "gsp-prev",
+  "gsp-next",
+  "tabs",
+  "tabs__nav",
+  "tabs__btn",
+  "tabs__content",
+  "tabs__pane",
+  "tabsG",
+  "tabsG__nav",
+  "tabsG__btn",
+  "tabsG__content",
+  "tabsG__pane",
+  "tab-uno",
+  "tab-uno__btn",
+  "tab-uno__pane",
+  "video-gallery",
+  "accordion",
+  "accordion-header",
+  "accordion-content",
+]);
+
 function normalizeStyleForCompare(style: string): string {
   return style.replace(/\s+/g, " ").trim();
 }
@@ -544,6 +610,9 @@ function normalizeClassListWithoutHashes(
     if (existing === undefined || existing === normStyle) {
       styleRegistry.set(uniquePrimary, normStyle);
       ordered[primaryIdx] = uniquePrimary;
+      if (JS_SELECTOR_HOOK_CLASSES.has(primary) && !ordered.includes(primary)) {
+        ordered.push(primary);
+      }
       return { value: ordered.join(" "), primaryClass: uniquePrimary };
     }
     counter += 1;
@@ -551,6 +620,9 @@ function normalizeClassListWithoutHashes(
   }
 
   ordered[primaryIdx] = uniquePrimary;
+  if (JS_SELECTOR_HOOK_CLASSES.has(primary) && !ordered.includes(primary)) {
+    ordered.push(primary);
+  }
   return { value: ordered.join(" "), primaryClass: uniquePrimary };
 }
 
@@ -695,15 +767,40 @@ function unwrapSingleNodeContainer(node: unknown): unknown[] {
     (tag === "section" || tag === "div" || tag === "aside" || tag === "main") &&
     Array.isArray(raw.children)
   ) {
-    const containerChild = raw.children.find(
+    const hasContainerChild = raw.children.some(
       (ch) =>
         ch &&
         typeof ch === "object" &&
         hasClassToken((ch as Record<string, unknown>).class, "container"),
-    ) as Record<string, unknown> | undefined;
+    );
 
-    if (containerChild && Array.isArray(containerChild.children)) {
-      return containerChild.children.flatMap(unwrapSingleNodeContainer);
+    if (hasContainerChild) {
+      const nextChildren = raw.children.flatMap((ch) => {
+        if (
+          ch &&
+          typeof ch === "object" &&
+          hasClassToken((ch as Record<string, unknown>).class, "container")
+        ) {
+          const inner = (ch as Record<string, unknown>).children;
+          return Array.isArray(inner)
+            ? inner.flatMap(unwrapSingleNodeContainer)
+            : [];
+        }
+        return [ch];
+      });
+
+      const baseStyle = typeof raw.style === "string" ? raw.style : "";
+      const slotReset =
+        "width: 100%; max-width: 100%; min-width: 0; padding: 0; margin: 0; box-sizing: border-box;";
+
+      return [
+        {
+          ...raw,
+          tag: tag === "section" ? "div" : raw.tag,
+          style: baseStyle ? `${baseStyle} ${slotReset}` : slotReset,
+          children: nextChildren,
+        },
+      ];
     }
   }
 

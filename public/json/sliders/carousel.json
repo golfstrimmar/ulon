@@ -3,7 +3,7 @@
     "tag": "section",
     "text": "",
     "class": "carousel-section",
-    "style": "--carousel-bg: var(--site-bg, #ffffff); --carousel-surface: var(--site-surface, #ffffff); --carousel-text: var(--site-text, #0f172a); --carousel-muted: var(--site-text-muted, #64748b); --carousel-border: var(--site-border, #cbd5e1); --carousel-accent: var(--site-primary, #2563eb); --carousel-accent-hover: var(--site-primary-hover, #1d4ed8); --carousel-on-accent: var(--site-on-primary, #ffffff); --carousel-arrow-bg: var(--site-surface-alt, #f1f5f9); --carousel-arrow-hover: var(--site-primary, #2563eb); padding: 60px 0; overflow: hidden; width: 100%; box-sizing: border-box; position: relative; background-color: var(--carousel-bg); color: var(--carousel-text); font-family: var(--site-font-body, sans-serif);",
+    "style": "--carousel-bg: var(--site-bg, #ffffff); --carousel-surface: var(--site-surface, #ffffff); --carousel-text: var(--site-text, #0f172a); --carousel-muted: var(--site-text-muted, #64748b); --carousel-border: var(--site-border, #cbd5e1); --carousel-accent: var(--site-primary, #2563eb); --carousel-accent-hover: var(--site-primary-hover, #1d4ed8); --carousel-on-accent: var(--site-on-primary, #ffffff); --carousel-arrow-bg: var(--site-surface-alt, #f1f5f9); --carousel-arrow-hover: var(--site-primary, #2563eb); container-type: inline-size; container-name: sb-carousel; padding: 60px 0; overflow: hidden; width: 100%; min-width: 0; box-sizing: border-box; position: relative; background-color: var(--carousel-bg); color: var(--carousel-text); font-family: var(--site-font-body, sans-serif);",
     "attributes": {},
     "children": [
       {
@@ -17,14 +17,14 @@
             "tag": "div",
             "text": "",
             "class": "carousel__wrapper",
-            "style": "display: flex; gap: 40px; @media (max-width: 768px) { flex-direction: column; }",
+            "style": "display: flex; gap: 36px; align-items: flex-start; width: 100%; min-width: 0; @container sb-carousel (max-width: 720px) { flex-direction: column; gap: 20px; } @media (max-width: 768px) { flex-direction: column; gap: 20px; }",
             "attributes": {},
             "children": [
               {
                 "tag": "div",
                 "text": "",
                 "class": "carousel__info",
-                "style": "max-width: 300px; flex-shrink: 0;",
+                "style": "max-width: 300px; flex-shrink: 0; @container sb-carousel (max-width: 720px) { max-width: 100%; width: 100%; } @media (max-width: 768px) { max-width: 100%; width: 100%; }",
                 "attributes": {},
                 "children": [
                   {
@@ -132,14 +132,14 @@
                 "tag": "div",
                 "text": "",
                 "class": "carousel__slider-container",
-                "style": "min-width: 0; flex: 1;",
+                "style": "min-width: 0; flex: 1; width: 100%;",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "div",
                     "text": "",
                     "class": "swiper carouselSwiper",
-                    "style": "width: calc(100% + 32px); margin: -24px -16px -36px -16px; box-sizing: border-box;",
+                    "style": "width: 100%; margin: 0; overflow: hidden; box-sizing: border-box;",
                     "attributes": {},
                     "children": [
                       {
@@ -319,7 +319,7 @@
   },
   {
     "tag": "script",
-    "text": "/* @component: .carousel-section */ (function () { function initCarousel() { document.querySelectorAll('.carouselSwiper').forEach(function (container) { if (container.swiper && container.swiper.initialized) { return; } const parentSection = container.closest('.carousel-section') || container.parentElement; const nextBtn = parentSection ? parentSection.querySelector('.carousel__btn--next') : null; const prevBtn = parentSection ? parentSection.querySelector('.carousel__btn--prev') : null; new Swiper(container, { slidesPerView: 1.2, spaceBetween: 0, loop: true, grabCursor: true, navigation: { nextEl: nextBtn, prevEl: prevBtn }, breakpoints: { 480: { slidesPerView: 1.5, spaceBetween: 0 }, 768: { slidesPerView: 2.2, spaceBetween: 0 }, 1024: { slidesPerView: 3.5, spaceBetween: 0 } }, observer: true, observeParents: true }); }); } let cssLink = document.getElementById('swiper-css'); if (!cssLink) { cssLink = document.createElement('link'); cssLink.id = 'swiper-css'; cssLink.rel = 'stylesheet'; cssLink.href = '/vendor/swiper/swiper-bundle.min.css'; cssLink.addEventListener('load', function () { document.querySelectorAll('.carouselSwiper').forEach(function (c) { if (c.swiper) c.swiper.update(); }); }); document.head.appendChild(cssLink); } if (typeof Swiper !== 'undefined') { initCarousel(); } else { let script = document.getElementById('swiper-js'); if (!script) { script = document.createElement('script'); script.id = 'swiper-js'; script.src = '/vendor/swiper/swiper-bundle.min.js'; document.head.appendChild(script); } script.addEventListener('load', initCarousel); } })(); /* @end: .carousel-section */",
+    "text": "/* @component: .carousel-section */ (function () { function initCarousel() { document.querySelectorAll('.carouselSwiper').forEach(function (container) { if (container.swiper && container.swiper.initialized) { return; } const parentSection = container.closest('.carousel-section') || container.parentElement; const nextBtn = parentSection ? parentSection.querySelector('.carousel__btn--next') : null; const prevBtn = parentSection ? parentSection.querySelector('.carousel__btn--prev') : null; new Swiper(container, { slidesPerView: 1, spaceBetween: 12, loop: false, grabCursor: true, breakpointsBase: 'container', navigation: { nextEl: nextBtn, prevEl: prevBtn }, breakpoints: { 360: { slidesPerView: 1.25, spaceBetween: 14 }, 540: { slidesPerView: 2, spaceBetween: 16 }, 820: { slidesPerView: 3, spaceBetween: 20 }, 1120: { slidesPerView: 3.5, spaceBetween: 20 } }, observer: true, observeParents: true, resizeObserver: true }); }); } let cssLink = document.getElementById('swiper-css'); if (!cssLink) { cssLink = document.createElement('link'); cssLink.id = 'swiper-css'; cssLink.rel = 'stylesheet'; cssLink.href = '/vendor/swiper/swiper-bundle.min.css'; cssLink.addEventListener('load', function () { document.querySelectorAll('.carouselSwiper').forEach(function (c) { if (c.swiper) c.swiper.update(); }); }); document.head.appendChild(cssLink); } if (typeof Swiper !== 'undefined') { initCarousel(); } else { let script = document.getElementById('swiper-js'); if (!script) { script = document.createElement('script'); script.id = 'swiper-js'; script.src = '/vendor/swiper/swiper-bundle.min.js'; document.head.appendChild(script); } script.addEventListener('load', initCarousel); } })(); /* @end: .carousel-section */",
     "class": "",
     "style": "",
     "attributes": {},

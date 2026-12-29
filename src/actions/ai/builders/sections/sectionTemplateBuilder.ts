@@ -522,8 +522,8 @@ function buildFaqContent(
               tag: "button",
               text: item.title,
               class: isOpen
-                ? "ai-faq__btn tabs__btn _is-active"
-                : "ai-faq__btn tabs__btn",
+                ? "ai-faq__btn tab-uno__btn tabs__btn _is-active"
+                : "ai-faq__btn tab-uno__btn tabs__btn",
               style: `width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border: none; background: transparent; text-align: left; font-family: ${t.fontDisplay}; font-size: ${t.sizeBody}; line-height: ${t.lhHeading}; font-weight: 600; color: ${t.title}; cursor: pointer; transition: color 0.2s ease; &:hover { color: ${t.primary}; } &._is-active { color: ${t.primary}; .svg-wrapper { transform: rotate(180deg); } }`,
               attributes: { type: "button" },
               children: [cloneChevronIcon(16)],
@@ -541,8 +541,8 @@ function buildFaqContent(
               tag: "div",
               text: "",
               class: isOpen
-                ? "ai-faq__pane tabs__pane _is-active"
-                : "ai-faq__pane tabs__pane",
+                ? "ai-faq__pane tab-uno__pane tabs__pane _is-active"
+                : "ai-faq__pane tab-uno__pane tabs__pane",
               style:
                 "overflow: hidden; height: 0; transition: height 0.3s ease; &._is-active { height: auto; }",
               attributes: {},
