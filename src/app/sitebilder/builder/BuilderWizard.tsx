@@ -1,0 +1,210 @@
+"use client";
+
+import React from "react";
+import {
+  ButtonThemeMapping,
+  useThemeMappingController,
+} from "@/app/plaza/components/ThemeMapping";
+import { Sparkles } from "../builderIcons";
+import type { useModalAiSiteBuilder } from "../useModalAiSiteBuilder";
+import { useBuilderWizard, type PhaseGate } from "./useBuilderWizard";
+import { WIZARD_PHASES, type WizardPhase } from "./flowTypes";
+import { Phase1SkeletonField } from "./phases/Phase1SkeletonField";
+import { Phase2ThemePicker } from "./phases/Phase2ThemePicker";
+import { Phase3FillZones } from "./phases/Phase3FillZones";
+import { Phase4Refine } from "./phases/Phase4Refine";
+import { Phase5Generate } from "./phases/Phase5Generate";
+
+interface BuilderWizardProps {
+  builder: ReturnType<typeof useModalAiSiteBuilder>;
+}
+
+export function BuilderWizard({ builder }: BuilderWizardProps) {
+  const wizard = useBuilderWizard(builder);
+  const { mapping: themeMapping } = useThemeMappingController();
+  const topicId = wizard.topicId ?? "landing";
+
+  return (
+    <div className="flex min-h-screen w-full flex-col bg-[#0d111a]">
+      <header className="sticky top-0 z-30 w-full border-b border-white/10 bg-[#0d111a]/90 backdrop-blur-md">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-indigo-400/30 bg-indigo-500/15 text-indigo-300">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div>
+              <h1 className="text-lg font-semibold leading-tight text-white">
+                AI Site Builder
+              </h1>
+              <p className="text-xs text-slate-400">
+                Пошаговая сборка страницы
+              </p>
+            </div>
+          </div>
+
+          <PhaseStepper
+            currentPhase={wizard.phase}
+            canGoToPhase={wizard.canGoToPhase}
+            onGoToPhase={wizard.goToPhase}
+          />
+
+          <div
+            className={
+              builder.loading ? "pointer-events-none opacity-50" : undefined
+            }
+          >
+            <ButtonThemeMapping />
+          </div>
+        </div>
+      </header>
+
+      <main className="w-full flex-1 px-4 py-5 sm:px-6 lg:px-8">
+        {wizard.phase === 1 && (
+          <Phase1SkeletonField
+            selectedId={wizard.skeletonId}
+            picked={wizard.skeletonPicked}
+            onPick={wizard.pickSkeleton}
+          />
+        )}
+
+        {wizard.phase === 2 && (
+          <Phase2ThemePicker
+            skeletonId={wizard.skeletonId}
+            topicId={wizard.topicId}
+            onPick={wizard.pickTopic}
+          />
+        )}
+
+        {wizard.phase === 3 && (
+          <Phase3FillZones
+            skeletonId={wizard.skeletonId}
+            topicId={topicId}
+            mixedTopics={wizard.mixedTopics}
+            blueprint={builder.blueprint}
+            selectedZoneRole={wizard.selectedZoneRole}
+            onSelectZone={wizard.selectZone}
+            onAddBlock={wizard.addBlockToSelectedZone}
+            onRemoveBlock={wizard.removeBlock}
+            onToggleMixedTopic={wizard.toggleMixedTopic}
+          />
+        )}
+
+        {wizard.phase === 4 && (
+          <Phase4Refine
+            skeletonId={wizard.skeletonId}
+            blueprint={builder.blueprint}
+            selectedUid={wizard.selectedForRefine}
+            skeletonConfig={builder.skeletonConfig}
+            theme={themeMapping}
+            density={builder.density}
+            loading={builder.loading}
+            onSelect={wizard.selectForRefine}
+            onMoveBlock={builder.handleMoveBlock}
+            onRemoveBlock={builder.handleRemoveBlock}
+            onUpdateBlock={builder.handleUpdateBlock}
+            onReplaceBlock={wizard.replaceBlockInZone}
+          />
+        )}
+
+        {wizard.phase === 5 && (
+          <Phase5Generate
+            topicId={topicId}
+            blueprintLength={builder.blueprint.length}
+            prompt={builder.prompt}
+            setPrompt={builder.setPrompt}
+            usp={builder.usp}
+            setUsp={builder.setUsp}
+            audience={builder.audience}
+            setAudience={builder.setAudience}
+            tone={builder.tone}
+            setTone={builder.setTone}
+            language={builder.language}
+            setLanguage={builder.setLanguage}
+            density={builder.density}
+            setDensity={builder.setDensity}
+            motionLevel={builder.motionLevel}
+            setMotionLevel={builder.setMotionLevel}
+            parallaxScope={builder.parallaxScope}
+            setParallaxScope={builder.setParallaxScope}
+            bgMediaMode={builder.bgMediaMode}
+            setBgMediaMode={builder.setBgMediaMode}
+            applyTopicPreset={builder.applyTopicPreset}
+            clearCanvasFirst={builder.clearCanvasFirst}
+            setClearCanvasFirst={builder.setClearCanvasFirst}
+            loading={builder.loading}
+            stepText={builder.stepText}
+            progress={builder.progress}
+            completedCount={builder.completedCount}
+            totalCount={builder.totalCount}
+            error={builder.error}
+            onGenerate={builder.handleGenerate}
+          />
+        )}
+      </main>
+    </div>
+  );
+}
+
+function PhaseStepper({
+  currentPhase,
+  canGoToPhase,
+  onGoToPhase,
+}: {
+  currentPhase: WizardPhase;
+  canGoToPhase: (target: WizardPhase) => PhaseGate;
+  onGoToPhase: (target: WizardPhase) => boolean;
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      {WIZARD_PHASES.map((p, idx) => {
+        const isActive = p.id === currentPhase;
+        const isPast = p.id < currentPhase;
+        const gate = isActive ? { allowed: true, reason: null } : canGoToPhase(p.id);
+        const clickable = !isActive && gate.allowed;
+
+        return (
+          <React.Fragment key={p.id}>
+            {idx > 0 && (
+              <div
+                className={[
+                  "h-px w-4",
+                  isPast ? "bg-indigo-400/50" : "bg-white/10",
+                ].join(" ")}
+              />
+            )}
+            <button
+              type="button"
+              disabled={!clickable}
+              onClick={() => clickable && onGoToPhase(p.id)}
+              title={!gate.allowed ? gate.reason ?? undefined : undefined}
+              className={[
+                "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-medium transition-colors",
+                isActive
+                  ? "border-indigo-400 bg-indigo-500/20 text-white"
+                  : clickable
+                    ? isPast
+                      ? "cursor-pointer border-emerald-400/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20"
+                      : "cursor-pointer border-white/15 bg-white/[0.03] text-slate-300 hover:border-white/30 hover:bg-white/[0.06]"
+                    : "cursor-not-allowed border-white/10 bg-white/[0.02] text-slate-500",
+              ].join(" ")}
+            >
+              <span
+                className={[
+                  "flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold",
+                  isActive
+                    ? "bg-indigo-500 text-white"
+                    : isPast
+                      ? "bg-emerald-500/30 text-emerald-200"
+                      : "bg-white/10 text-slate-400",
+                ].join(" ")}
+              >
+                {isPast ? "✓" : p.id}
+              </span>
+              <span className="hidden sm:inline">{p.label}</span>
+            </button>
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
