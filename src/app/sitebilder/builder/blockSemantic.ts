@@ -112,6 +112,9 @@ const TYPE_SEMANTIC: Record<string, SemanticInfo> = {
   "ecom-checkout-form": { semantic: "form", label: "Чекаут" },
   "ecom-order-tracking": { semantic: "timeline", label: "Трекинг" },
   "ecom-store-locator": { semantic: "banner", label: "Адреса" },
+
+  // Library node
+  "library-node": { semantic: "section", label: "Нода" },
 };
 
 export function getSemanticInfo(type: WorkspaceBlockType): SemanticInfo {

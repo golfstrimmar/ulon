@@ -29,12 +29,18 @@ import {
 } from "../aiSiteBuilderPresets";
 import { CONTENT_BLOCK_CATALOG } from "../content/contentPresets";
 import { ECOMMERCE_BLOCK_CATALOG } from "../ecommerce/ecommercePresets";
+import {
+  isLibraryNodeType,
+  type LibraryNodeType,
+} from "../library/libraryNodeCatalog";
 import type { SkeletonZoneRole } from "../skeletons/pageSkeletonPresets";
 
 export type WorkspaceBlockType =
   | CorporateWorkspaceBlockType
   | ContentBlockType
-  | EcommerceBlockType;
+  | EcommerceBlockType
+  | LibraryNodeType
+  | "library-node";
 
 export type CorporateBlockCategory =
   | "chrome"
@@ -337,8 +343,12 @@ export function isNativeCorporateBlockType(
 export interface CorporateBlueprintItem {
   uid: string;
   type: WorkspaceBlockType;
-  sourceSection: "corporate" | "landing" | "content" | "ecommerce";
+  sourceSection: "corporate" | "landing" | "content" | "ecommerce" | "library";
   zoneRole?: SkeletonZoneRole;
+  zoneSlot?: string;
+  libraryNodePath?: string;
+  libraryNodeName?: string;
+  libraryNodeCategory?: string;
   layoutVariant: SectionLayoutVariant;
   displayMode:
     | CorporateDisplayMode
@@ -354,10 +364,31 @@ export interface CorporateBlueprintItem {
 let corpUidCounter = 0;
 
 function inferDefaultZoneRole(type: WorkspaceBlockType): SkeletonZoneRole {
-  if (type === "header" || type === "ecom-header") return "header";
-  if (type === "footer") return "footer";
-  if (type === "hero" || type === "corp-hero" || type === "docs-hero" || type === "ecom-hero") {
+  if (
+    type === "header" ||
+    type === "ecom-header" ||
+    type === "lib:sections/header"
+  ) {
+    return "header";
+  }
+  if (type === "footer" || type === "lib:sections/footer") {
+    return "footer";
+  }
+  if (
+    type === "hero" ||
+    type === "corp-hero" ||
+    type === "docs-hero" ||
+    type === "ecom-hero" ||
+    type === "lib:sections/hero" ||
+    type === "lib:sliders/bunner-slider"
+  ) {
     return "hero";
+  }
+  if (
+    type === "lib:features/menu-vertical" ||
+    type === "lib:features/menu-vertical-active-point"
+  ) {
+    return "sidebar-left";
   }
   const ecomMeta = ECOMMERCE_BLOCK_CATALOG.find((b) => b.type === type);
   if (ecomMeta) return ecomMeta.defaultZoneRole;
@@ -369,6 +400,23 @@ export function createCorporateBlueprintBlock(
   overrides: Partial<CorporateBlueprintItem> = {},
 ): CorporateBlueprintItem {
   corpUidCounter += 1;
+
+  if (type === "library-node" || isLibraryNodeType(type)) {
+    return {
+      uid: `cbp-lib-${Date.now().toString(36)}-${corpUidCounter}`,
+      type,
+      sourceSection: "library",
+      zoneRole: overrides.zoneRole ?? inferDefaultZoneRole(type),
+      zoneSlot: overrides.zoneSlot,
+      libraryNodePath: overrides.libraryNodePath,
+      libraryNodeName: overrides.libraryNodeName,
+      libraryNodeCategory: overrides.libraryNodeCategory,
+      layoutVariant: overrides.layoutVariant ?? "auto",
+      displayMode: overrides.displayMode ?? "default",
+      customNote: overrides.customNote ?? "",
+    };
+  }
+
   const corpMeta = CORPORATE_BLOCK_CATALOG.find((b) => b.type === type);
   const contentMeta = corpMeta
     ? undefined
@@ -393,6 +441,7 @@ export function createCorporateBlueprintBlock(
           ? "ecommerce"
           : "landing",
     zoneRole: overrides.zoneRole ?? inferDefaultZoneRole(type),
+    zoneSlot: overrides.zoneSlot,
     layoutVariant:
       overrides.layoutVariant ??
       corpMeta?.defaultLayout ??

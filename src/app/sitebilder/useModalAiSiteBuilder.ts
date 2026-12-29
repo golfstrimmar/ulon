@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { HtmlNode } from "@/types/HtmlNode";
 import {
   generateAiSectionAction,
   type SectionDisplayMode,
@@ -27,10 +26,7 @@ import { generateContentArchitectureAction } from "@/actions/content/generateCon
 import { generateContentSectionAction } from "@/actions/content/generateContentSectionAction";
 import { generateEcommerceArchitectureAction } from "@/actions/ecommerce/generateEcommerceArchitectureAction";
 import { generateEcommerceSectionAction } from "@/actions/ecommerce/generateEcommerceSectionAction";
-import {
-  composeSkeletonLayoutNodes,
-  type BlueprintZoneNodesEntry,
-} from "@/actions/ai/builders/skeletonLayoutComposer";
+import { composeSkeletonLayoutNodes } from "@/actions/ai/builders/skeletonLayoutComposer";
 import { applySectionScopeModifiers } from "@/actions/ai/themeTokens";
 import { DEFAULT_HEADER_OPTIONS } from "@/actions/ai/builders/header/headerTemplateBuilder";
 import { DEFAULT_FOOTER_OPTIONS } from "@/actions/ai/builders/footer/footerTemplateBuilder";
@@ -42,6 +38,8 @@ import {
   type ArchetypeId,
   type TopicPresetChip,
 } from "./aiSiteBuilderPresets";
+import type { ZoneLayoutVariantId } from "./builder/zoneLayoutVariants";
+import { composeTransformedZones } from "./builder/zoneTransformComposer";
 import {
   CONTENT_BLOCK_CATALOG,
   isNativeContentBlockType,
@@ -68,6 +66,11 @@ export type BuilderWorkspaceView = "skeletons" | "palette";
 
 export interface UseModalAiSiteBuilderOptions {
   onComplete?: () => void;
+}
+
+export interface GenerateTransformOptions {
+  zoneLayouts?: Map<string, ZoneLayoutVariantId>;
+  deletedAreas?: Set<string>;
 }
 
 type ActionResultShape = {
@@ -232,15 +235,16 @@ function getSmartInsertIndex(
 function createBlockForSkeleton(
   type: WorkspaceBlockType,
   skeletonId: string,
+  overrides?: Partial<CorporateBlueprintItem>,
 ): CorporateBlueprintItem {
   const preset = getPageSkeletonById(skeletonId);
   const matchedZone = preset.zones.find((z) =>
     z.suggestedBlocks.includes(type),
   );
-  return createCorporateBlueprintBlock(
-    type,
-    matchedZone ? { zoneRole: matchedZone.role } : undefined,
-  );
+  return createCorporateBlueprintBlock(type, {
+    ...(matchedZone ? { zoneRole: matchedZone.role } : {}),
+    ...(overrides ?? {}),
+  });
 }
 
 export function useModalAiSiteBuilder(
@@ -444,7 +448,10 @@ export function useModalAiSiteBuilder(
   );
 
   const handleAddBlock = useCallback(
-    (type: WorkspaceBlockType) => {
+    (
+      type: WorkspaceBlockType,
+      overrides?: Partial<CorporateBlueprintItem>,
+    ) => {
       setError(null);
       setHighlightedBlockType(null);
       setBlueprint((prev) => {
@@ -458,6 +465,7 @@ export function useModalAiSiteBuilder(
         const created = createBlockForSkeleton(
           type,
           skeletonConfig.skeletonId,
+          overrides,
         );
         const insertIndex = getSmartInsertIndex(prev, type);
         const next = [...prev];
@@ -574,391 +582,426 @@ export function useModalAiSiteBuilder(
     setSelectedBlockUid(null);
   }, []);
 
-  const handleGenerate = useCallback(async () => {
-    const trimmedPrompt = prompt.trim();
-    if (!trimmedPrompt) {
-      setError("Опишите тему, продукт или бренд перед генерацией.");
-      return;
-    }
-    if (blueprint.length === 0) {
-      setError("Добавьте хотя бы один блок в карту страницы.");
-      return;
-    }
-
-    setError(null);
-    setLoading(true);
-    const total = blueprint.length;
-    let completed = 0;
-
-    setTotalCount(total);
-    setCompletedCount(0);
-    setProgress(5);
-    setStepText(
-      "Архитектор строит общую структуру страницы, якоря и ритм фонов...",
-    );
-
-    try {
-      const themeState = useThemeMappingStore.getState();
-      const activeThemeMapping = themeState.isLoaded
-        ? themeState.mapping
-        : await themeState.init();
-      const themeStyle = activeThemeMapping.id;
-
-      const brief: SiteBriefInput = {
-        prompt: trimmedPrompt,
-        usp: usp.trim(),
-        audience: audience.trim(),
-        tone,
-        language,
-        density,
-        motionLevel,
-        parallaxScope,
-        bgMediaMode,
-      };
-
-      const hasEcommerceBlocks = blueprint.some((b) =>
-        isNativeEcommerceBlockType(b.type),
-      );
-      const hasContentBlocks = blueprint.some((b) =>
-        isNativeContentBlockType(b.type),
-      );
-      const hasCorporateBlocks = blueprint.some(
-        (b) =>
-          isNativeCorporateBlockType(b.type) &&
-          b.type !== "header" &&
-          b.type !== "footer",
-      );
-
-      const archPayload = {
-        brief,
-        sections: blueprint.map((b) => ({
-          uid: b.uid,
-          type: b.type,
-          customNote: b.customNote,
-        })),
-      };
-
-      const architecture =
-        hasEcommerceBlocks ||
-        (archetype === "ecommerce" && !hasContentBlocks && !hasCorporateBlocks)
-          ? await generateEcommerceArchitectureAction(archPayload)
-          : (archetype === "content" && !hasCorporateBlocks) ||
-              (hasContentBlocks && !hasCorporateBlocks)
-            ? await generateContentArchitectureAction(archPayload)
-            : hasCorporateBlocks
-              ? await generateCorporateArchitectureAction(archPayload)
-              : await generatePageArchitectureAction(archPayload);
-
-      const slotByUid = new Map(architecture.sections.map((s) => [s.uid, s]));
-
-      const editorialOrderByUid = new Map<string, number>();
-      let edCounter = 0;
-      for (const b of blueprint) {
-        if (
-          b.type !== "header" &&
-          b.type !== "ecom-header" &&
-          b.type !== "ecom-announcement-bar" &&
-          b.type !== "footer" &&
-          b.type !== "corp-hero" &&
-          b.type !== "docs-hero" &&
-          b.type !== "ecom-hero" &&
-          b.type !== "hero"
-        ) {
-          edCounter += 1;
-          editorialOrderByUid.set(b.uid, edCounter);
-        }
+  const handleGenerate = useCallback(
+    async (genOpts?: GenerateTransformOptions) => {
+      const trimmedPrompt = prompt.trim();
+      const onlyLibraryNodes =
+        blueprint.length > 0 &&
+        blueprint.every((b) => b.type === "library-node");
+      if (!trimmedPrompt && !onlyLibraryNodes) {
+        setError("Опишите тему, продукт или бренд перед генерацией.");
+        return;
+      }
+      if (blueprint.length === 0) {
+        setError("Добавьте хотя бы один блок в карту страницы.");
+        return;
       }
 
-      if (isMountedRef.current) {
-        setProgress(12);
-        setStepText(
-          `Бренд «${architecture.brandName}» готов. Генерируем блоки (0 / ${total})...`,
+      setError(null);
+      setLoading(true);
+      const total = blueprint.length;
+      let completed = 0;
+
+      setTotalCount(total);
+      setCompletedCount(0);
+      setProgress(5);
+      setStepText(
+        "Архитектор строит общую структуру страницы, якоря и ритм фонов...",
+      );
+
+      try {
+        const themeState = useThemeMappingStore.getState();
+        const activeThemeMapping = themeState.isLoaded
+          ? themeState.mapping
+          : await themeState.init();
+        const themeStyle = activeThemeMapping.id;
+
+        const brief: SiteBriefInput = {
+          prompt: trimmedPrompt,
+          usp: usp.trim(),
+          audience: audience.trim(),
+          tone,
+          language,
+          density,
+          motionLevel,
+          parallaxScope,
+          bgMediaMode,
+        };
+
+        const hasEcommerceBlocks = blueprint.some((b) =>
+          isNativeEcommerceBlockType(b.type),
         );
-      }
+        const hasContentBlocks = blueprint.some((b) =>
+          isNativeContentBlockType(b.type),
+        );
+        const hasCorporateBlocks = blueprint.some(
+          (b) =>
+            isNativeCorporateBlockType(b.type) &&
+            b.type !== "header" &&
+            b.type !== "footer",
+        );
 
-      const resultsByIndex: unknown[][] = new Array(total).fill([]);
-      const concurrency = Math.min(2, total);
-      let cursor = 0;
+        const aiBlueprint = blueprint.filter((b) => b.type !== "library-node");
+        const archPayload = {
+          brief,
+          sections: aiBlueprint.map((b) => ({
+            uid: b.uid,
+            type: b.type,
+            customNote: b.customNote,
+          })),
+        };
 
-      const runWorker = async () => {
-        while (cursor < total) {
-          const currentIndex = cursor;
-          cursor += 1;
+        const architecture =
+          aiBlueprint.length === 0
+            ? {
+                brandName: "Ulon",
+                navLinks: [],
+                primaryCtaLabel: "Начать",
+                primaryCtaHref: "#start",
+                secondaryCtaLabel: "Подробнее",
+                secondaryCtaHref: "#more",
+                sections: [],
+              }
+            : hasEcommerceBlocks ||
+                (archetype === "ecommerce" &&
+                  !hasContentBlocks &&
+                  !hasCorporateBlocks)
+              ? await generateEcommerceArchitectureAction(archPayload)
+              : (archetype === "content" && !hasCorporateBlocks) ||
+                  (hasContentBlocks && !hasCorporateBlocks)
+                ? await generateContentArchitectureAction(archPayload)
+                : hasCorporateBlocks
+                  ? await generateCorporateArchitectureAction(archPayload)
+                  : await generatePageArchitectureAction(archPayload);
 
-          const item = blueprint[currentIndex];
-          const slot = slotByUid.get(item.uid);
-          const label = getBlockLabel(item.type);
-          const blockPrompt = buildBlockPrompt(trimmedPrompt, item);
+        const slotByUid = new Map(architecture.sections.map((s) => [s.uid, s]));
 
-          if (isMountedRef.current) {
-            setStepText(
-              `Генерация блока «${label}» (${completed + 1} / ${total})...`,
-            );
+        const editorialOrderByUid = new Map<string, number>();
+        let edCounter = 0;
+        for (const b of blueprint) {
+          if (
+            b.type !== "header" &&
+            b.type !== "ecom-header" &&
+            b.type !== "ecom-announcement-bar" &&
+            b.type !== "footer" &&
+            b.type !== "corp-hero" &&
+            b.type !== "docs-hero" &&
+            b.type !== "ecom-hero" &&
+            b.type !== "hero"
+          ) {
+            edCounter += 1;
+            editorialOrderByUid.set(b.uid, edCounter);
           }
+        }
 
-          let rawResponse: unknown;
-          if (item.type === "header") {
-            rawResponse = await generateAiHeaderAction({
-              prompt: blockPrompt,
-              themeStyle,
-              themeMapping: activeThemeMapping,
-              headerOptions: item.headerOptions ?? DEFAULT_HEADER_OPTIONS,
-              language,
-              tone,
-              brandName: architecture.brandName,
-              navLinks: architecture.navLinks,
-              primaryCtaLabel: architecture.primaryCtaLabel,
-              primaryCtaHref: architecture.primaryCtaHref,
-              anchorId: slot?.anchorId,
-            });
-          } else if (item.type === "footer") {
-            rawResponse = await generateAiFooterAction({
-              prompt: blockPrompt,
-              themeStyle,
-              themeMapping: activeThemeMapping,
-              footerOptions: item.footerOptions ?? DEFAULT_FOOTER_OPTIONS,
-              language,
-              tone,
-              brandName: architecture.brandName,
-              navLinks: architecture.navLinks,
-              anchorId: slot?.anchorId,
-            });
-          } else if (item.type === "hero") {
-            rawResponse = await generateAiHeroAction({
-              prompt: blockPrompt,
-              themeStyle,
-              themeMapping: activeThemeMapping,
-              layoutVariant: item.layoutVariant,
-              heroAsSlider: item.heroAsSlider,
-              brief,
-              anchorId: slot?.anchorId,
-              surfaceTone: slot?.surfaceTone,
-              density,
-              animPreset: slot?.animPreset,
-              parallaxSpeed: slot?.parallaxSpeed,
-              hasBgImage: slot?.hasBgImage,
-              bgOverlayOpacity: slot?.bgOverlayOpacity,
-              countUpStats: slot?.countUpStats,
-              primaryCtaLabel: architecture.primaryCtaLabel,
-              primaryCtaHref: architecture.primaryCtaHref,
-              secondaryCtaLabel: architecture.secondaryCtaLabel,
-              secondaryCtaHref: architecture.secondaryCtaHref,
-            });
-          } else if (isNativeEcommerceBlockType(item.type)) {
-            rawResponse = await generateEcommerceSectionAction({
-              prompt: blockPrompt,
-              themeStyle,
-              themeMapping: activeThemeMapping,
-              sectionType: item.type,
-              layoutVariant: item.layoutVariant,
-              displayMode: item.displayMode,
-              zoneRole: item.zoneRole,
-              sectionIndex:
-                editorialOrderByUid.get(item.uid) ?? currentIndex + 1,
-              brief,
-              anchorId: slot?.anchorId,
-              surfaceTone: slot?.surfaceTone,
-              density,
-              animPreset: slot?.animPreset,
-              parallaxSpeed: slot?.parallaxSpeed,
-              hasBgImage: slot?.hasBgImage,
-              bgOverlayOpacity: slot?.bgOverlayOpacity,
-              countUpStats: slot?.countUpStats,
-              focusAngle: slot?.focusAngle,
-              brandName: architecture.brandName,
-              navLinks: architecture.navLinks,
-              primaryCtaLabel: architecture.primaryCtaLabel,
-              primaryCtaHref: architecture.primaryCtaHref,
-              secondaryCtaLabel: architecture.secondaryCtaLabel,
-              secondaryCtaHref: architecture.secondaryCtaHref,
-            });
-          } else if (isNativeContentBlockType(item.type)) {
-            rawResponse = await generateContentSectionAction({
-              prompt: blockPrompt,
-              themeStyle,
-              themeMapping: activeThemeMapping,
-              sectionType: item.type,
-              layoutVariant: item.layoutVariant,
-              displayMode: item.displayMode,
-              sectionIndex:
-                editorialOrderByUid.get(item.uid) ?? currentIndex + 1,
-              brief,
-              anchorId: slot?.anchorId,
-              surfaceTone: slot?.surfaceTone,
-              density,
-              animPreset: slot?.animPreset,
-              parallaxSpeed: slot?.parallaxSpeed,
-              hasBgImage: slot?.hasBgImage,
-              bgOverlayOpacity: slot?.bgOverlayOpacity,
-              countUpStats: slot?.countUpStats,
-              focusAngle: slot?.focusAngle,
-              brandName: architecture.brandName,
-              navLinks: architecture.navLinks,
-              primaryCtaLabel: architecture.primaryCtaLabel,
-              primaryCtaHref: architecture.primaryCtaHref,
-              secondaryCtaLabel: architecture.secondaryCtaLabel,
-              secondaryCtaHref: architecture.secondaryCtaHref,
-            });
-          } else if (isNativeCorporateBlockType(item.type)) {
-            rawResponse = await generateCorporateSectionAction({
-              prompt: blockPrompt,
-              themeStyle,
-              themeMapping: activeThemeMapping,
-              sectionType: item.type,
-              layoutVariant: item.layoutVariant,
-              displayMode: item.displayMode as SectionDisplayMode,
-              sectionIndex:
-                editorialOrderByUid.get(item.uid) ?? currentIndex + 1,
-              brief,
-              anchorId: slot?.anchorId,
-              surfaceTone: slot?.surfaceTone,
-              density,
-              animPreset: slot?.animPreset,
-              parallaxSpeed: slot?.parallaxSpeed,
-              hasBgImage: slot?.hasBgImage,
-              bgOverlayOpacity: slot?.bgOverlayOpacity,
-              countUpStats: slot?.countUpStats,
-              focusAngle: slot?.focusAngle,
-              brandName: architecture.brandName,
-              navLinks: architecture.navLinks,
-              primaryCtaLabel: architecture.primaryCtaLabel,
-              primaryCtaHref: architecture.primaryCtaHref,
-              secondaryCtaLabel: architecture.secondaryCtaLabel,
-              secondaryCtaHref: architecture.secondaryCtaHref,
-            });
-          } else {
-            rawResponse = await generateAiSectionAction({
-              prompt: blockPrompt,
-              themeStyle,
-              themeMapping: activeThemeMapping,
-              sectionType: item.type as SectionType,
-              layoutVariant: item.layoutVariant,
-              displayMode: (item.displayMode as SectionDisplayMode) ?? "default",
-              brief,
-              anchorId: slot?.anchorId,
-              surfaceTone: slot?.surfaceTone,
-              density,
-              animPreset: slot?.animPreset,
-              parallaxSpeed: slot?.parallaxSpeed,
-              hasBgImage: slot?.hasBgImage,
-              bgOverlayOpacity: slot?.bgOverlayOpacity,
-              countUpStats: slot?.countUpStats,
-              focusAngle: slot?.focusAngle,
-              brandName: architecture.brandName,
-              primaryCtaLabel: architecture.primaryCtaLabel,
-              primaryCtaHref: architecture.primaryCtaHref,
-            });
-          }
-
-          resultsByIndex[currentIndex] = extractNodes(rawResponse, label);
-          completed += 1;
-
-          const nextProgress = Math.min(
-            92,
-            12 + Math.round((completed / total) * 80),
+        if (isMountedRef.current) {
+          setProgress(12);
+          setStepText(
+            `Бренд «${architecture.brandName}» готов. Генерируем блоки (0 / ${total})...`,
           );
+        }
 
-          if (isMountedRef.current) {
-            setCompletedCount(completed);
-            setProgress(nextProgress);
-            setStepText(`Готово блоков: ${completed} / ${total}...`);
+        const resultsByIndex: unknown[][] = new Array(total).fill([]);
+        const concurrency = Math.min(2, total);
+        let cursor = 0;
+
+        const runWorker = async () => {
+          while (cursor < total) {
+            const currentIndex = cursor;
+            cursor += 1;
+
+            const item = blueprint[currentIndex];
+            const slot = slotByUid.get(item.uid);
+            const label =
+              item.type === "library-node"
+                ? item.libraryNodeName ?? "Нода"
+                : getBlockLabel(item.type);
+            const blockPrompt = buildBlockPrompt(trimmedPrompt, item);
+
+            if (isMountedRef.current) {
+              setStepText(
+                `Генерация блока «${label}» (${completed + 1} / ${total})...`,
+              );
+            }
+
+            let rawResponse: unknown;
+            if (item.type === "library-node" && item.libraryNodePath) {
+              const res = await fetch(item.libraryNodePath);
+              if (!res.ok) {
+                throw new Error(
+                  `Не удалось загрузить ноду «${label}» (${res.status})`,
+                );
+              }
+              const parsed = (await res.json()) as unknown;
+              const nodesArray = Array.isArray(parsed) ? parsed : [parsed];
+              rawResponse = { ok: true, nodes: nodesArray };
+            } else if (item.type === "header") {
+              rawResponse = await generateAiHeaderAction({
+                prompt: blockPrompt,
+                themeStyle,
+                themeMapping: activeThemeMapping,
+                headerOptions: item.headerOptions ?? DEFAULT_HEADER_OPTIONS,
+                language,
+                tone,
+                brandName: architecture.brandName,
+                navLinks: architecture.navLinks,
+                primaryCtaLabel: architecture.primaryCtaLabel,
+                primaryCtaHref: architecture.primaryCtaHref,
+                anchorId: slot?.anchorId,
+              });
+            } else if (item.type === "footer") {
+              rawResponse = await generateAiFooterAction({
+                prompt: blockPrompt,
+                themeStyle,
+                themeMapping: activeThemeMapping,
+                footerOptions: item.footerOptions ?? DEFAULT_FOOTER_OPTIONS,
+                language,
+                tone,
+                brandName: architecture.brandName,
+                navLinks: architecture.navLinks,
+                anchorId: slot?.anchorId,
+              });
+            } else if (item.type === "hero") {
+              rawResponse = await generateAiHeroAction({
+                prompt: blockPrompt,
+                themeStyle,
+                themeMapping: activeThemeMapping,
+                layoutVariant: item.layoutVariant,
+                heroAsSlider: item.heroAsSlider,
+                brief,
+                anchorId: slot?.anchorId,
+                surfaceTone: slot?.surfaceTone,
+                density,
+                animPreset: slot?.animPreset,
+                parallaxSpeed: slot?.parallaxSpeed,
+                hasBgImage: slot?.hasBgImage,
+                bgOverlayOpacity: slot?.bgOverlayOpacity,
+                countUpStats: slot?.countUpStats,
+                primaryCtaLabel: architecture.primaryCtaLabel,
+                primaryCtaHref: architecture.primaryCtaHref,
+                secondaryCtaLabel: architecture.secondaryCtaLabel,
+                secondaryCtaHref: architecture.secondaryCtaHref,
+              });
+            } else if (isNativeEcommerceBlockType(item.type)) {
+              rawResponse = await generateEcommerceSectionAction({
+                prompt: blockPrompt,
+                themeStyle,
+                themeMapping: activeThemeMapping,
+                sectionType: item.type,
+                layoutVariant: item.layoutVariant,
+                displayMode: item.displayMode,
+                zoneRole: item.zoneRole,
+                sectionIndex:
+                  editorialOrderByUid.get(item.uid) ?? currentIndex + 1,
+                brief,
+                anchorId: slot?.anchorId,
+                surfaceTone: slot?.surfaceTone,
+                density,
+                animPreset: slot?.animPreset,
+                parallaxSpeed: slot?.parallaxSpeed,
+                hasBgImage: slot?.hasBgImage,
+                bgOverlayOpacity: slot?.bgOverlayOpacity,
+                countUpStats: slot?.countUpStats,
+                focusAngle: slot?.focusAngle,
+                brandName: architecture.brandName,
+                navLinks: architecture.navLinks,
+                primaryCtaLabel: architecture.primaryCtaLabel,
+                primaryCtaHref: architecture.primaryCtaHref,
+                secondaryCtaLabel: architecture.secondaryCtaLabel,
+                secondaryCtaHref: architecture.secondaryCtaHref,
+              });
+            } else if (isNativeContentBlockType(item.type)) {
+              rawResponse = await generateContentSectionAction({
+                prompt: blockPrompt,
+                themeStyle,
+                themeMapping: activeThemeMapping,
+                sectionType: item.type,
+                layoutVariant: item.layoutVariant,
+                displayMode: item.displayMode,
+                sectionIndex:
+                  editorialOrderByUid.get(item.uid) ?? currentIndex + 1,
+                brief,
+                anchorId: slot?.anchorId,
+                surfaceTone: slot?.surfaceTone,
+                density,
+                animPreset: slot?.animPreset,
+                parallaxSpeed: slot?.parallaxSpeed,
+                hasBgImage: slot?.hasBgImage,
+                bgOverlayOpacity: slot?.bgOverlayOpacity,
+                countUpStats: slot?.countUpStats,
+                focusAngle: slot?.focusAngle,
+                brandName: architecture.brandName,
+                navLinks: architecture.navLinks,
+                primaryCtaLabel: architecture.primaryCtaLabel,
+                primaryCtaHref: architecture.primaryCtaHref,
+                secondaryCtaLabel: architecture.secondaryCtaLabel,
+                secondaryCtaHref: architecture.secondaryCtaHref,
+              });
+            } else if (isNativeCorporateBlockType(item.type)) {
+              rawResponse = await generateCorporateSectionAction({
+                prompt: blockPrompt,
+                themeStyle,
+                themeMapping: activeThemeMapping,
+                sectionType: item.type,
+                layoutVariant: item.layoutVariant,
+                displayMode: item.displayMode as SectionDisplayMode,
+                sectionIndex:
+                  editorialOrderByUid.get(item.uid) ?? currentIndex + 1,
+                brief,
+                anchorId: slot?.anchorId,
+                surfaceTone: slot?.surfaceTone,
+                density,
+                animPreset: slot?.animPreset,
+                parallaxSpeed: slot?.parallaxSpeed,
+                hasBgImage: slot?.hasBgImage,
+                bgOverlayOpacity: slot?.bgOverlayOpacity,
+                countUpStats: slot?.countUpStats,
+                focusAngle: slot?.focusAngle,
+                brandName: architecture.brandName,
+                navLinks: architecture.navLinks,
+                primaryCtaLabel: architecture.primaryCtaLabel,
+                primaryCtaHref: architecture.primaryCtaHref,
+                secondaryCtaLabel: architecture.secondaryCtaLabel,
+                secondaryCtaHref: architecture.secondaryCtaHref,
+              });
+            } else {
+              rawResponse = await generateAiSectionAction({
+                prompt: blockPrompt,
+                themeStyle,
+                themeMapping: activeThemeMapping,
+                sectionType: item.type as SectionType,
+                layoutVariant: item.layoutVariant,
+                displayMode:
+                  (item.displayMode as SectionDisplayMode) ?? "default",
+                brief,
+                anchorId: slot?.anchorId,
+                surfaceTone: slot?.surfaceTone,
+                density,
+                animPreset: slot?.animPreset,
+                parallaxSpeed: slot?.parallaxSpeed,
+                hasBgImage: slot?.hasBgImage,
+                bgOverlayOpacity: slot?.bgOverlayOpacity,
+                countUpStats: slot?.countUpStats,
+                focusAngle: slot?.focusAngle,
+                brandName: architecture.brandName,
+                primaryCtaLabel: architecture.primaryCtaLabel,
+                primaryCtaHref: architecture.primaryCtaHref,
+              });
+            }
+
+            resultsByIndex[currentIndex] = extractNodes(rawResponse, label);
+            completed += 1;
+
+            const nextProgress = Math.min(
+              92,
+              12 + Math.round((completed / total) * 80),
+            );
+
+            if (isMountedRef.current) {
+              setCompletedCount(completed);
+              setProgress(nextProgress);
+              setStepText(`Готово блоков: ${completed} / ${total}...`);
+            }
+          }
+        };
+
+        await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
+
+        const activeSkeleton = getPageSkeletonById(skeletonConfig.skeletonId);
+        const { zoneEntries, activeColumns, extractedScripts } =
+          composeTransformedZones({
+            blueprint,
+            resultsByIndex,
+            zoneLayouts: genOpts?.zoneLayouts,
+            deletedAreas: genOpts?.deletedAreas,
+            gapPx: skeletonConfig.gapPx,
+            columns: activeSkeleton.wireframe.columns,
+          });
+
+        const composedNodes = composeSkeletonLayoutNodes(zoneEntries, {
+          skeletonId: activeSkeleton.id,
+          containerMaxWidth: skeletonConfig.containerMaxWidth,
+          sidebarWidthPx: skeletonConfig.sidebarWidthPx,
+          gapPx: skeletonConfig.gapPx,
+          stickySidebar: skeletonConfig.stickySidebar,
+          columns: activeColumns,
+        });
+
+        const scopedNodes = applySectionScopeModifiers([
+          ...composedNodes,
+          ...extractedScripts,
+        ]);
+        const mergedNodes = dedupeScriptNodes(scopedNodes);
+        if (mergedNodes.length === 0) {
+          throw new Error("Не удалось получить узлы ни для одной секции.");
+        }
+
+        if (isMountedRef.current) {
+          setProgress(96);
+          setStepText("Сборка и размещение блоков на канвасе...");
+        }
+
+        if (clearCanvasFirst) {
+          await useCanvasStore.getState().clearCanvasTree();
+          await clearColorVariables();
+          window.dispatchEvent(
+            new CustomEvent("figma_colors:saved", { detail: [] }),
+          );
+        }
+
+        await useCanvasStore.getState().appendRawNodes(mergedNodes as never);
+
+        if (isMountedRef.current) {
+          setProgress(100);
+          setStepText("Готово!");
+          await new Promise((resolve) => setTimeout(resolve, 160));
+        }
+
+        if (isMountedRef.current) {
+          setStepText("");
+          setProgress(0);
+          setCompletedCount(0);
+          setTotalCount(0);
+          setLoading(false);
+          if (onComplete) {
+            onComplete();
+          } else {
+            router.push("/plaza");
           }
         }
-      };
-
-      await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
-
-      const activeSkeleton = getPageSkeletonById(skeletonConfig.skeletonId);
-      const zoneEntries: BlueprintZoneNodesEntry[] = blueprint.map(
-        (item, idx) => ({
-          zoneRole: item.zoneRole,
-          nodes: (resultsByIndex[idx] ?? []) as HtmlNode[],
-        }),
-      );
-
-      const composedNodes = composeSkeletonLayoutNodes(zoneEntries, {
-        skeletonId: activeSkeleton.id,
-        containerMaxWidth: skeletonConfig.containerMaxWidth,
-        sidebarWidthPx: skeletonConfig.sidebarWidthPx,
-        gapPx: skeletonConfig.gapPx,
-        stickySidebar: skeletonConfig.stickySidebar,
-        columns: activeSkeleton.wireframe.columns.map((c) => ({
-          role: c.role,
-          widthPct: c.widthPct,
-          sticky: c.sticky,
-        })),
-      });
-
-      const scopedNodes = applySectionScopeModifiers(composedNodes);
-      const mergedNodes = dedupeScriptNodes(scopedNodes);
-      if (mergedNodes.length === 0) {
-        throw new Error("Не удалось получить узлы ни для одной секции.");
-      }
-
-      if (isMountedRef.current) {
-        setProgress(96);
-        setStepText("Сборка и размещение блоков на канвасе...");
-      }
-
-      if (clearCanvasFirst) {
-        await useCanvasStore.getState().clearCanvasTree();
-        await clearColorVariables();
-        window.dispatchEvent(
-          new CustomEvent("figma_colors:saved", { detail: [] }),
-        );
-      }
-
-      await useCanvasStore.getState().appendRawNodes(mergedNodes as never);
-
-      if (isMountedRef.current) {
-        setProgress(100);
-        setStepText("Готово!");
-        await new Promise((resolve) => setTimeout(resolve, 160));
-      }
-
-      if (isMountedRef.current) {
-        setStepText("");
-        setProgress(0);
-        setCompletedCount(0);
-        setTotalCount(0);
-        setLoading(false);
-        if (onComplete) {
-          onComplete();
-        } else {
-          router.push("/plaza");
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Произошла ошибка при генерации страницы.";
+        if (isMountedRef.current) {
+          setError(message);
+          setStepText("");
+          setProgress(0);
+          setCompletedCount(0);
+          setTotalCount(0);
+          setLoading(false);
         }
       }
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Произошла ошибка при генерации страницы.";
-      if (isMountedRef.current) {
-        setError(message);
-        setStepText("");
-        setProgress(0);
-        setCompletedCount(0);
-        setTotalCount(0);
-        setLoading(false);
-      }
-    }
-  }, [
-    archetype,
-    skeletonConfig,
-    prompt,
-    usp,
-    audience,
-    tone,
-    language,
-    density,
-    motionLevel,
-    parallaxScope,
-    bgMediaMode,
-    blueprint,
-    clearCanvasFirst,
-    onComplete,
-    router,
-  ]);
+    },
+    [
+      archetype,
+      skeletonConfig,
+      prompt,
+      usp,
+      audience,
+      tone,
+      language,
+      density,
+      motionLevel,
+      parallaxScope,
+      bgMediaMode,
+      blueprint,
+      clearCanvasFirst,
+      onComplete,
+      router,
+    ],
+  );
 
   return {
     archetype,

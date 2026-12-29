@@ -1,12 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import {
   COMPOSITIONS,
   getCompositionView,
   type CompositionView,
 } from "../compositions";
 import type { PageSkeletonPreset } from "../../skeletons/pageSkeletonPresets";
+import { PageSkeletonDiagram } from "../../skeletons/PageSkeletonDiagram";
 
 interface Phase1SkeletonFieldProps {
   selectedId: string;
@@ -19,8 +20,23 @@ export function Phase1SkeletonField({
   picked,
   onPick,
 }: Phase1SkeletonFieldProps) {
-  const views = COMPOSITIONS.map((c) => getCompositionView(c.id)).filter(
-    (v): v is CompositionView => v !== null,
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+
+  const views = useMemo(
+    () =>
+      COMPOSITIONS.map((c) => getCompositionView(c.id)).filter(
+        (v): v is CompositionView => v !== null,
+      ),
+    [],
+  );
+
+  const activePreviewId = hoveredId ?? (picked ? selectedId : null);
+  const previewView = useMemo(
+    () =>
+      activePreviewId
+        ? views.find((v) => v.entry.id === activePreviewId) ?? null
+        : null,
+    [activePreviewId, views],
   );
 
   return (
@@ -28,27 +44,125 @@ export function Phase1SkeletonField({
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
         {views.map((view) => {
           const isActive = picked && view.entry.id === selectedId;
+          const isHovered = hoveredId === view.entry.id;
           return (
             <button
               key={view.entry.id}
               type="button"
               onClick={() => onPick(view.entry.id)}
+              onMouseEnter={() => setHoveredId(view.entry.id)}
+              onMouseLeave={() => setHoveredId(null)}
               title={view.entry.label}
               aria-label={view.entry.label}
               className={[
                 "cursor-pointer rounded-lg border p-1.5 transition-all",
                 isActive
                   ? "border-indigo-400 bg-indigo-500/10 ring-1 ring-indigo-400/40"
-                  : "border-white/10 bg-white/[0.02] hover:border-white/30 hover:bg-white/[0.05]",
+                  : isHovered
+                    ? "border-cyan-400/60 bg-cyan-500/[0.06]"
+                    : "border-white/10 bg-white/[0.02] hover:border-white/30 hover:bg-white/[0.05]",
               ].join(" ")}
             >
               <SkeletonThumbRich preset={view.preset} />
+              <div className="mt-1 truncate text-center text-[9px] font-medium text-slate-300">
+                {view.entry.label}
+              </div>
             </button>
           );
         })}
       </div>
 
-      <div className="min-h-[520px] flex-1 rounded-xl border-2 border-dashed border-white/15 bg-white/[0.01]" />
+      {previewView ? (
+        <div className="grid min-h-[520px] flex-1 gap-6 rounded-xl border border-white/15 bg-[#090d16]/75 p-5 lg:grid-cols-12">
+          <div className="flex flex-col justify-between gap-4 lg:col-span-6">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded border border-indigo-400/35 bg-indigo-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-indigo-200">
+                  {previewView.preset.badge}
+                </span>
+                <span className="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                  {previewView.preset.columnsSummary}
+                </span>
+              </div>
+              <h3 className="text-lg font-semibold text-white">
+                {previewView.entry.label} — {previewView.preset.label}
+              </h3>
+              <p className="text-[12px] text-slate-400">
+                {previewView.preset.shortDesc}
+              </p>
+              <div className="font-mono text-[10px] text-cyan-300/80">
+                {previewView.hint}
+              </div>
+            </div>
+
+            <PageSkeletonDiagram preset={previewView.preset} active />
+
+            <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-[11px] text-slate-400">
+              <span>
+                Контейнер: {previewView.preset.defaultContainerMaxWidth} · gap{" "}
+                {previewView.preset.defaultGapPx}px
+              </span>
+              <button
+                type="button"
+                onClick={() => onPick(previewView.entry.id)}
+                className="cursor-pointer rounded-lg bg-indigo-500 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-400"
+              >
+                Выбрать каркас →
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2.5 lg:col-span-6">
+            <div className="border-b border-white/10 pb-2 text-xs font-semibold text-slate-200">
+              Зоны каркаса ({previewView.preset.zones.length}) — можно
+              трансформировать на этапе 3
+            </div>
+            <div className="space-y-2 overflow-y-auto pr-1">
+              {previewView.preset.zones.map((zone, idx) => (
+                <div
+                  key={zone.id}
+                  className="rounded-lg border border-white/10 bg-white/[0.025] px-3 py-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-4 w-4 items-center justify-center rounded bg-indigo-500/20 font-mono text-[10px] font-bold text-indigo-300">
+                        {idx + 1}
+                      </span>
+                      <span className="text-xs font-semibold text-white">
+                        {zone.label}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded border border-white/10 bg-black/30 px-1.5 py-0.5 font-mono text-[9px] text-slate-300">
+                        {zone.widthHint}
+                      </span>
+                      {zone.sticky && (
+                        <span className="rounded border border-emerald-400/30 bg-emerald-500/15 px-1.5 py-0.5 text-[9px] text-emerald-200">
+                          sticky
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    {zone.description}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex min-h-[520px] flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed border-white/15 bg-white/[0.01] p-6 text-center">
+          <p className="text-sm font-medium text-slate-300">
+            Выберите конструкцию скелетона сверху
+          </p>
+          <p className="mt-1 max-w-md text-xs text-slate-500">
+            Наведите на любую миниатюру, чтобы увидеть детальную схему колонок и
+            зон, или кликните по ней для перехода к выбору тематики и
+            трансформации областей.
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -116,10 +230,7 @@ function ColumnVisual({
       return (
         <div className="grid min-h-0 flex-1 grid-cols-2 gap-0.5 overflow-hidden">
           {Array.from({ length: (rows ?? 2) * 2 }).map((_, i) => (
-            <div
-              key={i}
-              className="min-h-0 rounded-sm bg-indigo-400/40"
-            />
+            <div key={i} className="min-h-0 rounded-sm bg-indigo-400/40" />
           ))}
         </div>
       );

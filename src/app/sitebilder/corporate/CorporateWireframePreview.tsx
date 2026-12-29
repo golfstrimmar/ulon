@@ -21,6 +21,10 @@ import { ContentWireframePreview } from "../content/ContentWireframePreview";
 import { isNativeEcommerceBlockType } from "../ecommerce/ecommercePresets";
 import { EcommerceWireframePreview } from "../ecommerce/EcommerceWireframePreview";
 import {
+  getLibraryNodeMeta,
+  isLibraryNodeType,
+} from "../library/libraryNodeCatalog";
+import {
   isNativeCorporateBlockType,
   type WorkspaceBlockType,
 } from "./corporatePresets";
@@ -50,6 +54,144 @@ export function CorporateWireframePreview({
   compact = false,
   active = false,
 }: CorporateWireframePreviewProps) {
+  if (isLibraryNodeType(type)) {
+    const meta = getLibraryNodeMeta(type);
+    const accent = active ? "fill-indigo-400" : "fill-indigo-400/80";
+    const accentSoft = active ? "fill-indigo-500/35" : "fill-indigo-500/20";
+    const strokeAccent = active ? "stroke-indigo-400" : "stroke-indigo-400/70";
+    const block = "fill-zinc-700/85";
+    const muted = "fill-zinc-800/90";
+    const line = "fill-zinc-600/80";
+    const frameStroke = "stroke-zinc-700/80";
+
+    let libShape: React.ReactNode = null;
+    switch (meta?.category) {
+      case "buttons":
+        libShape = (
+          <>
+            <rect
+              x="34"
+              y="26"
+              width="72"
+              height="24"
+              rx="6"
+              className={`${accentSoft} ${strokeAccent}`}
+              strokeWidth="1.2"
+            />
+            <rect x="48" y="35" width="44" height="6" rx="2" className={accent} />
+          </>
+        );
+        break;
+      case "inputs":
+        libShape = (
+          <>
+            <rect
+              x="16"
+              y="24"
+              width="108"
+              height="28"
+              rx="4"
+              className={`${muted} ${strokeAccent}`}
+              strokeWidth="1"
+            />
+            <rect x="24" y="21" width="32" height="5" rx="1.5" className={accent} />
+            <rect x="24" y="36" width="66" height="4" rx="1" className={line} />
+          </>
+        );
+        break;
+      case "forms":
+        libShape = (
+          <>
+            <rect
+              x="24"
+              y="10"
+              width="92"
+              height="56"
+              rx="4"
+              className={`${muted} ${frameStroke}`}
+              strokeWidth="1"
+            />
+            <rect x="32" y="18" width="76" height="9" rx="2" className={block} />
+            <rect x="32" y="31" width="76" height="9" rx="2" className={block} />
+            <rect x="32" y="45" width="76" height="12" rx="2.5" className={accent} />
+          </>
+        );
+        break;
+      case "sliders":
+      case "galleryes":
+        libShape = (
+          <>
+            <circle cx="15" cy="38" r="5" className={block} />
+            {[26, 56, 86].map((x, idx) => (
+              <rect
+                key={x}
+                x={x}
+                y="16"
+                width="26"
+                height="44"
+                rx="3"
+                className={idx === 1 ? `${accentSoft} ${strokeAccent}` : muted}
+                strokeWidth="1"
+              />
+            ))}
+            <circle cx="125" cy="38" r="5" className={accent} />
+          </>
+        );
+        break;
+      case "cards":
+        libShape = (
+          <>
+            <rect
+              x="34"
+              y="10"
+              width="72"
+              height="56"
+              rx="4"
+              className={`${muted} ${frameStroke}`}
+              strokeWidth="1"
+            />
+            <rect x="39" y="15" width="62" height="24" rx="2" className={accentSoft} />
+            <rect x="39" y="44" width="44" height="4" rx="1" className={line} />
+            <rect x="39" y="52" width="52" height="3.5" rx="1" className={block} />
+          </>
+        );
+        break;
+      default:
+        libShape = (
+          <>
+            <rect
+              x="14"
+              y="14"
+              width="112"
+              height="48"
+              rx="4"
+              className={`${muted} ${frameStroke}`}
+              strokeWidth="1"
+            />
+            <rect x="22" y="22" width="42" height="5" rx="1.5" className={accent} />
+            <rect x="22" y="32" width="92" height="4" rx="1" className={line} />
+            <rect x="22" y="40" width="76" height="4" rx="1" className={block} />
+            <rect x="22" y="48" width="48" height="4" rx="1" className={block} />
+          </>
+        );
+        break;
+    }
+
+    return (
+      <svg
+        viewBox="0 0 140 76"
+        aria-hidden="true"
+        className={
+          compact
+            ? "w-28 h-16 shrink-0 rounded bg-zinc-950/90 border border-zinc-800"
+            : "w-full aspect-[140/76] min-h-[120px] rounded-md bg-zinc-950/90 border border-zinc-800/80"
+        }
+      >
+        {libShape}
+      </svg>
+    );
+  }
+
   if (isNativeEcommerceBlockType(type)) {
     return (
       <EcommerceWireframePreview

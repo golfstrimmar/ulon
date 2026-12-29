@@ -14,6 +14,12 @@ import {
 import { findComposition } from "./compositions";
 import { zoneIsMulti } from "./zoneModel";
 import type { WizardPhase } from "./flowTypes";
+import type { ZoneLayoutVariantId } from "./zoneLayoutVariants";
+import {
+  getAreaDepth,
+  getChildrenSpec,
+  getRootZoneRole,
+} from "./zoneTree";
 
 export interface BuilderApiForWizard {
   blueprint: CorporateBlueprintItem[];
@@ -21,7 +27,10 @@ export interface BuilderApiForWizard {
   setSkeletonConfig: (config: ActiveSkeletonConfig) => void;
   setArchetype: (id: ArchetypeId) => void;
   setSelectedBlockUid: (uid: string | null) => void;
-  handleAddBlock: (type: WorkspaceBlockType) => void;
+  handleAddBlock: (
+    type: WorkspaceBlockType,
+    overrides?: Partial<CorporateBlueprintItem>,
+  ) => void;
   handleRemoveBlock: (uid: string) => void;
   handleUpdateBlock: (
     uid: string,
@@ -35,12 +44,18 @@ const PENDING_TIMEOUT_MS = 250;
 interface PendingAdd {
   type: WorkspaceBlockType;
   zoneRole: SkeletonZoneRole;
+  zoneSlot: string;
   prevUids: Set<string>;
 }
 
 export interface PhaseGate {
   allowed: boolean;
   reason: string | null;
+}
+
+function isAreaOrChild(candidate: string | undefined, parentId: string): boolean {
+  if (!candidate) return false;
+  return candidate === parentId || candidate.startsWith(`${parentId}/`);
 }
 
 export function useBuilderWizard(builder: BuilderApiForWizard) {
@@ -60,8 +75,11 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
   const [skeletonPicked, setSkeletonPicked] = useState(false);
   const [topicId, setTopicId] = useState<ArchetypeId | null>(null);
   const [mixedTopics, setMixedTopics] = useState<ArchetypeId[]>([]);
-  const [selectedZoneRole, setSelectedZoneRole] =
-    useState<SkeletonZoneRole | null>(null);
+  const [deletedAreas, setDeletedAreas] = useState<Set<string>>(new Set());
+  const [zoneLayouts, setZoneLayouts] = useState<
+    Map<string, ZoneLayoutVariantId>
+  >(new Map());
+  const [selectedAreaId, setSelectedAreaId] = useState<string | null>(null);
   const [selectedForRefine, setSelectedForRefine] = useState<string | null>(
     null,
   );
@@ -76,8 +94,14 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
       }, PENDING_TIMEOUT_MS);
       return () => clearTimeout(t);
     }
-    if (newBlock.zoneRole !== pendingAdd.zoneRole) {
-      handleUpdateBlock(newBlock.uid, { zoneRole: pendingAdd.zoneRole });
+    if (
+      newBlock.zoneRole !== pendingAdd.zoneRole ||
+      newBlock.zoneSlot !== pendingAdd.zoneSlot
+    ) {
+      handleUpdateBlock(newBlock.uid, {
+        zoneRole: pendingAdd.zoneRole,
+        zoneSlot: pendingAdd.zoneSlot,
+      });
     }
     setPendingAdd(null);
   }, [blueprint, pendingAdd, handleUpdateBlock]);
@@ -88,13 +112,15 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
     (target: WizardPhase): PhaseGate => {
       if (target === 1) return { allowed: true, reason: null };
       if (!skeletonPicked) {
-        return { allowed: false, reason: "Сначала выберите каркас" };
+        return { allowed: false, reason: "Сначала выберите скелетон" };
       }
       if (target === 2) return { allowed: true, reason: null };
       if (!topicId) {
         return { allowed: false, reason: "Сначала выберите тематику" };
       }
-      if (target === 3) return { allowed: true, reason: null };
+      if (target === 3 || target === 4) {
+        return { allowed: true, reason: null };
+      }
       if (blueprint.length === 0) {
         return { allowed: false, reason: "Добавьте хотя бы один блок" };
       }
@@ -107,8 +133,8 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
     (target: WizardPhase): boolean => {
       const gate = canGoToPhase(target);
       if (!gate.allowed) return false;
-      if (target !== 3) setSelectedZoneRole(null);
-      if (target !== 4) setSelectedForRefine(null);
+      if (target !== 4) setSelectedAreaId(null);
+      if (target !== 5) setSelectedForRefine(null);
       setPhase(target);
       return true;
     },
@@ -122,9 +148,11 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
       setSkeletonPicked(true);
       handleClearBlueprint();
       setSelectedBlockUid(null);
-      setSelectedZoneRole(null);
+      setSelectedAreaId(null);
       setSelectedForRefine(null);
       setPendingAdd(null);
+      setDeletedAreas(new Set());
+      setZoneLayouts(new Map());
       setPhase(2);
     },
     [setSkeletonConfig, handleClearBlueprint, setSelectedBlockUid],
@@ -140,26 +168,172 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
     [setArchetype],
   );
 
-  const selectZone = useCallback((role: SkeletonZoneRole | null) => {
-    setSelectedZoneRole(role);
+  const toggleAreaDeleted = useCallback(
+    (areaId: string) => {
+      const wasDeleted = deletedAreas.has(areaId);
+      setDeletedAreas((prev) => {
+        const next = new Set(prev);
+        if (next.has(areaId)) {
+          next.delete(areaId);
+        } else {
+          next.add(areaId);
+          for (const key of Array.from(next)) {
+            if (key.startsWith(`${areaId}/`)) {
+              next.delete(key);
+            }
+          }
+
+          const parts = areaId.split("/");
+          if (parts.length > 1) {
+            const parentId = parts.slice(0, -1).join("/");
+            const parentLayout = zoneLayouts.get(parentId) ?? "auto";
+            const specs = getChildrenSpec(parentLayout);
+            if (
+              specs.length > 0 &&
+              specs.every((sp) => next.has(`${parentId}/${sp.suffix}`))
+            ) {
+              next.add(parentId);
+              specs.forEach((sp) => next.delete(`${parentId}/${sp.suffix}`));
+            }
+          }
+        }
+        return next;
+      });
+
+      if (!wasDeleted) {
+        blueprint
+          .filter((b) => {
+            const slot = b.zoneSlot ?? b.zoneRole;
+            return isAreaOrChild(slot, areaId);
+          })
+          .forEach((b) => handleRemoveBlock(b.uid));
+      }
+    },
+    [blueprint, deletedAreas, zoneLayouts, handleRemoveBlock],
+  );
+
+  const restoreAllAreas = useCallback(() => {
+    setDeletedAreas(new Set());
   }, []);
 
-  const addBlockToSelectedZone = useCallback(
+  const setAreaLayout = useCallback(
+    (areaId: string, variantId: ZoneLayoutVariantId) => {
+      if (
+        getAreaDepth(areaId) >= 2 &&
+        variantId !== "auto" &&
+        variantId !== "full-width"
+      ) {
+        return;
+      }
+
+      const specs = getChildrenSpec(variantId);
+
+      setZoneLayouts((prev) => {
+        const next = new Map(prev);
+        for (const key of Array.from(next.keys())) {
+          if (key.startsWith(`${areaId}/`)) {
+            next.delete(key);
+          }
+        }
+        if (variantId === "auto") {
+          next.delete(areaId);
+        } else {
+          next.set(areaId, variantId);
+        }
+        return next;
+      });
+
+      setDeletedAreas((prev) => {
+        const next = new Set(prev);
+        for (const key of Array.from(next)) {
+          if (key.startsWith(`${areaId}/`)) {
+            next.delete(key);
+          }
+        }
+        return next;
+      });
+
+      if (specs.length === 0) {
+        blueprint.forEach((b) => {
+          const slot = b.zoneSlot ?? b.zoneRole;
+          if (slot && slot.startsWith(`${areaId}/`)) {
+            handleUpdateBlock(b.uid, { zoneSlot: areaId });
+          }
+        });
+      } else {
+        blueprint.forEach((b) => {
+          const slot = b.zoneSlot ?? b.zoneRole;
+          if (slot === areaId) {
+            handleUpdateBlock(b.uid, { zoneSlot: `${areaId}/0` });
+          } else if (slot && slot.startsWith(`${areaId}/`)) {
+            const rel = slot.slice(areaId.length + 1).split("/");
+            const idx = Number(rel[0]);
+            if (Number.isFinite(idx) && idx >= specs.length) {
+              handleUpdateBlock(b.uid, {
+                zoneSlot: `${areaId}/${specs.length - 1}`,
+              });
+            } else if (rel.length > 1) {
+              handleUpdateBlock(b.uid, {
+                zoneSlot: `${areaId}/${rel[0]}`,
+              });
+            }
+          }
+        });
+      }
+    },
+    [blueprint, handleUpdateBlock],
+  );
+
+  const selectArea = useCallback((areaId: string | null) => {
+    setSelectedAreaId(areaId);
+  }, []);
+
+  const addBlockToSelectedArea = useCallback(
     (type: WorkspaceBlockType) => {
-      const role = selectedZoneRole;
-      if (!role) return;
+      const areaId = selectedAreaId;
+      if (!areaId) return;
+      const rootRole = getRootZoneRole(areaId);
       const prevUids = new Set(blueprint.map((b) => b.uid));
 
-      if (!zoneIsMulti(role)) {
+      if (!zoneIsMulti(rootRole)) {
         blueprint
-          .filter((b) => b.zoneRole === role)
+          .filter((b) => (b.zoneSlot ?? b.zoneRole) === areaId)
           .forEach((b) => handleRemoveBlock(b.uid));
       }
 
-      setPendingAdd({ type, zoneRole: role, prevUids });
-      handleAddBlock(type);
+      setPendingAdd({
+        type,
+        zoneRole: rootRole,
+        zoneSlot: areaId,
+        prevUids,
+      });
+      handleAddBlock(type, { zoneRole: rootRole, zoneSlot: areaId });
     },
-    [selectedZoneRole, blueprint, handleRemoveBlock, handleAddBlock],
+    [selectedAreaId, blueprint, handleRemoveBlock, handleAddBlock],
+  );
+
+  const addLibraryNodeToSelectedArea = useCallback(
+    (node: { name: string; path: string; category: string }) => {
+      const areaId = selectedAreaId;
+      if (!areaId) return;
+      const rootRole = getRootZoneRole(areaId);
+      const prevUids = new Set(blueprint.map((b) => b.uid));
+
+      setPendingAdd({
+        type: "library-node",
+        zoneRole: rootRole,
+        zoneSlot: areaId,
+        prevUids,
+      });
+      handleAddBlock("library-node", {
+        zoneRole: rootRole,
+        zoneSlot: areaId,
+        libraryNodePath: node.path,
+        libraryNodeName: node.name,
+        libraryNodeCategory: node.category,
+      });
+    },
+    [selectedAreaId, blueprint, handleAddBlock],
   );
 
   const removeBlock = useCallback(
@@ -174,10 +348,11 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
       const block = blueprint.find((b) => b.uid === uid);
       if (!block) return;
       const zoneRole = block.zoneRole ?? "main";
+      const zoneSlot = block.zoneSlot ?? zoneRole;
       const prevUids = new Set(blueprint.map((b) => b.uid));
 
       handleRemoveBlock(uid);
-      setPendingAdd({ type: newType, zoneRole, prevUids });
+      setPendingAdd({ type: newType, zoneRole, zoneSlot, prevUids });
       handleAddBlock(newType);
     },
     [blueprint, handleRemoveBlock, handleAddBlock],
@@ -202,7 +377,9 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
     setSkeletonPicked(false);
     setTopicId(null);
     setMixedTopics([]);
-    setSelectedZoneRole(null);
+    setDeletedAreas(new Set());
+    setZoneLayouts(new Map());
+    setSelectedAreaId(null);
     setSelectedForRefine(null);
     setPendingAdd(null);
     handleClearBlueprint();
@@ -214,15 +391,21 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
     skeletonPicked,
     topicId,
     mixedTopics,
-    selectedZoneRole,
+    deletedAreas,
+    zoneLayouts,
+    selectedAreaId,
     selectedForRefine,
     skeletonId,
     canGoToPhase,
     goToPhase,
     pickSkeleton,
     pickTopic,
-    selectZone,
-    addBlockToSelectedZone,
+    toggleAreaDeleted,
+    restoreAllAreas,
+    setAreaLayout,
+    selectArea,
+    addBlockToSelectedArea,
+    addLibraryNodeToSelectedArea,
     removeBlock,
     replaceBlockInZone,
     toggleMixedTopic,

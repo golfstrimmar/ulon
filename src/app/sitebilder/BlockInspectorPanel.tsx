@@ -236,7 +236,9 @@ export function BlockInspectorPanel({
             <ZoneRoleSelector
               value={block.zoneRole}
               disabled={loading}
-              onChange={(zoneRole) => onUpdateBlock(block.uid, { zoneRole })}
+              onChange={(zoneRole) =>
+                onUpdateBlock(block.uid, { zoneRole, zoneSlot: undefined })
+              }
             />
           )}
       </div>
@@ -298,7 +300,9 @@ export function BlockInspectorPanel({
         <ZoneRoleSelector
           value={block.zoneRole}
           disabled={loading}
-          onChange={(zoneRole) => onUpdateBlock(block.uid, { zoneRole })}
+          onChange={(zoneRole) =>
+            onUpdateBlock(block.uid, { zoneRole, zoneSlot: undefined })
+          }
         />
       </div>
     );
@@ -383,7 +387,9 @@ export function BlockInspectorPanel({
         <ZoneRoleSelector
           value={block.zoneRole}
           disabled={loading}
-          onChange={(zoneRole) => onUpdateBlock(block.uid, { zoneRole })}
+          onChange={(zoneRole) =>
+            onUpdateBlock(block.uid, { zoneRole, zoneSlot: undefined })
+          }
         />
       </div>
     );
@@ -468,7 +474,9 @@ export function BlockInspectorPanel({
         <ZoneRoleSelector
           value={block.zoneRole}
           disabled={loading}
-          onChange={(zoneRole) => onUpdateBlock(block.uid, { zoneRole })}
+          onChange={(zoneRole) =>
+            onUpdateBlock(block.uid, { zoneRole, zoneSlot: undefined })
+          }
         />
       </div>
     );
@@ -547,7 +555,9 @@ export function BlockInspectorPanel({
       <ZoneRoleSelector
         value={block.zoneRole}
         disabled={loading}
-        onChange={(zoneRole) => onUpdateBlock(block.uid, { zoneRole })}
+        onChange={(zoneRole) =>
+          onUpdateBlock(block.uid, { zoneRole, zoneSlot: undefined })
+        }
       />
     </div>
   );

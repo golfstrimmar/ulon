@@ -11,9 +11,10 @@ import { useBuilderWizard, type PhaseGate } from "./useBuilderWizard";
 import { WIZARD_PHASES, type WizardPhase } from "./flowTypes";
 import { Phase1SkeletonField } from "./phases/Phase1SkeletonField";
 import { Phase2ThemePicker } from "./phases/Phase2ThemePicker";
-import { Phase3FillZones } from "./phases/Phase3FillZones";
-import { Phase4Refine } from "./phases/Phase4Refine";
-import { Phase5Generate } from "./phases/Phase5Generate";
+import { Phase3Customize } from "./phases/Phase3Customize";
+import { Phase4FillZones } from "./phases/Phase4FillZones";
+import { Phase5Refine } from "./phases/Phase5Refine";
+import { Phase6Generate } from "./phases/Phase6Generate";
 
 interface BuilderWizardProps {
   builder: ReturnType<typeof useModalAiSiteBuilder>;
@@ -76,25 +77,41 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
         )}
 
         {wizard.phase === 3 && (
-          <Phase3FillZones
+          <Phase3Customize
+            skeletonId={wizard.skeletonId}
+            deletedAreas={wizard.deletedAreas}
+            zoneLayouts={wizard.zoneLayouts}
+            onToggleAreaDeleted={wizard.toggleAreaDeleted}
+            onRestoreAllAreas={wizard.restoreAllAreas}
+            onSetAreaLayout={wizard.setAreaLayout}
+          />
+        )}
+
+        {wizard.phase === 4 && (
+          <Phase4FillZones
             skeletonId={wizard.skeletonId}
             topicId={topicId}
             mixedTopics={wizard.mixedTopics}
             blueprint={builder.blueprint}
-            selectedZoneRole={wizard.selectedZoneRole}
-            onSelectZone={wizard.selectZone}
-            onAddBlock={wizard.addBlockToSelectedZone}
+            selectedAreaId={wizard.selectedAreaId}
+            deletedAreas={wizard.deletedAreas}
+            zoneLayouts={wizard.zoneLayouts}
+            onSelectArea={wizard.selectArea}
+            onAddBlock={wizard.addBlockToSelectedArea}
+            onAddLibraryNode={wizard.addLibraryNodeToSelectedArea}
             onRemoveBlock={wizard.removeBlock}
             onToggleMixedTopic={wizard.toggleMixedTopic}
           />
         )}
 
-        {wizard.phase === 4 && (
-          <Phase4Refine
+        {wizard.phase === 5 && (
+          <Phase5Refine
             skeletonId={wizard.skeletonId}
             blueprint={builder.blueprint}
             selectedUid={wizard.selectedForRefine}
             skeletonConfig={builder.skeletonConfig}
+            zoneLayouts={wizard.zoneLayouts}
+            deletedAreas={wizard.deletedAreas}
             theme={themeMapping}
             density={builder.density}
             loading={builder.loading}
@@ -106,8 +123,8 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
           />
         )}
 
-        {wizard.phase === 5 && (
-          <Phase5Generate
+        {wizard.phase === 6 && (
+          <Phase6Generate
             topicId={topicId}
             blueprintLength={builder.blueprint.length}
             prompt={builder.prompt}
@@ -137,7 +154,12 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
             completedCount={builder.completedCount}
             totalCount={builder.totalCount}
             error={builder.error}
-            onGenerate={builder.handleGenerate}
+            onGenerate={() =>
+              builder.handleGenerate({
+                zoneLayouts: wizard.zoneLayouts,
+                deletedAreas: wizard.deletedAreas,
+              })
+            }
           />
         )}
       </main>
@@ -159,7 +181,9 @@ function PhaseStepper({
       {WIZARD_PHASES.map((p, idx) => {
         const isActive = p.id === currentPhase;
         const isPast = p.id < currentPhase;
-        const gate = isActive ? { allowed: true, reason: null } : canGoToPhase(p.id);
+        const gate = isActive
+          ? { allowed: true, reason: null }
+          : canGoToPhase(p.id);
         const clickable = !isActive && gate.allowed;
 
         return (

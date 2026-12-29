@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import type { HtmlNode } from "@/types/HtmlNode";
 import type { VisualDensity } from "@/actions/generatePageArchitectureAction";
 import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import {
@@ -25,18 +26,598 @@ import {
   ECOMMERCE_DISPLAY_MODES,
   isNativeEcommerceBlockType,
 } from "../ecommerce/ecommercePresets";
-import { EcommerceBlockMarkup } from "../ecommerce/EcommerceLivePreview";
+import {
+  LIBRARY_NODE_CATALOG,
+  getLibraryNodeMeta,
+  isLibraryNodeType,
+} from "../library/libraryNodeCatalog";
 import {
   getPageSkeletonById,
   type ActiveSkeletonConfig,
+  type SkeletonZoneRole,
 } from "../skeletons/pageSkeletonPresets";
-import { type PreviewDevice } from "../preview/previewPrimitives";
+import { Btn, Card, type PreviewDevice } from "../preview/previewPrimitives";
 import {
   DeviceToggle,
   PreviewZoomModal,
   ScaledStageFrame,
 } from "../preview/PreviewStageChrome";
 import { SectionMarkupPreview } from "../SectionLivePreview";
+import type { ZoneLayoutVariantId } from "../builder/zoneLayoutVariants";
+import { ZONE_LABELS } from "../builder/zoneModel";
+import {
+  buildZoneTree,
+  resolveBlockSlot,
+  type ZoneAreaNode,
+} from "../builder/zoneTree";
+
+const libraryJsonCache = new Map<string, HtmlNode[]>();
+const libraryJsonInflight = new Map<string, Promise<HtmlNode[]>>();
+
+function fetchLibraryJson(path: string): Promise<HtmlNode[]> {
+  const cached = libraryJsonCache.get(path);
+  if (cached) return Promise.resolve(cached);
+
+  const existing = libraryJsonInflight.get(path);
+  if (existing) return existing;
+
+  const promise = fetch(path)
+    .then(async (res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as unknown;
+      const list = Array.isArray(data) ? (data as HtmlNode[]) : [data as HtmlNode];
+      libraryJsonCache.set(path, list);
+      return list;
+    })
+    .finally(() => {
+      libraryJsonInflight.delete(path);
+    });
+
+  libraryJsonInflight.set(path, promise);
+  return promise;
+}
+
+const VOID_HTML_TAGS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
+]);
+
+const REACT_ATTR_MAP: Record<string, string> = {
+  class: "className",
+  for: "htmlFor",
+  tabindex: "tabIndex",
+  readonly: "readOnly",
+  maxlength: "maxLength",
+  minlength: "minLength",
+  colspan: "colSpan",
+  rowspan: "rowSpan",
+  allowfullscreen: "allowFullScreen",
+  referrerpolicy: "referrerPolicy",
+  "stroke-width": "strokeWidth",
+  "stroke-linecap": "strokeLinecap",
+  "stroke-linejoin": "strokeLinejoin",
+  "stroke-dasharray": "strokeDasharray",
+  "stroke-dashoffset": "strokeDashoffset",
+  "clip-rule": "clipRule",
+  "fill-rule": "fillRule",
+  "clip-path": "clipPath",
+  "fill-opacity": "fillOpacity",
+  "stroke-opacity": "strokeOpacity",
+};
+
+function findMatchingBrace(str: string, openIndex: number): number {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = openIndex; i < str.length; i += 1) {
+    const ch = str[i];
+    if (quote) {
+      if (ch === quote && str[i - 1] !== "\\") quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === "{") {
+      depth += 1;
+    } else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return str.length - 1;
+}
+
+function resolveNestedSelector(parentSel: string, rawSub: string): string {
+  return rawSub
+    .split(",")
+    .map((part) => {
+      const trimmed = part.trim();
+      if (!trimmed) return "";
+      if (trimmed.includes("&")) {
+        return trimmed.replace(/&/g, parentSel);
+      }
+      return `${parentSel} ${trimmed}`;
+    })
+    .filter(Boolean)
+    .join(", ");
+}
+
+function compileScopedStyle(rawStyle: string, selector: string): string {
+  if (!rawStyle || !rawStyle.trim()) return "";
+
+  const rules: string[] = [];
+  const plainDecls: string[] = [];
+  let i = 0;
+  let buffer = "";
+  let quote: string | null = null;
+  let parenDepth = 0;
+
+  while (i < rawStyle.length) {
+    const ch = rawStyle[i];
+    if (quote) {
+      buffer += ch;
+      if (ch === quote && rawStyle[i - 1] !== "\\") quote = null;
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      buffer += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === "(") parenDepth += 1;
+    else if (ch === ")" && parenDepth > 0) parenDepth -= 1;
+
+    if (ch === ";" && parenDepth === 0) {
+      const decl = buffer.trim();
+      if (decl) plainDecls.push(`${decl};`);
+      buffer = "";
+      i += 1;
+      continue;
+    }
+
+    if (ch === "{" && parenDepth === 0) {
+      const header = buffer.trim();
+      const closeIdx = findMatchingBrace(rawStyle, i);
+      const body = rawStyle.slice(i + 1, closeIdx);
+      if (header) {
+        if (header.startsWith("@")) {
+          const inner = compileScopedStyle(body, selector);
+          if (inner) rules.push(`${header} { ${inner} }`);
+        } else {
+          const nextSel = resolveNestedSelector(selector, header);
+          if (nextSel) {
+            const inner = compileScopedStyle(body, nextSel);
+            if (inner) rules.push(inner);
+          }
+        }
+      }
+      buffer = "";
+      i = closeIdx + 1;
+      continue;
+    }
+
+    buffer += ch;
+    i += 1;
+  }
+
+  const tail = buffer.trim();
+  if (tail) {
+    plainDecls.push(tail.endsWith(";") ? tail : `${tail};`);
+  }
+
+  const out: string[] = [];
+  if (plainDecls.length > 0) {
+    out.push(`${selector} { ${plainDecls.join(" ")} }`);
+  }
+  out.push(...rules);
+  return out.join("\n");
+}
+
+function buildThemeCssVars(theme: ThemeMapping): React.CSSProperties {
+  return {
+    "--site-bg": theme.colors.bg,
+    "--site-surface": theme.colors.surface,
+    "--site-surface-alt": theme.colors.surfaceAlt,
+    "--site-text": theme.colors.text,
+    "--site-text-muted": theme.colors.textMuted,
+    "--site-primary": theme.colors.primary,
+    "--site-primary-hover": theme.colors.primaryHover,
+    "--site-on-primary": theme.colors.onPrimary,
+    "--site-accent": theme.colors.accent,
+    "--site-accent-hover": theme.colors.accentHover,
+    "--site-border": theme.colors.border,
+    "--site-border-width": theme.shape.borderWidth || "1px",
+    "--site-radius": theme.shape.radius,
+    "--site-radius-btn": theme.shape.radiusBtn,
+    "--site-shadow": theme.shape.shadow,
+    "--site-font-display": theme.typography.fontDisplay,
+    "--site-font-body": theme.typography.fontBody,
+    "--site-font-mono": theme.typography.fontMono,
+    "--site-warning": theme.colors.warning,
+    "--site-error": theme.colors.error,
+    "--site-success": theme.colors.success,
+    "--site-overlay": "rgba(15, 23, 42, 0.72)",
+    "--site-on-overlay": "#ffffff",
+  } as React.CSSProperties;
+}
+
+function collectCssAndRenderHtmlTree(
+  nodes: HtmlNode[],
+  scopePrefix: string,
+): { css: string; elements: React.ReactNode } {
+  const cssParts: string[] = [];
+  let nodeCounter = 0;
+
+  const renderNode = (
+    node: HtmlNode,
+    keyPath: string,
+  ): React.ReactNode => {
+    if (!node || typeof node !== "object") return null;
+    const rawTag = String(node.tag ?? "div").toLowerCase();
+    if (!rawTag || rawTag === "script" || rawTag === "style") return null;
+
+    nodeCounter += 1;
+    const uid = `${scopePrefix}-${nodeCounter}`;
+    const rawStyle = typeof node.style === "string" ? node.style.trim() : "";
+    if (rawStyle) {
+      const compiled = compileScopedStyle(rawStyle, `[data-ln-uid="${uid}"]`);
+      if (compiled) cssParts.push(compiled);
+    }
+
+    const props: Record<string, unknown> = {
+      key: keyPath,
+      "data-ln-uid": uid,
+    };
+
+    if (typeof node.class === "string" && node.class.trim()) {
+      props.className = node.class.trim();
+    }
+
+    const attrs = node.attributes ?? {};
+    for (const [rawKey, rawVal] of Object.entries(attrs)) {
+      if (rawKey === "style") continue;
+      if (rawKey === "value") {
+        props.defaultValue = rawVal;
+        continue;
+      }
+      if (rawKey === "checked") {
+        props.defaultChecked =
+          rawVal === "" || rawVal === "checked" || rawVal === "true";
+        continue;
+      }
+      if (rawKey === "allowfullscreen") {
+        props.allowFullScreen = true;
+        continue;
+      }
+      if (rawKey === "required") {
+        props.required = rawVal !== "false";
+        continue;
+      }
+      if (rawKey === "controls") {
+        props.controls = true;
+        continue;
+      }
+      if (rawKey === "playsinline") {
+        props.playsInline = true;
+        continue;
+      }
+      const mapped = REACT_ATTR_MAP[rawKey] ?? rawKey;
+      props[mapped] = rawVal;
+    }
+
+    if (rawTag === "form") {
+      props.onSubmit = (e: React.FormEvent) => e.preventDefault();
+    }
+
+    if (VOID_HTML_TAGS.has(rawTag)) {
+      return React.createElement(rawTag, props);
+    }
+
+    const childElements: React.ReactNode[] = [];
+    if (typeof node.text === "string" && node.text.length > 0) {
+      childElements.push(node.text);
+    }
+    if (Array.isArray(node.children)) {
+      node.children.forEach((child, idx) => {
+        const rendered = renderNode(child, `${keyPath}-${idx}`);
+        if (rendered !== null) childElements.push(rendered);
+      });
+    }
+
+    return React.createElement(
+      rawTag,
+      props,
+      ...(childElements.length > 0 ? childElements : []),
+    );
+  };
+
+  const elements = nodes.map((n, idx) => renderNode(n, `${scopePrefix}-${idx}`));
+  return { css: cssParts.join("\n"), elements };
+}
+
+function LibraryNodeLiveMarkup({
+  block,
+  theme,
+  isMobile,
+}: {
+  block: CorporateBlueprintItem;
+  theme: ThemeMapping;
+  isMobile: boolean;
+}) {
+  const path = block.libraryNodePath;
+  const [nodes, setNodes] = useState<HtmlNode[] | null>(() =>
+    path ? (libraryJsonCache.get(path) ?? null) : null,
+  );
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!path) return;
+    const cached = libraryJsonCache.get(path);
+    if (cached) {
+      setNodes(cached);
+      setFailed(false);
+      return;
+    }
+    let active = true;
+    setFailed(false);
+    fetchLibraryJson(path)
+      .then((loaded) => {
+        if (active) setNodes(loaded);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [path]);
+
+  const scopePrefix = useMemo(
+    () => `ln-${block.uid.replace(/[^a-zA-Z0-9_-]/g, "")}`,
+    [block.uid],
+  );
+
+  const rendered = useMemo(() => {
+    if (!nodes || nodes.length === 0) return null;
+    return collectCssAndRenderHtmlTree(nodes, scopePrefix);
+  }, [nodes, scopePrefix]);
+
+  if (!path || failed || !rendered) {
+    return renderLibraryNodePreview(block, theme, isMobile);
+  }
+
+  const sliderFallbackCss = `
+    [data-ln-root="${scopePrefix}"] .swiper:not(.swiper-initialized) > .swiper-wrapper {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(220px, 1fr);
+      gap: 16px;
+      overflow: hidden;
+    }
+    [data-ln-root="${scopePrefix}"] .bunner-slider__swiper:not(.swiper-initialized) > .swiper-wrapper,
+    [data-ln-root="${scopePrefix}"] .fade-slider__swiper:not(.swiper-initialized) > .swiper-wrapper,
+    [data-ln-root="${scopePrefix}"] .double-slider__top:not(.swiper-initialized) > .swiper-wrapper,
+    [data-ln-root="${scopePrefix}"] .ellipsis-slider__swiper:not(.swiper-initialized) > .swiper-wrapper,
+    [data-ln-root="${scopePrefix}"] .multy-slider__swiper:not(.swiper-initialized) > .swiper-wrapper,
+    [data-ln-root="${scopePrefix}"] .numbers-slider__swiper:not(.swiper-initialized) > .swiper-wrapper,
+    [data-ln-root="${scopePrefix}"] .uno-slider__swiper:not(.swiper-initialized) > .swiper-wrapper {
+      grid-auto-columns: 100%;
+    }
+    [data-ln-root="${scopePrefix}"] .bunner-slider__swiper,
+    [data-ln-root="${scopePrefix}"] .bunner-slider__slide {
+      height: 520px !important;
+      min-height: 520px !important;
+    }
+    [data-ln-root="${scopePrefix}"] .mod-popup:not([open]) {
+      display: none;
+    }
+  `;
+
+  return (
+    <div
+      data-ln-root={scopePrefix}
+      className="w-full"
+      style={buildThemeCssVars(theme)}
+    >
+      <style>{`${rendered.css}\n${sliderFallbackCss}`}</style>
+      {rendered.elements}
+    </div>
+  );
+}
+
+function renderLibraryNodePreview(
+  block: CorporateBlueprintItem,
+  theme: ThemeMapping,
+  isMobile: boolean,
+): React.ReactNode {
+  const meta = getLibraryNodeMeta(block.type);
+  const label =
+    block.customNote?.trim() ||
+    block.libraryNodeName ||
+    meta?.label ||
+    block.type;
+  const cat =
+    block.libraryNodeCategory?.toLowerCase() ?? meta?.category ?? "sections";
+
+  if (cat.includes("button")) {
+    const isIconArrow =
+      block.type.endsWith("button-svg-l") || block.type.endsWith("button-svg-r");
+    return (
+      <div className="px-6 py-5 flex items-center justify-center">
+        {isIconArrow ? (
+          <span
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[16px] font-bold"
+            style={{
+              backgroundColor: theme.colors.surfaceAlt,
+              border: `1px solid ${theme.colors.border}`,
+              color: theme.colors.text,
+            }}
+          >
+            {block.type.endsWith("button-svg-l") ? "‹" : "›"}
+          </span>
+        ) : (
+          <Btn
+            theme={theme}
+            label={label || "Button"}
+            secondary={
+              block.type.endsWith("button-grey") ||
+              block.type.endsWith("button")
+            }
+          />
+        )}
+      </div>
+    );
+  }
+
+  if (cat.includes("input")) {
+    return (
+      <div className="px-6 py-4">
+        <div
+          className="mx-auto max-w-[360px] px-3.5 py-2.5 text-[12px] flex items-center justify-between"
+          style={{
+            backgroundColor: theme.colors.surface,
+            border: `1px solid ${theme.colors.border}`,
+            borderRadius: theme.shape.radius,
+            color: theme.colors.textMuted,
+          }}
+        >
+          <span>{label}</span>
+          <span
+            className="font-mono text-[10px]"
+            style={{ color: theme.colors.primary }}
+          >
+            {meta?.tagName ?? "input"}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (cat.includes("form")) {
+    return (
+      <div className="px-6 py-5">
+        <Card theme={theme} className="mx-auto max-w-[420px] p-4 space-y-2.5">
+          <div className="text-[13px] font-bold">{label}</div>
+          <div
+            className="px-3 py-2 text-[11px] rounded border"
+            style={{
+              borderColor: theme.colors.border,
+              color: theme.colors.textMuted,
+            }}
+          >
+            Name / Email
+          </div>
+          <div
+            className="px-3 py-2 text-[11px] rounded border"
+            style={{
+              borderColor: theme.colors.border,
+              color: theme.colors.textMuted,
+            }}
+          >
+            Message...
+          </div>
+          <Btn theme={theme} label="Submit" small />
+        </Card>
+      </div>
+    );
+  }
+
+  if (cat.includes("card")) {
+    return (
+      <div className="px-6 py-5">
+        <Card theme={theme} className="mx-auto max-w-[340px] overflow-hidden">
+          <div className="h-24 overflow-hidden">
+            <img
+              src="/demo/poster-1.webp"
+              alt={label}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div className="p-4 space-y-1">
+            <div className="text-[13px] font-bold">{label}</div>
+            {meta?.shortDesc && (
+              <div
+                className="text-[11px]"
+                style={{ color: theme.colors.textMuted }}
+              >
+                {meta.shortDesc}
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  if (cat.includes("slider") || cat.includes("galler")) {
+    return (
+      <div className="px-6 py-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="text-[13px] font-bold">{label}</span>
+          <span
+            className="font-mono text-[10px]"
+            style={{ color: theme.colors.primary }}
+          >
+            {cat}
+          </span>
+        </div>
+        <div
+          className={`grid gap-2.5 ${isMobile ? "grid-cols-1" : "grid-cols-3"}`}
+        >
+          {[1, 2, 3].map((n) => (
+            <Card key={n} theme={theme} className="overflow-hidden">
+              <div className="h-20 overflow-hidden">
+                <img
+                  src={`/demo/poster-${n}.webp`}
+                  alt={`Slide ${n}`}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="p-2 text-[11px] font-semibold">Slide {n}</div>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="px-6 py-5">
+      <Card theme={theme} className="p-4 space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[13px] font-bold">{label}</span>
+          <span
+            className="rounded px-2 py-0.5 font-mono text-[10px]"
+            style={{
+              backgroundColor: `${theme.colors.primary}20`,
+              color: theme.colors.primary,
+            }}
+          >
+            {block.libraryNodePath ?? meta?.jsonPath ?? block.type}
+          </span>
+        </div>
+        {meta?.shortDesc && (
+          <p className="text-[11px]" style={{ color: theme.colors.textMuted }}>
+            {meta.shortDesc}
+          </p>
+        )}
+      </Card>
+    </div>
+  );
+}
 
 function EditorialHeader({
   theme,
@@ -247,6 +828,12 @@ export function CorporateBlockMarkup({
   const [dummyFaq, setDummyFaq] = useState(0);
   const [careerDept, setCareerDept] = useState("all");
   const [activeCity, setActiveCity] = useState(0);
+
+  if (block.type === "library-node" || isLibraryNodeType(block.type)) {
+    return (
+      <LibraryNodeLiveMarkup block={block} theme={theme} isMobile={isMobile} />
+    );
+  }
 
   if (isNativeEcommerceBlockType(block.type)) {
     return (
@@ -1519,6 +2106,148 @@ export function CorporateBlockMarkup({
   );
 }
 
+function ZoneAccordionPreview({
+  node,
+  theme,
+  renderChild,
+}: {
+  node: ZoneAreaNode;
+  theme: ThemeMapping;
+  renderChild: (child: ZoneAreaNode) => React.ReactNode;
+}) {
+  const [openIdx, setOpenIdx] = useState(0);
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      {node.children.map((child, idx) => {
+        const isOpen = openIdx === idx;
+        return (
+          <div
+            key={child.id}
+            style={{
+              backgroundColor: theme.colors.surface,
+              border: `1px solid ${
+                isOpen ? theme.colors.primary : theme.colors.border
+              }`,
+              borderRadius: theme.shape.radius,
+              overflow: "hidden",
+            }}
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpenIdx(isOpen ? -1 : idx);
+              }}
+              className="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left text-[12px] font-semibold"
+              style={{
+                color: isOpen ? theme.colors.primary : theme.colors.text,
+                backgroundColor: isOpen
+                  ? theme.colors.surfaceAlt
+                  : "transparent",
+              }}
+            >
+              <span>{child.label}</span>
+              <span className="font-mono text-[10px]">
+                {isOpen ? "▲" : "▼"}
+              </span>
+            </button>
+            {isOpen && (
+              <div
+                className="p-3"
+                style={{ borderTop: `1px solid ${theme.colors.border}` }}
+              >
+                {renderChild(child)}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ZoneCarouselPreview({
+  node,
+  theme,
+  renderChild,
+}: {
+  node: ZoneAreaNode;
+  theme: ThemeMapping;
+  renderChild: (child: ZoneAreaNode) => React.ReactNode;
+}) {
+  const [activeSlide, setActiveSlide] = useState(0);
+  const total = node.children.length;
+  const safeIdx = total > 0 ? activeSlide % total : 0;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <span
+          className="font-mono text-[10px] uppercase tracking-wider"
+          style={{ color: theme.colors.textMuted }}
+        >
+          Карусель · {node.children[safeIdx]?.label ?? ""} ({safeIdx + 1}/
+          {total})
+        </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setActiveSlide((i) => (i + total - 1) % total);
+            }}
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[13px]"
+            style={{
+              backgroundColor: theme.colors.surfaceAlt,
+              border: `1px solid ${theme.colors.border}`,
+              color: theme.colors.text,
+            }}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setActiveSlide((i) => (i + 1) % total);
+            }}
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[13px]"
+            style={{
+              backgroundColor: theme.colors.primary,
+              color: theme.colors.onPrimary,
+            }}
+          >
+            ›
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {node.children.slice(safeIdx, safeIdx + 2).length > 0 &&
+          [0, 1].map((offset) => {
+            if (offset >= total) return null;
+            const child = node.children[(safeIdx + offset) % total];
+            return (
+              <div
+                key={`${child.id}-${offset}`}
+                className="min-w-0 rounded-lg p-1"
+                style={{
+                  border: `1px solid ${
+                    offset === 0 ? theme.colors.primary : theme.colors.border
+                  }`,
+                  borderRadius: theme.shape.radius,
+                }}
+              >
+                {renderChild(child)}
+              </div>
+            );
+          })}
+      </div>
+    </div>
+  );
+}
+
 export function CorporateSectionLivePreview({
   block,
   theme,
@@ -1533,6 +2262,7 @@ export function CorporateSectionLivePreview({
 
   const meta = useMemo(
     () =>
+      getLibraryNodeMeta(block.type) ??
       ECOMMERCE_BLOCK_CATALOG.find((c) => c.type === block.type) ??
       CORPORATE_BLOCK_CATALOG.find((c) => c.type === block.type) ??
       CONTENT_BLOCK_CATALOG.find((c) => c.type === block.type) ??
@@ -1540,7 +2270,16 @@ export function CorporateSectionLivePreview({
     [block.type],
   );
 
+  const displayLabel =
+    block.type === "library-node"
+      ? block.libraryNodeName ?? "Нода"
+      : meta?.label ?? block.type;
+
   const modeLabel = useMemo(() => {
+    if (block.type === "library-node" || isLibraryNodeType(block.type)) {
+      return block.libraryNodeCategory ?? null;
+    }
+
     const ecomMode = ECOMMERCE_DISPLAY_MODES[
       block.type as keyof typeof ECOMMERCE_DISPLAY_MODES
     ]?.find((m) => m.id === block.displayMode)?.label;
@@ -1560,7 +2299,7 @@ export function CorporateSectionLivePreview({
       block.type as keyof typeof BLOCK_DISPLAY_MODES
     ]?.find((m) => m.id === block.displayMode)?.label;
     return landingMode ?? null;
-  }, [block.type, block.displayMode]);
+  }, [block.type, block.displayMode, block.libraryNodeCategory]);
 
   const stage = (
     <ScaledStageFrame device={device} theme={theme} watchKey={block}>
@@ -1580,7 +2319,7 @@ export function CorporateSectionLivePreview({
         <div className="flex min-w-0 items-center gap-1.5 flex-wrap">
           <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
           <span className="text-[11px] font-semibold text-white truncate">
-            {meta?.label ?? block.type}
+            {displayLabel}
           </span>
           {modeLabel && (
             <span className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-[9px] font-mono text-indigo-200">
@@ -1601,7 +2340,7 @@ export function CorporateSectionLivePreview({
       </div>
 
       <div className="p-2 bg-[radial-gradient(circle_at_top,rgba(99,102,241,0.12),transparent_65%)] flex justify-center">
-       <div
+        <div
           className={`overflow-hidden rounded-lg border border-white/15 shadow-lg ${
             device === "mobile" ? "w-[360px] max-w-full" : "w-full"
           }`}
@@ -1613,7 +2352,7 @@ export function CorporateSectionLivePreview({
       <PreviewZoomModal
         open={isZoomed}
         onClose={() => setIsZoomed(false)}
-        title={`${meta?.label ?? block.type} — Live Preview`}
+        title={`${displayLabel} — Live Preview`}
         themeName={theme.name}
         device={device}
         onDeviceChange={setDevice}
@@ -1630,6 +2369,8 @@ export function CorporateFullPagePreview({
   theme,
   density = "rich",
   skeletonConfig,
+  zoneLayouts,
+  deletedAreas,
   onSelectBlock,
   onMoveBlock,
   onRemoveBlock,
@@ -1639,6 +2380,8 @@ export function CorporateFullPagePreview({
   theme: ThemeMapping;
   density?: VisualDensity;
   skeletonConfig?: ActiveSkeletonConfig;
+  zoneLayouts?: Map<string, ZoneLayoutVariantId>;
+  deletedAreas?: Set<string>;
   onSelectBlock: (uid: string) => void;
   onMoveBlock: (uid: string, dir: "up" | "down") => void;
   onRemoveBlock: (uid: string) => void;
@@ -1649,6 +2392,7 @@ export function CorporateFullPagePreview({
   const catalogMap = useMemo(
     () =>
       new Map<string, { label: string }>([
+        ...LIBRARY_NODE_CATALOG.map((item) => [item.type, item] as const),
         ...LANDING_BLOCK_CATALOG.map((item) => [item.type, item] as const),
         ...CORPORATE_BLOCK_CATALOG.map((item) => [item.type, item] as const),
         ...CONTENT_BLOCK_CATALOG.map((item) => [item.type, item] as const),
@@ -1663,9 +2407,16 @@ export function CorporateFullPagePreview({
     [skeletonConfig],
   );
 
+  const effectiveLayouts =
+    zoneLayouts ?? new Map<string, ZoneLayoutVariantId>();
+  const effectiveDeleted = deletedAreas ?? new Set<string>();
+
   const renderBlockFrame = (block: CorporateBlueprintItem, index: number) => {
     const isSelected = block.uid === selectedBlockUid;
-    const meta = catalogMap.get(block.type);
+    const label =
+      block.type === "library-node"
+        ? block.libraryNodeName ?? "Нода"
+        : catalogMap.get(block.type)?.label ?? block.type;
     return (
       <div
         key={block.uid}
@@ -1690,7 +2441,7 @@ export function CorporateFullPagePreview({
         >
           <span className="pointer-events-auto inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-black/80 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm shadow">
             <span className="font-mono text-indigo-300">#{index + 1}</span>
-            <span>{meta?.label ?? block.type}</span>
+            <span>{label}</span>
           </span>
           <div
             className="pointer-events-auto flex items-center gap-1 rounded-md border border-white/15 bg-black/80 p-0.5 text-[11px] backdrop-blur-sm shadow"
@@ -1725,15 +2476,162 @@ export function CorporateFullPagePreview({
     );
   };
 
+  const renderAreaNodePreview = (
+    node: ZoneAreaNode,
+    items: Array<{ block: CorporateBlueprintItem; index: number }>,
+  ): React.ReactNode => {
+    if (node.children.length === 0) {
+      const slotItems = items.filter(
+        ({ block }) =>
+          resolveBlockSlot(block, effectiveLayouts, effectiveDeleted) ===
+          node.id,
+      );
+      if (slotItems.length === 0) {
+        return (
+          <div
+            key={node.id}
+            className="flex min-h-[84px] items-center justify-center rounded-lg border border-dashed p-3 text-center text-[11px]"
+            style={{
+              borderColor: theme.colors.border,
+              color: theme.colors.textMuted,
+            }}
+          >
+            {node.label} (пусто)
+          </div>
+        );
+      }
+      return (
+        <div
+          key={node.id}
+          className={`flex min-w-0 flex-col ${
+            node.isCompact ? "gap-1.5" : "gap-3"
+          }`}
+        >
+          {slotItems.map(({ block, index }) => renderBlockFrame(block, index))}
+        </div>
+      );
+    }
+
+    if (node.layoutId === "accordion") {
+      return (
+        <ZoneAccordionPreview
+          key={node.id}
+          node={node}
+          theme={theme}
+          renderChild={(child) => renderAreaNodePreview(child, items)}
+        />
+      );
+    }
+
+    if (node.containerKind === "carousel") {
+      return (
+        <ZoneCarouselPreview
+          key={node.id}
+          node={node}
+          theme={theme}
+          renderChild={(child) => renderAreaNodePreview(child, items)}
+        />
+      );
+    }
+
+    if (node.containerKind === "grid-2") {
+      return (
+        <div key={node.id} className="grid grid-cols-2 items-start gap-3">
+          {node.children.map((child) => renderAreaNodePreview(child, items))}
+        </div>
+      );
+    }
+
+    if (node.containerKind === "stack") {
+      return (
+        <div key={node.id} className="flex flex-col gap-3">
+          {node.children.map((child) => renderAreaNodePreview(child, items))}
+        </div>
+      );
+    }
+
+    return (
+      <div
+        key={node.id}
+        style={{
+          display: "grid",
+          gridTemplateColumns: node.children
+            .map((c) => `minmax(0, ${c.weight}fr)`)
+            .join(" "),
+          gap: "12px",
+          alignItems: "start",
+        }}
+      >
+        {node.children.map((child) => renderAreaNodePreview(child, items))}
+      </div>
+    );
+  };
+
+  const renderZoneItems = (
+    role: SkeletonZoneRole,
+    items: Array<{ block: CorporateBlueprintItem; index: number }>,
+  ) => {
+    if (effectiveDeleted.has(role)) return null;
+
+    if (device === "mobile") {
+      return items.map(({ block, index }) => renderBlockFrame(block, index));
+    }
+
+    const tree = buildZoneTree(
+      role,
+      role,
+      ZONE_LABELS[role],
+      effectiveLayouts,
+      effectiveDeleted,
+    );
+
+    if (!tree || tree.children.length === 0) {
+      return items.map(({ block, index }) => renderBlockFrame(block, index));
+    }
+
+    return <div className="px-4 py-3">{renderAreaNodePreview(tree, items)}</div>;
+  };
+
+  const renderSequentialByZone = (
+    entries: Array<{ block: CorporateBlueprintItem; index: number }>,
+  ) => {
+    const groups: Array<{
+      role: SkeletonZoneRole;
+      items: Array<{ block: CorporateBlueprintItem; index: number }>;
+    }> = [];
+
+    for (const entry of entries) {
+      const role = entry.block.zoneRole ?? "main";
+      const last = groups[groups.length - 1];
+      if (last && last.role === role) {
+        last.items.push(entry);
+      } else {
+        groups.push({ role, items: [entry] });
+      }
+    }
+
+    return groups.map((group, idx) => (
+      <React.Fragment key={`${group.role}-${idx}`}>
+        {renderZoneItems(group.role, group.items)}
+      </React.Fragment>
+    ));
+  };
+
   const renderStageBody = () => {
+    const visibleBlueprint = blueprint
+      .map((block, index) => ({ block, index }))
+      .filter(({ block }) => !effectiveDeleted.has(block.zoneRole ?? "main"));
+
     const canUseMultiCol =
       device === "desktop" &&
       activeSkeleton &&
       skeletonConfig &&
-      activeSkeleton.wireframe.columns.length >= 2;
+      activeSkeleton.wireframe.columns.filter(
+        (c) => !effectiveDeleted.has(c.role),
+      ).length >= 2;
 
     if (!canUseMultiCol) {
-      return blueprint.map((block, index) => renderBlockFrame(block, index));
+      return renderSequentialByZone(visibleBlueprint);
     }
 
     const colRoles = new Set(["sidebar-left", "main", "sidebar-right"]);
@@ -1751,7 +2649,7 @@ export function CorporateFullPagePreview({
       [];
     let seenCol = false;
 
-    blueprint.forEach((block, index) => {
+    visibleBlueprint.forEach(({ block, index }) => {
       const role = block.zoneRole;
       if (role && colRoles.has(role)) {
         seenCol = true;
@@ -1776,11 +2674,11 @@ export function CorporateFullPagePreview({
     });
 
     const activeCols = activeSkeleton.wireframe.columns.filter(
-      (c) => buckets[c.role].length > 0,
+      (c) => !effectiveDeleted.has(c.role) && buckets[c.role].length > 0,
     );
 
     if (activeCols.length < 2) {
-      return blueprint.map((block, index) => renderBlockFrame(block, index));
+      return renderSequentialByZone(visibleBlueprint);
     }
 
     const hasNarrowSidebar = activeCols.some(
@@ -1807,7 +2705,7 @@ export function CorporateFullPagePreview({
 
     return (
       <>
-        {beforeCols.map(({ block, index }) => renderBlockFrame(block, index))}
+        {renderSequentialByZone(beforeCols)}
         <div
           style={{
             display: "grid",
@@ -1827,13 +2725,11 @@ export function CorporateFullPagePreview({
                 gap: "14px",
               }}
             >
-              {buckets[col.role].map(({ block, index }) =>
-                renderBlockFrame(block, index),
-              )}
+              {renderZoneItems(col.role, buckets[col.role])}
             </div>
           ))}
         </div>
-        {afterCols.map(({ block, index }) => renderBlockFrame(block, index))}
+        {renderSequentialByZone(afterCols)}
       </>
     );
   };
@@ -1846,7 +2742,7 @@ export function CorporateFullPagePreview({
       initialInnerHeight={400}
       minScale={0.2}
       minHeight={120}
-      watchKey={[blueprint, skeletonConfig]}
+      watchKey={[blueprint, skeletonConfig, zoneLayouts, deletedAreas]}
     >
       {renderStageBody()}
     </ScaledStageFrame>
@@ -1897,7 +2793,7 @@ export function CorporateFullPagePreview({
             </p>
           </div>
         ) : (
-         <div
+          <div
             className={`overflow-hidden rounded-xl border border-white/15 shadow-2xl ${
               device === "mobile" ? "w-[360px] max-w-full" : "w-full"
             }`}

@@ -72,6 +72,14 @@ function getLayoutLabel(
 }
 
 function getBlockMetaLabel(item: CorporateBlueprintItem): string {
+  if (item.type === "library-node") {
+    return (
+      item.libraryNodeCategory ??
+      item.libraryNodePath ??
+      "Нода библиотеки"
+    );
+  }
+
   if (item.type === "header") {
     const mode = item.headerOptions?.layoutMode;
     const parts: string[] = [mode === "two-row" ? "2 ряда (Topbar)" : "1 ряд"];
@@ -424,6 +432,7 @@ export function LandingBlueprintMap({
               hoverTarget?.uid === item.uid && hoverTarget.position === "after";
             const hasNote = Boolean(item.customNote?.trim());
             const metaLabel = getBlockMetaLabel(item);
+            const isLibraryNode = item.type === "library-node";
             const isEcomBlock = isNativeEcommerceBlockType(item.type);
             const isContentBlock = isNativeContentBlockType(item.type);
             const isCorpContent =
@@ -431,9 +440,14 @@ export function LandingBlueprintMap({
               item.type !== "header" &&
               item.type !== "footer";
             const isLandingContent =
+              !isLibraryNode &&
               !isEcomBlock &&
               !isContentBlock &&
               !isNativeCorporateBlockType(item.type);
+
+            const displayTitle = isLibraryNode
+              ? item.libraryNodeName ?? "Нода"
+              : meta?.label ?? item.type;
 
             const showZoneBadge =
               item.zoneRole === "sidebar-left" ||
@@ -501,9 +515,13 @@ export function LandingBlueprintMap({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1">
                     <span className="truncate text-[12px] font-medium text-white">
-                      {meta?.label ?? item.type}
+                      {displayTitle}
                     </span>
-                    {isEcomBlock ? (
+                    {isLibraryNode ? (
+                      <span className="shrink-0 rounded border border-cyan-400/35 bg-cyan-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-cyan-200">
+                        Node
+                      </span>
+                    ) : isEcomBlock ? (
                       <span className="shrink-0 rounded border border-indigo-400/35 bg-indigo-500/15 px-1 py-0.5 text-[9px] font-medium leading-none text-indigo-200">
                         Ecom
                       </span>

@@ -66,7 +66,7 @@ export function Phase2ThemePicker({
   if (!view) {
     return (
       <div className="text-center text-xs text-slate-400">
-        Каркас не выбран
+        Скелетон не выбран
       </div>
     );
   }
@@ -81,7 +81,7 @@ export function Phase2ThemePicker({
           Выберите тематику
         </h2>
         <p className="text-[12px] text-slate-400">
-          Наведите на тему — зоны каркаса подскажут содержимое.
+          Наведите на тему — зоны скелетона подскажут содержимое.
         </p>
       </div>
 

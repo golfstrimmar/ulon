@@ -31,7 +31,7 @@ function getTopicPresets(topicId: ArchetypeId): TopicPresetChip[] {
   }
 }
 
-interface Phase5GenerateProps {
+interface Phase6GenerateProps {
   topicId: ArchetypeId;
   blueprintLength: number;
 
@@ -66,10 +66,9 @@ interface Phase5GenerateProps {
   error: string | null;
 
   onGenerate: () => void | Promise<void>;
-  onBack: () => void;
 }
 
-export function Phase5Generate({
+export function Phase6Generate({
   topicId,
   blueprintLength,
   prompt,
@@ -100,8 +99,7 @@ export function Phase5Generate({
   totalCount,
   error,
   onGenerate,
-  onBack,
-}: Phase5GenerateProps) {
+}: Phase6GenerateProps) {
   const topicPresets = useMemo(() => getTopicPresets(topicId), [topicId]);
 
   const activeTopicChip = useMemo(() => {
@@ -128,24 +126,14 @@ export function Phase5Generate({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-white">
-            Бриф и запуск генерации
-          </h2>
-          <p className="text-[12px] text-slate-400">
-            Опишите проект и настройте стиль. Каркас и секции уже собраны —
-            можно генерировать страницу на канвасе.
-          </p>
-        </div>
-        <button
-          type="button"
-          disabled={loading}
-          onClick={onBack}
-          className="cursor-pointer rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 disabled:opacity-40"
-        >
-          ← Назад
-        </button>
+      <div>
+        <h2 className="text-lg font-semibold text-white">
+          Бриф и запуск генерации
+        </h2>
+        <p className="text-[12px] text-slate-400">
+          Опишите проект и настройте стиль. Скелетон и секции уже собраны —
+          можно генерировать страницу на канвасе.
+        </p>
       </div>
 
       <SiteBriefSection
