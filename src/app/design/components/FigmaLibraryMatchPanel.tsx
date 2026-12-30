@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   SparklesIcon,
   PuzzlePieceIcon,
@@ -128,6 +129,7 @@ function buildDonorsFromVisionModule(
 export function FigmaLibraryMatchPanel({
   parsedJson,
 }: FigmaLibraryMatchPanelProps) {
+  const router = useRouter();
   const sections = useMemo(
     () => extractSectionsForAiMatching(parsedJson),
     [parsedJson],
@@ -336,6 +338,7 @@ export function FigmaLibraryMatchPanel({
       setStatusMessage(
         `Секция "${pool.sectionName}" собрана (custom-групп: ${composed.stats?.customGroupsCount ?? 0}, библиотека: ${libs}) и добавлена в Plaza!${fallbackNote}`,
       );
+      router.push("/plaza");
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Ошибка 3-этапного конвейера",
@@ -472,7 +475,7 @@ export function FigmaLibraryMatchPanel({
                   onChange={(e) => setCoreOnly(e.target.checked)}
                   className="accent-emerald-500"
                 />
-                <span>Ядро (ul-li-ul, soc, menu-horisontal)</span>
+                <span>Ядро (ul-li-ul, soc, menu-horisontal, cards-grid)</span>
               </label>
 
               <button

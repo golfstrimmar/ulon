@@ -38,6 +38,7 @@ export interface HydrateWireframeLibraryParams {
   templateId: string;
   slotBindings: AiSlotBinding[];
   donorsById: Record<string, FigmaDonorSnapshot>;
+  gridColumns?: number;
   activeDonorId?: string;
   containerBoxStyle?: string;
 }
@@ -652,6 +653,91 @@ function hydrateUlLiUl(
   });
 }
 
+function hydrateCardsGrid(
+  visualRoot: HtmlNode,
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+  containerBoxStyle?: string,
+  gridColumns?: number,
+) {
+  graftBoxStyleToNode(visualRoot, containerBoxStyle);
+
+  const ulNode =
+    (visualRoot.tag || "").toLowerCase() === "ul"
+      ? visualRoot
+      : findNodeByTag([visualRoot], "ul");
+  if (!ulNode) return;
+
+  const tplLi = ulNode.children?.[0];
+  if (!tplLi) return;
+
+  const cardNodeLists: FigmaDonorSnapshot[][] = [];
+  for (let i = 0; i < 40; i++) {
+    const list = getSlotDonors(slotBindings, donorsById, `card_${i}_nodes`);
+    if (list.length === 0) {
+      if (i > 0) break;
+      continue;
+    }
+    cardNodeLists.push(list);
+  }
+
+  if (cardNodeLists.length === 0) return;
+
+  if (gridColumns && gridColumns >= 1 && gridColumns <= 6) {
+    const colsCss =
+      gridColumns === 1
+        ? "grid-template-columns: minmax(0, 1fr);"
+        : `grid-template-columns: repeat(${gridColumns}, minmax(0, 1fr)); @media (max-width: 768px) { grid-template-columns: minmax(0, 1fr); }`;
+    ulNode.style = mergeInlineStyleWithNested(ulNode.style, colsCss);
+  }
+
+  // Создаём по одному пустому li-слоту на каждую карточку;
+  // при сборке через composeFigmaSectionAction внутрь li монтируются живые Figma-ноды карточки.
+  ulNode.children = cardNodeLists.map((donors) => {
+    const li = cloneNodes([tplLi])[0];
+    const fallbackChildren: HtmlNode[] = [];
+
+    for (const d of donors) {
+      if (d.role === "image" && d.src) {
+        fallbackChildren.push({
+          tag: "img",
+          text: "",
+          class: "",
+          style: "width: 100%; height: auto; object-fit: cover; display: block;",
+          attributes: { src: d.src, alt: d.alt || "Card image" },
+          children: [],
+        });
+      } else if (d.role === "svg" && d.svgNode) {
+        fallbackChildren.push({
+          tag: "i",
+          text: "",
+          class: "svg-node-wrapper",
+          style: `display: inline-flex; width: ${Math.max(16, Math.round(d.w || 24))}px; height: ${Math.max(16, Math.round(d.h || 24))}px;`,
+          attributes: {},
+          children: [cloneNodes([d.svgNode])[0]],
+        });
+      } else if (d.text?.trim()) {
+        const tag = LEAF_TEXT_TAGS.has((d.tag || "").toLowerCase())
+          ? d.tag.toLowerCase()
+          : "p";
+        const node: HtmlNode = {
+          tag,
+          text: d.text,
+          class: "",
+          style: "margin: 0;",
+          attributes: {},
+          children: [],
+        };
+        graftTextDonorToNode(node, d);
+        fallbackChildren.push(node);
+      }
+    }
+
+    li.children = fallbackChildren;
+    return li;
+  });
+}
+
 function hydrateSlider(
   visualRoot: HtmlNode,
   slotBindings: AiSlotBinding[],
@@ -1085,6 +1171,14 @@ export async function hydrateLibraryTemplateInternal(
           params.slotBindings,
           params.donorsById,
           params.containerBoxStyle,
+        );
+      } else if (id === "cards/cards-grid") {
+        hydrateCardsGrid(
+          visualRoot,
+          params.slotBindings,
+          params.donorsById,
+          params.containerBoxStyle,
+          params.gridColumns,
         );
       } else if (id.startsWith("galleryes/") || id === "cards/cards-more") {
         hydrateCardsOrGallery(

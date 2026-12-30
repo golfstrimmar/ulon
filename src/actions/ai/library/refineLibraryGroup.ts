@@ -19,6 +19,7 @@ export interface RefineLibraryGroupResult {
   valid: boolean;
   slotBindings: AiSlotBinding[];
   activeDonorId?: string;
+  gridColumns?: number;
   summary: string;
 }
 
@@ -294,6 +295,109 @@ ${JSON.stringify(textNodes)}
       slotBindings: [{ slot: "menu_items", donorIds: effective }],
       activeDonorId: activeId,
       summary: `${effective.length} пунктов меню`,
+    };
+  }
+
+  // ─── 3b. cards/cards-grid: сетка карточек (колонки + группировка нод по карточкам) ───
+  if (templateId === "cards/cards-grid") {
+    if (groupNodes.length < 4) {
+      return {
+        valid: false,
+        slotBindings: [],
+        summary: "Откат cards-grid: слишком мало нод для сетки карточек",
+      };
+    }
+
+    const prompt = `
+You are refining a repeating grid/row of cards ("cards/cards-grid").
+Below are candidate Figma nodes (with relative x, y, w, h, tag, role, fontClass, text).
+1. Determine "columnsCount" (integer 1..6): how many cards sit side-by-side in one horizontal row visually.
+2. Group ONLY the nodes belonging to the repeating cards into "cards" ordered in reading order (top-to-bottom, left-to-right). Exclude any unrelated section heading/subtitle or standalone CTA outside the cards.
+For each card return "donorIds": ALL exact Figma node IDs that belong inside that card (images, icons, badges, titles, descriptions, prices, buttons, card background shapes — everything inside that card).
+Use ONLY exact IDs from the provided nodes. Each node ID may appear in at most one card.
+
+Nodes:
+${JSON.stringify(groupNodes)}
+`;
+
+    const body = {
+      contents: [
+        { role: "user", parts: buildUserParts(prompt, previewImagePart) },
+      ],
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.1,
+        responseSchema: {
+          type: "OBJECT",
+          properties: {
+            columnsCount: { type: "INTEGER" },
+            cards: {
+              type: "ARRAY",
+              items: {
+                type: "OBJECT",
+                properties: {
+                  donorIds: {
+                    type: "ARRAY",
+                    items: { type: "STRING" },
+                  },
+                },
+                required: ["donorIds"],
+              },
+            },
+          },
+          required: ["columnsCount", "cards"],
+        },
+      },
+    };
+
+    const { data } = await callGeminiJson<{
+      columnsCount?: number;
+      cards?: Array<{ donorIds: string[] }>;
+    }>({
+      apiKey,
+      body,
+      timeoutMs: 22000,
+      validate: (res) => Array.isArray(res.cards),
+    });
+
+    const used = new Set<string>();
+    const cards = (data?.cards || [])
+      .map((c) => {
+        const ids: string[] = [];
+        for (const raw of c.donorIds || []) {
+          if (raw && validIds.has(raw) && !used.has(raw)) {
+            used.add(raw);
+            ids.push(raw);
+          }
+        }
+        return ids;
+      })
+      .filter((ids) => ids.length >= 2);
+
+    if (cards.length < 2) {
+      return {
+        valid: false,
+        slotBindings: [],
+        summary: "Откат cards-grid: найдено меньше 2 карточек",
+      };
+    }
+
+    const slotBindings: AiSlotBinding[] = cards.map((ids, idx) => ({
+      slot: `card_${idx}_nodes`,
+      donorIds: ids,
+    }));
+
+    const rawCols = Number(data?.columnsCount);
+    const gridColumns =
+      Number.isFinite(rawCols) && rawCols >= 1 && rawCols <= 6
+        ? Math.round(rawCols)
+        : Math.min(4, cards.length);
+
+    return {
+      valid: true,
+      slotBindings,
+      gridColumns,
+      summary: `${cards.length} карточек (${gridColumns} кол.)`,
     };
   }
 

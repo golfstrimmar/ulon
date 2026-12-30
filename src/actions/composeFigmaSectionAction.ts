@@ -379,6 +379,7 @@ export async function composeFigmaSectionAction(
           templateId: tplId,
           slotBindings: bindings,
           donorsById: scopedDonors,
+          gridColumns: group.gridColumns,
           activeDonorId: group.activeDonorId || undefined,
           containerBoxStyle: enclosingBox?.style,
         });
@@ -389,6 +390,230 @@ export async function composeFigmaSectionAction(
           const visualNodes = hydrated.nodes.filter(
             (n) => (n.tag || "").toLowerCase() !== "script",
           );
+
+          // Для cards/cards-grid заполняем каждую пустую <li>-оболочку живыми Figma-нодами этой карточки
+          if (tplId === "cards/cards-grid") {
+            const cardBindings = bindings.filter((b) =>
+              /^card_\d+_nodes$/.test(b.slot),
+            );
+            const ulRoot = visualNodes.find(
+              (n) => (n.tag || "").toLowerCase() === "ul",
+            );
+            if (
+              ulRoot &&
+              Array.isArray(ulRoot.children) &&
+              cardBindings.length > 0
+            ) {
+              const cardBBoxes: BBox[] = [];
+
+              ulRoot.children = ulRoot.children.map((liNode, idx) => {
+                if (typeof liNode === "string") return liNode;
+                const donorIds = cardBindings[idx]?.donorIds || [];
+                const rawCardNodes = donorIds
+                  .map((id) => donorsById[id])
+                  .filter((n): n is NonNullable<typeof n> => Boolean(n));
+                if (rawCardNodes.length === 0) return liNode;
+
+                const contentList: Array<{ node: HtmlNode; bbox: BBox | null }> =
+                  [];
+                const bgCandidates: Array<{ node: HtmlNode; bbox: BBox }> = [];
+
+                for (const leaf of rawCardNodes) {
+                  const b = getNodeBBox(leaf);
+                  if (
+                    isEmptyVisualBoxDonor(leaf) &&
+                    b &&
+                    rawCardNodes.length > 1
+                  ) {
+                    bgCandidates.push({ node: leaf, bbox: b });
+                  } else {
+                    contentList.push({ node: leaf, bbox: b });
+                  }
+                }
+
+                const contentBoxes = contentList
+                  .map((c) => c.bbox)
+                  .filter((b): b is BBox => b !== null);
+                const contentUnion = unionBBoxes(contentBoxes);
+
+                let cardBgStyle = "";
+                let cardOuterBox: BBox | null = null;
+                for (const bg of bgCandidates) {
+                  if (
+                    contentUnion &&
+                    contentUnion.x >= bg.bbox.x - 6 &&
+                    contentUnion.y >= bg.bbox.y - 6 &&
+                    contentUnion.x + contentUnion.w <=
+                      bg.bbox.x + bg.bbox.w + 6 &&
+                    contentUnion.y + contentUnion.h <= bg.bbox.y + bg.bbox.h + 6
+                  ) {
+                    cardBgStyle = bg.node.style || "";
+                    cardOuterBox = bg.bbox;
+                  } else {
+                    contentList.push({ node: bg.node, bbox: bg.bbox });
+                  }
+                }
+
+                const enclosing = findEnclosingContainerBox(contentUnion);
+                if (!cardOuterBox && enclosing) {
+                  cardBgStyle = enclosing.style;
+                  cardOuterBox = {
+                    x: enclosing.x,
+                    y: enclosing.y,
+                    w: enclosing.width,
+                    h: enclosing.height,
+                  };
+                }
+
+                const effectiveCardBox = cardOuterBox || contentUnion;
+                if (effectiveCardBox) {
+                  cardBBoxes.push(effectiveCardBox);
+                }
+
+                // Группируем элементы внутри карточки в горизонтальные полосы по Y
+                const sorted = [...contentList].sort((a, b) => {
+                  if (!a.bbox || !b.bbox) return 0;
+                  const dy = a.bbox.y - b.bbox.y;
+                  return Math.abs(dy) > 8 ? dy : a.bbox.x - b.bbox.x;
+                });
+
+                const bands: Array<{
+                  minY: number;
+                  maxY: number;
+                  items: Array<{ node: HtmlNode; bbox: BBox | null }>;
+                }> = [];
+
+                for (const item of sorted) {
+                  if (!item.bbox) {
+                    bands.push({ minY: 0, maxY: 0, items: [item] });
+                    continue;
+                  }
+                  const nTop = item.bbox.y;
+                  const nBottom = item.bbox.y + Math.max(1, item.bbox.h);
+                  const match = bands.find((b) => {
+                    if (b.maxY === 0 && b.minY === 0) return false;
+                    const overlap =
+                      Math.min(b.maxY, nBottom) - Math.max(b.minY, nTop);
+                    return overlap > -4 || Math.abs(b.minY - nTop) <= 8;
+                  });
+                  if (match) {
+                    match.items.push(item);
+                    match.minY = Math.min(match.minY, nTop);
+                    match.maxY = Math.max(match.maxY, nBottom);
+                  } else {
+                    bands.push({ minY: nTop, maxY: nBottom, items: [item] });
+                  }
+                }
+
+                const bandBoxes: BBox[] = [];
+                const liChildren: HtmlNode[] = bands.map((band) => {
+                  band.items.sort(
+                    (a, b) => (a.bbox?.x ?? 0) - (b.bbox?.x ?? 0),
+                  );
+                  const itemBoxes = band.items
+                    .map((i) => i.bbox)
+                    .filter((b): b is BBox => b !== null);
+                  const bandUnion = unionBBoxes(itemBoxes);
+                  if (bandUnion) bandBoxes.push(bandUnion);
+
+                  if (band.items.length === 1) {
+                    return band.items[0].node;
+                  }
+
+                  const { gapCss, justifyCss, alignCss } = computeRowColGaps(
+                    itemBoxes,
+                    "row",
+                  );
+                  return {
+                    tag: "div",
+                    text: "",
+                    class: "cards-grid__row",
+                    style: `display: flex; flex-direction: row; flex-wrap: wrap; width: 100%; ${gapCss} ${justifyCss} ${alignCss} box-sizing: border-box;`,
+                    attributes: {},
+                    children: band.items.map((i) => i.node),
+                  };
+                });
+
+                const { gapCss, alignCss } = computeRowColGaps(
+                  bandBoxes,
+                  "column",
+                );
+                const padCss =
+                  cardOuterBox && contentUnion
+                    ? computePadding(cardOuterBox, contentUnion)
+                    : "";
+                const liPatch = [
+                  cardBgStyle,
+                  gapCss,
+                  alignCss,
+                  padCss ? `padding: ${padCss};` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+
+                return {
+                  ...liNode,
+                  style: liPatch
+                    ? mergeInlineStyleWithNested(liNode.style, liPatch)
+                    : liNode.style,
+                  children: liChildren,
+                };
+              });
+
+              // Вычисляем реальные row-gap и column-gap сетки по координатам карточек в Figma
+              if (cardBBoxes.length >= 2) {
+                const sortedByY = [...cardBBoxes].sort((a, b) => a.y - b.y);
+                const rows: BBox[][] = [];
+                for (const cb of sortedByY) {
+                  const row = rows.find((r) => {
+                    const top = r[0].y;
+                    const bottom = r[0].y + r[0].h;
+                    const overlap = Math.min(bottom, cb.y + cb.h) - Math.max(top, cb.y);
+                    return overlap > 10 || Math.abs(top - cb.y) <= 20;
+                  });
+                  if (row) row.push(cb);
+                  else rows.push([cb]);
+                }
+
+                const colGaps: number[] = [];
+                for (const r of rows) {
+                  if (r.length < 2) continue;
+                  r.sort((a, b) => a.x - b.x);
+                  for (let i = 1; i < r.length; i++) {
+                    const g = Math.round(r[i].x - (r[i - 1].x + r[i - 1].w));
+                    if (g >= 0 && g <= 160) colGaps.push(g);
+                  }
+                }
+
+                const rowGaps: number[] = [];
+                if (rows.length >= 2) {
+                  const rowBounds = rows.map((r) => ({
+                    minY: Math.min(...r.map((b) => b.y)),
+                    maxY: Math.max(...r.map((b) => b.y + b.h)),
+                  }));
+                  for (let i = 1; i < rowBounds.length; i++) {
+                    const g = Math.round(rowBounds[i].minY - rowBounds[i - 1].maxY);
+                    if (g >= 0 && g <= 160) rowGaps.push(g);
+                  }
+                }
+
+                const colGap =
+                  colGaps.length > 0
+                    ? Math.round(colGaps.reduce((s, v) => s + v, 0) / colGaps.length)
+                    : 24;
+                const rowGap =
+                  rowGaps.length > 0
+                    ? Math.round(rowGaps.reduce((s, v) => s + v, 0) / rowGaps.length)
+                    : colGap;
+
+                ulRoot.style = mergeInlineStyleWithNested(
+                  ulRoot.style,
+                  `gap: ${rowGap}px ${colGap}px;`,
+                );
+              }
+            }
+          }
+
           return { nodes: visualNodes, bbox: union };
         }
       }

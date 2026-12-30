@@ -34,10 +34,22 @@ export const CORE_LIBRARY_PATTERN_IDS = [
   "features/ul-li-ul",
   "features/soc",
   "features/menu-horisontal",
+  "cards/cards-grid",
 ] as const;
 
 export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
-  // ─── Header & Navigation & Directory Lists ───
+  {
+    id: "cards/cards-grid",
+    category: "card",
+    contexts: ["auto", "gallery"],
+    visualCues:
+      "Row or 2D grid of 2+ repeating composite cards (each card has 2+ distinct parts such as image/icon + title + description, or title + description + button, with matching typography/sizes/boxes). Do NOT use for plain link lists (ul-li-ul, menu-horisontal) or icon-only strips (soc).",
+    expectedParts: [
+      "2+ cards in a horizontal row or 2D grid",
+      "each card has repeating title + description (optionally image/icon/button)",
+    ],
+    slots: ["images", "titles", "descriptions", "actions"],
+  },
   {
     id: "features/header-menu",
     category: "header",

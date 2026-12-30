@@ -52,6 +52,7 @@ export interface AiLayoutGroup {
   libraryConfidence?: "high" | "medium" | "none";
   /** Привязка входных donorIds к слотам библиотечного шаблона */
   slotBindings?: AiSlotBinding[];
+  gridColumns?: number;
   activeDonorId?: string;
   childDonorIds: string[];
 }
@@ -137,7 +138,8 @@ RULES:
    - "search-small": standalone magnifying glass icon with NO elongated input box. Wrap it in its OWN "div" with componentPreset "search-small".
 8. Internal Library Matching ("libraryTemplateId", "libraryConfidence"):
    - Compare the visual preview image AND the node structure against the provided LIBRARY_CANDIDATES list.
-   - Set "libraryTemplateId" to the matching template ID on the exact container group (e.g. a multi-column link directory "features/ul-li-ul", a social icon row "features/soc", or a horizontal link bar "features/menu-horisontal") ONLY when both visual appearance and expected parts genuinely match.
+   - Set "libraryTemplateId" to the matching template ID on the exact container group (e.g. a multi-column link directory "features/ul-li-ul", a social icon row "features/soc", a horizontal link bar "features/menu-horisontal", or a repeating row/2D grid of composite cards "cards/cards-grid") ONLY when both visual appearance and expected parts genuinely match.
+   - For "cards/cards-grid": look for 2+ repeating composite cards (each card has 2+ distinct parts such as image/icon + title + description, or title + description + button, with matching typography/sizes/boxes). Do NOT include section headings above the grid inside the cards-grid group.
    - Set "libraryConfidence" to "high" (unmistakable visual + structural match) or "medium" (strong structural match with minor differences).
    - If no template fits cleanly (for example, standalone logo, copyright text, single phone/email link, divider), set "libraryTemplateId": "none", "libraryConfidence": "none" — NEVER force a template onto standalone single nodes.
    - Do NOT compute detailed slotBindings on this step (a dedicated refinement pass will map slots after grouping). Keep all input donor IDs assigned in "childDonorIds" according to rule 2.
@@ -586,6 +588,10 @@ ${JSON.stringify(params.nodes)}
                 (n.role === "text" || n.role === "action") &&
                 Boolean((n.text || "").trim()),
             );
+          } else if (tplId === "cards/cards-grid") {
+            groupNodes = params.nodes.filter(
+              (n) => !claimedByLibraries.has(n.id),
+            );
           }
           recoveredFromPool = groupNodes.length > 0;
         }
@@ -613,6 +619,9 @@ ${JSON.stringify(params.nodes)}
 
         if (refined.valid) {
           group.slotBindings = refined.slotBindings;
+          if (refined.gridColumns !== undefined) {
+            group.gridColumns = refined.gridColumns;
+          }
           if (refined.activeDonorId !== undefined) {
             group.activeDonorId = refined.activeDonorId;
           }
@@ -647,6 +656,7 @@ ${JSON.stringify(params.nodes)}
       // уточняем последовательно по приоритету, чтобы не конфликтовать за одни и те же ноды
       const RECOVERY_PRIORITY: Record<string, number> = {
         "features/ul-li-ul": 1,
+        "cards/cards-grid": 1,
         "features/soc": 2,
         soc: 2,
         "features/menu-horisontal": 3,
