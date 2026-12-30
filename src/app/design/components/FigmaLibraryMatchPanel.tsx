@@ -22,28 +22,69 @@ interface FigmaLibraryMatchPanelProps {
   parsedJson?: unknown;
 }
 
-const LIBRARY_TEMPLATE_OPTIONS = [
+interface LibraryTemplateOption {
+  id: string;
+  label: string;
+  title: string;
+  group: "Общие" | "Для шапки";
+}
+
+const LIBRARY_TEMPLATE_OPTIONS: readonly LibraryTemplateOption[] = [
   {
     id: "features/ul-li-ul",
     label: "ul-li-ul",
     title: "Многоколоночный каталог ссылок",
+    group: "Общие",
   },
   {
     id: "features/soc",
     label: "soc",
     title: "Ряд иконок соцсетей",
+    group: "Общие",
   },
   {
     id: "features/menu-horisontal",
     label: "menu-horisontal",
     title: "Горизонтальное меню / ссылки",
+    group: "Общие",
   },
   {
     id: "cards/cards-grid",
     label: "cards-grid",
     title: "Сетка или ряд карточек",
+    group: "Общие",
   },
-] as const;
+  {
+    id: "sections/accordion",
+    label: "accordion",
+    title: "Аккордеон / FAQ",
+    group: "Общие",
+  },
+  {
+    id: "sections/tabs",
+    label: "tabs",
+    title: "Горизонтальные вкладки (табы)",
+    group: "Общие",
+  },
+  {
+    id: "features/header-menu",
+    label: "header-menu",
+    title: "Меню шапки + встроенный мобильный бургер",
+    group: "Для шапки",
+  },
+  {
+    id: "inputs/search-f",
+    label: "search-f",
+    title: "Поле поиска с кнопкой",
+    group: "Для шапки",
+  },
+  {
+    id: "inputs/search-small",
+    label: "search-small",
+    title: "Иконка поиска с выпадающим инпутом",
+    group: "Для шапки",
+  },
+];
 
 export function FigmaLibraryMatchPanel({
   parsedJson,
@@ -331,7 +372,7 @@ export function FigmaLibraryMatchPanel({
                 </button>
 
                 {isTemplatesOpen && (
-                  <div className="absolute right-0 top-full mt-1.5 z-30 w-72 rounded-xl border border-zinc-700 bg-zinc-950 p-2 shadow-xl shadow-black/60 flex flex-col gap-1.5">
+                  <div className="absolute right-0 top-full mt-1.5 z-30 w-80 max-h-96 overflow-y-auto rounded-xl border border-zinc-700 bg-zinc-950 p-2 shadow-xl shadow-black/60 flex flex-col gap-1.5">
                     <div className="flex items-center justify-between px-2 py-1 border-b border-zinc-800/80">
                       <span className="text-[11px] font-medium text-zinc-300">
                         Сверка с библиотекой
@@ -359,36 +400,43 @@ export function FigmaLibraryMatchPanel({
                       )}
                     </div>
 
-                    <div className="flex flex-col gap-1">
-                      {LIBRARY_TEMPLATE_OPTIONS.map((tpl) => {
-                        const checked = selectedTemplates.includes(tpl.id);
-                        return (
-                          <label
-                            key={tpl.id}
-                            className={`flex items-start gap-2.5 px-2.5 py-2 rounded-lg border cursor-pointer select-none transition ${
-                              checked
-                                ? "bg-emerald-950/50 border-emerald-600/60 text-emerald-100"
-                                : "bg-zinc-900/60 border-zinc-800/80 text-zinc-300 hover:bg-zinc-900 hover:border-zinc-700"
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => toggleTemplate(tpl.id)}
-                              className="mt-0.5 accent-emerald-500 shrink-0"
-                            />
-                            <div className="flex flex-col min-w-0">
-                              <span className="font-mono text-xs font-medium">
-                                {tpl.label}
-                              </span>
-                              <span className="text-[11px] text-zinc-400 leading-tight">
-                                {tpl.title}
-                              </span>
-                            </div>
-                          </label>
-                        );
-                      })}
-                    </div>
+                    {(["Общие", "Для шапки"] as const).map((groupName) => (
+                      <div key={groupName} className="flex flex-col gap-1">
+                        <span className="px-2 pt-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                          {groupName}
+                        </span>
+                        {LIBRARY_TEMPLATE_OPTIONS.filter(
+                          (tpl) => tpl.group === groupName,
+                        ).map((tpl) => {
+                          const checked = selectedTemplates.includes(tpl.id);
+                          return (
+                            <label
+                              key={tpl.id}
+                              className={`flex items-start gap-2.5 px-2.5 py-2 rounded-lg border cursor-pointer select-none transition ${
+                                checked
+                                  ? "bg-emerald-950/50 border-emerald-600/60 text-emerald-100"
+                                  : "bg-zinc-900/60 border-zinc-800/80 text-zinc-300 hover:bg-zinc-900 hover:border-zinc-700"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleTemplate(tpl.id)}
+                                className="mt-0.5 accent-emerald-500 shrink-0"
+                              />
+                              <div className="flex flex-col min-w-0">
+                                <span className="font-mono text-xs font-medium">
+                                  {tpl.label}
+                                </span>
+                                <span className="text-[11px] text-zinc-400 leading-tight">
+                                  {tpl.title}
+                                </span>
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>

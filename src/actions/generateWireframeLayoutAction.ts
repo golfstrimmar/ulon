@@ -127,14 +127,36 @@ function buildSystemPrompt(allowedTemplates: Set<string>): string {
   if (allowedTemplates.has("features/menu-horisontal")) {
     examples.push('a horizontal link bar "features/menu-horisontal"');
   }
+  if (allowedTemplates.has("features/header-menu")) {
+    examples.push('a header navigation bar "features/header-menu"');
+  }
   if (allowedTemplates.has("cards/cards-grid")) {
     examples.push('a repeating row/2D grid of composite cards "cards/cards-grid"');
+  }
+  if (allowedTemplates.has("sections/accordion")) {
+    examples.push('an FAQ accordion "sections/accordion"');
+  }
+  if (allowedTemplates.has("sections/tabs")) {
+    examples.push('horizontal tabs "sections/tabs"');
+  }
+  if (allowedTemplates.has("inputs/search-f")) {
+    examples.push('a search input bar "inputs/search-f"');
+  }
+  if (allowedTemplates.has("inputs/search-small")) {
+    examples.push('a compact search trigger "inputs/search-small"');
   }
   const examplesNote =
     examples.length > 0 ? ` (e.g. ${examples.join(", ")})` : "";
 
   const cardsGridRule = allowedTemplates.has("cards/cards-grid")
     ? `\n   - For "cards/cards-grid": look for 2+ repeating composite cards (each card has 2+ distinct parts such as image/icon + title + description, or title + description + button, with matching typography/sizes/boxes). Do NOT include section headings above the grid inside the cards-grid group.`
+    : "";
+
+  const searchFLibHint = allowedTemplates.has("inputs/search-f")
+    ? ` Also set "libraryTemplateId": "inputs/search-f", "libraryConfidence": "high".`
+    : "";
+  const searchSmallLibHint = allowedTemplates.has("inputs/search-small")
+    ? ` Also set "libraryTemplateId": "inputs/search-small", "libraryConfidence": "high".`
     : "";
 
   const rule8 = hasLibrary
@@ -169,8 +191,8 @@ RULES:
 6. Buttons (<button>):
    - Identify buttons where a short text label (or icon + text) sits inside/on a colored or bordered background that differs from the section background and text color, with inner padding. Group background and label into a container with tag "button" and direction "row".
 7. Search Inputs ("search-f" vs "search-small"):
-   - "search-f": magnifying glass icon paired with an elongated input box/border/background and/or placeholder text. Group all parts into ONE "div" with componentPreset "search-f".
-   - "search-small": standalone magnifying glass icon with NO elongated input box. Wrap it in its OWN "div" with componentPreset "search-small".
+   - "search-f": magnifying glass icon paired with an elongated input box/border/background and/or placeholder text. Group all parts into ONE "div" with componentPreset "search-f".${searchFLibHint}
+   - "search-small": standalone magnifying glass icon with NO elongated input box. Wrap it in its OWN "div" with componentPreset "search-small".${searchSmallLibHint}
 ${rule8}
 `;
 }
@@ -180,19 +202,33 @@ function buildContextAddon(
   allowedTemplates: Set<string>,
 ): string {
   if (sectionContext === "header") {
-    const headerTpl = allowedTemplates.has("features/header-menu")
+    const hasHeaderMenu = allowedTemplates.has("features/header-menu");
+    const hasHorizontalMenu = allowedTemplates.has("features/menu-horisontal");
+    const headerTpl = hasHeaderMenu
       ? '"features/header-menu"'
-      : '"none"';
+      : hasHorizontalMenu
+        ? '"features/menu-horisontal"'
+        : '"none"';
+    const headerTplConfidence =
+      hasHeaderMenu || hasHorizontalMenu
+        ? ', libraryConfidence: "high"'
+        : "";
+    const burgerNote = hasHeaderMenu
+      ? ' Note: "features/header-menu" already includes a built-in responsive mobile burger + drawer, so do NOT split a nearby burger icon into a separate component.'
+      : "";
+
     return `
-SECTION CONTEXT: HEADER (Website Top Navigation Bar)
+SECTION CONTEXT: HEADER (Website Top Navigation Bar — 1, 2, or 3 Tiers)
 Apply these header-specific rules:
-1. Root container: Use tag "header" (with direction "row") as the root group.
-2. Separate header zones cleanly:
-   - Logo / Brand (left): keep logo image/svg + brand text in its own "a" or "div" container, NEVER inside navigation <ul>.
-   - Main Navigation Menu: wrap navigation links in <nav> -> <ul> -> <li> items with direction "row".
-   - Right-side Actions: CTA buttons, search, cart/profile icons, language switchers in a separate "div" (direction "row") OUTSIDE navigation <ul>.
-3. Component Preset for Horizontal Navigation Menu:
-   - Group horizontal text links with matching typography into ONE "ul" group (direction: "row", listPreset: "a", componentPreset: "header-menu", libraryTemplateId: ${headerTpl}).
+1. Root container & Multi-tier Headers (1, 2, or 3 rows):
+   - Single-row header: use tag "header" with direction "row" as the root group.
+   - Multi-tier header (2 or 3 stacked horizontal bars, e.g. top contact/info/utility bar, main logo+nav+actions row, bottom category/search strip): use tag "header" with direction "column" as the root group, and wrap each horizontal tier top-to-bottom in its own "div" group with direction "row".
+2. Separate header zones cleanly inside each row:
+   - Logo / Brand: keep logo image/svg + brand text in its own "a" or "div" container, NEVER inside navigation <ul>.
+   - Main Navigation Menu: wrap horizontal navigation links in <nav> -> <ul> -> <li> items with direction "row".
+   - Actions / Utility blocks: CTA buttons, search, cart/profile icons, phone/contacts, language switchers go in separate "div" groups (direction "row") OUTSIDE navigation <ul>.
+3. Horizontal Navigation Menu:
+   - Group horizontal navigation links with matching typography into ONE "ul" group (direction: "row", listPreset: "a", componentPreset: "header-menu", libraryTemplateId: ${headerTpl}${headerTplConfidence}).${burgerNote}
    - Inspect the visual screenshot: if one navigation link is visually highlighted as active, set "activeDonorId" to that link's exact input node ID, else "".
 `;
   }

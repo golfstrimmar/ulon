@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
+import { useSpaceWheelHorizontalScroll } from "@/app/plaza/components/CanvasArea/hooks/useSpaceWheelHorizontalScroll";
 
 interface TopScrollbarPaneProps {
   children: React.ReactNode;
@@ -9,12 +10,16 @@ interface TopScrollbarPaneProps {
 /**
  * Scrollable pane with its horizontal scrollbar pinned at the top instead of the bottom.
  * Preserves `.plaza-inner` on the content container for marquee selection and DnD.
+ * Supports `Space + Mouse Wheel` horizontal scrolling.
  */
 export function TopScrollbarPane({ children }: TopScrollbarPaneProps) {
+  const paneRef = useRef<HTMLDivElement>(null);
   const topScrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const syncingRef = useRef<"top" | "content" | null>(null);
   const lastSyncedTopLeftRef = useRef<number | null>(null);
+
+  useSpaceWheelHorizontalScroll(paneRef, contentRef);
 
   const [scrollWidth, setScrollWidth] = useState(0);
   const [hasOverflowX, setHasOverflowX] = useState(false);
@@ -98,10 +103,15 @@ export function TopScrollbarPane({ children }: TopScrollbarPaneProps) {
   }, []);
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <div
+      ref={paneRef}
+      data-space-scroll-pane=""
+      className="flex-1 min-h-0 flex flex-col overflow-hidden"
+    >
       <div
         ref={topScrollRef}
         onScroll={handleTopScroll}
+        title="Horizontal scroll (also Space + Mouse Wheel)"
         className={`w-full overflow-x-auto overflow-y-hidden custom-scrollbar shrink-0 bg-zinc-950/60 ${
           hasOverflowX ? "border-b border-zinc-800/60" : "h-0 overflow-hidden"
         }`}
