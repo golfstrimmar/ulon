@@ -36,23 +36,25 @@ type MonolithGroupId =
   | "service-single"
   | "multi-grid"
   | "tables"
+  | "forms"
   | "sliders"
-  | "interactive"
   | "galleries"
+  | "tabs-accordions"
   | "exotic";
 
 const MONOLITH_GROUPS: Array<{ id: MonolithGroupId; title: string }> = [
   { id: "service-single", title: "Base" },
   { id: "multi-grid", title: "Grids & Cards" },
   { id: "tables", title: "Tables" },
+  { id: "forms", title: "Forms" },
   { id: "sliders", title: "Sliders" },
-  { id: "interactive", title: "Interactive" },
   { id: "galleries", title: "Galleries" },
-  { id: "exotic", title: "Orders & Calculators" },
+  { id: "tabs-accordions", title: "Tabs / Accordions" },
+  { id: "exotic", title: "Tools & Checkout" },
 ];
 
 const MONOLITH_GROUP_BY_TYPE: Record<string, MonolithGroupId> = {
-  // 1. Служебные и одиночные
+  // 1. Base (single blocks, chrome, banners, media)
   header: "service-single",
   "ecom-header": "service-single",
   "ecom-announcement-bar": "service-single",
@@ -60,33 +62,27 @@ const MONOLITH_GROUP_BY_TYPE: Record<string, MonolithGroupId> = {
   hero: "service-single",
   "corp-hero": "service-single",
   "docs-hero": "service-single",
-  "ecom-hero": "service-single",
   "about-mission": "service-single",
-  story: "service-single",
   "featured-editorial": "service-single",
   video: "service-single",
   countdown: "service-single",
   "ecom-flash-deals": "service-single",
   cta: "service-single",
   "ecom-promo-banner": "service-single",
-  "lead-magnet": "service-single",
-  contact: "service-single",
-  "offices-contact": "service-single",
-  "ecom-newsletter": "service-single",
   stats: "service-single",
   ratings: "service-single",
   "ecom-trust-badges": "service-single",
-  logos: "service-single",
   "awards-press": "service-single",
   "client-impact": "service-single",
 
-  // 2. Многоблочные (карточки, сетки, колонки)
+  // 2. Grids & Cards (multi-item grids, lists, timelines)
   features: "multi-grid",
   services: "multi-grid",
   "practice-areas": "multi-grid",
   integrations: "multi-grid",
   steps: "multi-grid",
   roadmap: "multi-grid",
+  "changelog-releases": "multi-grid",
   team: "multi-grid",
   leadership: "multi-grid",
   "author-dispatch": "multi-grid",
@@ -97,16 +93,12 @@ const MONOLITH_GROUP_BY_TYPE: Record<string, MonolithGroupId> = {
   blog: "multi-grid",
   "careers-culture": "multi-grid",
   "knowledge-categories": "multi-grid",
-  "changelog-releases": "multi-grid",
-  "newsletter-archive": "multi-grid",
-  "api-reference": "multi-grid",
-  "docs-sidebar-guide": "multi-grid",
   "article-reader": "multi-grid",
   "ecom-product-grid": "multi-grid",
   "ecom-product-list": "multi-grid",
   "ecom-category-grid": "multi-grid",
 
-  // 3. Таблицы
+  // 3. Tables
   "ecom-compare-table": "tables",
   "ecom-product-specs-inline": "tables",
   "table-kpi-dashboard": "tables",
@@ -115,39 +107,150 @@ const MONOLITH_GROUP_BY_TYPE: Record<string, MonolithGroupId> = {
   "table-pricing-matrix": "tables",
   "table-schedule-sla": "tables",
 
-  // 3. Слайдеры и карусели
+  // 4. Forms
+  contact: "forms",
+  "offices-contact": "forms",
+  "lead-magnet": "forms",
+  "ecom-newsletter": "forms",
+  "newsletter-archive": "forms",
+  "ecom-checkout-form": "forms",
+
+  // 5. Sliders & Carousels (pure slider/carousel monoliths only)
   "ecom-product-carousel": "sliders",
+  "ecom-hero": "sliders",
 
-  // 4. Табы, аккордеоны, выпадашки и интерактив
-  tabs: "interactive",
-  "ecom-product-tabs": "interactive",
-  "ecom-product-specs-tabs": "interactive",
-  faq: "interactive",
-  "course-curriculum": "interactive",
-  "ecom-catalog-toolbar": "interactive",
-  "ecom-filter-sidebar": "interactive",
-  "ecom-category-sidebar": "interactive",
-  "ecom-top-filter-bar": "interactive",
-  "ecom-filter-drawer-bar": "interactive",
-  "ecom-product-detail": "interactive",
-
-  // 5. Галереи
+  // 5. Galleries (all visual/media galleries, mosaics, lookbooks)
   cases: "galleries",
   "portfolio-showcase": "galleries",
   "ecom-bento-showcase": "galleries",
   "ecom-lookbook-media": "galleries",
   "ecom-product-gallery": "galleries",
+  logos: "galleries",
 
-  // 6. Экзотика (калькуляторы, квизы, корзины, заказы)
+  // 6. Tabs / Accordions (all tabbed, collapsible & expandable blocks)
+  tabs: "tabs-accordions",
+  "ecom-product-tabs": "tabs-accordions",
+  "ecom-product-specs-tabs": "tabs-accordions",
+  faq: "tabs-accordions",
+  "course-curriculum": "tabs-accordions",
+  "docs-sidebar-guide": "tabs-accordions",
+  "api-reference": "tabs-accordions",
+  story: "tabs-accordions",
+  "ecom-filter-sidebar": "tabs-accordions",
+  "ecom-category-sidebar": "tabs-accordions",
+
+  // 7. Tools & Checkout (toolbars, filters, calculators, cart, orders)
   calculator: "exotic",
+  "ecom-catalog-toolbar": "exotic",
+  "ecom-top-filter-bar": "exotic",
+  "ecom-filter-drawer-bar": "exotic",
+  "ecom-product-detail": "exotic",
   "ecom-product-buybox": "exotic",
   "ecom-bundle-offer": "exotic",
   "ecom-mini-cart-rail": "exotic",
   "ecom-cart-items": "exotic",
   "ecom-order-summary": "exotic",
-  "ecom-checkout-form": "exotic",
   "ecom-order-tracking": "exotic",
   "ecom-store-locator": "exotic",
+};
+
+const CONSTRUCT_ENTITY_LABEL: Record<string, string> = {
+  // Base
+  header: "Header Nav",
+  "ecom-header": "Store Header",
+  "ecom-announcement-bar": "Top Bar",
+  footer: "Footer",
+  hero: "Hero Banner",
+  "corp-hero": "Split Hero",
+  "docs-hero": "Search Hero",
+  "about-mission": "Text + Values",
+  countdown: "Countdown Timer",
+  "ecom-flash-deals": "Deals + Timer",
+  cta: "CTA Banner",
+  "ecom-promo-banner": "Promo Banner",
+  "lead-magnet": "Lead Form",
+  contact: "Contact Form",
+  "offices-contact": "Offices + Form",
+  "ecom-newsletter": "Subscribe Form",
+  stats: "KPI Strip",
+  ratings: "Rating Badges",
+  "ecom-trust-badges": "Trust Badges",
+  "awards-press": "Awards Grid",
+  "client-impact": "Impact Metrics",
+
+  // Grids & Cards
+  features: "Cards Grid",
+  "practice-areas": "Cards Grid",
+  integrations: "Logos + Cards",
+  steps: "Steps Grid",
+  roadmap: "Timeline Grid",
+  team: "Team Grid",
+  leadership: "Executive Grid",
+  "author-dispatch": "Authors Grid",
+  "ecom-product-reviews": "Reviews + Bars",
+  pricing: "Pricing Cards",
+  comparison: "2-Col Compare",
+  blog: "Articles Grid",
+  "careers-culture": "Jobs + Cards",
+  "knowledge-categories": "Directory Grid",
+  "newsletter-archive": "Subscription Form",
+  "article-reader": "Article + TOC",
+  "ecom-product-grid": "Product Grid",
+  "ecom-product-list": "B2B Row List",
+  "ecom-category-grid": "Category Grid",
+
+  // Tables
+  "ecom-compare-table": "Compare Table",
+  "ecom-product-specs-inline": "Specs Table",
+  "table-kpi-dashboard": "Grouped Table",
+  "table-data-grid": "Action Table",
+  "table-finance-ledger": "Sub-rows Table",
+  "table-pricing-matrix": "Sticky Matrix",
+  "table-schedule-sla": "Rowspan Table",
+
+  // Sliders
+  "ecom-product-carousel": "Swiper Carousel",
+  "ecom-hero": "Banner Slider",
+  testimonials: "Reviews Grid",
+  services: "Services Grid",
+  video: "Video Showcase",
+  "featured-editorial": "Editorial Spread",
+  "changelog-releases": "Release Timeline",
+
+  // Galleries
+  cases: "Filter Gallery",
+  "portfolio-showcase": "Case Gallery",
+  "ecom-bento-showcase": "Bento Gallery",
+  "ecom-lookbook-media": "Hotspot Gallery",
+  "ecom-product-gallery": "Double Slider",
+  logos: "Logo Wall",
+
+  // Tabs / Accordions
+  tabs: "Interactive Tabs",
+  "ecom-product-tabs": "Collection Tabs",
+  "ecom-product-specs-tabs": "Specs Tabs",
+  faq: "Accordion / Tabs",
+  "course-curriculum": "Accordion Syllabus",
+  "docs-sidebar-guide": "Sidebar Tabs",
+  "api-reference": "Code Tabs",
+  story: "Expandable Text",
+  "ecom-filter-sidebar": "Filter Accordion",
+  "ecom-category-sidebar": "Tree Accordion",
+
+  // Tools & Checkout
+  calculator: "ROI Calculator",
+  "ecom-catalog-toolbar": "Sort Toolbar",
+  "ecom-top-filter-bar": "Filter Dropdowns",
+  "ecom-filter-drawer-bar": "Drawer Trigger",
+  "ecom-product-detail": "Quick-View Card",
+  "ecom-product-buybox": "Product Buybox",
+  "ecom-bundle-offer": "Bundle Builder",
+  "ecom-mini-cart-rail": "Mini-Cart Rail",
+  "ecom-cart-items": "Cart List",
+  "ecom-order-summary": "Order Summary",
+  "ecom-checkout-form": "Checkout Form",
+  "ecom-order-tracking": "Order Timeline",
+  "ecom-store-locator": "Store Locator",
 };
 
 const TOPIC_MONOLITH_AFFINITY: Partial<Record<ArchetypeId, Set<string>>> = {
@@ -851,6 +954,7 @@ function MonolithCard({
   onSelect: () => void;
 }) {
   const semantic = getSemanticInfo(item.type);
+  const constructLabel = CONSTRUCT_ENTITY_LABEL[item.type] ?? semantic.label;
   return (
     <button
       type="button"
@@ -890,8 +994,9 @@ function MonolithCard({
           )}
         </div>
         <div className="flex items-center gap-1.5 text-[9px] font-mono uppercase tracking-wider">
-          <span className="truncate text-indigo-300/80">{semantic.label}</span>
-          <span className="text-slate-600">·</span>
+          <span className="truncate rounded bg-indigo-500/15 px-1.5 py-0.5 text-indigo-200">
+            {constructLabel}
+          </span>
           <span className="shrink-0 text-slate-400">{item.sourceBadge}</span>
         </div>
         {item.shortDesc && (
