@@ -18,6 +18,7 @@ export function DesignManager() {
   return (
     <div className="flex flex-col gap-8 mx-auto p-6">
       <FigmaJsonInput
+        section="top"
         value={rawJson}
         parsedJson={parsedJson}
         onChange={setRawJson}
@@ -37,7 +38,7 @@ export function DesignManager() {
             ) : (
               <ChevronRightIcon className="w-4 h-4" />
             )}
-            <span>Инспектор сырых данных (Colors / Texts)</span>
+            <span>Figma Plugin JSON, Colors & Texts (инспектор)</span>
           </span>
           <span className="text-[11px] text-zinc-500">
             {showRawInspector ? "Скрыть" : "Показать"}
@@ -46,6 +47,13 @@ export function DesignManager() {
 
         {showRawInspector && (
           <div className="flex flex-col gap-8 p-4 pt-2 border-t border-zinc-800/80">
+            <FigmaJsonInput
+              section="json"
+              value={rawJson}
+              parsedJson={parsedJson}
+              onChange={setRawJson}
+              onClear={() => setRawJson("")}
+            />
             <FigmaColorsViewer rawJson={rawJson} parsedJson={parsedJson} />
             <FigmaTextsViewer rawJson={rawJson} parsedJson={parsedJson} />
           </div>

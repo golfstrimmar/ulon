@@ -42,6 +42,7 @@ interface FigmaJsonInputProps {
   onChange: (value: string) => void;
   onClear: () => void;
   error?: string | null;
+  section?: "all" | "top" | "json";
 }
 
 export function FigmaJsonInput({
@@ -50,6 +51,7 @@ export function FigmaJsonInput({
   onChange,
   onClear,
   error,
+  section = "all",
 }: FigmaJsonInputProps) {
   const router = useRouter();
   const [fragments, setFragments] = useState<FigmaJsonFragment[]>([]);
@@ -350,7 +352,9 @@ export function FigmaJsonInput({
 
   return (
     <section className="flex flex-col gap-4 w-full">
-      {/* SAVED JSON FRAGMENTS BANK PANEL */}
+      {section !== "json" && (
+        <>
+          {/* SAVED JSON FRAGMENTS BANK PANEL */}
       <div className="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3 shadow-md backdrop-blur-sm">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
@@ -473,8 +477,11 @@ export function FigmaJsonInput({
           </div>
         </div>
       )}
+        </>
+      )}
 
       {/* FIGMA PLUGIN JSON INPUT */}
+      {section !== "top" && (
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -600,8 +607,11 @@ export function FigmaJsonInput({
           </p>
         )}
       </div>
+      )}
 
-      <ModalFigmaImageCrop
+      {section !== "json" && (
+        <>
+          <ModalFigmaImageCrop
         isOpen={isImagesModalOpen}
         setIsOpen={setIsImagesModalOpen}
         rawImages={images}
@@ -708,6 +718,8 @@ export function FigmaJsonInput({
             </form>
           </div>
         </div>
+      )}
+      </>
       )}
     </section>
   );
