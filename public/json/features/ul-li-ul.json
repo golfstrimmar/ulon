@@ -2,21 +2,21 @@
   {
     "tag": "ul",
     "text": "",
-    "class": "",
-    "style": "",
+    "class": "ul-li-ul",
+    "style": "display: flex; justify-content: space-between;",
     "attributes": {},
     "children": [
       {
         "tag": "li",
         "text": "",
-        "class": "",
+        "class": "ul-li-ul__item",
         "style": "",
         "attributes": {},
         "children": [
           {
             "tag": "h2",
-            "text": "",
-            "class": "",
+            "text": "Lorem ipsum",
+            "class": "ul-li-ul_title",
             "style": "",
             "attributes": {},
             "children": []
@@ -24,21 +24,55 @@
           {
             "tag": "ul",
             "text": "",
-            "class": "",
-            "style": "",
+            "class": "ul-li-ul_ul",
+            "style": "display: flex; flex-direction: column;",
             "attributes": {},
             "children": [
               {
                 "tag": "li",
                 "text": "",
-                "class": "",
+                "class": "ul-li-ul_li",
                 "style": "",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "a",
-                    "text": "",
-                    "class": "",
+                    "text": "Lorem",
+                    "class": "ul-li-ul_a",
+                    "style": "",
+                    "attributes": {},
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "tag": "li",
+                "text": "",
+                "class": "ul-li-ul_li",
+                "style": "",
+                "attributes": {},
+                "children": [
+                  {
+                    "tag": "a",
+                    "text": "Lorem",
+                    "class": "ul-li-ul_a",
+                    "style": "",
+                    "attributes": {},
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "tag": "li",
+                "text": "",
+                "class": "ul-li-ul_li",
+                "style": "",
+                "attributes": {},
+                "children": [
+                  {
+                    "tag": "a",
+                    "text": "Lorem",
+                    "class": "ul-li-ul_a",
                     "style": "",
                     "attributes": {},
                     "children": []
@@ -52,14 +86,14 @@
       {
         "tag": "li",
         "text": "",
-        "class": "",
+        "class": "ul-li-ul__item",
         "style": "",
         "attributes": {},
         "children": [
           {
             "tag": "h2",
-            "text": "",
-            "class": "",
+            "text": "Lorem ipsum",
+            "class": "ul-li-ul_title",
             "style": "",
             "attributes": {},
             "children": []
@@ -67,21 +101,55 @@
           {
             "tag": "ul",
             "text": "",
-            "class": "",
-            "style": "",
+            "class": "ul-li-ul_ul",
+            "style": "display: flex; flex-direction: column;",
             "attributes": {},
             "children": [
               {
                 "tag": "li",
                 "text": "",
-                "class": "",
+                "class": "ul-li-ul_li",
                 "style": "",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "a",
-                    "text": "",
-                    "class": "",
+                    "text": "Lorem",
+                    "class": "ul-li-ul_a",
+                    "style": "",
+                    "attributes": {},
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "tag": "li",
+                "text": "",
+                "class": "ul-li-ul_li",
+                "style": "",
+                "attributes": {},
+                "children": [
+                  {
+                    "tag": "a",
+                    "text": "Lorem",
+                    "class": "ul-li-ul_a",
+                    "style": "",
+                    "attributes": {},
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "tag": "li",
+                "text": "",
+                "class": "ul-li-ul_li",
+                "style": "",
+                "attributes": {},
+                "children": [
+                  {
+                    "tag": "a",
+                    "text": "Lorem",
+                    "class": "ul-li-ul_a",
                     "style": "",
                     "attributes": {},
                     "children": []
@@ -95,14 +163,14 @@
       {
         "tag": "li",
         "text": "",
-        "class": "",
+        "class": "ul-li-ul__item",
         "style": "",
         "attributes": {},
         "children": [
           {
             "tag": "h2",
-            "text": "",
-            "class": "",
+            "text": "Lorem ipsum",
+            "class": "ul-li-ul_title",
             "style": "",
             "attributes": {},
             "children": []
@@ -110,64 +178,55 @@
           {
             "tag": "ul",
             "text": "",
-            "class": "",
-            "style": "",
+            "class": "ul-li-ul_ul",
+            "style": "display: flex; flex-direction: column;",
             "attributes": {},
             "children": [
               {
                 "tag": "li",
                 "text": "",
-                "class": "",
+                "class": "ul-li-ul_li",
                 "style": "",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "a",
-                    "text": "",
-                    "class": "",
+                    "text": "Lorem",
+                    "class": "ul-li-ul_a",
                     "style": "",
                     "attributes": {},
                     "children": []
                   }
                 ]
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "tag": "li",
-        "text": "",
-        "class": "",
-        "style": "",
-        "attributes": {},
-        "children": [
-          {
-            "tag": "h2",
-            "text": "",
-            "class": "",
-            "style": "",
-            "attributes": {},
-            "children": []
-          },
-          {
-            "tag": "ul",
-            "text": "",
-            "class": "",
-            "style": "",
-            "attributes": {},
-            "children": [
+              },
               {
                 "tag": "li",
                 "text": "",
-                "class": "",
+                "class": "ul-li-ul_li",
                 "style": "",
                 "attributes": {},
                 "children": [
                   {
                     "tag": "a",
-                    "text": "",
-                    "class": "",
+                    "text": "Lorem",
+                    "class": "ul-li-ul_a",
+                    "style": "",
+                    "attributes": {},
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "tag": "li",
+                "text": "",
+                "class": "ul-li-ul_li",
+                "style": "",
+                "attributes": {},
+                "children": [
+                  {
+                    "tag": "a",
+                    "text": "Lorem",
+                    "class": "ul-li-ul_a",
                     "style": "",
                     "attributes": {},
                     "children": []

@@ -6,10 +6,12 @@ import type {
 } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import { CANDIDATE_MODELS } from "./themeTokens";
 
-/**
- * Extracts the JSON text payload from a Gemini generateContent response,
- * ignoring thinking parts when present.
- */
+const TRANSIENT_STATUSES = new Set([429, 500, 502, 503, 504]);
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export function extractGeminiJsonText(responseJson: unknown): string | null {
   const candidates = (
     responseJson as {
@@ -22,9 +24,8 @@ export function extractGeminiJsonText(responseJson: unknown): string | null {
   if (!Array.isArray(parts)) return null;
 
   const textPart =
-    parts.find(
-      (p) => !p.thought && typeof p.text === "string" && p.text.trim(),
-    )?.text ??
+    parts.find((p) => !p.thought && typeof p.text === "string" && p.text.trim())
+      ?.text ??
     parts.find((p) => typeof p.text === "string" && p.text.trim())?.text;
   if (typeof textPart !== "string") return null;
 
@@ -40,6 +41,7 @@ export interface CallGeminiJsonOptions<T> {
   body: unknown;
   timeoutMs?: number;
   models?: readonly string[];
+  retriesPerModel?: number;
   validate?: (parsed: T) => boolean;
 }
 
@@ -48,65 +50,90 @@ export interface CallGeminiJsonResult<T> {
   lastError: string;
 }
 
-/**
- * Calls Gemini generateContent across candidate models in order until one
- * returns valid JSON passing the optional `validate` predicate.
- */
 export async function callGeminiJson<T>({
   apiKey,
   body,
   timeoutMs = 20000,
   models = CANDIDATE_MODELS,
+  retriesPerModel = 1,
   validate,
 }: CallGeminiJsonOptions<T>): Promise<CallGeminiJsonResult<T>> {
-  let lastError = "Gemini did not return any content in response";
+  const envModel = process.env.GEMINI_MODEL?.replace(/^["']|["']$/g, "").trim();
+  const effectiveModels =
+    models === CANDIDATE_MODELS && envModel
+      ? [envModel, ...models.filter((m) => m !== envModel)]
+      : models;
 
-  for (const model of models) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  const errors: string[] = [];
 
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      });
+  for (const model of effectiveModels) {
+    const maxAttempts = Math.max(1, retriesPerModel + 1);
 
-      if (!response.ok) {
-        const errText = await response.text().catch(() => "");
-        lastError = `Gemini API error (${response.status}): ${errText.slice(0, 300)}`;
-        continue;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          const errText = await response.text().catch(() => "");
+          errors.push(
+            `[${model}] HTTP ${response.status}: ${errText.slice(0, 260)}`,
+          );
+
+          if (
+            TRANSIENT_STATUSES.has(response.status) &&
+            attempt < maxAttempts - 1
+          ) {
+            await sleep(800 * (attempt + 1));
+            continue;
+          }
+          break;
+        }
+
+        const resJson = await response.json();
+        const rawText = extractGeminiJsonText(resJson);
+        if (!rawText) {
+          errors.push(`[${model}] Empty response payload`);
+          break;
+        }
+
+        const parsed = JSON.parse(rawText) as T;
+        if (parsed && (!validate || validate(parsed))) {
+          return { data: parsed, lastError: "" };
+        }
+        errors.push(`[${model}] Response failed validation`);
+        break;
+      } catch (err) {
+        errors.push(
+          `[${model}] ${err instanceof Error ? err.message : "Request failed"}`,
+        );
+        if (attempt < maxAttempts - 1) {
+          await sleep(600 * (attempt + 1));
+          continue;
+        }
+      } finally {
+        clearTimeout(timeoutId);
       }
-
-      const resJson = await response.json();
-      const rawText = extractGeminiJsonText(resJson);
-      if (!rawText) {
-        lastError = "Gemini returned an empty response payload";
-        continue;
-      }
-
-      const parsed = JSON.parse(rawText) as T;
-      if (parsed && (!validate || validate(parsed))) {
-        return { data: parsed, lastError: "" };
-      }
-      lastError = "Gemini response failed validation";
-    } catch (err) {
-      lastError =
-        err instanceof Error ? err.message : "Gemini request failed";
-    } finally {
-      clearTimeout(timeoutId);
     }
   }
 
-  return { data: null, lastError };
+  return {
+    data: null,
+    lastError:
+      errors.length > 0
+        ? errors.join(" | ")
+        : "Gemini did not return any content in response",
+  };
 }
 
-/**
- * Resolves a ThemeMapping either from the passed object or by loading
- * `public/themes/<themeStyle>.json` on the server.
- */
 export async function loadServerThemeMapping(
   themeStyle?: string,
   themeMapping?: ThemeMapping,

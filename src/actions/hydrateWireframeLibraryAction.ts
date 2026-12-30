@@ -1,0 +1,1007 @@
+// actions/hydrateWireframeLibraryAction.ts
+
+"use server";
+
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import type { HtmlNode } from "@/types/HtmlNode";
+import { applySectionScopeModifiers, makeShortUid } from "./ai/themeTokens";
+import {
+  cloneNodes,
+  findNodeByClass,
+  findNodeByTag,
+  makeUid,
+  mergeInlineStyleWithNested,
+} from "./ai/nodeHelpers";
+import type { AiSlotBinding } from "./generateWireframeLayoutAction";
+
+export interface FigmaDonorSnapshot {
+  id: string;
+  tag: string;
+  role: "image" | "svg" | "action" | "text";
+  text?: string;
+  className?: string;
+  style?: string;
+  boxStyle?: string;
+  boxClassName?: string;
+  src?: string;
+  alt?: string;
+  href?: string;
+  svgNode?: HtmlNode;
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+}
+
+export interface HydrateWireframeLibraryParams {
+  templateId: string;
+  slotBindings: AiSlotBinding[];
+  donorsById: Record<string, FigmaDonorSnapshot>;
+  activeDonorId?: string;
+  containerBoxStyle?: string;
+}
+
+export interface HydrateWireframeLibraryResult {
+  success: boolean;
+  templateId?: string;
+  nodes?: HtmlNode[];
+  error?: string;
+}
+
+const LEAF_TEXT_TAGS = new Set([
+  "a",
+  "p",
+  "span",
+  "button",
+  "label",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+]);
+
+const TYPOGRAPHY_PROPS = new Set([
+  "font-family",
+  "font-size",
+  "font-weight",
+  "line-height",
+  "letter-spacing",
+  "text-align",
+  "color",
+]);
+
+function getSlotDonors(
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+  ...slotNames: string[]
+): FigmaDonorSnapshot[] {
+  const result: FigmaDonorSnapshot[] = [];
+  const seen = new Set<string>();
+  for (const name of slotNames) {
+    const binding = slotBindings.find(
+      (b) => b.slot.toLowerCase() === name.toLowerCase(),
+    );
+    if (!binding) continue;
+    for (const id of binding.donorIds) {
+      if (seen.has(id)) continue;
+      const donor = donorsById[id];
+      if (donor) {
+        seen.add(id);
+        result.push(donor);
+      }
+    }
+  }
+  return result;
+}
+
+function allOrderedDonors(
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+): FigmaDonorSnapshot[] {
+  const seen = new Set<string>();
+  const out: FigmaDonorSnapshot[] = [];
+  for (const b of slotBindings) {
+    for (const id of b.donorIds) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (donorsById[id]) out.push(donorsById[id]);
+    }
+  }
+  for (const donor of Object.values(donorsById)) {
+    if (!seen.has(donor.id)) out.push(donor);
+  }
+  return out;
+}
+
+function pickVisualOnlyStyle(rawStyle?: string): string {
+  if (!rawStyle) return "";
+  return rawStyle
+    .split(";")
+    .map((s) => s.trim())
+    .filter((s) => {
+      const idx = s.indexOf(":");
+      if (idx === -1) return false;
+      const prop = s.slice(0, idx).trim().toLowerCase();
+      return TYPOGRAPHY_PROPS.has(prop);
+    })
+    .join("; ");
+}
+
+function graftTextDonorToNode(
+  node: HtmlNode | null | undefined,
+  donor?: FigmaDonorSnapshot,
+  includeBox = false,
+): void {
+  if (!node || !donor) return;
+  const typoStyle = pickVisualOnlyStyle(donor.style);
+  const patch = [typoStyle, includeBox ? donor.boxStyle || "" : ""]
+    .filter(Boolean)
+    .join("; ");
+
+  if (patch) {
+    node.style = mergeInlineStyleWithNested(node.style, patch);
+  }
+  if (donor.className) {
+    const existing = new Set((node.class || "").split(/\s+/).filter(Boolean));
+    for (const cls of donor.className.split(/\s+/).filter(Boolean)) {
+      if (!existing.has(cls)) existing.add(cls);
+    }
+    node.class = Array.from(existing).join(" ");
+  }
+}
+
+function graftBoxStyleToNode(
+  node: HtmlNode | null | undefined,
+  boxStyle?: string,
+): void {
+  if (!node || !boxStyle) return;
+  node.style = mergeInlineStyleWithNested(node.style, boxStyle);
+}
+
+function setHeaderTextPreservingIcon(
+  node: HtmlNode,
+  donor: FigmaDonorSnapshot,
+): void {
+  const text = donor.text || "";
+  const children = Array.isArray(node.children) ? node.children : [];
+  const textChild = children.find((ch) => {
+    const tag = (ch.tag || "").toLowerCase();
+    return (
+      (tag === "span" || tag === "p" || /^h[1-6]$/.test(tag)) &&
+      !(ch.class || "").split(/\s+/).includes("svg-wrapper")
+    );
+  });
+
+  if (textChild) {
+    textChild.text = text;
+    graftTextDonorToNode(textChild, donor);
+  } else {
+    node.text = text;
+  }
+  graftTextDonorToNode(node, donor);
+}
+
+function hydrateAccordion(
+  visualRoot: HtmlNode,
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+  containerBoxStyle?: string,
+) {
+  const titles = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "item_titles",
+    "titles",
+    "title",
+  );
+  const bodies = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "item_bodies",
+    "bodies",
+    "description",
+    "descriptions",
+  );
+  const tplItem = visualRoot.children?.[0];
+  if (!tplItem || titles.length === 0) return;
+
+  graftBoxStyleToNode(visualRoot, containerBoxStyle);
+
+  visualRoot.children = titles.map((tDonor, idx) => {
+    const item = cloneNodes([tplItem])[0];
+    item.class = idx === 0 ? "accordion _is-active" : "accordion";
+    graftBoxStyleToNode(item, tDonor.boxStyle);
+
+    const header = findNodeByClass(item.children, "accordion-header");
+    if (header) {
+      setHeaderTextPreservingIcon(header, tDonor);
+    }
+    const bodyText = findNodeByClass(item.children, "accordion-text");
+    if (bodyText && bodies[idx]?.text) {
+      bodyText.text = bodies[idx].text!;
+      graftTextDonorToNode(bodyText, bodies[idx]);
+    }
+    return item;
+  });
+}
+
+function hydrateTabs(
+  visualRoot: HtmlNode,
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+  activeDonorId?: string,
+  containerBoxStyle?: string,
+) {
+  const labels = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "tab_labels",
+    "labels",
+    "title",
+  );
+  const contents = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "tab_contents",
+    "contents",
+    "description",
+    "descriptions",
+  );
+
+  const nav =
+    findNodeByClass([visualRoot], "tabs__nav") ||
+    findNodeByClass([visualRoot], "tabsG__nav");
+  const contentWrap =
+    findNodeByClass([visualRoot], "tabs__content") ||
+    findNodeByClass([visualRoot], "tabsG__content");
+
+  if (!nav || !contentWrap || labels.length === 0) return;
+
+  graftBoxStyleToNode(visualRoot, containerBoxStyle);
+
+  const isHorizontalG = nav.class.includes("tabsG__nav");
+  const btnBase = isHorizontalG ? "tabsG__btn" : "tabs__btn";
+  const paneBase = isHorizontalG ? "tabsG__pane" : "tabs__pane";
+
+  const tplBtn = nav.children?.[0];
+  const tplPane = contentWrap.children?.[0];
+
+  const activeIdx = Math.max(
+    0,
+    activeDonorId ? labels.findIndex((l) => l.id === activeDonorId) : 0,
+  );
+
+  nav.children = labels.map((lbl, idx) => {
+    const btn = tplBtn
+      ? cloneNodes([tplBtn])[0]
+      : {
+          tag: "button",
+          text: "",
+          class: btnBase,
+          style: "",
+          attributes: { type: "button" },
+          children: [],
+        };
+    btn.text = lbl.text || `Tab ${idx + 1}`;
+    btn.class = idx === activeIdx ? `${btnBase} _is-active` : btnBase;
+    graftTextDonorToNode(btn, lbl, true);
+    return btn;
+  });
+
+  contentWrap.children = labels.map((_, idx) => {
+    const pane = tplPane
+      ? cloneNodes([tplPane])[0]
+      : {
+          tag: "div",
+          text: "",
+          class: paneBase,
+          style: "",
+          attributes: {},
+          children: [],
+        };
+    pane.class = idx === activeIdx ? `${paneBase} _is-active` : paneBase;
+    const inner =
+      findNodeByClass([pane], "tabs__pane-inner") ||
+      findNodeByClass([pane], "tabsG__pane-inner");
+    const targetDonor = contents[idx];
+    if (inner && targetDonor?.text) {
+      inner.text = targetDonor.text;
+      graftTextDonorToNode(inner, targetDonor, true);
+    } else if (targetDonor?.text) {
+      pane.text = targetDonor.text;
+      graftTextDonorToNode(pane, targetDonor, true);
+    }
+    return pane;
+  });
+}
+
+function hydrateMenuList(
+  visualRoot: HtmlNode,
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+  activeDonorId?: string,
+) {
+  const donors = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "menu_items",
+    "items",
+    "labels",
+  );
+  const effective =
+    donors.length > 0
+      ? donors
+      : allOrderedDonors(slotBindings, donorsById).filter(
+          (d) => d.role === "text" || d.role === "action",
+        );
+
+  if (effective.length === 0) return;
+
+  const ulNode =
+    (visualRoot.tag || "").toLowerCase() === "ul"
+      ? visualRoot
+      : findNodeByTag([visualRoot], "ul");
+  if (!ulNode) return;
+
+  const tplLi = ulNode.children?.[0];
+  if (!tplLi) return;
+
+  ulNode.children = effective.map((donor, idx) => {
+    const li = cloneNodes([tplLi])[0];
+    const link = findNodeByTag([li], "a") || findNodeByTag([li], "button");
+    if (link) {
+      link.text = donor.text || `Item ${idx + 1}`;
+      graftTextDonorToNode(link, donor);
+      if (activeDonorId && donor.id === activeDonorId) {
+        link.class = `${link.class || ""} _is-active`.trim();
+      }
+    } else {
+      li.text = donor.text || `Item ${idx + 1}`;
+      graftTextDonorToNode(li, donor);
+    }
+    return li;
+  });
+}
+
+function hydrateUlLiUl(
+  visualRoot: HtmlNode,
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+  containerBoxStyle?: string,
+) {
+  let titles = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "column_titles",
+    "titles",
+    "title",
+  );
+  let links = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "column_links",
+    "menu_items",
+    "items",
+    "links",
+  );
+
+  // Fallback если AI сложил всё в один слот без разделения
+  if (titles.length === 0 || links.length === 0) {
+    const allText = allOrderedDonors(slotBindings, donorsById).filter(
+      (d) => (d.role === "text" || d.role === "action") && d.text?.trim(),
+    );
+    if (allText.length === 0) return;
+
+    const cols: FigmaDonorSnapshot[][] = [];
+    const sortedX = [...allText].sort((a, b) => (a.x ?? 0) - (b.x ?? 0));
+    for (const d of sortedX) {
+      const dx = d.x ?? 0;
+      const targetCol = cols.find((c) => {
+        const cx = c[0].x ?? 0;
+        return Math.abs(dx - cx) <= 90;
+      });
+      if (targetCol) targetCol.push(d);
+      else cols.push([d]);
+    }
+    titles = [];
+    links = [];
+    for (const col of cols) {
+      col.sort((a, b) => (a.y ?? 0) - (b.y ?? 0));
+      if (col.length > 0) titles.push(col[0]);
+      if (col.length > 1) links.push(...col.slice(1));
+    }
+  }
+
+  if (titles.length === 0) return;
+
+  const outerUl =
+    (visualRoot.tag || "").toLowerCase() === "ul"
+      ? visualRoot
+      : findNodeByTag([visualRoot], "ul");
+  if (!outerUl) return;
+
+  const tplOuterLi = outerUl.children?.[0];
+  if (!tplOuterLi) return;
+
+  const sortedTitles = [...titles].sort((a, b) => (a.x ?? 0) - (b.x ?? 0));
+  const linkBuckets: FigmaDonorSnapshot[][] = sortedTitles.map(() => []);
+
+  for (const lnk of links) {
+    let bestIdx = 0;
+    if (typeof lnk.x === "number") {
+      let bestDist = Infinity;
+      sortedTitles.forEach((t, idx) => {
+        const tx = t.x ?? 0;
+        const dist = Math.abs(lnk.x! - tx);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = idx;
+        }
+      });
+    }
+    linkBuckets[bestIdx].push(lnk);
+  }
+
+  for (const bucket of linkBuckets) {
+    bucket.sort((a, b) => (a.y ?? 0) - (b.y ?? 0));
+  }
+
+  outerUl.class = outerUl.class ? `${outerUl.class} ul-li-ul` : "ul-li-ul";
+  outerUl.style = mergeInlineStyleWithNested(
+    outerUl.style,
+    `list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 28px; width: 100%; ${containerBoxStyle || ""}`,
+  );
+
+  outerUl.children = sortedTitles.map((titleDonor, idx) => {
+    const colLi = cloneNodes([tplOuterLi])[0];
+    colLi.class = colLi.class
+      ? `${colLi.class} ul-li-ul__col`
+      : "ul-li-ul__col";
+    colLi.style = mergeInlineStyleWithNested(
+      colLi.style,
+      "display: flex; flex-direction: column; gap: 12px; min-width: 140px;",
+    );
+
+    const heading =
+      findNodeByTag([colLi], "h2") ||
+      findNodeByTag([colLi], "h3") ||
+      findNodeByTag([colLi], "h4");
+    if (heading) {
+      heading.class = heading.class
+        ? `${heading.class} ul-li-ul__title`
+        : "ul-li-ul__title";
+      heading.text = titleDonor.text || "";
+      heading.style = mergeInlineStyleWithNested(heading.style, "margin: 0;");
+      graftTextDonorToNode(heading, titleDonor);
+    }
+
+    const innerUl = findNodeByTag(colLi.children, "ul");
+    const tplInnerLi = innerUl?.children?.[0];
+    const colLinks = linkBuckets[idx] || [];
+
+    if (innerUl && tplInnerLi) {
+      innerUl.class = innerUl.class
+        ? `${innerUl.class} ul-li-ul__list`
+        : "ul-li-ul__list";
+      innerUl.style = mergeInlineStyleWithNested(
+        innerUl.style,
+        "list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;",
+      );
+
+      innerUl.children = colLinks.map((lnkDonor) => {
+        const subLi = cloneNodes([tplInnerLi])[0];
+        subLi.class = subLi.class
+          ? `${subLi.class} ul-li-ul__item`
+          : "ul-li-ul__item";
+        const aNode = findNodeByTag([subLi], "a") || subLi;
+        aNode.class = aNode.class
+          ? `${aNode.class} ul-li-ul__link`
+          : "ul-li-ul__link";
+        aNode.text = lnkDonor.text || "";
+        aNode.style = mergeInlineStyleWithNested(
+          aNode.style,
+          "text-decoration: none; display: inline-block;",
+        );
+        if (lnkDonor.href) {
+          aNode.attributes = {
+            ...(aNode.attributes || {}),
+            href: lnkDonor.href,
+          };
+        } else if (aNode.tag === "a" && !aNode.attributes?.href) {
+          aNode.attributes = { ...(aNode.attributes || {}), href: "#!" };
+        }
+        graftTextDonorToNode(aNode, lnkDonor);
+        return subLi;
+      });
+    }
+
+    return colLi;
+  });
+}
+
+function hydrateSlider(
+  visualRoot: HtmlNode,
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+  containerBoxStyle?: string,
+) {
+  graftBoxStyleToNode(visualRoot, containerBoxStyle);
+
+  const titleEl =
+    findNodeByClass([visualRoot], "carousel__title") ||
+    findNodeByClass([visualRoot], "double-slider__title");
+  const subEl = findNodeByClass([visualRoot], "carousel__text");
+
+  const sectionTitle = getSlotDonors(slotBindings, donorsById, "title")[0];
+  const sectionSub = getSlotDonors(slotBindings, donorsById, "subtitle")[0];
+  if (titleEl && sectionTitle?.text) {
+    titleEl.text = sectionTitle.text;
+    graftTextDonorToNode(titleEl, sectionTitle);
+  }
+  if (subEl && sectionSub?.text) {
+    subEl.text = sectionSub.text;
+    graftTextDonorToNode(subEl, sectionSub);
+  }
+
+  const imgs = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "images",
+    "slide_images",
+  );
+  const slideTitles = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "slide_titles",
+    "titles",
+  );
+  const slideTexts = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "slide_texts",
+    "descriptions",
+  );
+
+  const wrapper = findNodeByClass([visualRoot], "swiper-wrapper");
+  const tplSlide = wrapper?.children?.[0];
+  const count = Math.max(imgs.length, slideTitles.length, slideTexts.length);
+
+  if (wrapper && tplSlide && count > 0) {
+    wrapper.children = Array.from({ length: count }).map((_, idx) => {
+      const slide = cloneNodes([tplSlide])[0];
+      const cardBoxStyle =
+        slideTitles[idx]?.boxStyle || slideTexts[idx]?.boxStyle;
+      const cardNode =
+        findNodeByClass([slide], "carousel__card") ||
+        findNodeByClass([slide], "custom-swiper__card") ||
+        findNodeByClass([slide], "center-scale-slider__card");
+      if (cardNode && cardBoxStyle) {
+        graftBoxStyleToNode(cardNode, cardBoxStyle);
+      }
+
+      const imgNode = findNodeByTag([slide], "img");
+      if (imgNode && imgs[idx]?.src) {
+        imgNode.attributes = {
+          ...(imgNode.attributes || {}),
+          src: imgs[idx].src!,
+          alt: imgs[idx].alt || slideTitles[idx]?.text || `Slide ${idx + 1}`,
+        };
+      }
+      const hNode =
+        findNodeByTag([slide], "h3") ||
+        findNodeByTag([slide], "h2") ||
+        findNodeByTag([slide], "h1");
+      if (hNode && slideTitles[idx]?.text) {
+        hNode.text = slideTitles[idx].text!;
+        graftTextDonorToNode(hNode, slideTitles[idx]);
+      }
+      const pNode = findNodeByTag([slide], "p");
+      if (pNode && slideTexts[idx]?.text) {
+        pNode.text = slideTexts[idx].text!;
+        graftTextDonorToNode(pNode, slideTexts[idx]);
+      }
+      return slide;
+    });
+  }
+}
+
+function hydrateCardsOrGallery(
+  visualRoot: HtmlNode,
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+  containerBoxStyle?: string,
+) {
+  graftBoxStyleToNode(visualRoot, containerBoxStyle);
+
+  const titleDonor = getSlotDonors(slotBindings, donorsById, "title")[0];
+  const titleEl =
+    findNodeByClass([visualRoot], "cards-more__title") ||
+    findNodeByClass([visualRoot], "gallery-title");
+  if (titleEl && titleDonor?.text) {
+    titleEl.text = titleDonor.text;
+    graftTextDonorToNode(titleEl, titleDonor);
+  }
+
+  const filterDonors = getSlotDonors(slotBindings, donorsById, "filters");
+  const filterNav =
+    findNodeByClass([visualRoot], "filter-nav") ||
+    findNodeByClass([visualRoot], "gp-filter-nav") ||
+    findNodeByClass([visualRoot], "gs-filter-nav");
+  if (filterNav && filterNav.children?.[0] && filterDonors.length > 0) {
+    const tplBtn = filterNav.children[0];
+    filterNav.children = filterDonors.map((fd, idx) => {
+      const btn = cloneNodes([tplBtn])[0];
+      btn.text = fd.text || `Filter ${idx + 1}`;
+      btn.class = idx === 0 ? "filter-btn active" : "filter-btn";
+      graftTextDonorToNode(btn, fd, true);
+      return btn;
+    });
+  }
+
+  const imgs = getSlotDonors(slotBindings, donorsById, "card_images", "images");
+  const titles = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "card_titles",
+    "titles",
+  );
+  const texts = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "card_texts",
+    "descriptions",
+  );
+
+  const listParent =
+    findNodeByClass([visualRoot], "cards-more__list") ||
+    findNodeByClass([visualRoot], "gallery-source") ||
+    findNodeByClass([visualRoot], "gallery-grid");
+  const tplCard = listParent?.children?.[0];
+  const count = Math.max(imgs.length, titles.length, texts.length);
+
+  if (listParent && tplCard && count > 0) {
+    listParent.children = Array.from({ length: count }).map((_, idx) => {
+      const card = cloneNodes([tplCard])[0];
+      graftBoxStyleToNode(card, titles[idx]?.boxStyle || texts[idx]?.boxStyle);
+
+      const img = findNodeByTag([card], "img");
+      if (img && imgs[idx]?.src) {
+        img.attributes = {
+          ...(img.attributes || {}),
+          src: imgs[idx].src!,
+          alt: imgs[idx].alt || titles[idx]?.text || "card",
+        };
+      }
+      const hNode =
+        findNodeByTag([card], "h3") ||
+        findNodeByTag([card], "h4") ||
+        findNodeByTag([card], "h2");
+      if (hNode && titles[idx]?.text) {
+        hNode.text = titles[idx].text!;
+        graftTextDonorToNode(hNode, titles[idx]);
+      }
+      const pNode = findNodeByTag([card], "p");
+      if (pNode && texts[idx]?.text) {
+        pNode.text = texts[idx].text!;
+        graftTextDonorToNode(pNode, texts[idx]);
+      }
+      return card;
+    });
+  }
+
+  const moreBtnDonor = getSlotDonors(slotBindings, donorsById, "more_btn")[0];
+  const moreBtn = findNodeByClass([visualRoot], "cards-more__btn");
+  if (moreBtn && moreBtnDonor?.text) {
+    moreBtn.text = moreBtnDonor.text;
+    graftTextDonorToNode(moreBtn, moreBtnDonor, true);
+  }
+}
+
+function hydrateCheckboxOrInput(
+  visualRoot: HtmlNode,
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+) {
+  const donors = allOrderedDonors(slotBindings, donorsById);
+  const textDonor =
+    getSlotDonors(
+      slotBindings,
+      donorsById,
+      "label",
+      "placeholder",
+      "title",
+    )[0] || donors.find((d) => d.role === "text" && d.text);
+
+  const uid = makeUid("figma-field");
+  const inputEl =
+    findNodeByTag([visualRoot], "input") ||
+    findNodeByTag([visualRoot], "textarea");
+  const labelEl = findNodeByTag([visualRoot], "label");
+
+  graftBoxStyleToNode(visualRoot, textDonor?.boxStyle);
+
+  if (inputEl) {
+    inputEl.attributes = {
+      ...(inputEl.attributes || {}),
+      id: uid,
+      ...(textDonor?.text && inputEl.attributes?.type !== "checkbox"
+        ? { placeholder: textDonor.text }
+        : {}),
+    };
+    graftTextDonorToNode(inputEl, textDonor);
+  }
+  if (labelEl) {
+    labelEl.attributes = { ...(labelEl.attributes || {}), for: uid };
+    if (textDonor?.text) labelEl.text = textDonor.text;
+    graftTextDonorToNode(labelEl, textDonor);
+  }
+  const legendSpan = findNodeByClass([visualRoot], "field-t-span");
+  if (legendSpan && textDonor?.text) {
+    legendSpan.text = textDonor.text;
+  }
+}
+
+function hydrateReviews(
+  visualRoot: HtmlNode,
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+  containerBoxStyle?: string,
+) {
+  graftBoxStyleToNode(visualRoot, containerBoxStyle);
+
+  const titleEl = findNodeByClass([visualRoot], "ai-reviews__title");
+  const subEl = findNodeByClass([visualRoot], "ai-reviews__subtitle");
+  const titleDonor = getSlotDonors(slotBindings, donorsById, "title")[0];
+  const subDonor = getSlotDonors(slotBindings, donorsById, "subtitle")[0];
+  if (titleEl && titleDonor?.text) {
+    titleEl.text = titleDonor.text;
+    graftTextDonorToNode(titleEl, titleDonor);
+  }
+  if (subEl && subDonor?.text) {
+    subEl.text = subDonor.text;
+    graftTextDonorToNode(subEl, subDonor);
+  }
+
+  const quotes = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "quotes",
+    "descriptions",
+  );
+  const authors = getSlotDonors(slotBindings, donorsById, "authors");
+  const roles = getSlotDonors(slotBindings, donorsById, "roles");
+  const avatars = getSlotDonors(slotBindings, donorsById, "avatars", "images");
+
+  const gridEl = findNodeByClass([visualRoot], "ai-reviews__grid");
+  const tplCard = gridEl?.children?.[0];
+  const count = Math.max(quotes.length, authors.length);
+
+  if (gridEl && tplCard && count > 0) {
+    gridEl.children = Array.from({ length: count }).map((_, idx) => {
+      const card = cloneNodes([tplCard])[0];
+      graftBoxStyleToNode(
+        card,
+        quotes[idx]?.boxStyle || authors[idx]?.boxStyle,
+      );
+
+      const q = findNodeByClass([card], "ai-reviews__quote");
+      const a = findNodeByClass([card], "ai-reviews__name");
+      const r = findNodeByClass([card], "ai-reviews__role");
+      const img = findNodeByClass([card], "ai-reviews__img-card");
+      if (q && quotes[idx]?.text) {
+        q.text = quotes[idx].text!;
+        graftTextDonorToNode(q, quotes[idx]);
+      }
+      if (a && authors[idx]?.text) {
+        a.text = authors[idx].text!;
+        graftTextDonorToNode(a, authors[idx]);
+      }
+      if (r && roles[idx]?.text) {
+        r.text = roles[idx].text!;
+        graftTextDonorToNode(r, roles[idx]);
+      }
+      if (img && avatars[idx]?.src) {
+        img.attributes = { ...(img.attributes || {}), src: avatars[idx].src! };
+      }
+      return card;
+    });
+  }
+}
+
+function hydrateGenericTemplate(
+  visualRoot: HtmlNode,
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+  containerBoxStyle?: string,
+) {
+  graftBoxStyleToNode(visualRoot, containerBoxStyle);
+
+  const donors = allOrderedDonors(slotBindings, donorsById);
+  const textDonors = donors.filter((d) => d.role === "text" && d.text?.trim());
+  const imgDonors = donors.filter((d) => d.role === "image" && d.src);
+
+  let textIdx = 0;
+  let imgIdx = 0;
+
+  const walk = (node: HtmlNode) => {
+    const tag = (node.tag || "").toLowerCase();
+    if (tag === "script" || tag === "style" || tag === "svg") return;
+
+    if (tag === "img" && imgIdx < imgDonors.length) {
+      const d = imgDonors[imgIdx++];
+      node.attributes = {
+        ...(node.attributes || {}),
+        src: d.src!,
+        alt: d.alt || "image",
+      };
+      return;
+    }
+
+    const hasChildren =
+      Array.isArray(node.children) && node.children.length > 0;
+    const isTextLeaf =
+      !hasChildren &&
+      (LEAF_TEXT_TAGS.has(tag) ||
+        (typeof node.text === "string" && node.text.trim().length > 0));
+
+    if (isTextLeaf && textIdx < textDonors.length) {
+      const donor = textDonors[textIdx++];
+      node.text = donor.text ?? "";
+      graftTextDonorToNode(node, donor);
+      return;
+    }
+
+    if (Array.isArray(node.children)) {
+      for (const ch of node.children) {
+        if (ch && typeof ch !== "string") walk(ch);
+      }
+    }
+  };
+
+  walk(visualRoot);
+}
+
+/**
+ * Внутренняя функция гидрации — вызывается как из Server Action,
+ * так и напрямую из Этапа 3 (composeFigmaSectionAction).
+ */
+export async function hydrateLibraryTemplateInternal(
+  params: HydrateWireframeLibraryParams,
+): Promise<HydrateWireframeLibraryResult> {
+  try {
+    const rawSubPath = (params.templateId || "").replace(/^\/+/, "");
+    if (!rawSubPath || rawSubPath.includes("..") || rawSubPath.includes("\\")) {
+      return {
+        success: false,
+        error: `Invalid templateId: ${params.templateId}`,
+      };
+    }
+
+    const relJsonPath = rawSubPath.endsWith(".json")
+      ? rawSubPath
+      : `${rawSubPath}.json`;
+
+    const publicJsonDir = path.resolve(process.cwd(), "public", "json");
+    const absPath = path.resolve(publicJsonDir, relJsonPath);
+    if (!absPath.startsWith(publicJsonDir + path.sep)) {
+      return {
+        success: false,
+        error: `Forbidden template path: ${params.templateId}`,
+      };
+    }
+
+    const rawContent = await readFile(absPath, "utf8");
+    const parsed = JSON.parse(rawContent) as unknown;
+    if (!Array.isArray(parsed)) {
+      return {
+        success: false,
+        error: `Template ${relJsonPath} must be an array`,
+      };
+    }
+
+    const cloned = cloneNodes(parsed as HtmlNode[]);
+    const visualRoot = cloned.find(
+      (n) => (n.tag || "").toLowerCase() !== "script",
+    );
+
+    if (visualRoot) {
+      const id = rawSubPath.replace(/\.json$/i, "");
+      if (id === "sections/accordion") {
+        hydrateAccordion(
+          visualRoot,
+          params.slotBindings,
+          params.donorsById,
+          params.containerBoxStyle,
+        );
+      } else if (id === "sections/tabs" || id === "sections/tabs-horisontal") {
+        hydrateTabs(
+          visualRoot,
+          params.slotBindings,
+          params.donorsById,
+          params.activeDonorId,
+          params.containerBoxStyle,
+        );
+      } else if (id === "features/ul-li-ul") {
+        hydrateUlLiUl(
+          visualRoot,
+          params.slotBindings,
+          params.donorsById,
+          params.containerBoxStyle,
+        );
+      } else if (
+        id === "features/menu-vertical" ||
+        id === "features/menu-horisontal" ||
+        id === "features/header-menu"
+      ) {
+        hydrateMenuList(
+          visualRoot,
+          params.slotBindings,
+          params.donorsById,
+          params.activeDonorId,
+        );
+      } else if (id.startsWith("sliders/")) {
+        hydrateSlider(
+          visualRoot,
+          params.slotBindings,
+          params.donorsById,
+          params.containerBoxStyle,
+        );
+      } else if (id.startsWith("galleryes/") || id === "cards/cards-more") {
+        hydrateCardsOrGallery(
+          visualRoot,
+          params.slotBindings,
+          params.donorsById,
+          params.containerBoxStyle,
+        );
+      } else if (
+        id === "inputs/f-check" ||
+        id === "inputs/input-field" ||
+        id === "inputs/search-f"
+      ) {
+        hydrateCheckboxOrInput(
+          visualRoot,
+          params.slotBindings,
+          params.donorsById,
+        );
+      } else if (id === "cards/reviews") {
+        hydrateReviews(
+          visualRoot,
+          params.slotBindings,
+          params.donorsById,
+          params.containerBoxStyle,
+        );
+      } else {
+        hydrateGenericTemplate(
+          visualRoot,
+          params.slotBindings,
+          params.donorsById,
+          params.containerBoxStyle,
+        );
+      }
+    }
+
+    const scoped = applySectionScopeModifiers(cloned, makeShortUid());
+    return {
+      success: true,
+      templateId: params.templateId,
+      nodes: scoped,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Failed to hydrate library template",
+    };
+  }
+}
+
+export async function hydrateWireframeLibraryAction(
+  params: HydrateWireframeLibraryParams,
+): Promise<HydrateWireframeLibraryResult> {
+  return hydrateLibraryTemplateInternal(params);
+}

@@ -1,0 +1,607 @@
+"use server";
+
+import type { HtmlNode } from "@/types/HtmlNode";
+import { applySectionScopeModifiers, makeShortUid } from "./ai/themeTokens";
+import { mergeInlineStyleWithNested } from "./ai/nodeHelpers";
+import type {
+  AiLayoutGroup,
+  AiSlotBinding,
+} from "./generateWireframeLayoutAction";
+import {
+  hydrateLibraryTemplateInternal,
+  type FigmaDonorSnapshot,
+} from "./hydrateWireframeLibraryAction";
+
+export interface ComposeContainerBoxInput {
+  id: string;
+  name?: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  style: string;
+  className: string;
+}
+
+export interface ComposeFigmaSectionParams {
+  sectionName: string;
+  sectionStyle?: string;
+  sectionClass?: string;
+  groups: AiLayoutGroup[];
+  donorsById: Record<
+    string,
+    HtmlNode & {
+      _figma?: {
+        x?: number;
+        y?: number;
+        width?: number;
+        height?: number;
+        id?: string;
+      };
+    }
+  >;
+  donorsSnapshotById: Record<string, FigmaDonorSnapshot>;
+  containerBoxes: ComposeContainerBoxInput[];
+}
+
+export interface ComposeFigmaSectionResult {
+  success: boolean;
+  nodes?: HtmlNode[];
+  stats?: {
+    customGroupsCount: number;
+    hydratedLibraries: string[];
+    totalOutputNodes: number;
+  };
+  error?: string;
+}
+
+interface BBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const PRESET_TO_TEMPLATE: Record<string, string> = {
+  "header-menu": "features/header-menu",
+  "menu-horisontal-active-point": "features/menu-horisontal",
+  "search-f": "inputs/search-f",
+  "search-small": "inputs/search-small",
+};
+
+function getNodeBBox(node: HtmlNode): BBox | null {
+  const f = (
+    node as {
+      _figma?: { x?: number; y?: number; width?: number; height?: number };
+    }
+  )._figma;
+  if (
+    !f ||
+    typeof f.x !== "number" ||
+    typeof f.y !== "number" ||
+    typeof f.width !== "number" ||
+    typeof f.height !== "number"
+  ) {
+    return null;
+  }
+  return { x: f.x, y: f.y, w: Math.max(0, f.width), h: Math.max(0, f.height) };
+}
+
+function unionBBoxes(boxes: BBox[]): BBox | null {
+  if (boxes.length === 0) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const b of boxes) {
+    if (b.x < minX) minX = b.x;
+    if (b.y < minY) minY = b.y;
+    if (b.x + b.w > maxX) maxX = b.x + b.w;
+    if (b.y + b.h > maxY) maxY = b.y + b.h;
+  }
+  return {
+    x: minX,
+    y: minY,
+    w: Math.max(1, maxX - minX),
+    h: Math.max(1, maxY - minY),
+  };
+}
+
+function computePadding(outer: BBox, inner: BBox): string {
+  let pt = Math.max(0, Math.round(inner.y - outer.y));
+  let pb = Math.max(0, Math.round(outer.y + outer.h - (inner.y + inner.h)));
+  let pl = Math.max(0, Math.round(inner.x - outer.x));
+  let pr = Math.max(0, Math.round(outer.x + outer.w - (inner.x + inner.w)));
+  if (Math.abs(pt - pb) <= 2) pt = pb = Math.round((pt + pb) / 2);
+  if (Math.abs(pl - pr) <= 2) pl = pr = Math.round((pl + pr) / 2);
+  if (pt === 0 && pr === 0 && pb === 0 && pl === 0) return "";
+  if (pt === pb && pl === pr) {
+    return pt === pl ? `${pt}px` : `${pt}px ${pl}px`;
+  }
+  return `${pt}px ${pr}px ${pb}px ${pl}px`;
+}
+
+function isEmptyVisualBoxDonor(node: HtmlNode): boolean {
+  const tag = (node.tag || "").toLowerCase();
+  if (tag !== "div") return false;
+  if ((node.text || "").trim()) return false;
+  if (Array.isArray(node.children) && node.children.length > 0) return false;
+  const cls = (node.class || "").split(/\s+/);
+  if (cls.includes("img-box") || cls.includes("svg-wrapper")) return false;
+  return Boolean((node.style || "").trim());
+}
+
+function computeRowColGaps(
+  boxes: BBox[],
+  direction: "row" | "column" | "wrap",
+): {
+  gapCss: string;
+  justifyCss: string;
+  alignCss: string;
+  gridColMinPx: number;
+} {
+  if (boxes.length < 2) {
+    return {
+      gapCss: "",
+      justifyCss: "",
+      alignCss: direction === "row" ? "align-items: center;" : "",
+      gridColMinPx: boxes[0] ? Math.max(180, Math.round(boxes[0].w)) : 240,
+    };
+  }
+
+  if (direction === "row") {
+    const sorted = [...boxes].sort((a, b) => a.x - b.x);
+    const gaps: number[] = [];
+    for (let i = 1; i < sorted.length; i++) {
+      const g = sorted[i].x - (sorted[i - 1].x + sorted[i - 1].w);
+      if (g >= 0) gaps.push(Math.round(g));
+    }
+    const maxGap = gaps.length > 0 ? Math.max(...gaps) : 16;
+    const minGap = gaps.length > 0 ? Math.min(...gaps) : 16;
+    const useSpaceBetween = maxGap > 120 && maxGap > minGap * 2.5;
+    const avgGap =
+      gaps.length > 0
+        ? Math.round(gaps.reduce((s, v) => s + v, 0) / gaps.length)
+        : 16;
+
+    const centersY = sorted.map((b) => b.y + b.h / 2);
+    const maxCenterDiff = Math.max(...centersY) - Math.min(...centersY);
+    const alignCss =
+      maxCenterDiff <= 8 ? "align-items: center;" : "align-items: flex-start;";
+
+    return {
+      gapCss: `gap: ${Math.max(8, Math.min(48, useSpaceBetween ? minGap : avgGap))}px;`,
+      justifyCss: useSpaceBetween ? "justify-content: space-between;" : "",
+      alignCss,
+      gridColMinPx: 240,
+    };
+  }
+
+  if (direction === "column") {
+    const sorted = [...boxes].sort((a, b) => a.y - b.y);
+    const gaps: number[] = [];
+    for (let i = 1; i < sorted.length; i++) {
+      const g = sorted[i].y - (sorted[i - 1].y + sorted[i - 1].h);
+      if (g >= 0) gaps.push(Math.round(g));
+    }
+    const avgGap =
+      gaps.length > 0
+        ? Math.round(gaps.reduce((s, v) => s + v, 0) / gaps.length)
+        : 12;
+
+    const centersX = sorted.map((b) => b.x + b.w / 2);
+    const leftsX = sorted.map((b) => b.x);
+    const centerSpread = Math.max(...centersX) - Math.min(...centersX);
+    const leftSpread = Math.max(...leftsX) - Math.min(...leftsX);
+    const alignCss =
+      centerSpread <= 8 && leftSpread > 12
+        ? "align-items: center; text-align: center;"
+        : "align-items: flex-start;";
+
+    return {
+      gapCss: `gap: ${Math.max(6, Math.min(64, avgGap))}px;`,
+      justifyCss: "",
+      alignCss,
+      gridColMinPx: 240,
+    };
+  }
+
+  const avgW = Math.round(
+    boxes.reduce((s, b) => s + b.w, 0) / Math.max(1, boxes.length),
+  );
+  return {
+    gapCss: "gap: 20px;",
+    justifyCss: "",
+    alignCss: "align-items: stretch;",
+    gridColMinPx: Math.max(180, Math.min(420, avgW || 240)),
+  };
+}
+
+function stripTextBgForButton(node: HtmlNode): HtmlNode {
+  const tag = (node.tag || "").toLowerCase();
+  const nextTag = tag === "p" || tag.startsWith("h") ? "span" : node.tag;
+  const cleanedStyle = (node.style || "")
+    .split(";")
+    .map((s) => s.trim())
+    .filter((s) => s && !/^(?:background|background-color)\s*:/i.test(s))
+    .join("; ");
+  return {
+    ...node,
+    tag: nextTag,
+    style: cleanedStyle ? `${cleanedStyle};` : "",
+  };
+}
+
+export async function composeFigmaSectionAction(
+  params: ComposeFigmaSectionParams,
+): Promise<ComposeFigmaSectionResult> {
+  try {
+    const {
+      sectionStyle = "",
+      sectionClass = "",
+      groups,
+      donorsById,
+      donorsSnapshotById,
+      containerBoxes,
+    } = params;
+
+    if (!Array.isArray(groups) || groups.length === 0) {
+      return { success: false, error: "Нет групп разметки от Этапа 1" };
+    }
+
+    const childrenByParent = new Map<string, AiLayoutGroup[]>();
+    for (const g of groups) {
+      const pid = g.parentId || "";
+      const list = childrenByParent.get(pid) || [];
+      list.push(g);
+      childrenByParent.set(pid, list);
+    }
+
+    const collectSubtreeDonorIds = (group: AiLayoutGroup): string[] => {
+      const ids = [...(group.childDonorIds || [])];
+      const subGroups = childrenByParent.get(group.id) || [];
+      for (const sg of subGroups) {
+        ids.push(...collectSubtreeDonorIds(sg));
+      }
+      return ids;
+    };
+
+    const resolveEffectiveTemplateId = (group: AiLayoutGroup): string => {
+      if (
+        group.libraryTemplateId &&
+        group.libraryTemplateId !== "none" &&
+        group.libraryConfidence !== "none"
+      ) {
+        return group.libraryTemplateId;
+      }
+      if (group.componentPreset && PRESET_TO_TEMPLATE[group.componentPreset]) {
+        return PRESET_TO_TEMPLATE[group.componentPreset];
+      }
+      return "none";
+    };
+
+    const consumedContainerBoxIds = new Set<string>();
+    const findEnclosingContainerBox = (
+      contentBox: BBox | null,
+    ): ComposeContainerBoxInput | null => {
+      if (!contentBox) return null;
+      const tol = 8;
+      const matches = containerBoxes
+        .filter((cb) => {
+          if (consumedContainerBoxIds.has(cb.id)) return false;
+          return (
+            contentBox.x >= cb.x - tol &&
+            contentBox.y >= cb.y - tol &&
+            contentBox.x + contentBox.w <= cb.x + cb.width + tol &&
+            contentBox.y + contentBox.h <= cb.y + cb.height + tol
+          );
+        })
+        .sort((a, b) => a.width * a.height - b.width * b.height);
+
+      if (matches[0]) {
+        consumedContainerBoxIds.add(matches[0].id);
+        return matches[0];
+      }
+      return null;
+    };
+
+    const hydratedLibraries: string[] = [];
+    const hoistedScripts: HtmlNode[] = [];
+    const seenScriptSigs = new Set<string>();
+    let customGroupsCount = 0;
+
+    const pushScripts = (list: HtmlNode[]) => {
+      for (const scr of list) {
+        if ((scr.tag || "").toLowerCase() !== "script") continue;
+        const sig = (scr.text || "").slice(0, 90);
+        if (sig && !seenScriptSigs.has(sig)) {
+          seenScriptSigs.add(sig);
+          hoistedScripts.push(scr);
+        }
+      }
+    };
+
+    const buildGroupNodes = async (
+      group: AiLayoutGroup,
+      isRoot = false,
+    ): Promise<{ nodes: HtmlNode[]; bbox: BBox | null }> => {
+      const tplId = resolveEffectiveTemplateId(group);
+
+      // ── Ветка А: Библиотечный шаблон (Stage 1 match + Stage 2 donors/styles) ──
+      if (tplId !== "none") {
+        const subtreeDonorIds = collectSubtreeDonorIds(group);
+        const scopedDonors: Record<string, FigmaDonorSnapshot> = {};
+        const bboxes: BBox[] = [];
+
+        for (const did of subtreeDonorIds) {
+          if (donorsSnapshotById[did]) {
+            scopedDonors[did] = donorsSnapshotById[did];
+          }
+          const dn = donorsById[did];
+          const b = dn ? getNodeBBox(dn) : null;
+          if (b) bboxes.push(b);
+        }
+
+        const union = unionBBoxes(bboxes);
+        const enclosingBox = !isRoot ? findEnclosingContainerBox(union) : null;
+
+        let bindings: AiSlotBinding[] = (group.slotBindings || []).filter(
+          (sb) => sb.donorIds.length > 0,
+        );
+        if (bindings.length === 0 && subtreeDonorIds.length > 0) {
+          const textIds = subtreeDonorIds.filter(
+            (id) =>
+              scopedDonors[id]?.role === "text" ||
+              scopedDonors[id]?.role === "action",
+          );
+          const imgIds = subtreeDonorIds.filter(
+            (id) => scopedDonors[id]?.role === "image",
+          );
+          bindings = [
+            ...(textIds.length > 0
+              ? [{ slot: "menu_items", donorIds: textIds }]
+              : []),
+            ...(imgIds.length > 0
+              ? [{ slot: "images", donorIds: imgIds }]
+              : []),
+          ];
+        }
+
+        const hydrated = await hydrateLibraryTemplateInternal({
+          templateId: tplId,
+          slotBindings: bindings,
+          donorsById: scopedDonors,
+          activeDonorId: group.activeDonorId || undefined,
+          containerBoxStyle: enclosingBox?.style,
+        });
+
+        if (hydrated.success && hydrated.nodes && hydrated.nodes.length > 0) {
+          hydratedLibraries.push(tplId);
+          pushScripts(hydrated.nodes);
+          const visualNodes = hydrated.nodes.filter(
+            (n) => (n.tag || "").toLowerCase() !== "script",
+          );
+          return { nodes: visualNodes, bbox: union };
+        }
+      }
+
+      // ── Ветка Б: Кастомная группа (Stage 2 ноды + вычисленный flex/grid по координатам) ──
+      customGroupsCount += 1;
+
+      const subGroups = childrenByParent.get(group.id) || [];
+      const builtSubGroups = await Promise.all(
+        subGroups.map((sg) => buildGroupNodes(sg, false)),
+      );
+
+      const rawLeafNodes = (group.childDonorIds || [])
+        .map((id) => donorsById[id])
+        .filter((n): n is NonNullable<typeof n> => Boolean(n));
+
+      // Отделяем пустые фоновые прямоугольники, если они служат фоном самой группы
+      const contentItems: Array<{ node: HtmlNode; bbox: BBox | null }> = [];
+      const candidateBgLeafs: Array<{ node: HtmlNode; bbox: BBox }> = [];
+
+      for (const leaf of rawLeafNodes) {
+        const b = getNodeBBox(leaf);
+        if (
+          isEmptyVisualBoxDonor(leaf) &&
+          b &&
+          (rawLeafNodes.length > 1 || builtSubGroups.length > 0)
+        ) {
+          candidateBgLeafs.push({ node: leaf, bbox: b });
+        } else {
+          contentItems.push({ node: leaf, bbox: b });
+        }
+      }
+
+      for (const sub of builtSubGroups) {
+        for (const n of sub.nodes) {
+          contentItems.push({ node: n, bbox: sub.bbox });
+        }
+      }
+
+      // Сортируем элементы группы в естественном порядке чтения (сверху вниз / слева направо)
+      contentItems.sort((a, b) => {
+        if (!a.bbox || !b.bbox) return 0;
+        if (group.direction === "row") {
+          return a.bbox.x - b.bbox.x;
+        }
+        const dy = a.bbox.y - b.bbox.y;
+        return Math.abs(dy) > 8 ? dy : a.bbox.x - b.bbox.x;
+      });
+
+      const contentBBoxes = contentItems
+        .map((c) => c.bbox)
+        .filter((b): b is BBox => b !== null);
+      const contentUnion = unionBBoxes(contentBBoxes);
+
+      // Проверяем, не является ли пустой leaf-прямоугольник фоном этой группы
+      let absorbedBgStyle = "";
+      let absorbedBgBBox: BBox | null = null;
+      for (const bgLeaf of candidateBgLeafs) {
+        if (
+          contentUnion &&
+          contentUnion.x >= bgLeaf.bbox.x - 6 &&
+          contentUnion.y >= bgLeaf.bbox.y - 6 &&
+          contentUnion.x + contentUnion.w <=
+            bgLeaf.bbox.x + bgLeaf.bbox.w + 6 &&
+          contentUnion.y + contentUnion.h <= bgLeaf.bbox.y + bgLeaf.bbox.h + 6
+        ) {
+          absorbedBgStyle = bgLeaf.node.style || "";
+          absorbedBgBBox = bgLeaf.bbox;
+        } else {
+          contentItems.push({ node: bgLeaf.node, bbox: bgLeaf.bbox });
+        }
+      }
+
+      const enclosingBox = !isRoot
+        ? findEnclosingContainerBox(contentUnion)
+        : null;
+      const outerBox =
+        absorbedBgBBox ||
+        (enclosingBox
+          ? {
+              x: enclosingBox.x,
+              y: enclosingBox.y,
+              w: enclosingBox.width,
+              h: enclosingBox.height,
+            }
+          : null);
+
+      const boxStyle = absorbedBgStyle || enclosingBox?.style || "";
+      const padCss =
+        outerBox && contentUnion ? computePadding(outerBox, contentUnion) : "";
+
+      const tag = group.tag || "div";
+      const dir = group.direction === "none" ? "column" : group.direction;
+      const { gapCss, justifyCss, alignCss, gridColMinPx } = computeRowColGaps(
+        contentBBoxes,
+        dir,
+      );
+
+      let layoutCss = "";
+      if (tag === "button") {
+        const hasBorder =
+          /(?:^|;)\s*border(?:-top|-right|-bottom|-left)?\s*:/i.test(boxStyle);
+        layoutCss = `display: inline-flex; align-items: center; justify-content: center; cursor: pointer; ${gapCss} ${
+          padCss ? `padding: ${padCss};` : ""
+        } ${!hasBorder ? "border: none;" : ""}`;
+      } else if (dir === "wrap") {
+        layoutCss = `display: grid; grid-template-columns: repeat(auto-fit, minmax(min(${gridColMinPx}px, 100%), 1fr)); ${gapCss} ${alignCss} width: 100%; box-sizing: border-box;`;
+      } else if (dir === "row") {
+        layoutCss = `display: flex; flex-direction: row; flex-wrap: wrap; ${gapCss} ${justifyCss} ${alignCss} box-sizing: border-box;`;
+      } else {
+        layoutCss = `display: flex; flex-direction: column; ${gapCss} ${alignCss} box-sizing: border-box;`;
+      }
+
+      if (tag === "ul") {
+        layoutCss += " list-style: none; margin: 0; padding: 0;";
+      }
+
+      if (tag !== "button" && padCss) {
+        layoutCss += ` padding: ${padCss};`;
+      }
+
+      let finalChildren = contentItems.map((c) => c.node);
+      if (tag === "button") {
+        finalChildren = finalChildren.map(stripTextBgForButton);
+      }
+
+      // Для корневой секции оборачиваем содержимое в стандартный .container ULON
+      if (
+        isRoot &&
+        (tag === "section" || tag === "header" || tag === "footer")
+      ) {
+        const innerWrap: HtmlNode = {
+          tag: "div",
+          text: "",
+          class: `figma-${tag}-inner container`,
+          style: `width: 100%; max-width: 1320px; margin: 0 auto; padding: 0 20px; ${layoutCss}`,
+          attributes: {},
+          children: finalChildren,
+        };
+
+        const rootPad =
+          tag === "section" ? "padding: 56px 0;" : "padding: 16px 0;";
+        const rootStyle = mergeInlineStyleWithNested(
+          `width: 100%; ${rootPad} box-sizing: border-box;`,
+          sectionStyle || boxStyle,
+        );
+
+        return {
+          nodes: [
+            {
+              tag,
+              text: "",
+              class: [sectionClass, `figma-composed-${tag}`]
+                .filter(Boolean)
+                .join(" "),
+              style: rootStyle,
+              attributes: {},
+              children: [innerWrap],
+            },
+          ],
+          bbox: outerBox || contentUnion,
+        };
+      }
+
+      const semanticClass =
+        tag === "button"
+          ? "figma-btn"
+          : tag === "ul"
+            ? "figma-list"
+            : tag === "li"
+              ? "figma-item"
+              : dir === "row"
+                ? "figma-row"
+                : dir === "wrap"
+                  ? "figma-grid"
+                  : "figma-col";
+
+      const combinedStyle = mergeInlineStyleWithNested(layoutCss, boxStyle);
+
+      return {
+        nodes: [
+          {
+            tag,
+            text: "",
+            class: [enclosingBox?.className, semanticClass]
+              .filter(Boolean)
+              .join(" "),
+            style: combinedStyle,
+            attributes: {},
+            children: finalChildren,
+          },
+        ],
+        bbox: outerBox || contentUnion,
+      };
+    };
+
+    const rootGroups = childrenByParent.get("") || [groups[0]];
+    const rootResults = await Promise.all(
+      rootGroups.map((rg) => buildGroupNodes(rg, true)),
+    );
+
+    const visualRootNodes = rootResults.flatMap((r) => r.nodes);
+    const combined = [...visualRootNodes, ...hoistedScripts];
+    const scoped = applySectionScopeModifiers(combined, makeShortUid());
+
+    return {
+      success: true,
+      nodes: scoped,
+      stats: {
+        customGroupsCount,
+        hydratedLibraries: Array.from(new Set(hydratedLibraries)),
+        totalOutputNodes: scoped.length,
+      },
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Ошибка объединения Stage 1 + Stage 2",
+    };
+  }
+}

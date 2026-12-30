@@ -68,7 +68,7 @@ export interface ThemeConfig {
 
 export const CANDIDATE_MODELS: readonly string[] = [
   "gemini-2.5-flash",
-  "gemini-2.5-pro",
+  "gemini-2.5-flash-lite",
   "gemini-2.0-flash",
 ];
 
@@ -729,7 +729,7 @@ const SLOT_CONTAINER_CSS =
   "container-type: inline-size; container-name: sb-slot; min-width: 0; width: 100%; box-sizing: border-box; " +
   "@container sb-slot (max-width: 560px) { " +
   "section, .container { padding-left: 12px !important; padding-right: 12px !important; max-width: 100% !important; min-width: 0 !important; } " +
-  "[style*=\"grid-template-columns\"] { grid-template-columns: minmax(0, 1fr) !important; } " +
+  '[style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; } ' +
   "}";
 
 export function getSlotContainerCss(): string {

@@ -155,6 +155,7 @@ export function buildSvgWrapperNode(item: FigmaSvgItem): FigmaHtmlNode | null {
         : 24;
 
     const figmaMeta: FigmaBoundsMeta & { name?: string } = {
+      id: item.id,
       name: item.name,
       x: item.x,
       y: item.y,
@@ -254,9 +255,15 @@ function computePaddingString(
   inner: { x: number; y: number; width: number; height: number },
 ): string {
   let pt = Math.max(0, Math.round(inner.y - outer.y));
-  let pb = Math.max(0, Math.round(outer.y + outer.height - (inner.y + inner.height)));
+  let pb = Math.max(
+    0,
+    Math.round(outer.y + outer.height - (inner.y + inner.height)),
+  );
   let pl = Math.max(0, Math.round(inner.x - outer.x));
-  let pr = Math.max(0, Math.round(outer.x + outer.width - (inner.x + inner.width)));
+  let pr = Math.max(
+    0,
+    Math.round(outer.x + outer.width - (inner.x + inner.width)),
+  );
   if (Math.abs(pt - pb) <= 2) {
     const avg = Math.round((pt + pb) / 2);
     pt = avg;
@@ -315,11 +322,7 @@ export function assembleButtonsInFigmaNodes(
       if (!isShortTextLeaf(other) && !isIconNode(other)) return false;
       const r = getFigmaRect(other);
       if (!r) return false;
-      if (
-        bgRect.sectionId &&
-        r.sectionId &&
-        bgRect.sectionId !== r.sectionId
-      ) {
+      if (bgRect.sectionId && r.sectionId && bgRect.sectionId !== r.sectionId) {
         return false;
       }
       return (
@@ -378,9 +381,10 @@ export function assembleButtonsInFigmaNodes(
     if (textColor && bgColor && textColor === bgColor) continue;
 
     const padStr = computePaddingString(bgRect, contentRect);
-    const hasBorder = /(?:^|;)\s*border(?:-top|-right|-bottom|-left)?\s*:/i.test(
-      bgNode.style || "",
-    );
+    const hasBorder =
+      /(?:^|;)\s*border(?:-top|-right|-bottom|-left)?\s*:/i.test(
+        bgNode.style || "",
+      );
 
     const extraBtnStyles: string[] = [
       "display: inline-flex",
@@ -426,10 +430,7 @@ export function assembleButtonsInFigmaNodes(
         textNode.style = textNode.style
           .split(";")
           .map((s) => s.trim())
-          .filter(
-            (s) =>
-              s && !/^(?:background|background-color)\s*:/i.test(s),
-          )
+          .filter((s) => s && !/^(?:background|background-color)\s*:/i.test(s))
           .join("; ");
       }
       bgNode.tag = "button";
@@ -577,10 +578,7 @@ export async function importAllFigmaJsonToPlaza(
     .map(buildSvgWrapperNode)
     .filter((n): n is FigmaHtmlNode => n !== null);
 
-  const assembled = assembleButtonsInFigmaNodes(
-    structureOrTextNodes,
-    svgNodes,
-  );
+  const assembled = assembleButtonsInFigmaNodes(structureOrTextNodes, svgNodes);
 
   const allNodes: HtmlNode[] = [
     ...assembled.structureNodes,

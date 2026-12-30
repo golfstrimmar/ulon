@@ -8,6 +8,7 @@ import {
 } from "./figmaSvgNode.model";
 
 export interface FigmaBoundsMeta {
+  id?: string;
   x?: number;
   y?: number;
   width?: number;
@@ -724,6 +725,7 @@ export function createHtmlNodeFromStructureItem(
     : [];
 
   const figmaMeta: FigmaNodeMeta = {};
+  if (item.id) figmaMeta.id = item.id;
   if (item.name) figmaMeta.name = item.name;
   if (item.preview) figmaMeta.preview = item.preview;
   if (typeof item.x === "number" && Number.isFinite(item.x))
@@ -776,7 +778,9 @@ export function createHtmlNodeFromStructureItem(
   const rawClass = (item.className || "").trim();
   const isTextSlugClass =
     rawClass.includes("--") ||
-    (/\d/.test(rawClass) && rawClass.includes("-") && !rawClass.startsWith("font-"));
+    (/\d/.test(rawClass) &&
+      rawClass.includes("-") &&
+      !rawClass.startsWith("font-"));
   const cleanRawClass = isTextSlugClass ? "" : rawClass;
   const resolvedClass = cleanRawClass
     ? cleanRawClass

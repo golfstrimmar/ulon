@@ -1,0 +1,729 @@
+// actions/ai/library/libraryPatterns.ts
+
+import fs from "node:fs/promises";
+import path from "node:path";
+import type { HtmlNode } from "@/types/HtmlNode";
+import type {
+  AiLayoutInputNode,
+  TracingSectionContext,
+} from "../../generateWireframeLayoutAction";
+
+export type LibraryCategory =
+  | "header"
+  | "hero"
+  | "section"
+  | "slider"
+  | "gallery"
+  | "card"
+  | "form"
+  | "input"
+  | "navigation"
+  | "footer";
+
+export interface LibraryPatternSignature {
+  /** Путь относительно public/json без .json, например "sections/accordion" */
+  id: string;
+  category: LibraryCategory;
+  contexts: TracingSectionContext[];
+  visualCues: string;
+  expectedParts: string[];
+  slots: string[];
+}
+
+export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
+  // ─── Header & Navigation & Directory Lists ───
+  {
+    id: "features/header-menu",
+    category: "header",
+    contexts: ["header", "auto"],
+    visualCues:
+      "Horizontal row of top-level navigation text links in a header (optionally accompanied by a mobile burger icon).",
+    expectedParts: ["3 to 8 short nav link items in one row"],
+    slots: ["menu_items"],
+  },
+  {
+    id: "features/menu-horisontal",
+    category: "navigation",
+    contexts: ["header", "footer", "auto"],
+    visualCues: "Simple horizontal list of short text links in a single row.",
+    expectedParts: ["2 to 8 text links arranged horizontally"],
+    slots: ["menu_items"],
+  },
+  {
+    id: "features/menu-vertical",
+    category: "navigation",
+    contexts: ["footer", "auto"],
+    visualCues:
+      "Single vertical column of navigation links without a section heading inside the list.",
+    expectedParts: ["3 to 8 short text links stacked vertically"],
+    slots: ["menu_items"],
+  },
+  {
+    id: "features/ul-li-ul",
+    category: "footer",
+    contexts: ["footer", "header", "auto"],
+    visualCues:
+      "Multi-column directory or footer sitemap: 2 to 6 columns arranged side-by-side in a row/grid, where EACH column has a bold heading/category title on top and a vertical list of links/items directly underneath (ul > li > h2 + ul > li > a).",
+    expectedParts: [
+      "2 to 6 column headings arranged horizontally",
+      "vertical list of links under each column heading",
+    ],
+    slots: ["column_titles", "column_links"],
+  },
+  {
+    id: "soc",
+    category: "navigation",
+    contexts: ["header", "footer", "auto"],
+    visualCues:
+      "Compact horizontal row of 2 to 6 small square/round social media icon buttons (Telegram, VK, YouTube, X, Instagram, etc.).",
+    expectedParts: ["2 to 6 small svg icons in a tight horizontal row"],
+    slots: ["icons"],
+  },
+
+  // ─── Inputs & Controls ───
+  {
+    id: "inputs/search-f",
+    category: "input",
+    contexts: ["header", "gallery", "auto"],
+    visualCues:
+      "Elongated rectangular search bar with placeholder text ('Search', 'Поиск') and a magnifying glass icon inside.",
+    expectedParts: [
+      "input box/border",
+      "placeholder text",
+      "magnifying glass icon",
+    ],
+    slots: ["placeholder", "icon"],
+  },
+  {
+    id: "inputs/search-small",
+    category: "input",
+    contexts: ["header", "auto"],
+    visualCues:
+      "Standalone compact magnifying glass trigger icon without an elongated input box.",
+    expectedParts: ["1 magnifying glass svg icon"],
+    slots: ["icon"],
+  },
+  {
+    id: "inputs/input-field",
+    category: "input",
+    contexts: ["form", "auto"],
+    visualCues:
+      "Form text input box with floating label on border or inside field.",
+    expectedParts: ["rectangular input container", "label/placeholder text"],
+    slots: ["label", "placeholder"],
+  },
+  {
+    id: "inputs/f-check",
+    category: "input",
+    contexts: ["form", "auto"],
+    visualCues:
+      "Small square checkbox (checked or empty) paired horizontally with a short label or consent text.",
+    expectedParts: ["small square box/svg", "text label next to it"],
+    slots: ["label"],
+  },
+  {
+    id: "inputs/fieldset-radio",
+    category: "input",
+    contexts: ["form", "auto"],
+    visualCues:
+      "Group of 2+ circular radio options where one circle is filled/selected, each paired with a label.",
+    expectedParts: ["2+ circular radio indicators", "option labels"],
+    slots: ["options"],
+  },
+  {
+    id: "inputs/f-number",
+    category: "input",
+    contexts: ["form", "auto"],
+    visualCues:
+      "Quantity stepper control with '-' button, numeric value in center, and '+' button.",
+    expectedParts: ["minus trigger", "number text", "plus trigger"],
+    slots: ["value"],
+  },
+  {
+    id: "inputs/fildset-rating",
+    category: "input",
+    contexts: ["auto", "form"],
+    visualCues:
+      "Horizontal row of 5 star icons (filled/empty) representing a rating.",
+    expectedParts: ["5 star icons in one horizontal row"],
+    slots: ["stars"],
+  },
+  {
+    id: "sections/custom-select",
+    category: "input",
+    contexts: ["header", "form", "gallery", "auto"],
+    visualCues:
+      "Dropdown select button with current value text on the left and a downward chevron arrow on the right (optionally showing an open dropdown list).",
+    expectedParts: ["button/box", "selected text", "chevron icon"],
+    slots: ["selected_label", "options"],
+  },
+  {
+    id: "sections/pagination",
+    category: "navigation",
+    contexts: ["gallery", "auto"],
+    visualCues:
+      "Horizontal pagination or breadcrumb trail with page numbers/labels separated by chevrons or arrows.",
+    expectedParts: ["3+ short links or numbers", "separator icons/arrows"],
+    slots: ["items"],
+  },
+
+  // ─── Forms ───
+  {
+    id: "forms/contact-form",
+    category: "form",
+    contexts: ["form", "auto"],
+    visualCues:
+      "Contact form card containing 2-4 stacked input/textarea fields, optional consent checkbox, and a primary submit button.",
+    expectedParts: ["input fields", "optional checkbox", "submit button"],
+    slots: ["title", "subtitle", "fields", "consent", "submit"],
+  },
+  {
+    id: "forms/form-request",
+    category: "form",
+    contexts: ["form", "auto"],
+    visualCues:
+      "Compact request/callback form card with header title, multiple inputs (name, phone, email, comment), and CTA button.",
+    expectedParts: ["header title", "3+ input boxes", "submit button"],
+    slots: ["title", "fields", "submit"],
+  },
+  {
+    id: "forms/shild",
+    category: "form",
+    contexts: ["form", "footer", "auto"],
+    visualCues:
+      "Horizontal CTA / newsletter bar with heading + short text on the left and an inline email input + subscribe button on the right.",
+    expectedParts: ["heading", "description", "email input", "submit button"],
+    slots: ["title", "description", "placeholder", "submit"],
+  },
+
+  // ─── Interactive Sections (FAQ / Tabs / Modal / MoreText) ───
+  {
+    id: "sections/accordion",
+    category: "section",
+    contexts: ["faq", "auto"],
+    visualCues:
+      "Vertical stack of FAQ/collapsible rows, each row having a question/title and a chevron/plus icon on the right; one row may show expanded answer text underneath.",
+    expectedParts: [
+      "3+ stacked header rows with chevron/plus icons",
+      "optional expanded body text",
+    ],
+    slots: ["item_titles", "item_bodies"],
+  },
+  {
+    id: "sections/tabs",
+    category: "section",
+    contexts: ["auto", "faq"],
+    visualCues:
+      "Horizontal row of 2-5 tab buttons across the top (one visually active/highlighted) above a single content panel.",
+    expectedParts: ["2-5 tab buttons in a row", "1 content panel below"],
+    slots: ["tab_labels", "tab_contents"],
+  },
+  {
+    id: "sections/tabs-horisontal",
+    category: "section",
+    contexts: ["auto", "faq"],
+    visualCues:
+      "Vertical navigation column of 2-5 tab buttons on the left (one active) next to a larger content panel on the right.",
+    expectedParts: ["vertical tab buttons on left", "content panel on right"],
+    slots: ["tab_labels", "tab_contents"],
+  },
+  {
+    id: "sections/tab-uno",
+    category: "section",
+    contexts: ["faq", "auto"],
+    visualCues:
+      "Single standalone collapsible toggle card/panel with a button header + chevron arrow and expandable content area.",
+    expectedParts: ["toggle header with chevron", "content block"],
+    slots: ["title", "body"],
+  },
+  {
+    id: "sections/tab-hover",
+    category: "section",
+    contexts: ["faq", "auto"],
+    visualCues:
+      "Card with top header bar + chevron that expands on hover to reveal inner text.",
+    expectedParts: ["top bar with chevron", "inner text"],
+    slots: ["title", "body"],
+  },
+  {
+    id: "sections/more-text",
+    category: "section",
+    contexts: ["auto"],
+    visualCues:
+      "Editorial text block followed by a 'Read more / Подробнее' toggle link/button.",
+    expectedParts: ["paragraph text", "expand toggle label"],
+    slots: ["text", "toggle_label"],
+  },
+  {
+    id: "sections/video",
+    category: "section",
+    contexts: ["hero", "auto"],
+    visualCues:
+      "16:9 video player block or poster image with a centered play button icon.",
+    expectedParts: ["poster/frame container", "play icon"],
+    slots: ["poster", "title"],
+  },
+
+  // ─── Sliders & Galleries ───
+  {
+    id: "sliders/carousel",
+    category: "slider",
+    contexts: ["slider", "auto"],
+    visualCues:
+      "Section with heading/text and a horizontal row of 2-4 visible cards with prev/next circular arrow buttons and pagination dots.",
+    expectedParts: [
+      "optional section title",
+      "2+ cards in a row",
+      "prev/next arrows or dots",
+    ],
+    slots: ["title", "subtitle", "slide_titles", "slide_texts", "slide_images"],
+  },
+  {
+    id: "sliders/bunner-slider",
+    category: "slider",
+    contexts: ["hero", "slider", "auto"],
+    visualCues:
+      "Full-width hero/banner slide over a large background photo with display headline, CTA button, and slider arrows/dots.",
+    expectedParts: [
+      "large background image",
+      "display heading",
+      "CTA button",
+      "slider controls",
+    ],
+    slots: ["title", "subtitle", "cta", "images"],
+  },
+  {
+    id: "sliders/double-slider",
+    category: "slider",
+    contexts: ["slider", "gallery", "auto"],
+    visualCues:
+      "Large main photo showcase with a horizontal strip of smaller thumbnail images directly underneath (e.g. product gallery).",
+    expectedParts: ["1 large main image", "3+ small thumbnail images below"],
+    slots: ["title", "images"],
+  },
+  {
+    id: "sliders/swiper-center-scale",
+    category: "slider",
+    contexts: ["slider", "auto"],
+    visualCues:
+      "Slider where the center card is larger/scaled up and side cards on left/right are smaller/faded.",
+    expectedParts: ["3+ cards where center card is larger", "prev/next arrows"],
+    slots: ["slide_titles", "slide_texts", "images"],
+  },
+  {
+    id: "galleryes/gallery",
+    category: "gallery",
+    contexts: ["gallery", "auto"],
+    visualCues:
+      "Filterable portfolio/gallery with a row of category filter buttons ('All', categories) above a multi-column grid of image cards.",
+    expectedParts: [
+      "section title",
+      "filter buttons row",
+      "grid of image+title cards",
+    ],
+    slots: ["title", "filters", "card_images", "card_titles"],
+  },
+  {
+    id: "galleryes/gallery-popup",
+    category: "gallery",
+    contexts: ["gallery", "auto"],
+    visualCues:
+      "Filterable photo gallery grid with zoom/enlarge icons on cards indicating lightbox popup.",
+    expectedParts: ["filter buttons row", "image cards grid"],
+    slots: ["title", "filters", "card_images", "card_titles"],
+  },
+  {
+    id: "galleryes/gallery-slider",
+    category: "gallery",
+    contexts: ["gallery", "slider", "auto"],
+    visualCues:
+      "Category filter buttons above a horizontal slider of media cards with prev/next arrows.",
+    expectedParts: ["filter buttons", "slider cards", "prev/next arrows"],
+    slots: ["title", "filters", "card_images", "card_titles"],
+  },
+
+  // ─── Cards & Lists ───
+  {
+    id: "cards/card",
+    category: "card",
+    contexts: ["auto", "gallery"],
+    visualCues:
+      "Single content card with image on top, heading, short description, and optional badge/button.",
+    expectedParts: ["image", "heading", "description", "optional button"],
+    slots: ["image", "title", "description", "cta"],
+  },
+  {
+    id: "cards/cards-more",
+    category: "card",
+    contexts: ["gallery", "auto"],
+    visualCues:
+      "Grid of 3-9 cards with a centered 'Load More / Показать ещё' button underneath.",
+    expectedParts: ["section title", "grid of cards", "load more button below"],
+    slots: ["title", "card_images", "card_titles", "card_texts", "more_btn"],
+  },
+  {
+    id: "cards/reviews",
+    category: "section",
+    contexts: ["auto"],
+    visualCues:
+      "Testimonials section with 2-4 review cards containing star icons or quote text, round user avatar, author name, and role/company.",
+    expectedParts: [
+      "section title",
+      "review cards with quote + avatar + author name",
+    ],
+    slots: ["title", "subtitle", "quotes", "avatars", "authors", "roles"],
+  },
+
+  // ─── Calculators ───
+  {
+    id: "features/calculator",
+    category: "section",
+    contexts: ["form", "auto"],
+    visualCues:
+      "Interactive calculator split into slider controls on the left and a highlighted summary price/metric card on the right.",
+    expectedParts: ["range sliders/labels", "summary result box + CTA"],
+    slots: ["title", "subtitle", "labels", "result_label", "cta"],
+  },
+];
+
+// ─── Auto-discovery для пользовательских пресетов в public/json/** ───
+
+const JSON_ROOT = path.resolve(process.cwd(), "public", "json");
+const CACHE_TTL_MS = 10_000;
+
+let cachedDynamicPatterns: LibraryPatternSignature[] | null = null;
+let cachedAt = 0;
+
+function collectNodeStats(
+  nodes: HtmlNode[],
+  inListItem = false,
+  stats = {
+    imgs: 0,
+    svgs: 0,
+    inputs: 0,
+    buttons: 0,
+    headings: 0,
+    links: 0,
+    texts: 0,
+    lists: 0,
+    nestedLists: 0,
+    listItems: 0,
+    forms: 0,
+    tables: 0,
+  },
+) {
+  for (const n of nodes) {
+    if (!n || typeof n === "string") continue;
+    const tag = (n.tag || "").toLowerCase();
+    const hasChildren = Array.isArray(n.children) && n.children.length > 0;
+
+    if (tag === "img") stats.imgs += 1;
+    else if (tag === "svg") stats.svgs += 1;
+    else if (tag === "input" || tag === "textarea" || tag === "select")
+      stats.inputs += 1;
+    else if (tag === "button") stats.buttons += 1;
+    else if (/^h[1-6]$/.test(tag)) stats.headings += 1;
+    else if (tag === "a") stats.links += 1;
+    else if (tag === "ul" || tag === "ol") {
+      stats.lists += 1;
+      if (inListItem) stats.nestedLists += 1;
+    } else if (tag === "li") stats.listItems += 1;
+    else if (tag === "form") stats.forms += 1;
+    else if (tag === "table") stats.tables += 1;
+    else if (
+      (tag === "p" || tag === "span") &&
+      (!hasChildren || (n.text || "").trim())
+    )
+      stats.texts += 1;
+
+    if (hasChildren) {
+      collectNodeStats(
+        n.children as HtmlNode[],
+        inListItem || tag === "li",
+        stats,
+      );
+    }
+  }
+  return stats;
+}
+
+function inferCategoryFromPath(relId: string): LibraryCategory {
+  if (relId.startsWith("sliders/")) return "slider";
+  if (relId.startsWith("galleryes/")) return "gallery";
+  if (relId.startsWith("cards/")) return "card";
+  if (relId.startsWith("forms/")) return "form";
+  if (relId.startsWith("inputs/")) return "input";
+  if (
+    relId.includes("header") ||
+    relId.includes("menu") ||
+    relId.includes("ul-li")
+  )
+    return "navigation";
+  if (relId.includes("footer")) return "footer";
+  return "section";
+}
+
+function inferContextsFromStats(
+  relId: string,
+  stats: ReturnType<typeof collectNodeStats>,
+): TracingSectionContext[] {
+  const ctx = new Set<TracingSectionContext>(["auto"]);
+  if (relId.startsWith("sliders/")) ctx.add("slider");
+  if (relId.startsWith("galleryes/")) ctx.add("gallery");
+  if (relId.startsWith("forms/") || stats.forms > 0 || stats.inputs > 0)
+    ctx.add("form");
+  if (stats.nestedLists > 0 || (stats.headings >= 2 && stats.links >= 2)) {
+    ctx.add("footer");
+    ctx.add("header");
+  }
+  return Array.from(ctx);
+}
+
+async function scanPublicJsonDirectory(
+  dir: string,
+  basePrefix = "",
+  acc: Array<{ id: string; absPath: string }> = [],
+): Promise<Array<{ id: string; absPath: string }>> {
+  const entries = await fs
+    .readdir(dir, { withFileTypes: true })
+    .catch(() => []);
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      const nextPrefix = basePrefix
+        ? `${basePrefix}/${entry.name}`
+        : entry.name;
+      await scanPublicJsonDirectory(full, nextPrefix, acc);
+    } else if (entry.isFile() && entry.name.endsWith(".json")) {
+      const stem = entry.name.replace(/\.json$/i, "");
+      const id = basePrefix ? `${basePrefix}/${stem}` : stem;
+      acc.push({ id, absPath: full });
+    }
+  }
+  return acc;
+}
+
+export async function getAllLibraryPatterns(): Promise<
+  LibraryPatternSignature[]
+> {
+  const now = Date.now();
+  if (cachedDynamicPatterns && now - cachedAt < CACHE_TTL_MS) {
+    return cachedDynamicPatterns;
+  }
+
+  const knownIds = new Set(LIBRARY_PATTERN_SIGNATURES.map((p) => p.id));
+  const files = await scanPublicJsonDirectory(JSON_ROOT);
+  const discovered: LibraryPatternSignature[] = [];
+
+  for (const file of files) {
+    if (knownIds.has(file.id)) continue;
+    // Базовые атомы вроде p.json, h1.json, container.json, br.json пропускаем как отдельные шаблоны
+    if (!file.id.includes("/")) continue;
+
+    try {
+      const raw = await fs.readFile(file.absPath, "utf8");
+      const parsed = JSON.parse(raw) as unknown;
+      if (!Array.isArray(parsed)) continue;
+
+      const stats = collectNodeStats(parsed as HtmlNode[]);
+      const category = inferCategoryFromPath(file.id);
+      const parts: string[] = [];
+      const slots: string[] = [];
+
+      if (stats.nestedLists > 0) {
+        parts.push(
+          `nested ul>li>ul hierarchy (${stats.lists} list(s), ${stats.listItems} item(s))`,
+        );
+        slots.push("column_titles", "column_links");
+      } else if (stats.lists > 0) {
+        parts.push(`${stats.lists} list(s) with ${stats.listItems} item(s)`);
+        slots.push("items");
+      }
+      if (stats.headings > 0) {
+        parts.push(`${stats.headings} heading(s)`);
+        slots.push("title");
+      }
+      if (stats.links > 0) {
+        parts.push(`${stats.links} link(s)`);
+        slots.push("menu_items");
+      }
+      if (stats.imgs > 0) {
+        parts.push(`${stats.imgs} image(s)`);
+        slots.push("image");
+      }
+      if (stats.svgs > 0) {
+        parts.push(`${stats.svgs} svg icon(s)`);
+        slots.push("icon");
+      }
+      if (stats.inputs > 0) {
+        parts.push(`${stats.inputs} form input(s)`);
+        slots.push("fields");
+      }
+      if (stats.buttons > 0) {
+        parts.push(`${stats.buttons} button(s)`);
+        slots.push("cta");
+      }
+      if (stats.tables > 0) {
+        parts.push(`${stats.tables} table(s)`);
+        slots.push("rows");
+      }
+      if (stats.texts > 0) {
+        parts.push(`${stats.texts} text block(s)`);
+        slots.push("description");
+      }
+
+      if (parts.length === 0) continue;
+
+      discovered.push({
+        id: file.id,
+        category,
+        contexts: inferContextsFromStats(file.id, stats),
+        visualCues: `Custom library preset "${file.id}" composed of ${parts.join(", ")}.`,
+        expectedParts: parts,
+        slots: Array.from(new Set(slots)),
+      });
+    } catch {
+      // ignore malformed json
+    }
+  }
+
+  cachedDynamicPatterns = [...LIBRARY_PATTERN_SIGNATURES, ...discovered];
+  cachedAt = now;
+  return cachedDynamicPatterns;
+}
+
+/**
+ * Отбирает до maxCount наиболее релевантных шаблонов из библиотеки
+ * под конкретный sectionContext и геометрию/роли входных нод Figma.
+ */
+export async function selectCandidateLibraryPatterns(
+  nodes: AiLayoutInputNode[],
+  sectionContext: TracingSectionContext,
+  maxCount = 36,
+): Promise<LibraryPatternSignature[]> {
+  const all = await getAllLibraryPatterns();
+
+  const imgCount = nodes.filter((n) => n.role === "image").length;
+  const svgCount = nodes.filter((n) => n.role === "svg").length;
+  const textCount = nodes.filter(
+    (n) => n.role === "text" || n.role === "action",
+  ).length;
+  const hasSearchHint = nodes.some(
+    (n) => n.hint?.includes("search") || /search|поиск/i.test(n.text || ""),
+  );
+  const hasArrowOrSliderHints = nodes.some((n) =>
+    /arrow|prev|next|chevron|dot|slide/i.test(
+      `${n.hint || ""} ${n.text || ""}`,
+    ),
+  );
+  const hasFormWords = nodes.some((n) =>
+    /email|phone|name|submit|send|agree|message|почт|телефон|имя|отправ|соглас/i.test(
+      n.text || "",
+    ),
+  );
+
+  // Признак многоколоночного списка ссылок (разные X-координаты + много коротких текстов)
+  const shortTexts = nodes.filter(
+    (n) =>
+      (n.role === "text" || n.role === "action") &&
+      (n.text || "").trim().length > 0 &&
+      (n.text || "").trim().length <= 40,
+  );
+  const distinctXBands = new Set(shortTexts.map((n) => Math.round(n.x / 100)))
+    .size;
+  const looksLikeMultiColLinks = shortTexts.length >= 6 && distinctXBands >= 2;
+
+  const scored = all.map((pattern) => {
+    let score = 0;
+
+    if (
+      sectionContext !== "auto" &&
+      pattern.contexts.includes(sectionContext)
+    ) {
+      score += 10;
+    } else if (pattern.contexts.includes("auto")) {
+      score += 3;
+    }
+
+    if (sectionContext === "header") {
+      if (pattern.category === "header" || pattern.category === "navigation")
+        score += 8;
+      if (
+        pattern.id === "inputs/search-f" ||
+        pattern.id === "inputs/search-small"
+      )
+        score += 8;
+      if (pattern.id === "sections/custom-select") score += 6;
+    }
+
+    if (sectionContext === "footer") {
+      if (pattern.category === "footer" || pattern.category === "navigation")
+        score += 9;
+      if (pattern.id === "features/ul-li-ul") score += 12;
+    }
+
+    if (looksLikeMultiColLinks && pattern.id === "features/ul-li-ul") {
+      score += 11;
+    }
+
+    if (
+      hasSearchHint &&
+      (pattern.id === "inputs/search-f" || pattern.id === "inputs/search-small")
+    ) {
+      score += 9;
+    }
+    if (
+      hasFormWords &&
+      (pattern.category === "form" || pattern.category === "input")
+    ) {
+      score += 7;
+    }
+    if (
+      imgCount >= 2 &&
+      (pattern.category === "slider" ||
+        pattern.category === "gallery" ||
+        pattern.category === "card")
+    ) {
+      score += 5;
+    }
+    if (
+      imgCount === 0 &&
+      (pattern.category === "slider" || pattern.category === "gallery")
+    ) {
+      score -= 2;
+    }
+    if (
+      svgCount >= 3 &&
+      (pattern.id === "sections/accordion" ||
+        pattern.id === "soc" ||
+        pattern.id === "inputs/fildset-rating")
+    ) {
+      score += 4;
+    }
+    if (
+      hasArrowOrSliderHints &&
+      (pattern.category === "slider" || pattern.id === "sections/accordion")
+    ) {
+      score += 5;
+    }
+    if (textCount >= 6 && pattern.id === "sections/accordion") {
+      score += 3;
+    }
+
+    return { pattern, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, maxCount).map((s) => s.pattern);
+}
+
+export function formatLibraryCandidatesForPrompt(
+  candidates: LibraryPatternSignature[],
+): string {
+  return candidates
+    .map(
+      (c) =>
+        `- "${c.id}" [${c.category}]: ${c.visualCues} Expected: ${c.expectedParts.join(", ")}. Slots: [${c.slots.join(", ")}]`,
+    )
+    .join("\n");
+}
