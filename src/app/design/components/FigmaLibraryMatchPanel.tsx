@@ -4,26 +4,15 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   SparklesIcon,
-  PuzzlePieceIcon,
-  PhotoIcon,
   BoltIcon,
   ArrowPathIcon,
+  ChevronDownIcon,
 } from "@heroicons/react/24/outline";
 import {
-  detectSectionPatternsByImageAction,
-  type DetectedLibraryModule,
-  type DetectSectionPatternsResult,
-} from "@/actions/detectSectionPatternsByImageAction";
-import {
   generateWireframeLayoutAction,
-  type AiSlotBinding,
   type WireframeLayoutDebugTrace,
 } from "@/actions/generateWireframeLayoutAction";
 import { composeFigmaSectionAction } from "@/actions/composeFigmaSectionAction";
-import {
-  hydrateWireframeLibraryAction,
-  type FigmaDonorSnapshot,
-} from "@/actions/hydrateWireframeLibraryAction";
 import { buildFigmaSectionDonorPools } from "@/app/design/models/figmaDonorPool.model";
 import { appendNodesToTree } from "@/app/design/models/figmaTreeAppender";
 import { extractSectionsForAiMatching } from "@/app/design/utils/figmaWireframeMapper";
@@ -33,98 +22,28 @@ interface FigmaLibraryMatchPanelProps {
   parsedJson?: unknown;
 }
 
-function buildDonorsFromVisionModule(
-  mod: DetectedLibraryModule,
-  fallbackImages: FigmaDonorSnapshot[],
-): {
-  slotBindings: AiSlotBinding[];
-  donorsById: Record<string, FigmaDonorSnapshot>;
-} {
-  const donorsById: Record<string, FigmaDonorSnapshot> = {};
-  const slotBindings: AiSlotBinding[] = [];
-
-  if (mod.extractedTitle) {
-    const id = "v_title";
-    donorsById[id] = { id, tag: "h2", role: "text", text: mod.extractedTitle };
-    slotBindings.push({ slot: "title", donorIds: [id] });
-  }
-  if (mod.extractedSubtitle) {
-    const id = "v_sub";
-    donorsById[id] = {
-      id,
-      tag: "p",
-      role: "text",
-      text: mod.extractedSubtitle,
-    };
-    slotBindings.push({ slot: "subtitle", donorIds: [id] });
-  }
-
-  const primaryIds: string[] = [];
-  const secondaryIds: string[] = [];
-
-  mod.extractedItems.forEach((item, idx) => {
-    if (item.primary?.trim()) {
-      const pid = `v_item_p_${idx}`;
-      donorsById[pid] = {
-        id: pid,
-        tag: "span",
-        role: "text",
-        text: item.primary.trim(),
-      };
-      primaryIds.push(pid);
-    }
-    if (item.secondary?.trim()) {
-      const sid = `v_item_s_${idx}`;
-      donorsById[sid] = {
-        id: sid,
-        tag: "p",
-        role: "text",
-        text: item.secondary.trim(),
-      };
-      secondaryIds.push(sid);
-    }
-  });
-
-  if (primaryIds.length > 0) {
-    const id = mod.templateId;
-    if (id === "sections/accordion") {
-      slotBindings.push({ slot: "item_titles", donorIds: primaryIds });
-      if (secondaryIds.length > 0) {
-        slotBindings.push({ slot: "item_bodies", donorIds: secondaryIds });
-      }
-    } else if (id === "sections/tabs" || id === "sections/tabs-horisontal") {
-      slotBindings.push({ slot: "tab_labels", donorIds: primaryIds });
-      if (secondaryIds.length > 0) {
-        slotBindings.push({ slot: "tab_contents", donorIds: secondaryIds });
-      }
-    } else if (id === "cards/reviews") {
-      slotBindings.push({ slot: "authors", donorIds: primaryIds });
-      if (secondaryIds.length > 0) {
-        slotBindings.push({ slot: "quotes", donorIds: secondaryIds });
-      }
-    } else if (id.startsWith("sliders/")) {
-      slotBindings.push({ slot: "slide_titles", donorIds: primaryIds });
-      if (secondaryIds.length > 0) {
-        slotBindings.push({ slot: "slide_texts", donorIds: secondaryIds });
-      }
-    } else {
-      slotBindings.push({ slot: "menu_items", donorIds: primaryIds });
-      if (secondaryIds.length > 0) {
-        slotBindings.push({ slot: "descriptions", donorIds: secondaryIds });
-      }
-    }
-  }
-
-  if (fallbackImages.length > 0) {
-    const imgIds = fallbackImages.map((img) => {
-      donorsById[img.id] = img;
-      return img.id;
-    });
-    slotBindings.push({ slot: "images", donorIds: imgIds });
-  }
-
-  return { slotBindings, donorsById };
-}
+const LIBRARY_TEMPLATE_OPTIONS = [
+  {
+    id: "features/ul-li-ul",
+    label: "ul-li-ul",
+    title: "Многоколоночный каталог ссылок",
+  },
+  {
+    id: "features/soc",
+    label: "soc",
+    title: "Ряд иконок соцсетей",
+  },
+  {
+    id: "features/menu-horisontal",
+    label: "menu-horisontal",
+    title: "Горизонтальное меню / ссылки",
+  },
+  {
+    id: "cards/cards-grid",
+    label: "cards-grid",
+    title: "Сетка или ряд карточек",
+  },
+] as const;
 
 export function FigmaLibraryMatchPanel({
   parsedJson,
@@ -136,14 +55,9 @@ export function FigmaLibraryMatchPanel({
   );
 
   const [selectedIdx, setSelectedIdx] = useState(0);
-  const [coreOnly, setCoreOnly] = useState(true);
-  const [uploadedPreview, setUploadedPreview] = useState<string | null>(null);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [selectedTemplates, setSelectedTemplates] = useState<string[]>([]);
+  const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
   const [isComposingPipeline, setIsComposingPipeline] = useState(false);
-  const [hydratingKey, setHydratingKey] = useState<string | null>(null);
-  const [result, setResult] = useState<DetectSectionPatternsResult | null>(
-    null,
-  );
   const [pipelineTrace, setPipelineTrace] =
     useState<WireframeLayoutDebugTrace | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -153,8 +67,35 @@ export function FigmaLibraryMatchPanel({
   const [completedCount, setCompletedCount] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const progressCeilingRef = useRef(0);
+  const templatesDropdownRef = useRef<HTMLDivElement | null>(null);
 
-  const isBusy = isAnalyzing || isComposingPipeline || hydratingKey !== null;
+  const isBusy = isComposingPipeline;
+
+  useEffect(() => {
+    if (!isTemplatesOpen) return;
+
+    const handleMouseDown = (e: MouseEvent) => {
+      if (
+        templatesDropdownRef.current &&
+        !templatesDropdownRef.current.contains(e.target as Node)
+      ) {
+        setIsTemplatesOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsTemplatesOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isTemplatesOpen]);
 
   useEffect(() => {
     if (!isBusy) {
@@ -200,41 +141,23 @@ export function FigmaLibraryMatchPanel({
     progressCeilingRef.current = ceilingPct;
   };
 
-  useEffect(() => {
+  const [prevParsedJson, setPrevParsedJson] = useState(parsedJson);
+  if (parsedJson !== prevParsedJson) {
+    setPrevParsedJson(parsedJson);
     setSelectedIdx(0);
-    setResult(null);
     setError(null);
     setStatusMessage(null);
-  }, [parsedJson]);
+  }
 
   const activeSection = sections[selectedIdx];
-  const activePreview = uploadedPreview || activeSection?.previewImage || null;
+  const activePreview = activeSection?.previewImage || null;
 
-  const handleImageFile = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      if (typeof ev.target?.result === "string") {
-        setUploadedPreview(ev.target.result);
-        setResult(null);
-        setError(null);
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handlePasteImage = (e: React.ClipboardEvent) => {
-    const items = e.clipboardData?.items;
-    if (!items) return;
-    for (const item of Array.from(items)) {
-      if (item.type.startsWith("image/")) {
-        const file = item.getAsFile();
-        if (file) {
-          e.preventDefault();
-          handleImageFile(file);
-          return;
-        }
-      }
-    }
+  const toggleTemplate = (templateId: string) => {
+    setSelectedTemplates((prev) =>
+      prev.includes(templateId)
+        ? prev.filter((id) => id !== templateId)
+        : [...prev, templateId],
+    );
   };
 
   /**
@@ -251,6 +174,7 @@ export function FigmaLibraryMatchPanel({
       return;
     }
 
+    setIsTemplatesOpen(false);
     setIsComposingPipeline(true);
     setError(null);
     setStatusMessage(null);
@@ -274,12 +198,12 @@ export function FigmaLibraryMatchPanel({
         return;
       }
 
-      // Этап 1: 1A грубая структура + 1B уточнение слотов шаблонов
+      // Этап 1: 1A грубая структура + 1B уточнение слотов выбранных шаблонов
       advanceProgress(
         1,
-        coreOnly
-          ? "Этап 1A/1B: структура и ядро (ul-li-ul, soc, menu-horisontal)..."
-          : "Этап 1A/1B: структура и распознавание паттернов...",
+        selectedTemplates.length > 0
+          ? `Этап 1A/1B: структура и сверка (${selectedTemplates.map((id) => id.split("/").pop()).join(", ")})...`
+          : "Этап 1A: структура секции (без шаблонов библиотеки)...",
         26,
         68,
       );
@@ -288,8 +212,8 @@ export function FigmaLibraryMatchPanel({
         containerWidth: pool.width,
         previewImage: pool.previewImage,
         sectionContext: pool.suggestedContext,
-        matchLibrary: true,
-        coreOnly,
+        matchLibrary: selectedTemplates.length > 0,
+        allowedTemplateIds: selectedTemplates,
       });
 
       if (layoutRes.debugTrace) {
@@ -311,6 +235,7 @@ export function FigmaLibraryMatchPanel({
         donorsById: pool.donorsById,
         donorsSnapshotById: pool.donorsSnapshotById,
         containerBoxes: pool.containerBoxes,
+        allowedTemplateIds: selectedTemplates,
       });
 
       if (!composed.success || !composed.nodes) {
@@ -348,101 +273,17 @@ export function FigmaLibraryMatchPanel({
     }
   };
 
-  const handleAnalyzeByImage = async () => {
-    if (!activePreview) {
-      setError("Нет картинки секции для анализа");
-      return;
-    }
-
-    setIsAnalyzing(true);
-    setError(null);
-    setStatusMessage(null);
-    setResult(null);
-    startProgress(1, "AI анализирует скриншот секции...", 12, 88);
-
-    try {
-      const res = await detectSectionPatternsByImageAction({
-        previewImage: activePreview,
-        sectionName: uploadedPreview ? undefined : activeSection?.sectionName,
-      });
-
-      if (!res.success) {
-        setError(res.error || "Ошибка распознавания по картинке");
-        return;
-      }
-
-      advanceProgress(1, "Паттерны распознаны", 100, 100);
-      setResult(res);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка запроса");
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
-
-  const handleHydrateModule = async (
-    mod: DetectedLibraryModule,
-    overrideTemplateId?: string,
-  ) => {
-    const templateId = overrideTemplateId || mod.templateId;
-    const key = `${templateId}-${mod.region}`;
-    setHydratingKey(key);
-    setError(null);
-    setStatusMessage(null);
-    startProgress(2, `Собираю шаблон "${templateId}" из библиотеки...`, 15, 65);
-
-    try {
-      const fallbackImages =
-        !uploadedPreview && activeSection
-          ? Object.values(activeSection.donorsById).filter(
-              (d) => d.role === "image" && d.src,
-            )
-          : [];
-
-      const { slotBindings, donorsById } = buildDonorsFromVisionModule(
-        { ...mod, templateId },
-        fallbackImages,
-      );
-
-      const res = await hydrateWireframeLibraryAction({
-        templateId,
-        slotBindings,
-        donorsById,
-      });
-
-      if (!res.success || !res.nodes) {
-        setError(res.error || "Ошибка сборки шаблона из библиотеки");
-        return;
-      }
-
-      advanceProgress(1, "Добавляю шаблон на канвас Plaza...", 78, 95);
-      await appendNodesToTree(res.nodes);
-      advanceProgress(2, "Шаблон добавлен на канвас", 100, 100);
-      setStatusMessage(
-        `Шаблон "${templateId}" собран по контенту с картинки и добавлен в Plaza!`,
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка добавления");
-    } finally {
-      setHydratingKey(null);
-    }
-  };
-
   return (
-    <section
-      onPaste={handlePasteImage}
-      className="flex flex-col gap-4 w-full bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 shadow-md"
-    >
+    <section className="flex flex-col gap-4 w-full bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 shadow-md">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2">
           <SparklesIcon className="w-5 h-5 text-violet-400" />
           <div className="flex flex-col">
             <h3 className="text-sm font-semibold text-zinc-100">
-              AI Section Composer & Vision Detector
+              AI Section Composer
             </h3>
             <span className="text-[11px] text-zinc-400">
-              Полная сборка секции (Figma стили + Layout + public/json) или
-              быстрый разбор скриншота (Ctrl+V)
+              Полная сборка секции (Figma стили + Layout + public/json)
             </span>
           </div>
         </div>
@@ -453,8 +294,6 @@ export function FigmaLibraryMatchPanel({
               value={selectedIdx}
               onChange={(e) => {
                 setSelectedIdx(Number(e.target.value));
-                setUploadedPreview(null);
-                setResult(null);
               }}
               className="bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 outline-none"
             >
@@ -466,77 +305,114 @@ export function FigmaLibraryMatchPanel({
             </select>
           )}
 
-          {activeSection && !uploadedPreview && (
+          {activeSection && (
             <>
-              <label className="flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-zinc-300 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={coreOnly}
-                  onChange={(e) => setCoreOnly(e.target.checked)}
-                  className="accent-emerald-500"
-                />
-                <span>Ядро (ul-li-ul, soc, menu-horisontal, cards-grid)</span>
-              </label>
+              <div ref={templatesDropdownRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsTemplatesOpen((prev) => !prev)}
+                  aria-expanded={isTemplatesOpen}
+                  className={`flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg border transition cursor-pointer ${
+                    selectedTemplates.length > 0
+                      ? "bg-emerald-950/60 border-emerald-600/70 text-emerald-200 hover:bg-emerald-950/80"
+                      : "bg-zinc-950 border-zinc-700 text-zinc-300 hover:text-zinc-100 hover:border-zinc-600"
+                  }`}
+                >
+                  <span>
+                    {selectedTemplates.length > 0
+                      ? `Шаблоны: ${selectedTemplates.length}`
+                      : "Шаблоны (0)"}
+                  </span>
+                  <ChevronDownIcon
+                    className={`w-3.5 h-3.5 transition-transform ${
+                      isTemplatesOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {isTemplatesOpen && (
+                  <div className="absolute right-0 top-full mt-1.5 z-30 w-72 rounded-xl border border-zinc-700 bg-zinc-950 p-2 shadow-xl shadow-black/60 flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between px-2 py-1 border-b border-zinc-800/80">
+                      <span className="text-[11px] font-medium text-zinc-300">
+                        Сверка с библиотекой
+                      </span>
+                      {selectedTemplates.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedTemplates([])}
+                          className="text-[11px] text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                        >
+                          Сбросить
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedTemplates(
+                              LIBRARY_TEMPLATE_OPTIONS.map((t) => t.id),
+                            )
+                          }
+                          className="text-[11px] text-emerald-400 hover:text-emerald-300 cursor-pointer"
+                        >
+                          Выбрать все
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      {LIBRARY_TEMPLATE_OPTIONS.map((tpl) => {
+                        const checked = selectedTemplates.includes(tpl.id);
+                        return (
+                          <label
+                            key={tpl.id}
+                            className={`flex items-start gap-2.5 px-2.5 py-2 rounded-lg border cursor-pointer select-none transition ${
+                              checked
+                                ? "bg-emerald-950/50 border-emerald-600/60 text-emerald-100"
+                                : "bg-zinc-900/60 border-zinc-800/80 text-zinc-300 hover:bg-zinc-900 hover:border-zinc-700"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleTemplate(tpl.id)}
+                              className="mt-0.5 accent-emerald-500 shrink-0"
+                            />
+                            <div className="flex flex-col min-w-0">
+                              <span className="font-mono text-xs font-medium">
+                                {tpl.label}
+                              </span>
+                              <span className="text-[11px] text-zinc-400 leading-tight">
+                                {tpl.title}
+                              </span>
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
 
               <button
                 type="button"
                 onClick={() => void handleRunUnifiedEngine()}
-              disabled={isBusy}
-              className="flex items-center gap-1.5 text-xs px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold transition cursor-pointer shadow-md shadow-emerald-950/50"
-            >
-              {isComposingPipeline ? (
-                <>
-                  <ArrowPathIcon className="w-3.5 h-3.5 animate-spin" />
-                  <span>Собираю {progress}%...</span>
-                </>
-              ) : (
-                <>
-                  <BoltIcon className="w-3.5 h-3.5" />
-                  <span>Собрать секцию на канвас</span>
-                </>
-              )}
-            </button>
+                disabled={isBusy}
+                className="flex items-center gap-1.5 text-xs px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold transition cursor-pointer shadow-md shadow-emerald-950/50"
+              >
+                {isComposingPipeline ? (
+                  <>
+                    <ArrowPathIcon className="w-3.5 h-3.5 animate-spin" />
+                    <span>Собираю {progress}%...</span>
+                  </>
+                ) : (
+                  <>
+                    <BoltIcon className="w-3.5 h-3.5" />
+                    <span>Собрать секцию на канвас</span>
+                  </>
+                )}
+              </button>
             </>
           )}
-
-          <label className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 cursor-pointer transition">
-            <PhotoIcon className="w-3.5 h-3.5" />
-            <span>Загрузить скрин</span>
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleImageFile(file);
-              }}
-            />
-          </label>
-
-          {uploadedPreview && (
-            <button
-              type="button"
-              onClick={() => {
-                setUploadedPreview(null);
-                setResult(null);
-              }}
-              className="text-xs px-2.5 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 bg-zinc-800/60"
-            >
-              Сбросить скрин
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => void handleAnalyzeByImage()}
-            disabled={isBusy || !activePreview}
-            className="flex items-center gap-1.5 text-xs px-3.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-semibold transition cursor-pointer"
-          >
-            <SparklesIcon className="w-3.5 h-3.5" />
-            <span>
-              {isAnalyzing ? "Смотрю на картинку..." : "Распознать по картинке"}
-            </span>
-          </button>
         </div>
       </div>
 
@@ -606,7 +482,15 @@ export function FigmaLibraryMatchPanel({
         <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3 flex flex-col gap-2 text-[11px] text-zinc-300">
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold text-zinc-200">
-              Диагностика этапов ({pipelineTrace.mode === "core" ? "Ядро" : "Полная библиотека"})
+              Диагностика этапов (
+              {pipelineTrace.mode === "custom"
+                ? "Без шаблонов (custom)"
+                : pipelineTrace.mode === "selected"
+                  ? `Выбрано: ${pipelineTrace.selectedTemplates?.map((id) => id.split("/").pop()).join(", ") || "нет"}`
+                  : pipelineTrace.mode === "core"
+                    ? "Ядро"
+                    : "Полная библиотека"}
+              )
             </span>
             <span className="text-zinc-400">{pipelineTrace.stage1aSummary}</span>
           </div>
@@ -632,124 +516,14 @@ export function FigmaLibraryMatchPanel({
             </div>
           ) : (
             <span className="text-zinc-500">
-              Библиотечные паттерны не найдены — секция собрана из одиночных/кастомных нод.
+              {pipelineTrace.mode === "custom"
+                ? "Сверка с библиотекой отключена — секция собрана из кастомных нод."
+                : "Библиотечные паттерны не найдены — секция собрана из одиночных/кастомных нод."}
             </span>
           )}
         </div>
       )}
 
-      {result && result.success && (
-        <div className="flex flex-col gap-3">
-          <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex flex-col gap-1.5">
-            <div className="flex items-center gap-2 flex-wrap text-xs font-mono">
-              <span className="px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800/60">
-                kind: {result.sectionKind}
-              </span>
-              <span className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">
-                layout: {result.layoutVariant}
-              </span>
-              <span className="text-zinc-400">
-                modules: {result.detectedModules?.length || 0}
-              </span>
-            </div>
-            {result.summary && (
-              <p className="text-xs text-zinc-300">{result.summary}</p>
-            )}
-          </div>
-
-          {result.detectedModules && result.detectedModules.length > 0 ? (
-            <div className="flex flex-col gap-2">
-              {result.detectedModules.map((mod, idx) => {
-                const key = `${mod.templateId}-${mod.region}-${idx}`;
-                return (
-                  <div
-                    key={key}
-                    className="bg-zinc-950 border border-violet-700/40 rounded-xl p-3 flex flex-col gap-2"
-                  >
-                    <div className="flex items-center justify-between gap-3 flex-wrap">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <PuzzlePieceIcon className="w-4 h-4 text-violet-400" />
-                        <span className="font-mono text-xs font-bold text-violet-300">
-                          {mod.templateId}
-                        </span>
-                        <span
-                          className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
-                            mod.confidence === "high"
-                              ? "bg-emerald-950/60 text-emerald-300 border-emerald-700/60"
-                              : mod.confidence === "medium"
-                                ? "bg-amber-950/60 text-amber-300 border-amber-700/60"
-                                : "bg-zinc-800 text-zinc-400 border-zinc-700"
-                          }`}
-                        >
-                          {mod.confidence}
-                        </span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">
-                          {mod.region}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {mod.alternatives.map((alt) => (
-                          <button
-                            key={alt}
-                            type="button"
-                            onClick={() => void handleHydrateModule(mod, alt)}
-                            disabled={isBusy}
-                            className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 cursor-pointer"
-                            title={`Собрать альтернативу ${alt}`}
-                          >
-                            alt: {alt}
-                          </button>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() => void handleHydrateModule(mod)}
-                          disabled={isBusy}
-                          className="text-xs px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold cursor-pointer"
-                        >
-                          {hydratingKey === `${mod.templateId}-${mod.region}`
-                            ? "Собираю..."
-                            : "Собрать → Plaza"}
-                        </button>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-zinc-400">{mod.visualReason}</p>
-
-                    {(mod.extractedTitle || mod.extractedItems.length > 0) && (
-                      <div className="text-[11px] font-mono text-zinc-300 bg-zinc-900/80 border border-zinc-800 rounded-lg p-2">
-                        {mod.extractedTitle && (
-                          <div>
-                            <span className="text-zinc-500">title:</span>{" "}
-                            {mod.extractedTitle}
-                          </div>
-                        )}
-                        {mod.extractedItems.length > 0 && (
-                          <div className="mt-1">
-                            <span className="text-zinc-500">
-                              items ({mod.extractedItems.length}):
-                            </span>{" "}
-                            {mod.extractedItems
-                              .slice(0, 6)
-                              .map((it) => it.primary)
-                              .join(" · ")}
-                            {mod.extractedItems.length > 6 ? " …" : ""}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="text-xs text-zinc-400">
-              Совпадений с шаблонами библиотеки не найдено — секция распознана
-              как кастомный дизайн (`custom`).
-            </p>
-          )}
-        </div>
-      )}
     </section>
   );
 }

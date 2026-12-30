@@ -66,10 +66,13 @@ export interface GenerateWireframeLayoutParams {
   matchLibrary?: boolean;
   /** Ограничить распознавание узким ядром шаблонов (ul-li-ul, soc, menu-horisontal) */
   coreOnly?: boolean;
+  /** Явный список разрешённых ID шаблонов; [] отключает сверку с библиотекой */
+  allowedTemplateIds?: string[];
 }
 
 export interface WireframeLayoutDebugTrace {
-  mode: "core" | "full";
+  mode: "core" | "full" | "selected" | "custom";
+  selectedTemplates?: string[];
   stage1aSummary: string;
   stage1aMatched: Array<{ groupId: string; templateId: string; nodeCount: number }>;
   stage1bRefined: Array<{
@@ -112,10 +115,42 @@ function parseBase64Image(
   return null;
 }
 
-const SYSTEM_PROMPT = `
+function buildSystemPrompt(allowedTemplates: Set<string>): string {
+  const hasLibrary = allowedTemplates.size > 0;
+  const examples: string[] = [];
+  if (allowedTemplates.has("features/ul-li-ul")) {
+    examples.push('a multi-column link directory "features/ul-li-ul"');
+  }
+  if (allowedTemplates.has("features/soc")) {
+    examples.push('a social icon row "features/soc"');
+  }
+  if (allowedTemplates.has("features/menu-horisontal")) {
+    examples.push('a horizontal link bar "features/menu-horisontal"');
+  }
+  if (allowedTemplates.has("cards/cards-grid")) {
+    examples.push('a repeating row/2D grid of composite cards "cards/cards-grid"');
+  }
+  const examplesNote =
+    examples.length > 0 ? ` (e.g. ${examples.join(", ")})` : "";
+
+  const cardsGridRule = allowedTemplates.has("cards/cards-grid")
+    ? `\n   - For "cards/cards-grid": look for 2+ repeating composite cards (each card has 2+ distinct parts such as image/icon + title + description, or title + description + button, with matching typography/sizes/boxes). Do NOT include section headings above the grid inside the cards-grid group.`
+    : "";
+
+  const rule8 = hasLibrary
+    ? `8. Internal Library Matching ("libraryTemplateId", "libraryConfidence"):
+   - Compare the visual preview image AND the node structure against the provided LIBRARY_CANDIDATES list.
+   - Set "libraryTemplateId" to the matching template ID on the exact container group${examplesNote} ONLY when both visual appearance and expected parts genuinely match.${cardsGridRule}
+   - Set "libraryConfidence" to "high" (unmistakable visual + structural match) or "medium" (strong structural match with minor differences).
+   - If no template fits cleanly (for example, standalone logo, copyright text, single phone/email link, divider), set "libraryTemplateId": "none", "libraryConfidence": "none" — NEVER force a template onto standalone single nodes.
+   - Do NOT compute detailed slotBindings on this step (a dedicated refinement pass will map slots after grouping). Keep all input donor IDs assigned in "childDonorIds" according to rule 2.`
+    : `8. Internal Library Matching ("libraryTemplateId", "libraryConfidence"):
+   - No library templates are enabled for this run. Always set "libraryTemplateId": "none" and "libraryConfidence": "none" on every group.`;
+
+  return `
 You are a Senior Frontend & UI Layout Architect.
-Your job is to group flat Figma elements (with 1x screen coordinates x, y, w, h, tag, role, text, fontClass) into a clean semantic HTML layout tree AND match repeating/interactive UI patterns against our internal component library.
-When a visual preview screenshot of the section is provided in the input, carefully inspect BOTH the visual screenshot and the geometric nodes list before deciding grouping and library matches.
+Your job is to group flat Figma elements (with 1x screen coordinates x, y, w, h, tag, role, text, fontClass) into a clean semantic HTML layout tree${hasLibrary ? " AND match repeating/interactive UI patterns against our internal component library" : ""}.
+When a visual preview screenshot of the section is provided in the input, carefully inspect BOTH the visual screenshot and the geometric nodes list before deciding grouping${hasLibrary ? " and library matches" : ""}.
 
 RULES:
 1. Output a FLAT array "groups" representing containers using "id" (e.g. "g1", "g2") and "parentId" ("" for root).
@@ -136,16 +171,19 @@ RULES:
 7. Search Inputs ("search-f" vs "search-small"):
    - "search-f": magnifying glass icon paired with an elongated input box/border/background and/or placeholder text. Group all parts into ONE "div" with componentPreset "search-f".
    - "search-small": standalone magnifying glass icon with NO elongated input box. Wrap it in its OWN "div" with componentPreset "search-small".
-8. Internal Library Matching ("libraryTemplateId", "libraryConfidence"):
-   - Compare the visual preview image AND the node structure against the provided LIBRARY_CANDIDATES list.
-   - Set "libraryTemplateId" to the matching template ID on the exact container group (e.g. a multi-column link directory "features/ul-li-ul", a social icon row "features/soc", a horizontal link bar "features/menu-horisontal", or a repeating row/2D grid of composite cards "cards/cards-grid") ONLY when both visual appearance and expected parts genuinely match.
-   - For "cards/cards-grid": look for 2+ repeating composite cards (each card has 2+ distinct parts such as image/icon + title + description, or title + description + button, with matching typography/sizes/boxes). Do NOT include section headings above the grid inside the cards-grid group.
-   - Set "libraryConfidence" to "high" (unmistakable visual + structural match) or "medium" (strong structural match with minor differences).
-   - If no template fits cleanly (for example, standalone logo, copyright text, single phone/email link, divider), set "libraryTemplateId": "none", "libraryConfidence": "none" — NEVER force a template onto standalone single nodes.
-   - Do NOT compute detailed slotBindings on this step (a dedicated refinement pass will map slots after grouping). Keep all input donor IDs assigned in "childDonorIds" according to rule 2.
+${rule8}
 `;
+}
 
-const HEADER_CONTEXT_PROMPT = `
+function buildContextAddon(
+  sectionContext: TracingSectionContext,
+  allowedTemplates: Set<string>,
+): string {
+  if (sectionContext === "header") {
+    const headerTpl = allowedTemplates.has("features/header-menu")
+      ? '"features/header-menu"'
+      : '"none"';
+    return `
 SECTION CONTEXT: HEADER (Website Top Navigation Bar)
 Apply these header-specific rules:
 1. Root container: Use tag "header" (with direction "row") as the root group.
@@ -154,31 +192,50 @@ Apply these header-specific rules:
    - Main Navigation Menu: wrap navigation links in <nav> -> <ul> -> <li> items with direction "row".
    - Right-side Actions: CTA buttons, search, cart/profile icons, language switchers in a separate "div" (direction "row") OUTSIDE navigation <ul>.
 3. Component Preset for Horizontal Navigation Menu:
-   - Group horizontal text links with matching typography into ONE "ul" group (direction: "row", listPreset: "a", componentPreset: "header-menu", libraryTemplateId: "features/header-menu").
+   - Group horizontal text links with matching typography into ONE "ul" group (direction: "row", listPreset: "a", componentPreset: "header-menu", libraryTemplateId: ${headerTpl}).
    - Inspect the visual screenshot: if one navigation link is visually highlighted as active, set "activeDonorId" to that link's exact input node ID, else "".
 `;
+  }
 
-const FOOTER_CONTEXT_PROMPT = `
-SECTION CONTEXT: FOOTER (Website Footer)
-Apply these footer-specific rules:
-1. Root container: Use tag "footer" (with direction "column") as the root group.
-2. Multi-column link directory ("features/ul-li-ul"):
-   - If you see 2 or more side-by-side columns where each column has a category heading on top and vertical links underneath, group ALL of those columns together under ONE parent "ul" group (direction: "row") and set its "libraryTemplateId": "features/ul-li-ul" and "libraryConfidence": "high".
-3. Social media icons strip ("features/soc"):
-   - If you see a compact horizontal row of 2 or more small SVG icons (social networks like Telegram, VK, YouTube, Instagram, X, WhatsApp, etc.), group those SVG/icon nodes into ONE "ul" group (direction: "row"), put their exact input node IDs into "childDonorIds" of this group, and set "libraryTemplateId": "features/soc", "libraryConfidence": "high".
-4. Horizontal links bar ("features/menu-horisontal"):
-   - If you see ANY horizontal row of 2 or more short navigation, category, or legal text links (e.g. "Политика конфиденциальности", "Условия", "О компании", "Контакты", or top-row footer nav links) sitting on roughly the same Y coordinate, group them into ONE "ul" group (direction: "row"), put their exact IDs into "childDonorIds", and set "libraryTemplateId": "features/menu-horisontal", "libraryConfidence": "high". Do NOT leave horizontal link strips as ungrouped custom text nodes.
-5. Standalone elements (brand logo, tagline, copyright text, single phone/email, CTA button) keep "libraryTemplateId": "none".
-`;
+  if (sectionContext === "footer") {
+    const footerRules: string[] = [
+      '1. Root container: Use tag "footer" (with direction "column") as the root group.',
+    ];
+    let idx = 2;
+    if (allowedTemplates.has("features/ul-li-ul")) {
+      footerRules.push(
+        `${idx++}. Multi-column link directory ("features/ul-li-ul"):\n   - If you see 2 or more side-by-side columns where each column has a category heading on top and vertical links underneath, group ALL of those columns together under ONE parent "ul" group (direction: "row") and set its "libraryTemplateId": "features/ul-li-ul" and "libraryConfidence": "high".`,
+      );
+    }
+    if (allowedTemplates.has("features/soc")) {
+      footerRules.push(
+        `${idx++}. Social media icons strip ("features/soc"):\n   - If you see a compact horizontal row of 2 or more small SVG icons (social networks like Telegram, VK, YouTube, Instagram, X, WhatsApp, etc.), group those SVG/icon nodes into ONE "ul" group (direction: "row"), put their exact input node IDs into "childDonorIds" of this group, and set "libraryTemplateId": "features/soc", "libraryConfidence": "high".`,
+      );
+    }
+    if (allowedTemplates.has("features/menu-horisontal")) {
+      footerRules.push(
+        `${idx++}. Horizontal links bar ("features/menu-horisontal"):\n   - If you see ANY horizontal row of 2 or more short navigation, category, or legal text links (e.g. "Политика конфиденциальности", "Условия", "О компании", "Контакты", or top-row footer nav links) sitting on roughly the same Y coordinate, group them into ONE "ul" group (direction: "row"), put their exact IDs into "childDonorIds", and set "libraryTemplateId": "features/menu-horisontal", "libraryConfidence": "high". Do NOT leave horizontal link strips as ungrouped custom text nodes.`,
+      );
+    }
+    footerRules.push(
+      `${idx}. Standalone elements (brand logo, tagline, copyright text, single phone/email, CTA button) keep "libraryTemplateId": "none".`,
+    );
+    return `\nSECTION CONTEXT: FOOTER (Website Footer)\nApply these footer-specific rules:\n${footerRules.join("\n")}\n`;
+  }
 
-const CONTEXT_ADDONS: Partial<Record<TracingSectionContext, string>> = {
-  header: HEADER_CONTEXT_PROMPT,
-  footer: FOOTER_CONTEXT_PROMPT,
-  faq: `SECTION CONTEXT: FAQ / ACCORDION / TABS. Pay close attention to collapsible rows with chevron/plus icons ("sections/accordion", "sections/tab-uno") or tab switches ("sections/tabs", "sections/tabs-horisontal").`,
-  form: `SECTION CONTEXT: FORM / INPUTS. Identify the outer form ("forms/contact-form", "forms/form-request", "forms/shild") AND nested controls ("inputs/input-field", "inputs/f-check", "inputs/fieldset-radio", "sections/custom-select").`,
-  slider: `SECTION CONTEXT: SLIDER / CAROUSEL. Look at the visual preview for arrows, dots, horizontal card strips ("sliders/carousel", "sliders/swiper-center-scale"), main photo + thumbnails ("sliders/double-slider"), or hero banner slides ("sliders/bunner-slider").`,
-  gallery: `SECTION CONTEXT: GALLERY / GRID. Look for category filter pills/buttons above cards ("galleryes/gallery", "galleryes/gallery-popup") or a Load More button below cards ("cards/cards-more").`,
-};
+  if (allowedTemplates.size === 0) {
+    return "";
+  }
+
+  const staticAddons: Partial<Record<TracingSectionContext, string>> = {
+    faq: `SECTION CONTEXT: FAQ / ACCORDION / TABS. Pay close attention to collapsible rows with chevron/plus icons ("sections/accordion", "sections/tab-uno") or tab switches ("sections/tabs", "sections/tabs-horisontal").`,
+    form: `SECTION CONTEXT: FORM / INPUTS. Identify the outer form ("forms/contact-form", "forms/form-request", "forms/shild") AND nested controls ("inputs/input-field", "inputs/f-check", "inputs/fieldset-radio", "sections/custom-select").`,
+    slider: `SECTION CONTEXT: SLIDER / CAROUSEL. Look at the visual preview for arrows, dots, horizontal card strips ("sliders/carousel", "sliders/swiper-center-scale"), main photo + thumbnails ("sliders/double-slider"), or hero banner slides ("sliders/bunner-slider").`,
+    gallery: `SECTION CONTEXT: GALLERY / GRID. Look for category filter pills/buttons above cards ("galleryes/gallery", "galleryes/gallery-popup") or a Load More button below cards ("cards/cards-more").`,
+  };
+
+  return staticAddons[sectionContext] || "";
+}
 
 function sanitizeAndReconcileGroups(
   rawGroups: AiLayoutGroup[],
@@ -327,15 +384,40 @@ export async function generateWireframeLayoutAction(
   }
 
   const sectionContext: TracingSectionContext = params.sectionContext || "auto";
-  const matchLibrary = params.matchLibrary !== false;
+  const hasExplicitSelection = Array.isArray(params.allowedTemplateIds);
+  const explicitTemplates = hasExplicitSelection
+    ? Array.from(
+        new Set(
+          params.allowedTemplateIds!
+            .map((id) => id.trim())
+            .filter(Boolean),
+        ),
+      )
+    : undefined;
+
+  const matchLibrary =
+    params.matchLibrary !== false &&
+    (!hasExplicitSelection || explicitTemplates!.length > 0);
   const coreOnly = params.coreOnly === true;
+
+  const traceMode: WireframeLayoutDebugTrace["mode"] = hasExplicitSelection
+    ? explicitTemplates!.length > 0
+      ? "selected"
+      : "custom"
+    : coreOnly
+      ? "core"
+      : "full";
 
   const candidates = matchLibrary
     ? await selectCandidateLibraryPatterns(
         params.nodes,
         sectionContext,
         24,
-        coreOnly ? CORE_LIBRARY_PATTERN_IDS : undefined,
+        hasExplicitSelection
+          ? explicitTemplates
+          : coreOnly
+            ? CORE_LIBRARY_PATTERN_IDS
+            : undefined,
       )
     : [];
   const candidateIds = candidates.map((c) => c.id);
@@ -363,20 +445,21 @@ export async function generateWireframeLayoutAction(
       }
     }
 
-    const contextAddon = CONTEXT_ADDONS[sectionContext] || "";
+    const systemPrompt = buildSystemPrompt(allowedTemplates);
+    const contextAddon = buildContextAddon(sectionContext, allowedTemplates);
     const libraryPromptBlock =
       candidates.length > 0
         ? `\nLIBRARY_CANDIDATES (match ONLY if visual + structural match is clear, otherwise "none"):\n${formatLibraryCandidatesForPrompt(candidates)}`
         : "";
 
-    const fullSystemPrompt = [SYSTEM_PROMPT, contextAddon, libraryPromptBlock]
+    const fullSystemPrompt = [systemPrompt, contextAddon, libraryPromptBlock]
       .filter(Boolean)
       .join("\n");
 
     const userPrompt = `
 Section context: ${sectionContext}.
 Viewport/container width: ${params.containerWidth || 1440}px.
-Total nodes: ${params.nodes.length}.${params.previewImage ? "\nA visual preview screenshot of the section is attached above. Compare BOTH the visual screenshot and node coordinates against LIBRARY_CANDIDATES and semantic layout rules." : ""}
+Total nodes: ${params.nodes.length}.${params.previewImage ? `\nA visual preview screenshot of the section is attached above. Compare BOTH the visual screenshot and node coordinates against ${candidates.length > 0 ? "LIBRARY_CANDIDATES and " : ""}semantic layout rules.` : ""}
 
 Analyze these Figma nodes and group them into semantic layout containers:
 
@@ -690,7 +773,8 @@ ${JSON.stringify(params.nodes)}
         }));
 
       const debugTrace: WireframeLayoutDebugTrace = {
-        mode: coreOnly ? "core" : "full",
+        mode: traceMode,
+        selectedTemplates: explicitTemplates,
         stage1aSummary: `Групп: ${groups.length}, кандидатов-паттернов: ${stage1aMatched.length}`,
         stage1aMatched,
         stage1bRefined,
@@ -720,7 +804,8 @@ ${JSON.stringify(params.nodes)}
     groups: fallbackGroups,
     matchedTemplates: [],
     debugTrace: {
-      mode: coreOnly ? "core" : "full",
+      mode: traceMode,
+      selectedTemplates: explicitTemplates,
       stage1aSummary: `Fallback (геометрический): ${lastError || "Gemini недоступен"}`,
       stage1aMatched: [],
       stage1bRefined: [],

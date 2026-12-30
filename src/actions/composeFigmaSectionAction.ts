@@ -42,6 +42,8 @@ export interface ComposeFigmaSectionParams {
   >;
   donorsSnapshotById: Record<string, FigmaDonorSnapshot>;
   containerBoxes: ComposeContainerBoxInput[];
+  /** Если передан, гидратируются только разрешённые шаблоны (включая preset-маппинг) */
+  allowedTemplateIds?: string[];
 }
 
 export interface ComposeFigmaSectionResult {
@@ -266,16 +268,26 @@ export async function composeFigmaSectionAction(
       return ids;
     };
 
+    const allowedTemplateSet = Array.isArray(params.allowedTemplateIds)
+      ? new Set(params.allowedTemplateIds.map((id) => id.trim()).filter(Boolean))
+      : null;
+
     const resolveEffectiveTemplateId = (group: AiLayoutGroup): string => {
       if (
         group.libraryTemplateId &&
         group.libraryTemplateId !== "none" &&
         group.libraryConfidence !== "none"
       ) {
-        return group.libraryTemplateId;
+        if (!allowedTemplateSet || allowedTemplateSet.has(group.libraryTemplateId)) {
+          return group.libraryTemplateId;
+        }
+        return "none";
       }
       if (group.componentPreset && PRESET_TO_TEMPLATE[group.componentPreset]) {
-        return PRESET_TO_TEMPLATE[group.componentPreset];
+        const presetTpl = PRESET_TO_TEMPLATE[group.componentPreset];
+        if (!allowedTemplateSet || allowedTemplateSet.has(presetTpl)) {
+          return presetTpl;
+        }
       }
       return "none";
     };
