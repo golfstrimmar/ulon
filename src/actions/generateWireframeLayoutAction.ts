@@ -538,81 +538,128 @@ ${JSON.stringify(params.nodes)}
           g.libraryConfidence !== "none",
       );
 
-      await Promise.all(
-        libraryGroups.map(async (group) => {
-          const tplId = group.libraryTemplateId!;
-          const subtreeIds = collectSubtreeIds(group);
-          let groupNodes = subtreeIds
-            .map((id) => nodesById.get(id))
-            .filter((n): n is AiLayoutInputNode => Boolean(n));
+      const nonEmptyLibGroups: AiLayoutGroup[] = [];
+      const emptyLibGroups: AiLayoutGroup[] = [];
 
-          // Если модель создала группу features/soc, но не положила туда SVG-ноды,
-          // собираем свободные SVG / мелкие иконки из секции для уточнения на Этапе 1B
-          let recoveredFromOtherGroups = false;
-          if (
-            (tplId === "features/soc" || tplId === "soc") &&
-            groupNodes.length === 0
-          ) {
-            const usedByOtherLibs = new Set<string>();
-            for (const lg of libraryGroups) {
-              if (lg.id === group.id) continue;
-              for (const did of collectSubtreeIds(lg)) usedByOtherLibs.add(did);
-            }
+      for (const lg of libraryGroups) {
+        if (collectSubtreeIds(lg).length > 0) {
+          nonEmptyLibGroups.push(lg);
+        } else {
+          emptyLibGroups.push(lg);
+        }
+      }
+
+      const claimedByLibraries = new Set<string>();
+      for (const lg of nonEmptyLibGroups) {
+        for (const did of collectSubtreeIds(lg)) {
+          claimedByLibraries.add(did);
+        }
+      }
+
+      const processLibraryGroup = async (
+        group: AiLayoutGroup,
+        allowGlobalRecovery: boolean,
+      ) => {
+        const tplId = group.libraryTemplateId!;
+        const subtreeIds = collectSubtreeIds(group);
+        let groupNodes = subtreeIds
+          .map((id) => nodesById.get(id))
+          .filter((n): n is AiLayoutInputNode => Boolean(n));
+
+        let recoveredFromPool = false;
+        if (groupNodes.length === 0 && allowGlobalRecovery) {
+          if (tplId === "features/soc" || tplId === "soc") {
             groupNodes = params.nodes.filter(
               (n) =>
-                !usedByOtherLibs.has(n.id) &&
+                !claimedByLibraries.has(n.id) &&
                 (n.role === "svg" ||
                   (n.role === "image" && n.w <= 64 && n.h <= 64)),
             );
-            recoveredFromOtherGroups = groupNodes.length > 0;
+          } else if (
+            tplId === "features/ul-li-ul" ||
+            tplId === "features/menu-horisontal" ||
+            tplId === "features/header-menu"
+          ) {
+            groupNodes = params.nodes.filter(
+              (n) =>
+                !claimedByLibraries.has(n.id) &&
+                (n.role === "text" || n.role === "action") &&
+                Boolean((n.text || "").trim()),
+            );
           }
+          recoveredFromPool = groupNodes.length > 0;
+        }
 
-          stage1aMatched.push({
-            groupId: group.id,
-            templateId: tplId,
-            nodeCount: groupNodes.length,
-          });
+        stage1aMatched.push({
+          groupId: group.id,
+          templateId: tplId,
+          nodeCount: groupNodes.length,
+        });
 
-          const refined = await refineLibraryGroupSlots({
-            apiKey,
-            templateId: tplId,
-            pattern: patternById.get(tplId),
-            groupNodes,
-            previewImagePart,
-          });
+        const refined = await refineLibraryGroupSlots({
+          apiKey,
+          templateId: tplId,
+          pattern: patternById.get(tplId),
+          groupNodes,
+          previewImagePart,
+        });
 
-          stage1bRefined.push({
-            groupId: group.id,
-            templateId: tplId,
-            valid: refined.valid,
-            summary: refined.summary,
-          });
+        stage1bRefined.push({
+          groupId: group.id,
+          templateId: tplId,
+          valid: refined.valid,
+          summary: refined.summary,
+        });
 
-          if (refined.valid) {
-            group.slotBindings = refined.slotBindings;
-            if (refined.activeDonorId !== undefined) {
-              group.activeDonorId = refined.activeDonorId;
-            }
-            if (recoveredFromOtherGroups) {
-              const claimed = new Set(
-                refined.slotBindings.flatMap((sb) => sb.donorIds),
+        if (refined.valid) {
+          group.slotBindings = refined.slotBindings;
+          if (refined.activeDonorId !== undefined) {
+            group.activeDonorId = refined.activeDonorId;
+          }
+          const claimed = new Set(
+            refined.slotBindings.flatMap((sb) => sb.donorIds),
+          );
+          for (const cid of claimed) claimedByLibraries.add(cid);
+
+          if (recoveredFromPool && claimed.size > 0) {
+            for (const g of groups) {
+              if (g.id === group.id) continue;
+              g.childDonorIds = g.childDonorIds.filter(
+                (id) => !claimed.has(id),
               );
-              for (const g of groups) {
-                if (g.id === group.id) continue;
-                g.childDonorIds = g.childDonorIds.filter(
-                  (id) => !claimed.has(id),
-                );
-              }
-              group.childDonorIds = Array.from(claimed);
             }
-          } else {
-            // Откат в обычную кастомную сборку, если внутренняя структура не подтвердилась
-            group.libraryTemplateId = "none";
-            group.libraryConfidence = "none";
-            group.slotBindings = [];
+            group.childDonorIds = Array.from(claimed);
           }
-        }),
+        } else {
+          // Откат в обычную кастомную сборку, если внутренняя структура не подтвердилась
+          group.libraryTemplateId = "none";
+          group.libraryConfidence = "none";
+          group.slotBindings = [];
+        }
+      };
+
+      // 1. Сначала параллельно уточняем группы, у которых уже есть свои ноды
+      await Promise.all(
+        nonEmptyLibGroups.map((group) => processLibraryGroup(group, false)),
       );
+
+      // 2. Пустые библиотечные группы (модель наметила паттерн по скриншоту, но оставила ID в g1)
+      // уточняем последовательно по приоритету, чтобы не конфликтовать за одни и те же ноды
+      const RECOVERY_PRIORITY: Record<string, number> = {
+        "features/ul-li-ul": 1,
+        "features/soc": 2,
+        soc: 2,
+        "features/menu-horisontal": 3,
+        "features/header-menu": 3,
+      };
+      emptyLibGroups.sort(
+        (a, b) =>
+          (RECOVERY_PRIORITY[a.libraryTemplateId || ""] ?? 99) -
+          (RECOVERY_PRIORITY[b.libraryTemplateId || ""] ?? 99),
+      );
+      for (const group of emptyLibGroups) {
+        await processLibraryGroup(group, true);
+      }
 
       const matchedTemplates = groups
         .filter(

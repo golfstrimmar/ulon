@@ -69,8 +69,8 @@ export async function refineLibraryGroupSlots(
 
     const prompt = `
 You are refining the internal column structure of a multi-column directory/footer menu ("features/ul-li-ul").
-Below are ONLY the Figma nodes belonging to this block (with relative x, y, w, h, fontClass, text).
-Group them into vertical columns ordered left-to-right (by x).
+Below are candidate Figma text nodes (with relative x, y, w, h, fontClass, text). Note: if unrelated standalone elements (like a brand copyright, tagline, phone, or separate horizontal bar) are present in the list, EXCLUDE them — include ONLY the multi-column directory columns.
+Group the directory columns ordered left-to-right (by x).
 Each column MUST have:
 - "titleDonorId": the column heading node ID (top item of the column, usually bolder/larger or category header)
 - "linkDonorIds": array of link node IDs strictly underneath that heading in top-to-bottom order (by y).
@@ -247,7 +247,7 @@ ${JSON.stringify(groupNodes)}
 
     const prompt = `
 You are refining a horizontal menu ("${templateId}").
-From the nodes below, return the menu link node IDs in left-to-right reading order ("itemDonorIds"), and "activeDonorId" if one item is visually highlighted as active (otherwise "").
+From the candidate nodes below, select ONLY the horizontal row of navigation/legal menu links (exclude unrelated standalone texts like copyright, phone, address, or brand descriptions), ordered left-to-right ("itemDonorIds"), and set "activeDonorId" if one item is visually highlighted as active (otherwise "").
 Nodes:
 ${JSON.stringify(textNodes)}
 `;
