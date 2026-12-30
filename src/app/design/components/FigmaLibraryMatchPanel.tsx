@@ -13,13 +13,16 @@ import {
   type DetectedLibraryModule,
   type DetectSectionPatternsResult,
 } from "@/actions/detectSectionPatternsByImageAction";
-import { generateWireframeLayoutAction } from "@/actions/generateWireframeLayoutAction";
+import {
+  generateWireframeLayoutAction,
+  type AiSlotBinding,
+  type WireframeLayoutDebugTrace,
+} from "@/actions/generateWireframeLayoutAction";
 import { composeFigmaSectionAction } from "@/actions/composeFigmaSectionAction";
 import {
   hydrateWireframeLibraryAction,
   type FigmaDonorSnapshot,
 } from "@/actions/hydrateWireframeLibraryAction";
-import type { AiSlotBinding } from "@/actions/generateWireframeLayoutAction";
 import { buildFigmaSectionDonorPools } from "@/app/design/models/figmaDonorPool.model";
 import { appendNodesToTree } from "@/app/design/models/figmaTreeAppender";
 import { extractSectionsForAiMatching } from "@/app/design/utils/figmaWireframeMapper";
@@ -131,6 +134,7 @@ export function FigmaLibraryMatchPanel({
   );
 
   const [selectedIdx, setSelectedIdx] = useState(0);
+  const [coreOnly, setCoreOnly] = useState(true);
   const [uploadedPreview, setUploadedPreview] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isComposingPipeline, setIsComposingPipeline] = useState(false);
@@ -138,6 +142,8 @@ export function FigmaLibraryMatchPanel({
   const [result, setResult] = useState<DetectSectionPatternsResult | null>(
     null,
   );
+  const [pipelineTrace, setPipelineTrace] =
+    useState<WireframeLayoutDebugTrace | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
@@ -246,7 +252,13 @@ export function FigmaLibraryMatchPanel({
     setIsComposingPipeline(true);
     setError(null);
     setStatusMessage(null);
-    startProgress(4, "Этап 2: извлечение нод-доноров и стилей Figma...", 8, 24);
+    setPipelineTrace(null);
+    startProgress(
+      4,
+      "Этап 2: извлечение нод-доноров и стилей Figma...",
+      8,
+      24,
+    );
 
     try {
       // Этап 2: пул нод-доноров в памяти
@@ -260,10 +272,12 @@ export function FigmaLibraryMatchPanel({
         return;
       }
 
-      // Этап 1: разметка + распознавание библиотечных паттернов
+      // Этап 1: 1A грубая структура + 1B уточнение слотов шаблонов
       advanceProgress(
         1,
-        "Этап 1: AI-разметка и распознавание паттернов...",
+        coreOnly
+          ? "Этап 1A/1B: структура и ядро (ul-li-ul, soc, menu-horisontal)..."
+          : "Этап 1A/1B: структура и распознавание паттернов...",
         26,
         68,
       );
@@ -273,7 +287,12 @@ export function FigmaLibraryMatchPanel({
         previewImage: pool.previewImage,
         sectionContext: pool.suggestedContext,
         matchLibrary: true,
+        coreOnly,
       });
+
+      if (layoutRes.debugTrace) {
+        setPipelineTrace(layoutRes.debugTrace);
+      }
 
       if (!layoutRes.success || !layoutRes.groups) {
         setError(layoutRes.error || "Этап 1 не вернул структуру групп");
@@ -445,9 +464,20 @@ export function FigmaLibraryMatchPanel({
           )}
 
           {activeSection && !uploadedPreview && (
-            <button
-              type="button"
-              onClick={() => void handleRunUnifiedEngine()}
+            <>
+              <label className="flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-zinc-300 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={coreOnly}
+                  onChange={(e) => setCoreOnly(e.target.checked)}
+                  className="accent-emerald-500"
+                />
+                <span>Ядро (ul-li-ul, soc, menu-horisontal)</span>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => void handleRunUnifiedEngine()}
               disabled={isBusy}
               className="flex items-center gap-1.5 text-xs px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold transition cursor-pointer shadow-md shadow-emerald-950/50"
             >
@@ -463,6 +493,7 @@ export function FigmaLibraryMatchPanel({
                 </>
               )}
             </button>
+            </>
           )}
 
           <label className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 cursor-pointer transition">
@@ -566,6 +597,42 @@ export function FigmaLibraryMatchPanel({
         <p className="text-xs text-emerald-300 bg-emerald-950/40 border border-emerald-800/50 rounded-lg p-2.5">
           ✅ {statusMessage}
         </p>
+      )}
+
+      {pipelineTrace && (
+        <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3 flex flex-col gap-2 text-[11px] text-zinc-300">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-zinc-200">
+              Диагностика этапов ({pipelineTrace.mode === "core" ? "Ядро" : "Полная библиотека"})
+            </span>
+            <span className="text-zinc-400">{pipelineTrace.stage1aSummary}</span>
+          </div>
+          {pipelineTrace.stage1bRefined.length > 0 ? (
+            <div className="flex flex-col gap-1">
+              {pipelineTrace.stage1bRefined.map((item) => (
+                <div
+                  key={`${item.groupId}-${item.templateId}`}
+                  className="flex items-center justify-between gap-2 rounded bg-zinc-900/90 px-2 py-1 border border-zinc-800/80"
+                >
+                  <span className="font-mono text-zinc-200">
+                    {item.groupId} → {item.templateId}
+                  </span>
+                  <span
+                    className={
+                      item.valid ? "text-emerald-400" : "text-amber-400"
+                    }
+                  >
+                    {item.summary}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <span className="text-zinc-500">
+              Библиотечные паттерны не найдены — секция собрана из одиночных/кастомных нод.
+            </span>
+          )}
+        </div>
       )}
 
       {result && result.success && (

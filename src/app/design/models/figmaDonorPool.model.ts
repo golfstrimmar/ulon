@@ -311,7 +311,12 @@ export async function buildFigmaSectionDonorPools(
 
     for (const { raw, compressed } of compressedImages) {
       const id = raw.id || `img-${aiNodes.length + 1}`;
-      if (seenIds.has(id)) continue;
+      const existingAiIdx = aiNodes.findIndex((n) => n.id === id);
+      const isEmptyPlaceholder =
+        existingAiIdx !== -1 &&
+        !aiNodes[existingAiIdx].text &&
+        aiNodes[existingAiIdx].role === "text";
+      if (seenIds.has(id) && !isEmptyPlaceholder) continue;
       seenIds.add(id);
 
       const relX = Math.round((raw.x ?? secOriginX) - secOriginX);
@@ -338,7 +343,7 @@ export async function buildFigmaSectionDonorPools(
         colorMap,
       );
 
-      aiNodes.push({
+      const nextAiNode: AiLayoutInputNode = {
         id,
         tag: "img",
         role: "image",
@@ -347,7 +352,12 @@ export async function buildFigmaSectionDonorPools(
         y: relY,
         w,
         h,
-      });
+      };
+      if (existingAiIdx !== -1) {
+        aiNodes[existingAiIdx] = nextAiNode;
+      } else {
+        aiNodes.push(nextAiNode);
+      }
 
       donorsById[id] = imgNode;
       donorsSnapshotById[id] = {
@@ -370,7 +380,12 @@ export async function buildFigmaSectionDonorPools(
     );
     for (const svg of secSvgs) {
       const id = svg.id || `svg-${aiNodes.length + 1}`;
-      if (seenIds.has(id)) continue;
+      const existingAiIdx = aiNodes.findIndex((n) => n.id === id);
+      const isEmptyPlaceholder =
+        existingAiIdx !== -1 &&
+        !aiNodes[existingAiIdx].text &&
+        aiNodes[existingAiIdx].role === "text";
+      if (seenIds.has(id) && !isEmptyPlaceholder) continue;
 
       const wrapper = buildSvgWrapperNode(svg);
       if (!wrapper) continue;
@@ -391,7 +406,7 @@ export async function buildFigmaSectionDonorPools(
         sectionId: secId,
       };
 
-      aiNodes.push({
+      const nextAiNode: AiLayoutInputNode = {
         id,
         tag: "svg",
         role: "svg",
@@ -400,7 +415,12 @@ export async function buildFigmaSectionDonorPools(
         y: relY,
         w,
         h,
-      });
+      };
+      if (existingAiIdx !== -1) {
+        aiNodes[existingAiIdx] = nextAiNode;
+      } else {
+        aiNodes.push(nextAiNode);
+      }
 
       donorsById[id] = wrapper;
       const innerSvg = Array.isArray(wrapper.children)

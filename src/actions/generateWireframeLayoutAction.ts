@@ -4,9 +4,11 @@
 
 import { callGeminiJson } from "./ai/geminiClient";
 import {
+  CORE_LIBRARY_PATTERN_IDS,
   formatLibraryCandidatesForPrompt,
   selectCandidateLibraryPatterns,
 } from "./ai/library/libraryPatterns";
+import { refineLibraryGroupSlots } from "./ai/library/refineLibraryGroup";
 
 export interface AiLayoutInputNode {
   id: string;
@@ -61,6 +63,20 @@ export interface GenerateWireframeLayoutParams {
   sectionContext?: TracingSectionContext;
   /** Включить поиск соответствий с внутренней библиотекой public/json (по умолчанию true) */
   matchLibrary?: boolean;
+  /** Ограничить распознавание узким ядром шаблонов (ul-li-ul, soc, menu-horisontal) */
+  coreOnly?: boolean;
+}
+
+export interface WireframeLayoutDebugTrace {
+  mode: "core" | "full";
+  stage1aSummary: string;
+  stage1aMatched: Array<{ groupId: string; templateId: string; nodeCount: number }>;
+  stage1bRefined: Array<{
+    groupId: string;
+    templateId: string;
+    valid: boolean;
+    summary: string;
+  }>;
 }
 
 export interface GenerateWireframeLayoutResult {
@@ -71,6 +87,7 @@ export interface GenerateWireframeLayoutResult {
     templateId: string;
     confidence: "high" | "medium";
   }>;
+  debugTrace?: WireframeLayoutDebugTrace;
   usedFallback?: boolean;
   warning?: string;
   error?: string;
@@ -118,12 +135,12 @@ RULES:
 7. Search Inputs ("search-f" vs "search-small"):
    - "search-f": magnifying glass icon paired with an elongated input box/border/background and/or placeholder text. Group all parts into ONE "div" with componentPreset "search-f".
    - "search-small": standalone magnifying glass icon with NO elongated input box. Wrap it in its OWN "div" with componentPreset "search-small".
-8. Internal Library Matching ("libraryTemplateId", "libraryConfidence", "slotBindings"):
+8. Internal Library Matching ("libraryTemplateId", "libraryConfidence"):
    - Compare the visual preview image AND the node structure against the provided LIBRARY_CANDIDATES list.
-   - Set "libraryTemplateId" to the matching template ID on the exact container group (root section OR nested sub-group like a form, accordion, tabs, review grid, checkbox, select, social icons) ONLY when both visual appearance and expected parts genuinely match.
+   - Set "libraryTemplateId" to the matching template ID on the exact container group (e.g. a multi-column link directory "features/ul-li-ul", a social icon row "features/soc", or a horizontal link bar "features/menu-horisontal") ONLY when both visual appearance and expected parts genuinely match.
    - Set "libraryConfidence" to "high" (unmistakable visual + structural match) or "medium" (strong structural match with minor differences).
-   - If no template fits cleanly, set "libraryTemplateId": "none", "libraryConfidence": "none", and "slotBindings": [] — NEVER force a wrong template on unrelated layout.
-   - When matched ("libraryTemplateId" != "none"), populate "slotBindings" mapping each template slot name (e.g. "title", "item_titles", "item_bodies", "tab_labels", "tab_contents", "images", "label", "placeholder", "submit") to the exact input donor IDs belonging to that slot (in visual reading order). Note: all input IDs must STILL remain assigned in "childDonorIds" of groups according to rule 2.
+   - If no template fits cleanly (for example, standalone logo, copyright text, single phone/email link, divider), set "libraryTemplateId": "none", "libraryConfidence": "none" — NEVER force a template onto standalone single nodes.
+   - Do NOT compute detailed slotBindings on this step (a dedicated refinement pass will map slots after grouping). Keep all input donor IDs assigned in "childDonorIds" according to rule 2.
 `;
 
 const HEADER_CONTEXT_PROMPT = `
@@ -139,8 +156,22 @@ Apply these header-specific rules:
    - Inspect the visual screenshot: if one navigation link is visually highlighted as active, set "activeDonorId" to that link's exact input node ID, else "".
 `;
 
+const FOOTER_CONTEXT_PROMPT = `
+SECTION CONTEXT: FOOTER (Website Footer)
+Apply these footer-specific rules:
+1. Root container: Use tag "footer" (with direction "column") as the root group.
+2. Multi-column link directory ("features/ul-li-ul"):
+   - If you see 2 or more side-by-side columns where each column has a category heading on top and vertical links underneath, group ALL of those columns together under ONE parent "ul" group (direction: "row") and set its "libraryTemplateId": "features/ul-li-ul" and "libraryConfidence": "high".
+3. Social media icons strip ("features/soc"):
+   - If you see a compact horizontal row of 2 or more small SVG icons (social networks like Telegram, VK, YouTube, Instagram, X, WhatsApp, etc.), group those SVG/icon nodes into ONE "ul" group (direction: "row"), put their exact input node IDs into "childDonorIds" of this group, and set "libraryTemplateId": "features/soc", "libraryConfidence": "high".
+4. Horizontal links bar ("features/menu-horisontal"):
+   - If you see ANY horizontal row of 2 or more short navigation, category, or legal text links (e.g. "Политика конфиденциальности", "Условия", "О компании", "Контакты", or top-row footer nav links) sitting on roughly the same Y coordinate, group them into ONE "ul" group (direction: "row"), put their exact IDs into "childDonorIds", and set "libraryTemplateId": "features/menu-horisontal", "libraryConfidence": "high". Do NOT leave horizontal link strips as ungrouped custom text nodes.
+5. Standalone elements (brand logo, tagline, copyright text, single phone/email, CTA button) keep "libraryTemplateId": "none".
+`;
+
 const CONTEXT_ADDONS: Partial<Record<TracingSectionContext, string>> = {
   header: HEADER_CONTEXT_PROMPT,
+  footer: FOOTER_CONTEXT_PROMPT,
   faq: `SECTION CONTEXT: FAQ / ACCORDION / TABS. Pay close attention to collapsible rows with chevron/plus icons ("sections/accordion", "sections/tab-uno") or tab switches ("sections/tabs", "sections/tabs-horisontal").`,
   form: `SECTION CONTEXT: FORM / INPUTS. Identify the outer form ("forms/contact-form", "forms/form-request", "forms/shild") AND nested controls ("inputs/input-field", "inputs/f-check", "inputs/fieldset-radio", "sections/custom-select").`,
   slider: `SECTION CONTEXT: SLIDER / CAROUSEL. Look at the visual preview for arrows, dots, horizontal card strips ("sliders/carousel", "sliders/swiper-center-scale"), main photo + thumbnails ("sliders/double-slider"), or hero banner slides ("sliders/bunner-slider").`,
@@ -295,12 +326,19 @@ export async function generateWireframeLayoutAction(
 
   const sectionContext: TracingSectionContext = params.sectionContext || "auto";
   const matchLibrary = params.matchLibrary !== false;
+  const coreOnly = params.coreOnly === true;
 
   const candidates = matchLibrary
-    ? await selectCandidateLibraryPatterns(params.nodes, sectionContext, 24)
+    ? await selectCandidateLibraryPatterns(
+        params.nodes,
+        sectionContext,
+        24,
+        coreOnly ? CORE_LIBRARY_PATTERN_IDS : undefined,
+      )
     : [];
   const candidateIds = candidates.map((c) => c.id);
   const allowedTemplates = new Set(candidateIds);
+  const patternById = new Map(candidates.map((c) => [c.id, c]));
 
   const apiKey = process.env.GEMINI_API_KEY?.replace(/^["']|["']$/g, "").trim();
 
@@ -418,22 +456,6 @@ ${JSON.stringify(params.nodes)}
                     type: "STRING",
                     enum: ["none", "medium", "high"],
                   },
-                  slotBindings: {
-                    type: "ARRAY",
-                    description:
-                      "Mapping of matched library template slots to input donor IDs (empty if libraryTemplateId is 'none')",
-                    items: {
-                      type: "OBJECT",
-                      properties: {
-                        slot: { type: "STRING" },
-                        donorIds: {
-                          type: "ARRAY",
-                          items: { type: "STRING" },
-                        },
-                      },
-                      required: ["slot", "donorIds"],
-                    },
-                  },
                   activeDonorId: {
                     type: "STRING",
                     description:
@@ -455,7 +477,6 @@ ${JSON.stringify(params.nodes)}
                   "componentPreset",
                   "libraryTemplateId",
                   "libraryConfidence",
-                  "slotBindings",
                   "activeDonorId",
                   "childDonorIds",
                 ],
@@ -485,6 +506,114 @@ ${JSON.stringify(params.nodes)}
         allowedTemplates,
       );
 
+      // Подготовка карты нод и дерева для Этапа 1B (уточнение структуры библиотечных групп)
+      const nodesById = new Map(params.nodes.map((n) => [n.id, n]));
+      const childrenByParent = new Map<string, AiLayoutGroup[]>();
+      for (const g of groups) {
+        const pid = g.parentId || "";
+        const list = childrenByParent.get(pid) || [];
+        list.push(g);
+        childrenByParent.set(pid, list);
+      }
+
+      const collectSubtreeIds = (group: AiLayoutGroup): string[] => {
+        const ids = [...(group.childDonorIds || [])];
+        for (const sub of childrenByParent.get(group.id) || []) {
+          ids.push(...collectSubtreeIds(sub));
+        }
+        return Array.from(new Set(ids));
+      };
+
+      const previewImagePart = parts.find(
+        (p): p is { inlineData: { mimeType: string; data: string } } =>
+          "inlineData" in p,
+      );
+
+      const stage1aMatched: WireframeLayoutDebugTrace["stage1aMatched"] = [];
+      const stage1bRefined: WireframeLayoutDebugTrace["stage1bRefined"] = [];
+
+      const libraryGroups = groups.filter(
+        (g) =>
+          Boolean(g.libraryTemplateId && g.libraryTemplateId !== "none") &&
+          g.libraryConfidence !== "none",
+      );
+
+      await Promise.all(
+        libraryGroups.map(async (group) => {
+          const tplId = group.libraryTemplateId!;
+          const subtreeIds = collectSubtreeIds(group);
+          let groupNodes = subtreeIds
+            .map((id) => nodesById.get(id))
+            .filter((n): n is AiLayoutInputNode => Boolean(n));
+
+          // Если модель создала группу features/soc, но не положила туда SVG-ноды,
+          // собираем свободные SVG / мелкие иконки из секции для уточнения на Этапе 1B
+          let recoveredFromOtherGroups = false;
+          if (
+            (tplId === "features/soc" || tplId === "soc") &&
+            groupNodes.length === 0
+          ) {
+            const usedByOtherLibs = new Set<string>();
+            for (const lg of libraryGroups) {
+              if (lg.id === group.id) continue;
+              for (const did of collectSubtreeIds(lg)) usedByOtherLibs.add(did);
+            }
+            groupNodes = params.nodes.filter(
+              (n) =>
+                !usedByOtherLibs.has(n.id) &&
+                (n.role === "svg" ||
+                  (n.role === "image" && n.w <= 64 && n.h <= 64)),
+            );
+            recoveredFromOtherGroups = groupNodes.length > 0;
+          }
+
+          stage1aMatched.push({
+            groupId: group.id,
+            templateId: tplId,
+            nodeCount: groupNodes.length,
+          });
+
+          const refined = await refineLibraryGroupSlots({
+            apiKey,
+            templateId: tplId,
+            pattern: patternById.get(tplId),
+            groupNodes,
+            previewImagePart,
+          });
+
+          stage1bRefined.push({
+            groupId: group.id,
+            templateId: tplId,
+            valid: refined.valid,
+            summary: refined.summary,
+          });
+
+          if (refined.valid) {
+            group.slotBindings = refined.slotBindings;
+            if (refined.activeDonorId !== undefined) {
+              group.activeDonorId = refined.activeDonorId;
+            }
+            if (recoveredFromOtherGroups) {
+              const claimed = new Set(
+                refined.slotBindings.flatMap((sb) => sb.donorIds),
+              );
+              for (const g of groups) {
+                if (g.id === group.id) continue;
+                g.childDonorIds = g.childDonorIds.filter(
+                  (id) => !claimed.has(id),
+                );
+              }
+              group.childDonorIds = Array.from(claimed);
+            }
+          } else {
+            // Откат в обычную кастомную сборку, если внутренняя структура не подтвердилась
+            group.libraryTemplateId = "none";
+            group.libraryConfidence = "none";
+            group.slotBindings = [];
+          }
+        }),
+      );
+
       const matchedTemplates = groups
         .filter(
           (
@@ -503,10 +632,18 @@ ${JSON.stringify(params.nodes)}
           confidence: g.libraryConfidence,
         }));
 
+      const debugTrace: WireframeLayoutDebugTrace = {
+        mode: coreOnly ? "core" : "full",
+        stage1aSummary: `Групп: ${groups.length}, кандидатов-паттернов: ${stage1aMatched.length}`,
+        stage1aMatched,
+        stage1bRefined,
+      };
+
       return {
         success: true,
         groups,
         matchedTemplates,
+        debugTrace,
         usedFallback: false,
       };
     }
@@ -525,6 +662,12 @@ ${JSON.stringify(params.nodes)}
     success: true,
     groups: fallbackGroups,
     matchedTemplates: [],
+    debugTrace: {
+      mode: coreOnly ? "core" : "full",
+      stage1aSummary: `Fallback (геометрический): ${lastError || "Gemini недоступен"}`,
+      stage1aMatched: [],
+      stage1bRefined: [],
+    },
     usedFallback: true,
     warning:
       lastError ||

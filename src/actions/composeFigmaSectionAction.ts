@@ -349,6 +349,9 @@ export async function composeFigmaSectionAction(
           (sb) => sb.donorIds.length > 0,
         );
         if (bindings.length === 0 && subtreeDonorIds.length > 0) {
+          const svgIds = subtreeDonorIds.filter(
+            (id) => scopedDonors[id]?.role === "svg",
+          );
           const textIds = subtreeDonorIds.filter(
             (id) =>
               scopedDonors[id]?.role === "text" ||
@@ -357,14 +360,19 @@ export async function composeFigmaSectionAction(
           const imgIds = subtreeDonorIds.filter(
             (id) => scopedDonors[id]?.role === "image",
           );
-          bindings = [
-            ...(textIds.length > 0
-              ? [{ slot: "menu_items", donorIds: textIds }]
-              : []),
-            ...(imgIds.length > 0
-              ? [{ slot: "images", donorIds: imgIds }]
-              : []),
-          ];
+          if (tplId === "features/soc" || tplId === "soc") {
+            bindings =
+              svgIds.length > 0 ? [{ slot: "icons", donorIds: svgIds }] : [];
+          } else {
+            bindings = [
+              ...(textIds.length > 0
+                ? [{ slot: "menu_items", donorIds: textIds }]
+                : []),
+              ...(imgIds.length > 0
+                ? [{ slot: "images", donorIds: imgIds }]
+                : []),
+            ];
+          }
         }
 
         const hydrated = await hydrateLibraryTemplateInternal({

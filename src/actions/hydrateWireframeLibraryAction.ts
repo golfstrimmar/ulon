@@ -366,56 +366,209 @@ function hydrateMenuList(
   });
 }
 
+function hydrateSoc(
+  visualRoot: HtmlNode,
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+  containerBoxStyle?: string,
+) {
+  const iconDonors = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "icons",
+    "icon",
+    "items",
+  );
+  const effective =
+    iconDonors.length > 0
+      ? iconDonors
+      : allOrderedDonors(slotBindings, donorsById).filter(
+          (d) => d.role === "svg" || Boolean(d.svgNode),
+        );
+
+  if (effective.length === 0) return;
+
+  const ulNode =
+    (visualRoot.tag || "").toLowerCase() === "ul"
+      ? visualRoot
+      : findNodeByTag([visualRoot], "ul");
+  if (!ulNode) return;
+
+  const tplLi = ulNode.children?.[0];
+  if (!tplLi) return;
+
+  if (containerBoxStyle) {
+    ulNode.style = mergeInlineStyleWithNested(ulNode.style, containerBoxStyle);
+  }
+
+  ulNode.children = effective.map((donor) => {
+    const li = cloneNodes([tplLi])[0];
+    const link = findNodeByTag([li], "a") || findNodeByTag([li], "button");
+    const wrapper =
+      findNodeByClass([li], "svg-node-wrapper") ||
+      findNodeByClass([li], "svg-wrapper") ||
+      findNodeByTag([li], "i");
+
+    if (link) {
+      if (donor.href) {
+        link.attributes = { ...(link.attributes || {}), href: donor.href };
+      }
+      if (donor.boxStyle) {
+        link.style = mergeInlineStyleWithNested(link.style, donor.boxStyle);
+      }
+      if (donor.w && donor.h) {
+        const boxW = Math.max(20, Math.round(donor.w + 12));
+        const boxH = Math.max(20, Math.round(donor.h + 12));
+        if (!donor.boxStyle?.includes("width")) {
+          link.style = mergeInlineStyleWithNested(
+            link.style,
+            `width: ${boxW}px; height: ${boxH}px;`,
+          );
+        }
+      }
+    }
+
+    if (wrapper) {
+      if (donor.w && donor.h) {
+        wrapper.style = mergeInlineStyleWithNested(
+          wrapper.style,
+          `width: ${Math.max(12, Math.round(donor.w))}px; height: ${Math.max(12, Math.round(donor.h))}px;`,
+        );
+      }
+      if (donor.svgNode) {
+        wrapper.children = [cloneNodes([donor.svgNode])[0]];
+      } else if (donor.src) {
+        wrapper.children = [
+          {
+            tag: "img",
+            text: "",
+            class: "",
+            style: "width: 100%; height: 100%; object-fit: contain; display: block;",
+            attributes: { src: donor.src, alt: donor.alt || "social icon" },
+            children: [],
+          },
+        ];
+      }
+    }
+
+    return li;
+  });
+}
+
 function hydrateUlLiUl(
   visualRoot: HtmlNode,
   slotBindings: AiSlotBinding[],
   donorsById: Record<string, FigmaDonorSnapshot>,
   containerBoxStyle?: string,
 ) {
-  let titles = getSlotDonors(
-    slotBindings,
-    donorsById,
-    "column_titles",
-    "titles",
-    "title",
-  );
-  let links = getSlotDonors(
-    slotBindings,
-    donorsById,
-    "column_links",
-    "menu_items",
-    "items",
-    "links",
-  );
+  // 1. Приоритет: явные структурированные колонки (col_0_title / col_0_links, ...)
+  const structuredColumns: Array<{
+    title: FigmaDonorSnapshot;
+    links: FigmaDonorSnapshot[];
+  }> = [];
 
-  // Fallback если AI сложил всё в один слот без разделения
-  if (titles.length === 0 || links.length === 0) {
-    const allText = allOrderedDonors(slotBindings, donorsById).filter(
-      (d) => (d.role === "text" || d.role === "action") && d.text?.trim(),
+  for (let colIdx = 0; colIdx < 16; colIdx++) {
+    const colTitles = getSlotDonors(
+      slotBindings,
+      donorsById,
+      `col_${colIdx}_title`,
     );
-    if (allText.length === 0) return;
-
-    const cols: FigmaDonorSnapshot[][] = [];
-    const sortedX = [...allText].sort((a, b) => (a.x ?? 0) - (b.x ?? 0));
-    for (const d of sortedX) {
-      const dx = d.x ?? 0;
-      const targetCol = cols.find((c) => {
-        const cx = c[0].x ?? 0;
-        return Math.abs(dx - cx) <= 90;
-      });
-      if (targetCol) targetCol.push(d);
-      else cols.push([d]);
+    const colLinks = getSlotDonors(
+      slotBindings,
+      donorsById,
+      `col_${colIdx}_links`,
+    );
+    if (colTitles.length === 0 && colLinks.length === 0) {
+      if (colIdx > 0) break;
+      continue;
     }
-    titles = [];
-    links = [];
-    for (const col of cols) {
-      col.sort((a, b) => (a.y ?? 0) - (b.y ?? 0));
-      if (col.length > 0) titles.push(col[0]);
-      if (col.length > 1) links.push(...col.slice(1));
+    const titleDonor = colTitles[0] || colLinks[0];
+    const linksForCol =
+      colTitles.length > 0 ? colLinks : colLinks.slice(1);
+    if (titleDonor) {
+      structuredColumns.push({ title: titleDonor, links: linksForCol });
     }
   }
 
-  if (titles.length === 0) return;
+  let sortedTitles: FigmaDonorSnapshot[] = [];
+  let linkBuckets: FigmaDonorSnapshot[][] = [];
+
+  if (structuredColumns.length > 0) {
+    sortedTitles = structuredColumns.map((c) => c.title);
+    linkBuckets = structuredColumns.map((c) => c.links);
+  } else {
+    let titles = getSlotDonors(
+      slotBindings,
+      donorsById,
+      "column_titles",
+      "titles",
+      "title",
+    );
+    let links = getSlotDonors(
+      slotBindings,
+      donorsById,
+      "column_links",
+      "menu_items",
+      "items",
+      "links",
+    );
+
+    // Fallback если AI сложил всё в один слот без разделения
+    if (titles.length === 0 || links.length === 0) {
+      const allText = allOrderedDonors(slotBindings, donorsById).filter(
+        (d) => (d.role === "text" || d.role === "action") && d.text?.trim(),
+      );
+      if (allText.length === 0) return;
+
+      const cols: FigmaDonorSnapshot[][] = [];
+      const sortedX = [...allText].sort((a, b) => (a.x ?? 0) - (b.x ?? 0));
+      for (const d of sortedX) {
+        const dx = d.x ?? 0;
+        const targetCol = cols.find((c) => {
+          const cx = c[0].x ?? 0;
+          return Math.abs(dx - cx) <= 90;
+        });
+        if (targetCol) targetCol.push(d);
+        else cols.push([d]);
+      }
+      titles = [];
+      links = [];
+      for (const col of cols) {
+        col.sort((a, b) => (a.y ?? 0) - (b.y ?? 0));
+        if (col.length > 0) titles.push(col[0]);
+        if (col.length > 1) links.push(...col.slice(1));
+      }
+    }
+
+    if (titles.length === 0) return;
+
+    sortedTitles = [...titles].sort((a, b) => (a.x ?? 0) - (b.x ?? 0));
+    linkBuckets = sortedTitles.map(() => []);
+
+    for (const lnk of links) {
+      let bestIdx = 0;
+      if (typeof lnk.x === "number") {
+        let bestDist = Infinity;
+        sortedTitles.forEach((t, idx) => {
+          const tx = t.x ?? 0;
+          const dist = Math.abs(lnk.x! - tx);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = idx;
+          }
+        });
+      }
+      linkBuckets[bestIdx].push(lnk);
+    }
+
+    for (const bucket of linkBuckets) {
+      bucket.sort((a, b) => (a.y ?? 0) - (b.y ?? 0));
+    }
+  }
+
+  if (sortedTitles.length === 0) return;
+
+  if (sortedTitles.length === 0) return;
 
   const outerUl =
     (visualRoot.tag || "").toLowerCase() === "ul"
@@ -425,29 +578,6 @@ function hydrateUlLiUl(
 
   const tplOuterLi = outerUl.children?.[0];
   if (!tplOuterLi) return;
-
-  const sortedTitles = [...titles].sort((a, b) => (a.x ?? 0) - (b.x ?? 0));
-  const linkBuckets: FigmaDonorSnapshot[][] = sortedTitles.map(() => []);
-
-  for (const lnk of links) {
-    let bestIdx = 0;
-    if (typeof lnk.x === "number") {
-      let bestDist = Infinity;
-      sortedTitles.forEach((t, idx) => {
-        const tx = t.x ?? 0;
-        const dist = Math.abs(lnk.x! - tx);
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestIdx = idx;
-        }
-      });
-    }
-    linkBuckets[bestIdx].push(lnk);
-  }
-
-  for (const bucket of linkBuckets) {
-    bucket.sort((a, b) => (a.y ?? 0) - (b.y ?? 0));
-  }
 
   outerUl.class = outerUl.class ? `${outerUl.class} ul-li-ul` : "ul-li-ul";
   outerUl.style = mergeInlineStyleWithNested(
@@ -926,6 +1056,13 @@ export async function hydrateLibraryTemplateInternal(
         );
       } else if (id === "features/ul-li-ul") {
         hydrateUlLiUl(
+          visualRoot,
+          params.slotBindings,
+          params.donorsById,
+          params.containerBoxStyle,
+        );
+      } else if (id === "features/soc" || id === "soc") {
+        hydrateSoc(
           visualRoot,
           params.slotBindings,
           params.donorsById,

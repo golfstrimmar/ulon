@@ -30,6 +30,12 @@ export interface LibraryPatternSignature {
   slots: string[];
 }
 
+export const CORE_LIBRARY_PATTERN_IDS = [
+  "features/ul-li-ul",
+  "features/soc",
+  "features/menu-horisontal",
+] as const;
+
 export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
   // ─── Header & Navigation & Directory Lists ───
   {
@@ -71,7 +77,7 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
     slots: ["column_titles", "column_links"],
   },
   {
-    id: "soc",
+    id: "features/soc",
     category: "navigation",
     contexts: ["header", "footer", "auto"],
     visualCues:
@@ -600,8 +606,13 @@ export async function selectCandidateLibraryPatterns(
   nodes: AiLayoutInputNode[],
   sectionContext: TracingSectionContext,
   maxCount = 36,
+  allowedPatternIds?: readonly string[],
 ): Promise<LibraryPatternSignature[]> {
-  const all = await getAllLibraryPatterns();
+  const allRaw = await getAllLibraryPatterns();
+  const all =
+    allowedPatternIds && allowedPatternIds.length > 0
+      ? allRaw.filter((p) => allowedPatternIds.includes(p.id))
+      : allRaw;
 
   const imgCount = nodes.filter((n) => n.role === "image").length;
   const svgCount = nodes.filter((n) => n.role === "svg").length;
@@ -695,7 +706,7 @@ export async function selectCandidateLibraryPatterns(
     if (
       svgCount >= 3 &&
       (pattern.id === "sections/accordion" ||
-        pattern.id === "soc" ||
+        pattern.id === "features/soc" ||
         pattern.id === "inputs/fildset-rating")
     ) {
       score += 4;
