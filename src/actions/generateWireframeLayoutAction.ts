@@ -1,5 +1,3 @@
-// actions/generateWireframeLayoutAction.ts
-
 "use server";
 
 import { callGeminiJson } from "./ai/geminiClient";
@@ -8,14 +6,23 @@ import {
   formatLibraryCandidatesForPrompt,
   selectCandidateLibraryPatterns,
 } from "./ai/library/libraryPatterns";
-import { refineLibraryGroupSlots } from "./ai/library/refineLibraryGroup";
+import {
+  refineLibraryGroupSlots,
+  type InlineImagePart,
+  type RefineContainerBox,
+} from "./ai/library/refineLibraryGroup";
 
 export interface AiLayoutInputNode {
   id: string;
+  mark?: number;
   tag: string;
   role: "image" | "svg" | "action" | "text";
   text?: string;
   fontClass?: string;
+  styleSummary?: string;
+  svgKind?: string;
+  parentFrameId?: string;
+  parentFrameName?: string;
   hint?: string;
   x: number;
   y: number;
@@ -24,7 +31,14 @@ export interface AiLayoutInputNode {
 }
 
 export type TracingSectionContext =
-  "auto" | "header" | "hero" | "faq" | "form" | "gallery" | "slider" | "footer";
+  | "auto"
+  | "header"
+  | "hero"
+  | "faq"
+  | "form"
+  | "gallery"
+  | "slider"
+  | "footer";
 
 export type AiComponentPreset =
   | "none"
@@ -50,6 +64,8 @@ export interface AiLayoutGroup {
   libraryTemplateId?: string;
   /** Уверенность совпадения с библиотечным шаблоном */
   libraryConfidence?: "high" | "medium" | "none";
+  /** Короткое обоснование выбора структуры/шаблона от AI */
+  reason?: string;
   /** Привязка входных donorIds к слотам библиотечного шаблона */
   slotBindings?: AiSlotBinding[];
   gridColumns?: number;
@@ -61,6 +77,8 @@ export interface GenerateWireframeLayoutParams {
   nodes: AiLayoutInputNode[];
   containerWidth?: number;
   previewImage?: string;
+  annotatedPreviewImage?: string;
+  containerBoxes?: RefineContainerBox[];
   sectionContext?: TracingSectionContext;
   /** Включить поиск соответствий с внутренней библиотекой public/json (по умолчанию true) */
   matchLibrary?: boolean;
@@ -97,25 +115,25 @@ export interface GenerateWireframeLayoutResult {
   error?: string;
 }
 
-function parseBase64Image(
-  dataUri: string,
-): { mimeType: string; data: string } | null {
+function parseBase64Image(dataUri: string): InlineImagePart | null {
   const commaIdx = dataUri.indexOf(",");
   if (dataUri.startsWith("data:") && commaIdx !== -1) {
     const meta = dataUri.slice(5, commaIdx);
     const mimeType = (meta.split(";")[0] || "image/jpeg").toLowerCase();
-    // Gemini inlineData не принимает image/svg+xml
     if (mimeType === "image/svg+xml") return null;
     const data = dataUri.slice(commaIdx + 1).trim();
-    return data ? { mimeType, data } : null;
+    return data ? { inlineData: { mimeType, data } } : null;
   }
   if (/^[A-Za-z0-9+/=]+$/.test(dataUri.trim().slice(0, 100))) {
-    return { mimeType: "image/jpeg", data: dataUri.trim() };
+    return { inlineData: { mimeType: "image/jpeg", data: dataUri.trim() } };
   }
   return null;
 }
 
-function buildSystemPrompt(allowedTemplates: Set<string>): string {
+function buildSystemPrompt(
+  allowedTemplates: Set<string>,
+  hasAnnotatedImage: boolean,
+): string {
   const hasLibrary = allowedTemplates.size > 0;
   const examples: string[] = [];
   if (allowedTemplates.has("features/ul-li-ul")) {
@@ -140,7 +158,7 @@ function buildSystemPrompt(allowedTemplates: Set<string>): string {
     examples.push('horizontal tabs "sections/tabs"');
   }
   if (allowedTemplates.has("features/row-img-left")) {
-    examples.push('an image-left + text-right row "features/row-img-left"');
+    examples.push('an image-left + content-right row "features/row-img-left"');
   }
   if (allowedTemplates.has("inputs/search-f")) {
     examples.push('a search input bar "inputs/search-f"');
@@ -156,11 +174,11 @@ function buildSystemPrompt(allowedTemplates: Set<string>): string {
     : "";
 
   const tabsRule = allowedTemplates.has("sections/tabs")
-    ? `\n   - For "sections/tabs": look for a horizontal row of 2-6 tab buttons at the top (text-only or icon+text, with one button visually active/highlighted by fill, border, underline, or accent color) immediately above ONE visible active tab content panel. Exclude any section heading/subtitle above the tab bar from the tabs group (keep it in the parent section). Inside the active tab panel below the buttons, preserve rich inner structure: if it contains a nested pattern (e.g. "cards/cards-grid" or a "sliders/*" slider) or multi-column/row blocks, keep those as child groups with parentId set to the "sections/tabs" group ID; put the tab button nodes (and any simple pane nodes) directly in the "sections/tabs" group.`
+    ? `\n   - For "sections/tabs": look for a horizontal row of 2-6 tab buttons at the top (text-only or icon+text, with one button visually active/highlighted by fill, border, underline, accent color, or bold font in styleSummary) immediately above ONE visible active tab content panel. Exclude any section heading/subtitle above the tab bar from the tabs group (keep it in the parent section). Inside the active tab panel below the buttons, preserve rich inner structure: if it contains a nested pattern (e.g. "cards/cards-grid", "features/row-img-left", or a slider) or multi-column/row blocks, keep those as child groups with parentId set to the "sections/tabs" group ID; put the tab button nodes (and any simple pane nodes) directly in the "sections/tabs" group.`
     : "";
 
   const rowImgLeftRule = allowedTemplates.has("features/row-img-left")
-    ? `\n   - For "features/row-img-left": look for a horizontal two-column block (standalone, stacked in a list, or inside an open tab panel) with ONE image on the LEFT and a vertical stack of text elements on the RIGHT (heading, description, optional short meta/label, optional CTA button). Group ALL nodes of that single row (the left image + right text/button nodes + optional row background box) into ONE "div" group with "libraryTemplateId": "features/row-img-left", "libraryConfidence": "high". If multiple such rows are stacked vertically, create a separate "features/row-img-left" group for EACH row. Do NOT use this when the image is on the right or on top of the text, and do NOT include any overall section heading above the row(s).`
+    ? `\n   - For "features/row-img-left": look for a horizontal two-column block (standalone, in a footer, stacked in a list, or inside an open tab panel) with ONE image or large visual/logo on the LEFT and a right-hand content column on the RIGHT (which can hold heading/paragraphs/meta/CTA OR nested groups like link columns, social icons, and bottom texts). Put the left image node (and any direct flat right-side nodes) into ONE "div" group with "libraryTemplateId": "features/row-img-left", "libraryConfidence": "high", and keep any nested patterns on the right (like "features/ul-li-ul", "features/soc", "features/menu-horisontal", or inner rows) as child groups with "parentId" pointing to the "features/row-img-left" group ID. If multiple such rows are stacked vertically, create a separate "features/row-img-left" group for EACH row. Do NOT use this when the image is on the right or on top of the text.`
     : "";
 
   const searchFLibHint = allowedTemplates.has("inputs/search-f")
@@ -170,40 +188,51 @@ function buildSystemPrompt(allowedTemplates: Set<string>): string {
     ? ` Also set "libraryTemplateId": "inputs/search-small", "libraryConfidence": "high".`
     : "";
 
+  const visionNote = hasAnnotatedImage
+    ? `Two screenshots of the section are provided:
+- Image 1 (clean): shows true colors, backgrounds, borders, active tab highlights, and typography contrast.
+- Image 2 (Set-of-Mark): shows colored bounding boxes and exact numeric "mark" badges matching each node's "mark" field in JSON. Always use "mark", "styleSummary", "parentFrameId", "svgKind", and CONTAINER_BOXES together for sharp, unambiguous grouping.`
+    : `Inspect the attached screenshot together with each node's "styleSummary", "parentFrameId", "svgKind", coordinates, and CONTAINER_BOXES.`;
+
   const rule8 = hasLibrary
-    ? `8. Internal Library Matching ("libraryTemplateId", "libraryConfidence"):
-   - Compare the visual preview image AND the node structure against the provided LIBRARY_CANDIDATES list.
-   - Set "libraryTemplateId" to the matching template ID on the exact container group${examplesNote} ONLY when both visual appearance and expected parts genuinely match.${cardsGridRule}${tabsRule}${rowImgLeftRule}
-   - Set "libraryConfidence" to "high" (unmistakable visual + structural match) or "medium" (strong structural match with minor differences).
-   - If no template fits cleanly (for example, standalone logo, copyright text, single phone/email link, divider), set "libraryTemplateId": "none", "libraryConfidence": "none" — NEVER force a template onto standalone single nodes.
-   - Do NOT compute detailed slotBindings on this step (a dedicated refinement pass will map slots after grouping). Keep all input donor IDs assigned in "childDonorIds" according to rule 2.`
+    ? `8. Internal Library Matching ("libraryTemplateId", "libraryConfidence") & Disambiguation:
+   - Compare BOTH screenshots + "styleSummary" + "parentFrameId" + CONTAINER_BOXES against LIBRARY_CANDIDATES.
+   - Set "libraryTemplateId" on the exact container group${examplesNote} ONLY when visual appearance, geometry, and expected parts genuinely match.${cardsGridRule}${tabsRule}${rowImgLeftRule}
+   - DISAMBIGUATION RULES (never confuse these):
+     * "sections/tabs" vs "features/header-menu" / "features/menu-horisontal": "tabs" ALWAYS sits directly above a visible content panel and has 1 active/highlighted tab button; menus have NO content panel beneath them.
+     * "features/ul-li-ul" vs "features/menu-horisontal": "ul-li-ul" has 2+ side-by-side columns each with a heading + vertical links underneath; "menu-horisontal" is ONE horizontal row of links on the same Y line.
+     * "cards/cards-grid" vs "features/ul-li-ul" / "sections/tabs" / "features/row-img-left": "cards-grid" has 2+ repeating composite cards of similar size; do NOT classify plain link columns, tab bars, or a single image-left split row as cards-grid.
+     * "inputs/search-f" vs "inputs/search-small": "search-f" MUST have an elongated input box (w >= 90px in CONTAINER_BOXES) or placeholder text; bare magnifying glass icon with no input box is "search-small".
+     * "sections/accordion" vs menus/lists: "accordion" has 2+ vertically stacked rows with small chevron/plus SVG icons ("svgKind": "chevron") on the right side.
+   - Set "libraryConfidence" to "high" or "medium", and write a concise 1-sentence "reason" explaining WHY this group got its layout/template.
+   - If no template fits cleanly, set "libraryTemplateId": "none", "libraryConfidence": "none" — NEVER force a template onto arbitrary or standalone blocks.`
     : `8. Internal Library Matching ("libraryTemplateId", "libraryConfidence"):
-   - No library templates are enabled for this run. Always set "libraryTemplateId": "none" and "libraryConfidence": "none" on every group.`;
+   - No library templates are enabled for this run. Always set "libraryTemplateId": "none" and "libraryConfidence": "none" on every group, and explain the layout grouping in "reason".`;
 
   return `
 You are a Senior Frontend & UI Layout Architect.
-Your job is to group flat Figma elements (with 1x screen coordinates x, y, w, h, tag, role, text, fontClass) into a clean semantic HTML layout tree${hasLibrary ? " AND match repeating/interactive UI patterns against our internal component library" : ""}.
-When a visual preview screenshot of the section is provided in the input, carefully inspect BOTH the visual screenshot and the geometric nodes list before deciding grouping${hasLibrary ? " and library matches" : ""}.
+Your job is to group flat Figma elements (with 1x screen coordinates x, y, w, h, tag, role, text, fontClass, styleSummary, svgKind, parentFrameId) into a clean semantic HTML layout tree${hasLibrary ? " AND accurately match UI patterns against our internal component library" : ""}.
+${visionNote}
 
 RULES:
 1. Output a FLAT array "groups" representing containers using "id" (e.g. "g1", "g2") and "parentId" ("" for root).
 2. Place EVERY input node ID into "childDonorIds" of EXACTLY ONE group. Never invent new donor IDs, never duplicate an ID across groups, and never omit any input node ID.
-3. Semantic Lists (<ul> / <li>):
-   - Identify groups of repeating or semantically related list items: navigation links, feature blocks, cards, pricing plans, steps, grid items, testimonials, FAQ items, icon+text rows.
-   - Cards/items inside the SAME <ul> MAY have slightly different inner content. If they visually and semantically form a series/grid/list of items in the section, group them into ONE <ul> with separate <li> groups inside.
-   - NEVER put a section heading (h1/h2 above the list) or intro paragraph or standalone CTA button below the list inside <ul> — keep them outside <ul> as siblings inside the parent <section>/<div>.
+3. Pay attention to "parentFrameId" and "CONTAINER_BOXES": nodes sharing the same "parentFrameId" or enclosed inside the same visual container box usually belong together in the same card, button, tab, or column.
+4. Semantic Lists (<ul> / <li>):
+   - Group repeating/related items (nav links, feature cards, pricing plans, steps, testimonials, FAQ items) into <ul> / <li> when appropriate.
+   - NEVER put a section heading above the list or standalone CTA below the list inside <ul> — keep them outside <ul> as siblings in the parent container.
    - Choose "direction" for <ul>: "row" (one horizontal line), "column" (vertical stack), "wrap" (2D grid).
-   - Choose "listPreset" for <ul> ONLY when each <li> is a simple menu/nav/feature item: "a", "a-i", "i-span", "a-i-span", or "none" (always "none" for rich cards with headings + descriptions or images).
-4. Layout Containers (<div> / <section> / <header> / <footer> / <nav>):
-   - Create a root "section" (or "header"/"footer") group when appropriate.
-   - When distinct blocks sit side-by-side (left column + right column), create a parent "div" with direction "row" and child column "div" groups with direction "column".
+   - Choose "listPreset" ONLY when each <li> is a simple menu/nav/feature item: "a", "a-i", "i-span", "a-i-span", or "none" (always "none" for rich cards).
+5. Layout Containers (<div> / <section> / <header> / <footer> / <nav>):
+   - Create a root "section" (or "header"/"footer") group.
+   - CRITICAL: Whenever elements sit side-by-side horizontally (e.g. left image/logo + right content, left column + right column, top/bottom rows), reflect the exact 2D layout using nested "row" and "column" groups so side-by-side blocks NEVER collapse into a single vertical stack!
    - Do not create redundant empty wrapper groups that contain nothing and have no child groups.
-5. Keep ordering natural (top-to-bottom, left-to-right).
-6. Buttons (<button>):
-   - Identify buttons where a short text label (or icon + text) sits inside/on a colored or bordered background that differs from the section background and text color, with inner padding. Group background and label into a container with tag "button" and direction "row".
-7. Search Inputs ("search-f" vs "search-small"):
-   - "search-f": magnifying glass icon paired with an elongated input box/border/background and/or placeholder text. Group all parts into ONE "div" with componentPreset "search-f".${searchFLibHint}
-   - "search-small": standalone magnifying glass icon with NO elongated input box. Wrap it in its OWN "div" with componentPreset "search-small".${searchSmallLibHint}
+6. Keep ordering natural (top-to-bottom, left-to-right).
+7. Buttons (<button>):
+   - When a short label (or icon + text) sits inside a colored/bordered box in CONTAINER_BOXES that differs from the section background, group them into a container with tag "button" and direction "row".
+   Search Inputs ("search-f" vs "search-small"):
+   - "search-f": search icon paired with an elongated input box in CONTAINER_BOXES and/or placeholder text -> componentPreset "search-f"${searchFLibHint}.
+   - "search-small": standalone search icon with NO input box -> componentPreset "search-small"${searchSmallLibHint}.
 ${rule8}
 `;
 }
@@ -230,44 +259,43 @@ function buildContextAddon(
 
     return `
 SECTION CONTEXT: HEADER (Website Top Navigation Bar — 1, 2, or 3 Tiers)
-Apply these header-specific rules:
-1. Root container & Multi-tier Headers (1, 2, or 3 rows):
-   - Single-row header: use tag "header" with direction "row" as the root group.
-   - Multi-tier header (2 or 3 stacked horizontal bars, e.g. top contact/info/utility bar, main logo+nav+actions row, bottom category/search strip): use tag "header" with direction "column" as the root group, and wrap each horizontal tier top-to-bottom in its own "div" group with direction "row".
-2. Separate header zones cleanly inside each row:
-   - Logo / Brand: keep logo image/svg + brand text in its own "a" or "div" container, NEVER inside navigation <ul>.
-   - Main Navigation Menu: wrap horizontal navigation links in <nav> -> <ul> -> <li> items with direction "row".
-   - Actions / Utility blocks: CTA buttons, search, cart/profile icons, phone/contacts, language switchers go in separate "div" groups (direction "row") OUTSIDE navigation <ul>.
-3. Horizontal Navigation Menu:
-   - Group horizontal navigation links with matching typography into ONE "ul" group (direction: "row", listPreset: "a", componentPreset: "header-menu", libraryTemplateId: ${headerTpl}${headerTplConfidence}).${burgerNote}
-   - Inspect the visual screenshot: if one navigation link is visually highlighted as active, set "activeDonorId" to that link's exact input node ID, else "".
+1. Single-row header: root tag "header" with direction "row". Multi-tier header: root tag "header" with direction "column", wrapping each horizontal tier in its own "div" group with direction "row".
+2. Keep logo/brand separate from navigation <ul>; put CTA buttons, search, contacts, language switchers in separate "div" groups OUTSIDE navigation <ul>.
+3. Group horizontal navigation links with matching typography into ONE "ul" group (direction: "row", listPreset: "a", componentPreset: "header-menu", libraryTemplateId: ${headerTpl}${headerTplConfidence}).${burgerNote}
+4. Inspect the clean screenshot + styleSummary: if one nav link is visually highlighted as active, set "activeDonorId" to that link's exact ID, else "".
 `;
   }
 
   if (sectionContext === "footer") {
-    const footerRules: string[] = [
-      '1. Root container: Use tag "footer" (with direction "column") as the root group.',
-    ];
-    let idx = 2;
+    const hints: string[] = [];
+    if (allowedTemplates.has("features/row-img-left")) {
+      hints.push(
+        `"features/row-img-left" if the footer has an image/logo on the left and a content column on the right (keep nested groups like link columns or social icons as children with parentId pointing to the row-img-left group)`,
+      );
+    }
     if (allowedTemplates.has("features/ul-li-ul")) {
-      footerRules.push(
-        `${idx++}. Multi-column link directory ("features/ul-li-ul"):\n   - If you see 2 or more side-by-side columns where each column has a category heading on top and vertical links underneath, group ALL of those columns together under ONE parent "ul" group (direction: "row") and set its "libraryTemplateId": "features/ul-li-ul" and "libraryConfidence": "high".`,
+      hints.push(
+        `"features/ul-li-ul" if there are 2+ side-by-side columns with category headings and vertical links underneath`,
       );
     }
     if (allowedTemplates.has("features/soc")) {
-      footerRules.push(
-        `${idx++}. Social media icons strip ("features/soc"):\n   - If you see a compact horizontal row of 2 or more small SVG icons (social networks like Telegram, VK, YouTube, Instagram, X, WhatsApp, etc.), group those SVG/icon nodes into ONE "ul" group (direction: "row"), put their exact input node IDs into "childDonorIds" of this group, and set "libraryTemplateId": "features/soc", "libraryConfidence": "high".`,
+      hints.push(
+        `"features/soc" if there is a tight horizontal row of 2+ small social icon SVGs`,
       );
     }
     if (allowedTemplates.has("features/menu-horisontal")) {
-      footerRules.push(
-        `${idx++}. Horizontal links bar ("features/menu-horisontal"):\n   - If you see ANY horizontal row of 2 or more short navigation, category, or legal text links (e.g. "Политика конфиденциальности", "Условия", "О компании", "Контакты", or top-row footer nav links) sitting on roughly the same Y coordinate, group them into ONE "ul" group (direction: "row"), put their exact IDs into "childDonorIds", and set "libraryTemplateId": "features/menu-horisontal", "libraryConfidence": "high". Do NOT leave horizontal link strips as ungrouped custom text nodes.`,
+      hints.push(
+        `"features/menu-horisontal" if there is a single horizontal bar of navigation or legal links on one Y line`,
       );
     }
-    footerRules.push(
-      `${idx}. Standalone elements (brand logo, tagline, copyright text, single phone/email, CTA button) keep "libraryTemplateId": "none".`,
-    );
-    return `\nSECTION CONTEXT: FOOTER (Website Footer)\nApply these footer-specific rules:\n${footerRules.join("\n")}\n`;
+
+    return `
+SECTION CONTEXT: FOOTER (Free-Form Website Footer)
+A footer can have ANY layout — two-column split, asymmetric brand+menus, multiple horizontal bands, cards, forms, or purely custom blocks. Do NOT force a single layout formula.
+1. Use tag "footer" as the root group, choosing direction "row" or "column" based on the actual top-level visual structure in the screenshot.
+2. Preserve side-by-side columns and horizontal rows accurately using nested "row" / "column" containers.
+3. Only apply library templates where they genuinely match the screenshot${hints.length > 0 ? `: ${hints.join("; ")}.` : "."} Everything else stays clean custom layout ("libraryTemplateId": "none").
+`;
   }
 
   if (allowedTemplates.size === 0) {
@@ -275,7 +303,7 @@ Apply these header-specific rules:
   }
 
   const staticAddons: Partial<Record<TracingSectionContext, string>> = {
-    faq: `SECTION CONTEXT: FAQ / ACCORDION / TABS. Pay close attention to collapsible rows with chevron/plus icons ("sections/accordion", "sections/tab-uno") or tab switches ("sections/tabs", "sections/tabs-horisontal").`,
+    faq: `SECTION CONTEXT: FAQ / ACCORDION / TABS. Look closely for vertical collapsible rows with chevron/plus icons on the right ("sections/accordion", "sections/tab-uno") or horizontal/vertical tab switches ("sections/tabs", "sections/tabs-horisontal").`,
     form: `SECTION CONTEXT: FORM / INPUTS. Identify the outer form ("forms/contact-form", "forms/form-request", "forms/shild") AND nested controls ("inputs/input-field", "inputs/f-check", "inputs/fieldset-radio", "sections/custom-select").`,
     slider: `SECTION CONTEXT: SLIDER / CAROUSEL. Look at the visual preview for arrows, dots, horizontal card strips ("sliders/carousel", "sliders/swiper-center-scale"), main photo + thumbnails ("sliders/double-slider"), or hero banner slides ("sliders/bunner-slider").`,
     gallery: `SECTION CONTEXT: GALLERY / GRID. Look for category filter pills/buttons above cards ("galleryes/gallery", "galleryes/gallery-popup") or a Load More button below cards ("cards/cards-more").`,
@@ -327,7 +355,6 @@ function sanitizeAndReconcileGroups(
     };
   });
 
-  // Если AI случайно пропустил какие-то входные ноды — добавляем их в root-группу, чтобы ничего не потерялось
   const missingIds = inputNodes
     .map((n) => n.id)
     .filter((id) => !seenDonors.has(id));
@@ -355,7 +382,6 @@ function buildGeometricFallbackGroups(
     Math.abs(a.y - b.y) > 10 ? a.y - b.y : a.x - b.x,
   );
 
-  // Группируем элементы в горизонтальные полосы по перекрытию Y-координат
   const bands: Array<{
     minY: number;
     maxY: number;
@@ -465,6 +491,7 @@ export async function generateWireframeLayoutAction(
           : coreOnly
             ? CORE_LIBRARY_PATTERN_IDS
             : undefined,
+        params.containerBoxes,
       )
     : [];
   const candidateIds = candidates.map((c) => c.id);
@@ -476,23 +503,21 @@ export async function generateWireframeLayoutAction(
   let lastError = "";
 
   if (apiKey) {
-    const parts: Array<
-      { text: string } | { inlineData: { mimeType: string; data: string } }
-    > = [];
+    const cleanImagePart = params.previewImage
+      ? parseBase64Image(params.previewImage)
+      : null;
+    const annotatedImagePart = params.annotatedPreviewImage
+      ? parseBase64Image(params.annotatedPreviewImage)
+      : null;
 
-    if (params.previewImage) {
-      const imgInfo = parseBase64Image(params.previewImage);
-      if (imgInfo) {
-        parts.push({
-          inlineData: {
-            mimeType: imgInfo.mimeType,
-            data: imgInfo.data,
-          },
-        });
-      }
-    }
+    const parts: Array<{ text: string } | InlineImagePart> = [];
+    if (cleanImagePart) parts.push(cleanImagePart);
+    if (annotatedImagePart) parts.push(annotatedImagePart);
 
-    const systemPrompt = buildSystemPrompt(allowedTemplates);
+    const systemPrompt = buildSystemPrompt(
+      allowedTemplates,
+      Boolean(annotatedImagePart),
+    );
     const contextAddon = buildContextAddon(sectionContext, allowedTemplates);
     const libraryPromptBlock =
       candidates.length > 0
@@ -503,11 +528,22 @@ export async function generateWireframeLayoutAction(
       .filter(Boolean)
       .join("\n");
 
+    const boxesBlock =
+      params.containerBoxes && params.containerBoxes.length > 0
+        ? `\nCONTAINER_BOXES (background shapes, borders, input rectangles, card frames — dashed gray in Set-of-Mark):\n${JSON.stringify(params.containerBoxes.slice(0, 40))}\n`
+        : "";
+
     const userPrompt = `
 Section context: ${sectionContext}.
 Viewport/container width: ${params.containerWidth || 1440}px.
-Total nodes: ${params.nodes.length}.${params.previewImage ? `\nA visual preview screenshot of the section is attached above. Compare BOTH the visual screenshot and node coordinates against ${candidates.length > 0 ? "LIBRARY_CANDIDATES and " : ""}semantic layout rules.` : ""}
-
+Total nodes: ${params.nodes.length}.${
+      cleanImagePart
+        ? annotatedImagePart
+          ? `\nAttached above: (1) clean section screenshot and (2) Set-of-Mark annotated screenshot with numbered boxes matching each node's "mark" field.`
+          : `\nAttached above: visual preview screenshot of the section.`
+        : ""
+    }
+${boxesBlock}
 Analyze these Figma nodes and group them into semantic layout containers:
 
 ${JSON.stringify(params.nodes)}
@@ -527,7 +563,7 @@ ${JSON.stringify(params.nodes)}
       },
       generationConfig: {
         responseMimeType: "application/json",
-        temperature: 0.25,
+        temperature: 0.2,
         responseSchema: {
           type: "OBJECT",
           properties: {
@@ -578,6 +614,11 @@ ${JSON.stringify(params.nodes)}
                       "search-small",
                     ],
                   },
+                  reason: {
+                    type: "STRING",
+                    description:
+                      "Short 1-sentence justification of why these elements belong together and why this libraryTemplateId (or none) was chosen",
+                  },
                   libraryTemplateId: {
                     type: "STRING",
                     enum: ["none", ...candidateIds],
@@ -607,6 +648,7 @@ ${JSON.stringify(params.nodes)}
                   "direction",
                   "listPreset",
                   "componentPreset",
+                  "reason",
                   "libraryTemplateId",
                   "libraryConfidence",
                   "activeDonorId",
@@ -638,7 +680,6 @@ ${JSON.stringify(params.nodes)}
         allowedTemplates,
       );
 
-      // Подготовка карты нод и дерева для Этапа 1B (уточнение структуры библиотечных групп)
       const nodesById = new Map(params.nodes.map((n) => [n.id, n]));
       const childrenByParent = new Map<string, AiLayoutGroup[]>();
       for (const g of groups) {
@@ -655,11 +696,6 @@ ${JSON.stringify(params.nodes)}
         }
         return Array.from(new Set(ids));
       };
-
-      const previewImagePart = parts.find(
-        (p): p is { inlineData: { mimeType: string; data: string } } =>
-          "inlineData" in p,
-      );
 
       const stage1aMatched: WireframeLayoutDebugTrace["stage1aMatched"] = [];
       const stage1bRefined: WireframeLayoutDebugTrace["stage1bRefined"] = [];
@@ -693,13 +729,26 @@ ${JSON.stringify(params.nodes)}
         allowGlobalRecovery: boolean,
       ) => {
         const tplId = group.libraryTemplateId!;
-        const subtreeIds = collectSubtreeIds(group);
-        let groupNodes = subtreeIds
+        const subGroups = childrenByParent.get(group.id) || [];
+        const hasNestedSubgroups = subGroups.length > 0;
+
+        const useDirectIds =
+          hasNestedSubgroups &&
+          (tplId === "features/row-img-left" || tplId === "sections/tabs");
+        const baseIds = useDirectIds
+          ? group.childDonorIds || []
+          : collectSubtreeIds(group);
+
+        let groupNodes = Array.from(new Set(baseIds))
           .map((id) => nodesById.get(id))
           .filter((n): n is AiLayoutInputNode => Boolean(n));
 
         let recoveredFromPool = false;
-        if (groupNodes.length === 0 && allowGlobalRecovery) {
+        if (
+          groupNodes.length === 0 &&
+          !hasNestedSubgroups &&
+          allowGlobalRecovery
+        ) {
           if (tplId === "features/soc" || tplId === "soc") {
             groupNodes = params.nodes.filter(
               (n) =>
@@ -718,15 +767,14 @@ ${JSON.stringify(params.nodes)}
                 (n.role === "text" || n.role === "action") &&
                 Boolean((n.text || "").trim()),
             );
-          } else if (tplId === "cards/cards-grid") {
-            groupNodes = params.nodes.filter(
-              (n) => !claimedByLibraries.has(n.id),
-            );
-          } else if (tplId === "sections/tabs") {
-            groupNodes = params.nodes.filter(
-              (n) => !claimedByLibraries.has(n.id),
-            );
-          } else if (tplId === "features/row-img-left") {
+          } else if (
+            tplId === "cards/cards-grid" ||
+            tplId === "sections/tabs" ||
+            tplId === "features/row-img-left" ||
+            tplId === "sections/accordion" ||
+            tplId === "inputs/search-f" ||
+            tplId === "inputs/search-small"
+          ) {
             groupNodes = params.nodes.filter(
               (n) => !claimedByLibraries.has(n.id),
             );
@@ -745,14 +793,19 @@ ${JSON.stringify(params.nodes)}
           templateId: tplId,
           pattern: patternById.get(tplId),
           groupNodes,
-          previewImagePart,
+          hasNestedSubgroups,
+          containerBoxes: params.containerBoxes,
+          previewImagePart: cleanImagePart,
+          annotatedImagePart,
         });
 
         stage1bRefined.push({
           groupId: group.id,
           templateId: tplId,
           valid: refined.valid,
-          summary: refined.summary,
+          summary: group.reason
+            ? `${refined.summary} | ${group.reason}`
+            : refined.summary,
         });
 
         if (refined.valid) {
@@ -778,27 +831,26 @@ ${JSON.stringify(params.nodes)}
             group.childDonorIds = Array.from(claimed);
           }
         } else {
-          // Откат в обычную кастомную сборку, если внутренняя структура не подтвердилась
           group.libraryTemplateId = "none";
           group.libraryConfidence = "none";
           group.slotBindings = [];
         }
       };
 
-      // 1. Сначала параллельно уточняем группы, у которых уже есть свои ноды
       await Promise.all(
         nonEmptyLibGroups.map((group) => processLibraryGroup(group, false)),
       );
 
-      // 2. Пустые библиотечные группы (модель наметила паттерн по скриншоту, но оставила ID в g1)
-      // уточняем последовательно по приоритету, чтобы не конфликтовать за одни и те же ноды
       const RECOVERY_PRIORITY: Record<string, number> = {
         "features/ul-li-ul": 1,
         "cards/cards-grid": 1,
         "sections/tabs": 2,
         "features/row-img-left": 2,
+        "sections/accordion": 2,
         "features/soc": 2,
         soc: 2,
+        "inputs/search-f": 2,
+        "inputs/search-small": 3,
         "features/menu-horisontal": 3,
         "features/header-menu": 3,
       };
@@ -849,7 +901,6 @@ ${JSON.stringify(params.nodes)}
     lastError = "GEMINI_API_KEY is not defined in environment variables (.env)";
   }
 
-  // Геометрический fallback на случай 503/недоступности Gemini
   const fallbackGroups = sanitizeAndReconcileGroups(
     buildGeometricFallbackGroups(params.nodes, sectionContext),
     params.nodes,

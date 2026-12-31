@@ -1,5 +1,3 @@
-// actions/ai/library/libraryPatterns.ts
-
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { HtmlNode } from "@/types/HtmlNode";
@@ -41,9 +39,9 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
   {
     id: "cards/cards-grid",
     category: "card",
-    contexts: ["auto", "gallery"],
+    contexts: ["auto", "gallery", "footer"],
     visualCues:
-      "Row or 2D grid of 2+ repeating composite cards (each card has 2+ distinct parts such as image/icon + title + description, or title + description + button, with matching typography/sizes/boxes). Do NOT use for plain link lists (ul-li-ul, menu-horisontal) or icon-only strips (soc).",
+      "Row or 2D grid of 2+ repeating composite cards (each card has 2+ distinct parts such as image/icon + title + description, or title + description + button, with matching typography/sizes/boxes). Do NOT confuse with plain link columns (ul-li-ul), horizontal menus (menu-horisontal), icon-only strips (soc), horizontal tab buttons above a content panel (tabs), or a single wide image-left + content-right split row (row-img-left).",
     expectedParts: [
       "2+ cards in a horizontal row or 2D grid",
       "each card has repeating title + description (optionally image/icon/button)",
@@ -55,7 +53,7 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
     category: "header",
     contexts: ["header", "auto"],
     visualCues:
-      "Horizontal row of top-level navigation text links in a header (optionally accompanied by a mobile burger icon).",
+      "Horizontal row of top-level navigation text links in a header (optionally accompanied by a mobile burger icon) with NO tab content panel underneath. Do NOT use in footers or for tabs.",
     expectedParts: ["3 to 8 short nav link items in one row"],
     slots: ["menu_items"],
   },
@@ -63,8 +61,9 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
     id: "features/menu-horisontal",
     category: "navigation",
     contexts: ["header", "footer", "auto"],
-    visualCues: "Simple horizontal list of short text links in a single row.",
-    expectedParts: ["2 to 8 text links arranged horizontally"],
+    visualCues:
+      "Single-row horizontal list of short text links sitting on roughly the same Y line (e.g. legal links, top/bottom nav links) with NO content panel underneath. Do NOT use for multi-column vertical link directories (ul-li-ul).",
+    expectedParts: ["2 to 8 text links arranged horizontally in one row"],
     slots: ["menu_items"],
   },
   {
@@ -81,7 +80,7 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
     category: "footer",
     contexts: ["footer", "header", "auto"],
     visualCues:
-      "Multi-column directory or footer sitemap: 2 to 6 columns arranged side-by-side in a row/grid, where EACH column has a bold heading/category title on top and a vertical list of links/items directly underneath (ul > li > h2 + ul > li > a).",
+      "Multi-column directory or footer sitemap: 2 to 6 columns arranged side-by-side in a row/grid, where EACH column has a bold heading/category title on top and a vertical list of links/items directly underneath (ul > li > h2 + ul > li > a). Do NOT confuse with a single horizontal row of links (menu-horisontal).",
     expectedParts: [
       "2 to 6 column headings arranged horizontally",
       "vertical list of links under each column heading",
@@ -100,14 +99,14 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
   {
     id: "features/row-img-left",
     category: "section",
-    contexts: ["auto", "hero", "gallery"],
+    contexts: ["auto", "hero", "gallery", "footer"],
     visualCues:
-      "Two-column horizontal feature/split row with 1 image on the left and a vertical stack of text elements (heading, paragraph, optional meta label, optional CTA button) on the right.",
+      "Two-column horizontal split row (also common in footers, feature rows, or inside tab panes) with ONE image or large visual/logo on the LEFT and a right-hand content column on the RIGHT (which can hold either a vertical stack of heading/paragraphs/meta/button OR nested groups like link columns, social icons, and text). Do NOT use when the image is on the right or above the text, and do NOT confuse a 3-column card grid with row-img-left.",
     expectedParts: [
-      "1 image on the left",
-      "vertical text column (title, description, optional meta/button) on the right",
+      "1 image or large graphic on the left",
+      "content column (texts, buttons, or nested lists/icons) to the right of that image",
     ],
-    slots: ["image", "title", "descriptions", "meta", "cta", "row_bg"],
+    slots: ["image", "title", "descriptions", "meta", "cta", "row_bg", "right_nodes"],
   },
 
   // ─── Inputs & Controls ───
@@ -116,9 +115,9 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
     category: "input",
     contexts: ["header", "gallery", "auto"],
     visualCues:
-      "Elongated rectangular search bar with placeholder text ('Search', 'Поиск') and a magnifying glass icon inside.",
+      "Elongated rectangular search bar (width >= 100px with visible input box/border/background) containing placeholder text ('Search', 'Поиск') and a magnifying glass icon inside. Do NOT use for a bare standalone search icon without an input box (use search-small).",
     expectedParts: [
-      "input box/border",
+      "elongated input box/border",
       "placeholder text",
       "magnifying glass icon",
     ],
@@ -129,8 +128,8 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
     category: "input",
     contexts: ["header", "auto"],
     visualCues:
-      "Standalone compact magnifying glass trigger icon without an elongated input box.",
-    expectedParts: ["1 magnifying glass svg icon"],
+      "Standalone compact magnifying glass trigger icon (<= 44px wide) with NO elongated input box or placeholder text around it.",
+    expectedParts: ["1 compact magnifying glass svg icon"],
     slots: ["icon"],
   },
   {
@@ -232,10 +231,10 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
     category: "section",
     contexts: ["faq", "auto"],
     visualCues:
-      "Vertical stack of FAQ/collapsible rows, each row having a question/title and a chevron/plus icon on the right; one row may show expanded answer text underneath.",
+      "Vertical stack of 2+ FAQ/collapsible rows aligned in one column, each row having a question/title on the left and a small chevron/plus icon on the right (and optionally an expanded answer paragraph underneath one row). Do NOT confuse with a button bar or menu.",
     expectedParts: [
-      "3+ stacked header rows with chevron/plus icons",
-      "optional expanded body text",
+      "2+ vertically stacked question rows with chevron/plus icons on the right",
+      "optional expanded answer text below a row",
     ],
     slots: ["item_titles", "item_bodies"],
   },
@@ -244,7 +243,7 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
     category: "section",
     contexts: ["auto", "faq"],
     visualCues:
-      "Horizontal row of 2-6 tab buttons across the top (text-only or icon+text, one visually active/highlighted by fill, border, underline, or accent color) immediately above a single visible active tab content panel (which may hold text, columns, cards, or a slider).",
+      "Horizontal row of 2-6 tab buttons across the top (text-only or icon+text, ONE visually active/highlighted by fill, border, underline, or accent color) immediately above a single visible active tab content panel. Do NOT confuse with header navigation or cards-grid.",
     expectedParts: [
       "2-6 tab buttons in a horizontal row",
       "optional icons inside tab buttons",
@@ -551,7 +550,6 @@ export async function getAllLibraryPatterns(): Promise<
 
   for (const file of files) {
     if (knownIds.has(file.id)) continue;
-    // Базовые атомы вроде p.json, h1.json, container.json, br.json пропускаем как отдельные шаблоны
     if (!file.id.includes("/")) continue;
 
     try {
@@ -635,6 +633,7 @@ export async function selectCandidateLibraryPatterns(
   sectionContext: TracingSectionContext,
   maxCount = 36,
   allowedPatternIds?: readonly string[],
+  containerBoxes?: Array<{ x: number; y: number; w: number; h: number }>,
 ): Promise<LibraryPatternSignature[]> {
   const allRaw = await getAllLibraryPatterns();
   const all =
@@ -647,21 +646,36 @@ export async function selectCandidateLibraryPatterns(
   const textCount = nodes.filter(
     (n) => n.role === "text" || n.role === "action",
   ).length;
-  const hasSearchHint = nodes.some(
-    (n) => n.hint?.includes("search") || /search|поиск/i.test(n.text || ""),
+
+  const hasSearchHint = nodes.some((n) => {
+    const svgKind = (n as AiLayoutInputNode & { svgKind?: string }).svgKind;
+    return (
+      svgKind === "search" ||
+      /search|поиск|lupa|magnif/i.test(`${n.hint || ""} ${n.text || ""}`)
+    );
+  });
+
+  const hasElongatedSearchBox = Boolean(
+    containerBoxes?.some((b) => b.w >= 110 && b.h >= 24 && b.h <= 68),
   );
-  const hasArrowOrSliderHints = nodes.some((n) =>
-    /arrow|prev|next|chevron|dot|slide/i.test(
-      `${n.hint || ""} ${n.text || ""}`,
-    ),
-  );
+
+  const hasArrowOrSliderHints = nodes.some((n) => {
+    const svgKind = (n as AiLayoutInputNode & { svgKind?: string }).svgKind;
+    return (
+      svgKind === "chevron" ||
+      svgKind === "arrow" ||
+      /arrow|prev|next|chevron|dot|slide/i.test(
+        `${n.hint || ""} ${n.text || ""}`,
+      )
+    );
+  });
+
   const hasFormWords = nodes.some((n) =>
     /email|phone|name|submit|send|agree|message|почт|телефон|имя|отправ|соглас/i.test(
       n.text || "",
     ),
   );
 
-  // Признак многоколоночного списка ссылок (разные X-координаты + много коротких текстов)
   const shortTexts = nodes.filter(
     (n) =>
       (n.role === "text" || n.role === "action") &&
@@ -695,18 +709,36 @@ export async function selectCandidateLibraryPatterns(
     }
   }
 
-  // Признак row-img-left: слева картинка, справа от неё с вертикальным перекрытием текстовый блок
-  const imgNodes = nodes.filter((n) => n.role === "image");
+  // Признак row-img-left: слева крупная картинка или крупный SVG (>= 44px), справа с перекрытием по Y контент
+  const visualLeftNodes = nodes.filter(
+    (n) =>
+      (n.role === "image" && n.w >= 36 && n.h >= 36) ||
+      (n.role === "svg" && n.w >= 48 && n.h >= 48),
+  );
   const textOrActionNodes = nodes.filter(
     (n) => (n.role === "text" || n.role === "action") && (n.text || "").trim(),
   );
-  const looksLikeRowImgLeft = imgNodes.some((img) =>
-    textOrActionNodes.some((txt) => {
+  const looksLikeRowImgLeft = visualLeftNodes.some((vis) => {
+    const rightSideTexts = textOrActionNodes.filter((txt) => {
       const verticalOverlap =
-        Math.min(img.y + img.h, txt.y + txt.h) - Math.max(img.y, txt.y);
-      return txt.x >= img.x + img.w * 0.6 && verticalOverlap > -24;
-    }),
+        Math.min(vis.y + vis.h, txt.y + txt.h) - Math.max(vis.y, txt.y);
+      return txt.x >= vis.x + vis.w * 0.6 && verticalOverlap > -24;
+    });
+    return rightSideTexts.length >= 1;
+  });
+
+  // Признак accordion: >= 2 текстов друг под другом с мелкими SVG справа
+  const smallSvgs = nodes.filter(
+    (n) => n.role === "svg" && n.w <= 36 && n.h <= 36,
   );
+  const accordionRowHits = textOrActionNodes.filter((t) =>
+    smallSvgs.some((s) => {
+      const cyT = t.y + t.h / 2;
+      const cyS = s.y + s.h / 2;
+      return s.x > t.x + t.w * 0.5 && Math.abs(cyT - cyS) <= 18;
+    }),
+  ).length;
+  const looksLikeAccordion = accordionRowHits >= 2;
 
   const scored = all.map((pattern) => {
     let score = 0;
@@ -735,18 +767,27 @@ export async function selectCandidateLibraryPatterns(
       if (pattern.category === "footer" || pattern.category === "navigation")
         score += 9;
       if (pattern.id === "features/ul-li-ul") score += 12;
+      if (pattern.id === "features/row-img-left" && looksLikeRowImgLeft)
+        score += 10;
     }
 
     if (looksLikeMultiColLinks && pattern.id === "features/ul-li-ul") {
       score += 11;
     }
 
-    if (
-      hasSearchHint &&
-      (pattern.id === "inputs/search-f" || pattern.id === "inputs/search-small")
-    ) {
-      score += 9;
+    if (hasSearchHint) {
+      if (pattern.id === "inputs/search-f" && hasElongatedSearchBox) {
+        score += 12;
+      } else if (pattern.id === "inputs/search-small" && !hasElongatedSearchBox) {
+        score += 12;
+      } else if (
+        pattern.id === "inputs/search-f" ||
+        pattern.id === "inputs/search-small"
+      ) {
+        score += 7;
+      }
     }
+
     if (
       hasFormWords &&
       (pattern.category === "form" || pattern.category === "input")
@@ -774,6 +815,9 @@ export async function selectCandidateLibraryPatterns(
         pattern.id === "inputs/fildset-rating")
     ) {
       score += 4;
+    }
+    if (looksLikeAccordion && pattern.id === "sections/accordion") {
+      score += 10;
     }
     if (
       hasArrowOrSliderHints &&

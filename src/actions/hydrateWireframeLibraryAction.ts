@@ -1,5 +1,3 @@
-// actions/hydrateWireframeLibraryAction.ts
-
 "use server";
 
 import { readFile } from "node:fs/promises";
@@ -248,9 +246,13 @@ function hydrateAccordion(
       setHeaderTextPreservingIcon(header, tDonor);
     }
     const bodyText = findNodeByClass(item.children, "accordion-text");
-    if (bodyText && bodies[idx]?.text) {
-      bodyText.text = bodies[idx].text!;
-      graftTextDonorToNode(bodyText, bodies[idx]);
+    if (bodyText) {
+      if (bodies[idx]?.text) {
+        bodyText.text = bodies[idx].text!;
+        graftTextDonorToNode(bodyText, bodies[idx]);
+      } else {
+        bodyText.text = "";
+      }
     }
     return item;
   });
@@ -331,8 +333,6 @@ function hydrateTabs(
     extractCssDeclValue(inactiveBoxStyle, "background-color") ||
     extractCssDeclValue(inactiveBoxStyle, "background");
 
-  // Если фон у активной и неактивной вкладки одинаковый (например, общий контейнер .tabs__nav),
-  // не считаем его заливкой активной кнопки
   const hasDistinctActiveBg =
     Boolean(activeBgRaw) &&
     activeBgRaw !== "transparent" &&
@@ -406,7 +406,6 @@ function hydrateTabs(
     btnPatchParts.push(`&._is-active { font-weight: ${activeWeight}; }`);
   }
   if (hasAnyIcon) {
-    // Пользовательские иконки (звёзды, категории и т.п.) не должны переворачиваться на 180° при клике
     btnPatchParts.push(
       `&._is-active { .tabs__icon { transform: none; } .tabsG__icon { transform: none; } }`,
     );
@@ -477,7 +476,6 @@ function hydrateTabs(
         }
       }
     } else {
-      // Если у кнопки в Figma нет иконки — убираем шаблонную стрелку
       btn.children = [];
     }
 
@@ -661,7 +659,6 @@ function hydrateUlLiUl(
   donorsById: Record<string, FigmaDonorSnapshot>,
   containerBoxStyle?: string,
 ) {
-  // 1. Приоритет: явные структурированные колонки (col_0_title / col_0_links, ...)
   const structuredColumns: Array<{
     title: FigmaDonorSnapshot;
     links: FigmaDonorSnapshot[];
@@ -713,7 +710,6 @@ function hydrateUlLiUl(
       "links",
     );
 
-    // Fallback если AI сложил всё в один слот без разделения
     if (titles.length === 0 || links.length === 0) {
       const allText = allOrderedDonors(slotBindings, donorsById).filter(
         (d) => (d.role === "text" || d.role === "action") && d.text?.trim(),
@@ -765,8 +761,6 @@ function hydrateUlLiUl(
       bucket.sort((a, b) => (a.y ?? 0) - (b.y ?? 0));
     }
   }
-
-  if (sortedTitles.length === 0) return;
 
   if (sortedTitles.length === 0) return;
 
@@ -890,8 +884,6 @@ function hydrateCardsGrid(
     ulNode.style = mergeInlineStyleWithNested(ulNode.style, colsCss);
   }
 
-  // Создаём по одному пустому li-слоту на каждую карточку;
-  // при сборке через composeFigmaSectionAction внутрь li монтируются живые Figma-ноды карточки.
   ulNode.children = cardNodeLists.map((donors) => {
     const li = cloneNodes([tplLi])[0];
     const fallbackChildren: HtmlNode[] = [];
@@ -1234,21 +1226,27 @@ function hydrateRowImgLeft(
 ) {
   const rowBgDonor = getSlotDonors(slotBindings, donorsById, "row_bg")[0];
   const effectiveBox = rowBgDonor?.style || containerBoxStyle || "";
+  const rootPatch: string[] = [];
+
   if (effectiveBox) {
     const bg =
       extractCssDeclValue(effectiveBox, "background-color") ||
       extractCssDeclValue(effectiveBox, "background");
     const radius = extractCssDeclValue(effectiveBox, "border-radius");
-    const rootPatch: string[] = [];
-    if (bg && bg !== "transparent") rootPatch.push(`--row-bg: ${bg}`);
+    const border = extractCssDeclValue(effectiveBox, "border");
+    rootPatch.push(`--row-bg: ${bg && bg !== "transparent" ? bg : "transparent"}`);
     if (radius) rootPatch.push(`border-radius: ${radius}`);
-    if (rootPatch.length > 0) {
-      visualRoot.style = mergeInlineStyleWithNested(
-        visualRoot.style,
-        `${rootPatch.join("; ")};`,
-      );
-    }
+    if (border && border !== "none") rootPatch.push(`border: ${border}`);
+  } else {
+    // Без собственной плашки строка должна быть прозрачной, чтобы не перебивать фон футера/секции
+    rootPatch.push("--row-bg: transparent");
   }
+  rootPatch.push("--row-media-bg: transparent");
+
+  visualRoot.style = mergeInlineStyleWithNested(
+    visualRoot.style,
+    `${rootPatch.join("; ")};`,
+  );
 
   const imgDonor = getSlotDonors(slotBindings, donorsById, "image")[0];
   const titleDonor = getSlotDonors(slotBindings, donorsById, "title")[0];
@@ -1260,6 +1258,11 @@ function hydrateRowImgLeft(
   );
   const metaDonor = getSlotDonors(slotBindings, donorsById, "meta")[0];
   const ctaDonors = getSlotDonors(slotBindings, donorsById, "cta", "action");
+  const rightExtraDonors = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "right_nodes",
+  );
 
   const imgCol = findNodeByClass([visualRoot], "row-img-left__img");
   const textCol = findNodeByClass([visualRoot], "row-img-left__col");
@@ -1269,16 +1272,32 @@ function hydrateRowImgLeft(
     ...descDonors,
     ...(metaDonor ? [metaDonor] : []),
     ...ctaDonors,
+    ...rightExtraDonors,
   ];
 
   if (imgCol && imgDonor) {
-    const imgEl = findNodeByTag([imgCol], "img");
-    if (imgEl && imgDonor.src) {
-      imgEl.attributes = {
-        ...(imgEl.attributes || {}),
-        src: imgDonor.src,
-        alt: imgDonor.alt || titleDonor?.text || "image",
-      };
+    if (imgDonor.svgNode) {
+      const svgW = Math.max(24, Math.round(imgDonor.w || 64));
+      const svgH = Math.max(24, Math.round(imgDonor.h || 64));
+      imgCol.children = [
+        {
+          tag: "i",
+          text: "",
+          class: "row-img-left__svg svg-wrapper",
+          style: `display: inline-flex; align-items: center; justify-content: center; width: ${svgW}px; height: ${svgH}px; svg { width: 100%; height: 100%; display: block; }`,
+          attributes: {},
+          children: [cloneNodes([imgDonor.svgNode])[0]],
+        },
+      ];
+    } else {
+      const imgEl = findNodeByTag([imgCol], "img");
+      if (imgEl && imgDonor.src) {
+        imgEl.attributes = {
+          ...(imgEl.attributes || {}),
+          src: imgDonor.src,
+          alt: imgDonor.alt || titleDonor?.text || "image",
+        };
+      }
     }
 
     const rowStylePatch: string[] = [];
@@ -1291,15 +1310,24 @@ function hydrateRowImgLeft(
       const totalW = maxX - minX;
       if (totalW > imgDonor.w) {
         const pct = Math.max(
-          18,
+          8,
           Math.min(55, Math.round((imgDonor.w / totalW) * 100)),
         );
         rowStylePatch.push(`flex: 0 0 ${pct}%`);
       }
+    } else if (imgDonor.w) {
+      rowStylePatch.push(`flex: 0 0 ${Math.round(imgDonor.w)}px`);
     }
-    if (imgDonor.h && imgDonor.h > 40) {
-      const hPx = Math.max(100, Math.min(480, Math.round(imgDonor.h)));
-      rowStylePatch.push(`min-height: ${hPx}px`);
+
+    if (imgDonor.w && imgDonor.w > 0) {
+      rowStylePatch.push(
+        `min-width: ${Math.max(24, Math.min(200, Math.round(imgDonor.w)))}px`,
+      );
+    }
+    if (imgDonor.h && imgDonor.h > 0) {
+      rowStylePatch.push(
+        `min-height: ${Math.max(24, Math.min(480, Math.round(imgDonor.h)))}px`,
+      );
     }
     const imgRadius = extractCssDeclValue(imgDonor.style, "border-radius");
     if (imgRadius) {
@@ -1410,10 +1438,38 @@ function hydrateRowImgLeft(
       builtRight.push({ y: ctaTextDonor.y ?? 0, node: btnNode });
     }
 
-    if (builtRight.length > 0) {
-      builtRight.sort((a, b) => a.y - b.y);
-      textCol.children = builtRight.map((b) => b.node);
+    for (const extra of rightExtraDonors) {
+      if (extra.role === "svg" && extra.svgNode) {
+        builtRight.push({
+          y: extra.y ?? 0,
+          node: {
+            tag: "i",
+            text: "",
+            class: "svg-wrapper",
+            style: `display: inline-flex; width: ${Math.max(16, Math.round(extra.w || 24))}px; height: ${Math.max(16, Math.round(extra.h || 24))}px;`,
+            attributes: {},
+            children: [cloneNodes([extra.svgNode])[0]],
+          },
+        });
+      } else if (extra.text?.trim()) {
+        const pNode: HtmlNode = tplP
+          ? cloneNodes([tplP])[0]
+          : {
+              tag: "p",
+              text: "",
+              class: "row-img-left__text",
+              style: "",
+              attributes: {},
+              children: [],
+            };
+        pNode.text = extra.text;
+        graftTextDonorToNode(pNode, extra);
+        builtRight.push({ y: extra.y ?? 0, node: pNode });
+      }
     }
+
+    builtRight.sort((a, b) => a.y - b.y);
+    textCol.children = builtRight.map((b) => b.node);
   }
 }
 

@@ -234,6 +234,92 @@ function stripTextBgForButton(node: HtmlNode): HtmlNode {
   };
 }
 
+/**
+ * Разбивает элементы в наборе на горизонтальные строки (bands), только если они
+ * реально лежат на одном уровне по Y и не накладываются по X.
+ */
+function groupItemsIntoHorizontalBands(
+  items: Array<{ node: HtmlNode; bbox: BBox | null }>,
+  rowClass: string,
+): { children: HtmlNode[]; bandBoxes: BBox[] } {
+  const sorted = [...items].sort((a, b) => {
+    if (!a.bbox || !b.bbox) return 0;
+    const dy = a.bbox.y - b.bbox.y;
+    return Math.abs(dy) > 8 ? dy : a.bbox.x - b.bbox.x;
+  });
+
+  const bands: Array<{
+    minY: number;
+    maxY: number;
+    items: Array<{ node: HtmlNode; bbox: BBox | null }>;
+  }> = [];
+
+  for (const item of sorted) {
+    if (!item.bbox) {
+      bands.push({ minY: 0, maxY: 0, items: [item] });
+      continue;
+    }
+    const nTop = item.bbox.y;
+    const nBottom = item.bbox.y + Math.max(1, item.bbox.h);
+    const nLeft = item.bbox.x;
+    const nRight = item.bbox.x + Math.max(1, item.bbox.w);
+
+    const match = bands.find((b) => {
+      if (b.maxY === 0 && b.minY === 0) return false;
+      const yOverlap = Math.min(b.maxY, nBottom) - Math.max(b.minY, nTop);
+      const sameLineByY = yOverlap > 4 || Math.abs(b.minY - nTop) <= 8;
+      if (!sameLineByY) return false;
+
+      // Не объединяем в один ряд элементы, если они перекрываются по X (например, фон/наложение)
+      const overlapsX = b.items.some((existing) => {
+        if (!existing.bbox) return false;
+        const xOv =
+          Math.min(existing.bbox.x + Math.max(1, existing.bbox.w), nRight) -
+          Math.max(existing.bbox.x, nLeft);
+        return xOv > 8;
+      });
+      return !overlapsX;
+    });
+
+    if (match) {
+      match.items.push(item);
+      match.minY = Math.min(match.minY, nTop);
+      match.maxY = Math.max(match.maxY, nBottom);
+    } else {
+      bands.push({ minY: nTop, maxY: nBottom, items: [item] });
+    }
+  }
+
+  const bandBoxes: BBox[] = [];
+  const children: HtmlNode[] = bands.map((band) => {
+    band.items.sort((a, b) => (a.bbox?.x ?? 0) - (b.bbox?.x ?? 0));
+    const itemBoxes = band.items
+      .map((i) => i.bbox)
+      .filter((b): b is BBox => b !== null);
+    const bandUnion = unionBBoxes(itemBoxes);
+    if (bandUnion) bandBoxes.push(bandUnion);
+
+    if (band.items.length === 1) {
+      return band.items[0].node;
+    }
+
+    const { gapCss, justifyCss, alignCss } = computeRowColGaps(
+      itemBoxes,
+      "row",
+    );
+    return {
+      tag: "div",
+      text: "",
+      class: rowClass,
+      style: `display: flex; flex-direction: row; flex-wrap: wrap; width: 100%; ${gapCss} ${justifyCss} ${alignCss} box-sizing: border-box;`,
+      attributes: {},
+      children: band.items.map((i) => i.node),
+    };
+  });
+
+  return { children, bandBoxes };
+}
+
 export async function composeFigmaSectionAction(
   params: ComposeFigmaSectionParams,
 ): Promise<ComposeFigmaSectionResult> {
@@ -391,65 +477,10 @@ export async function composeFigmaSectionAction(
         };
       }
 
-      const sorted = [...contentList].sort((a, b) => {
-        if (!a.bbox || !b.bbox) return 0;
-        const dy = a.bbox.y - b.bbox.y;
-        return Math.abs(dy) > 8 ? dy : a.bbox.x - b.bbox.x;
-      });
-
-      const bands: Array<{
-        minY: number;
-        maxY: number;
-        items: Array<{ node: HtmlNode; bbox: BBox | null }>;
-      }> = [];
-
-      for (const item of sorted) {
-        if (!item.bbox) {
-          bands.push({ minY: 0, maxY: 0, items: [item] });
-          continue;
-        }
-        const nTop = item.bbox.y;
-        const nBottom = item.bbox.y + Math.max(1, item.bbox.h);
-        const match = bands.find((b) => {
-          if (b.maxY === 0 && b.minY === 0) return false;
-          const overlap = Math.min(b.maxY, nBottom) - Math.max(b.minY, nTop);
-          return overlap > -4 || Math.abs(b.minY - nTop) <= 8;
-        });
-        if (match) {
-          match.items.push(item);
-          match.minY = Math.min(match.minY, nTop);
-          match.maxY = Math.max(match.maxY, nBottom);
-        } else {
-          bands.push({ minY: nTop, maxY: nBottom, items: [item] });
-        }
-      }
-
-      const bandBoxes: BBox[] = [];
-      const children: HtmlNode[] = bands.map((band) => {
-        band.items.sort((a, b) => (a.bbox?.x ?? 0) - (b.bbox?.x ?? 0));
-        const itemBoxes = band.items
-          .map((i) => i.bbox)
-          .filter((b): b is BBox => b !== null);
-        const bandUnion = unionBBoxes(itemBoxes);
-        if (bandUnion) bandBoxes.push(bandUnion);
-
-        if (band.items.length === 1) {
-          return band.items[0].node;
-        }
-
-        const { gapCss, justifyCss, alignCss } = computeRowColGaps(
-          itemBoxes,
-          "row",
-        );
-        return {
-          tag: "div",
-          text: "",
-          class: rowClass,
-          style: `display: flex; flex-direction: row; flex-wrap: wrap; width: 100%; ${gapCss} ${justifyCss} ${alignCss} box-sizing: border-box;`,
-          attributes: {},
-          children: band.items.map((i) => i.node),
-        };
-      });
+      const { children, bandBoxes } = groupItemsIntoHorizontalBands(
+        contentList,
+        rowClass,
+      );
 
       const { gapCss, alignCss } = computeRowColGaps(bandBoxes, "column");
       const padCss =
@@ -474,17 +505,29 @@ export async function composeFigmaSectionAction(
 
       // ── Ветка А: Библиотечный шаблон (Stage 1 match + Stage 2 donors/styles) ──
       if (tplId !== "none") {
-        const subtreeDonorIds = collectSubtreeDonorIds(group);
+        const subGroups = childrenByParent.get(group.id) || [];
+        const hasNestedSubgroups = subGroups.length > 0;
+        const useDirectIdsOnly =
+          hasNestedSubgroups &&
+          (tplId === "features/row-img-left" || tplId === "sections/tabs");
+
+        const relevantDonorIds = useDirectIdsOnly
+          ? group.childDonorIds || []
+          : collectSubtreeDonorIds(group);
+        const allSubtreeDonorIds = collectSubtreeDonorIds(group);
+
         const scopedDonors: Record<string, FigmaDonorSnapshot> = {};
         const bboxes: BBox[] = [];
 
-        for (const did of subtreeDonorIds) {
-          if (donorsSnapshotById[did]) {
-            scopedDonors[did] = donorsSnapshotById[did];
-          }
+        for (const did of allSubtreeDonorIds) {
           const dn = donorsById[did];
           const b = dn ? getNodeBBox(dn) : null;
           if (b) bboxes.push(b);
+        }
+        for (const did of relevantDonorIds) {
+          if (donorsSnapshotById[did]) {
+            scopedDonors[did] = donorsSnapshotById[did];
+          }
         }
 
         const union = unionBBoxes(bboxes);
@@ -493,16 +536,16 @@ export async function composeFigmaSectionAction(
         let bindings: AiSlotBinding[] = (group.slotBindings || []).filter(
           (sb) => sb.donorIds.length > 0,
         );
-        if (bindings.length === 0 && subtreeDonorIds.length > 0) {
-          const svgIds = subtreeDonorIds.filter(
+        if (bindings.length === 0 && relevantDonorIds.length > 0) {
+          const svgIds = relevantDonorIds.filter(
             (id) => scopedDonors[id]?.role === "svg",
           );
-          const textIds = subtreeDonorIds.filter(
+          const textIds = relevantDonorIds.filter(
             (id) =>
               scopedDonors[id]?.role === "text" ||
               scopedDonors[id]?.role === "action",
           );
-          const imgIds = subtreeDonorIds.filter(
+          const imgIds = relevantDonorIds.filter(
             (id) => scopedDonors[id]?.role === "image",
           );
           if (tplId === "features/soc" || tplId === "soc") {
@@ -535,6 +578,68 @@ export async function composeFigmaSectionAction(
           const visualNodes = hydrated.nodes.filter(
             (n) => (n.tag || "").toLowerCase() !== "script",
           );
+
+          // Для features/row-img-left при наличии вложенных дочерних групп (например ul-li-ul, soc в футере)
+          // монтируем их внутрь правой колонки .row-img-left__col вместе с плоскими правыми элементами.
+          if (tplId === "features/row-img-left" && hasNestedSubgroups) {
+            const leftUsedIds = new Set(
+              bindings
+                .filter((b) => b.slot === "image" || b.slot === "row_bg")
+                .flatMap((b) => b.donorIds),
+            );
+            const builtSubGroups = await Promise.all(
+              subGroups.map((sg) => buildGroupNodes(sg, false)),
+            );
+
+            const consumedBySub = new Set<string>();
+            for (const sg of subGroups) {
+              for (const id of collectSubtreeDonorIds(sg)) {
+                consumedBySub.add(id);
+              }
+            }
+
+            const flatRightNodes = (group.childDonorIds || [])
+              .filter(
+                (id) => !leftUsedIds.has(id) && !consumedBySub.has(id),
+              )
+              .map((id) => donorsById[id])
+              .filter((n): n is NonNullable<typeof n> => Boolean(n));
+
+            const prebuiltSubItems: Array<{
+              node: HtmlNode;
+              bbox: BBox | null;
+            }> = [];
+            for (const sub of builtSubGroups) {
+              for (const n of sub.nodes) {
+                prebuiltSubItems.push({ node: n, bbox: sub.bbox });
+              }
+            }
+
+            const textCol = findNodeByClass(visualNodes, "row-img-left__col");
+            if (
+              textCol &&
+              (flatRightNodes.length > 0 || prebuiltSubItems.length > 0)
+            ) {
+              const builtRight = layoutItemsIntoBands(
+                flatRightNodes,
+                prebuiltSubItems,
+                "row-img-left__row",
+              );
+              const colPatch = [
+                builtRight.gapCss,
+                "justify-content: flex-start;",
+              ]
+                .filter(Boolean)
+                .join(" ");
+              if (colPatch) {
+                textCol.style = mergeInlineStyleWithNested(
+                  textCol.style,
+                  colPatch,
+                );
+              }
+              textCol.children = builtRight.children;
+            }
+          }
 
           // Для cards/cards-grid заполняем каждую пустую <li>-оболочку живыми Figma-нодами этой карточки
           if (tplId === "cards/cards-grid") {
@@ -588,7 +693,6 @@ export async function composeFigmaSectionAction(
                 };
               });
 
-              // Вычисляем реальные row-gap и column-gap сетки по координатам карточек в Figma
               if (cardBBoxes.length >= 2) {
                 const sortedByY = [...cardBBoxes].sort((a, b) => a.y - b.y);
                 const rows: BBox[][] = [];
@@ -596,7 +700,8 @@ export async function composeFigmaSectionAction(
                   const row = rows.find((r) => {
                     const top = r[0].y;
                     const bottom = r[0].y + r[0].h;
-                    const overlap = Math.min(bottom, cb.y + cb.h) - Math.max(top, cb.y);
+                    const overlap =
+                      Math.min(bottom, cb.y + cb.h) - Math.max(top, cb.y);
                     return overlap > 10 || Math.abs(top - cb.y) <= 20;
                   });
                   if (row) row.push(cb);
@@ -620,18 +725,24 @@ export async function composeFigmaSectionAction(
                     maxY: Math.max(...r.map((b) => b.y + b.h)),
                   }));
                   for (let i = 1; i < rowBounds.length; i++) {
-                    const g = Math.round(rowBounds[i].minY - rowBounds[i - 1].maxY);
+                    const g = Math.round(
+                      rowBounds[i].minY - rowBounds[i - 1].maxY,
+                    );
                     if (g >= 0 && g <= 160) rowGaps.push(g);
                   }
                 }
 
                 const colGap =
                   colGaps.length > 0
-                    ? Math.round(colGaps.reduce((s, v) => s + v, 0) / colGaps.length)
+                    ? Math.round(
+                        colGaps.reduce((s, v) => s + v, 0) / colGaps.length,
+                      )
                     : 24;
                 const rowGap =
                   rowGaps.length > 0
-                    ? Math.round(rowGaps.reduce((s, v) => s + v, 0) / rowGaps.length)
+                    ? Math.round(
+                        rowGaps.reduce((s, v) => s + v, 0) / rowGaps.length,
+                      )
                     : colGap;
 
                 ulRoot.style = mergeInlineStyleWithNested(
@@ -642,8 +753,11 @@ export async function composeFigmaSectionAction(
             }
           }
 
-          // Для sections/tabs наполняем активную вкладку живыми нодами и вложенными группами (карточки, колонки)
-          if (tplId === "sections/tabs" || tplId === "sections/tabs-horisontal") {
+          // Для sections/tabs наполняем активную вкладку живыми нодами и вложенными группами
+          if (
+            tplId === "sections/tabs" ||
+            tplId === "sections/tabs-horisontal"
+          ) {
             const tabButtonIds = new Set<string>();
             for (const b of bindings) {
               if (
@@ -654,12 +768,10 @@ export async function composeFigmaSectionAction(
               }
             }
 
-            const subGroups = childrenByParent.get(group.id) || [];
             const contentSubGroups = subGroups.filter((sg) => {
               const sgIds = collectSubtreeDonorIds(sg);
               return (
-                sgIds.length > 0 &&
-                !sgIds.every((id) => tabButtonIds.has(id))
+                sgIds.length > 0 && !sgIds.every((id) => tabButtonIds.has(id))
               );
             });
 
@@ -673,8 +785,10 @@ export async function composeFigmaSectionAction(
             const builtSubGroups = await Promise.all(
               contentSubGroups.map((sg) => buildGroupNodes(sg, false)),
             );
-            const prebuiltPaneItems: Array<{ node: HtmlNode; bbox: BBox | null }> =
-              [];
+            const prebuiltPaneItems: Array<{
+              node: HtmlNode;
+              bbox: BBox | null;
+            }> = [];
             for (const sub of builtSubGroups) {
               for (const n of sub.nodes) {
                 prebuiltPaneItems.push({ node: n, bbox: sub.bbox });
@@ -690,7 +804,7 @@ export async function composeFigmaSectionAction(
             const rawPaneIds =
               paneBindingIds.length > 0
                 ? paneBindingIds
-                : subtreeDonorIds.filter((id) => !tabButtonIds.has(id));
+                : allSubtreeDonorIds.filter((id) => !tabButtonIds.has(id));
 
             const leftoverPaneNodes = Array.from(new Set(rawPaneIds))
               .filter(
@@ -699,7 +813,10 @@ export async function composeFigmaSectionAction(
               .map((id) => donorsById[id])
               .filter((n): n is NonNullable<typeof n> => Boolean(n));
 
-            if (leftoverPaneNodes.length > 0 || prebuiltPaneItems.length > 0) {
+            if (
+              leftoverPaneNodes.length > 0 ||
+              prebuiltPaneItems.length > 0
+            ) {
               const paneLayout = layoutItemsIntoBands(
                 leftoverPaneNodes,
                 prebuiltPaneItems,
@@ -768,7 +885,6 @@ export async function composeFigmaSectionAction(
         .map((id) => donorsById[id])
         .filter((n): n is NonNullable<typeof n> => Boolean(n));
 
-      // Отделяем пустые фоновые прямоугольники, если они служат фоном самой группы
       const contentItems: Array<{ node: HtmlNode; bbox: BBox | null }> = [];
       const candidateBgLeafs: Array<{ node: HtmlNode; bbox: BBox }> = [];
 
@@ -791,7 +907,6 @@ export async function composeFigmaSectionAction(
         }
       }
 
-      // Сортируем элементы группы в естественном порядке чтения (сверху вниз / слева направо)
       contentItems.sort((a, b) => {
         if (!a.bbox || !b.bbox) return 0;
         if (group.direction === "row") {
@@ -806,7 +921,6 @@ export async function composeFigmaSectionAction(
         .filter((b): b is BBox => b !== null);
       const contentUnion = unionBBoxes(contentBBoxes);
 
-      // Проверяем, не является ли пустой leaf-прямоугольник фоном этой группы
       let absorbedBgStyle = "";
       let absorbedBgBBox: BBox | null = null;
       for (const bgLeaf of candidateBgLeafs) {
@@ -845,8 +959,26 @@ export async function composeFigmaSectionAction(
 
       const tag = group.tag || "div";
       const dir = group.direction === "none" ? "column" : group.direction;
+
+      // Для column-контейнеров с 2+ элементами проверяем горизонтальные пары (bands),
+      // чтобы стоящие рядом блоки (картинка слева + контент справа и т.п.) не сваливались в стопку
+      let finalChildren: HtmlNode[];
+      let effectiveGapBoxes = contentBBoxes;
+      if (dir === "column" && tag !== "button" && tag !== "ul" && contentItems.length >= 2) {
+        const banded = groupItemsIntoHorizontalBands(
+          contentItems,
+          "figma-band-row",
+        );
+        finalChildren = banded.children;
+        if (banded.bandBoxes.length > 0) {
+          effectiveGapBoxes = banded.bandBoxes;
+        }
+      } else {
+        finalChildren = contentItems.map((c) => c.node);
+      }
+
       const { gapCss, justifyCss, alignCss, gridColMinPx } = computeRowColGaps(
-        contentBBoxes,
+        effectiveGapBoxes,
         dir,
       );
 
@@ -873,12 +1005,10 @@ export async function composeFigmaSectionAction(
         layoutCss += ` padding: ${padCss};`;
       }
 
-      let finalChildren = contentItems.map((c) => c.node);
       if (tag === "button") {
         finalChildren = finalChildren.map(stripTextBgForButton);
       }
 
-      // Для корневой секции оборачиваем содержимое в стандартный .container ULON
       if (
         isRoot &&
         (tag === "section" || tag === "header" || tag === "footer")

@@ -1,5 +1,3 @@
-// @file: src/app/design/components/FigmaLibraryMatchPanel.tsx
-
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -225,8 +223,8 @@ export function FigmaLibraryMatchPanel({
 
   /**
    * Полный 3-этапный движок для одной выбранной секции:
-   * Этап 2 (пул стилизованных нод с классами и координатами)
-   * -> Этап 1 (AI-группировка + распознавание библиотечных паттернов по ID и картинке)
+   * Этап 2 (пул стилизованных нод с классами, стилями, иерархией и Set-of-Mark разметкой)
+   * -> Этап 1 (AI-группировка + распознавание библиотечных паттернов по ID и картинкам)
    * -> Этап 3 (Composer: объединение в единый HtmlNode[] и сохранение в Plaza)
    */
   const handleRunUnifiedEngine = async () => {
@@ -247,7 +245,6 @@ export function FigmaLibraryMatchPanel({
     startProgress(4, "Этап 2: извлечение нод-доноров и стилей Figma...", 8, 24);
 
     try {
-      // Этап 2: пул нод-доноров в памяти
       const pools = await buildFigmaSectionDonorPools(
         parsedJson,
         activeSection.sectionId,
@@ -258,7 +255,6 @@ export function FigmaLibraryMatchPanel({
         return;
       }
 
-      // Этап 1: 1A грубая структура + 1B уточнение слотов выбранных шаблонов
       advanceProgress(
         1,
         selectedTemplates.length > 0
@@ -271,6 +267,8 @@ export function FigmaLibraryMatchPanel({
         nodes: pool.aiNodes,
         containerWidth: pool.width,
         previewImage: pool.previewImage,
+        annotatedPreviewImage: pool.annotatedPreviewImage,
+        containerBoxes: pool.aiContainerBoxes,
         sectionContext: pool.suggestedContext,
         matchLibrary: selectedTemplates.length > 0,
         allowedTemplateIds: selectedTemplates,
@@ -285,7 +283,6 @@ export function FigmaLibraryMatchPanel({
         return;
       }
 
-      // Этап 3: слияние Stage 1 + Stage 2 в готовые HtmlNode[]
       advanceProgress(2, "Этап 3: сборка и гидратация секции...", 70, 88);
       const composed = await composeFigmaSectionAction({
         sectionName: pool.sectionName,
@@ -427,6 +424,8 @@ export function FigmaLibraryMatchPanel({
           nodes: pool.aiNodes,
           containerWidth: pool.width,
           previewImage: pool.previewImage,
+          annotatedPreviewImage: pool.annotatedPreviewImage,
+          containerBoxes: pool.aiContainerBoxes,
           sectionContext: pool.suggestedContext,
           matchLibrary: true,
           allowedTemplateIds: allTemplates,
@@ -531,7 +530,9 @@ export function FigmaLibraryMatchPanel({
     } catch (err) {
       if (isMountedRef.current) {
         setError(
-          err instanceof Error ? err.message : "Ошибка пакетной сборки секций",
+          err instanceof Error
+            ? err.message
+            : "Ошибка пакетной сборки секций",
         );
       }
     } finally {
@@ -702,7 +703,9 @@ export function FigmaLibraryMatchPanel({
                 ) : (
                   <>
                     <RocketLaunchIcon className="w-3.5 h-3.5" />
-                    <span>Собрать все ({sections.length}) → /plaza</span>
+                    <span>
+                      Собрать все ({sections.length}) → /plaza
+                    </span>
                   </>
                 )}
               </button>

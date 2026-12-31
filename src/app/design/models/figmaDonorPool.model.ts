@@ -3,12 +3,14 @@ import type {
   AiLayoutInputNode,
   TracingSectionContext,
 } from "@/actions/generateWireframeLayoutAction";
+import type { RefineContainerBox } from "@/actions/ai/library/refineLibraryGroup";
 import type { FigmaDonorSnapshot } from "@/actions/hydrateWireframeLibraryAction";
 import {
   appendColorVariables,
   getColorVariables,
 } from "@/store/figmaColorStorage";
 import { parseFigmaColors } from "@/app/design/utils/figmaColorParser";
+import { annotateFigmaPreview } from "@/app/design/utils/annotateFigmaPreview";
 import {
   buildColorMap,
   createHtmlNodeFromStructureItem,
@@ -28,7 +30,11 @@ import {
   createHtmlNodeFromImage,
   extractImagesFromJson,
 } from "./figmaImageNode.model";
-import { extractSvgsFromJson, isCssBoxSvg } from "./figmaSvgNode.model";
+import {
+  extractSvgsFromJson,
+  isCssBoxSvg,
+  type FigmaSvgItem,
+} from "./figmaSvgNode.model";
 import { buildSvgWrapperNode } from "./figmaBatchImport.model";
 
 export interface FigmaContainerBox {
@@ -48,16 +54,24 @@ export interface FigmaSectionDonorPool {
   width: number;
   height: number;
   previewImage?: string;
+  annotatedPreviewImage?: string;
   suggestedContext: TracingSectionContext;
   sectionStyle: string;
   sectionClass: string;
   aiNodes: AiLayoutInputNode[];
+  aiContainerBoxes: RefineContainerBox[];
   donorsById: Record<string, FigmaHtmlNode>;
   donorsSnapshotById: Record<string, FigmaDonorSnapshot>;
   containerBoxes: FigmaContainerBox[];
 }
 
-function guessSectionContext(name?: string): TracingSectionContext {
+function guessSectionContext(
+  name: string | undefined,
+  height: number,
+  aiNodes: AiLayoutInputNode[],
+  sectionIndex: number,
+  totalSections: number,
+): TracingSectionContext {
   const n = (name || "").toLowerCase();
   if (/header|nav|navbar|шапк|меню/.test(n)) return "header";
   if (/hero|banner|первый экран/.test(n)) return "hero";
@@ -66,7 +80,90 @@ function guessSectionContext(name?: string): TracingSectionContext {
   if (/gallery|cases|portfolio|галере/.test(n)) return "gallery";
   if (/slider|carousel|слайдер/.test(n)) return "slider";
   if (/footer|подвал|футер/.test(n)) return "footer";
+
+  // Эвристика по геометрии и содержимому, если в Figma слой назван нейтрально (Frame 42 и т.п.)
+  if (sectionIndex === 0 && height > 0 && height <= 165) {
+    return "header";
+  }
+
+  const chevronHits = aiNodes.filter((node) => node.svgKind === "chevron").length;
+  if (chevronHits >= 2) {
+    return "faq";
+  }
+
+  const hasCopyright = aiNodes.some((node) =>
+    /©|copyright|все права защищены|политика конфиденциальности/i.test(
+      node.text || "",
+    ),
+  );
+  if (sectionIndex === totalSections - 1 && hasCopyright) {
+    return "footer";
+  }
+
   return "auto";
+}
+
+function buildCompactStyleSummary(rawStyle?: string): string | undefined {
+  if (!rawStyle || !rawStyle.trim()) return undefined;
+  const map = new Map<string, string>();
+  for (const decl of rawStyle.split(";")) {
+    const idx = decl.indexOf(":");
+    if (idx === -1) continue;
+    const prop = decl.slice(0, idx).trim().toLowerCase();
+    const val = decl.slice(idx + 1).trim();
+    if (prop && val) map.set(prop, val);
+  }
+
+  const parts: string[] = [];
+  const fs = map.get("font-size");
+  const fw = map.get("font-weight");
+  if (fs || fw) {
+    parts.push(`${fs || ""}${fw ? `/${fw}` : ""}`);
+  }
+  const color = map.get("color");
+  if (color) parts.push(`c:${color}`);
+  const bg = map.get("background-color") || map.get("background");
+  if (bg && bg !== "transparent") parts.push(`bg:${bg}`);
+  const border =
+    map.get("border") || map.get("border-bottom") || map.get("border-left");
+  if (border && border !== "none") parts.push(`b:${border}`);
+  const radius = map.get("border-radius");
+  if (radius && radius !== "0" && radius !== "0px") parts.push(`r:${radius}`);
+
+  return parts.length > 0 ? parts.join(" ") : undefined;
+}
+
+function classifySvgKind(svg: FigmaSvgItem): string {
+  const name = (svg.name || "").toLowerCase();
+  const content = (svg.content || "").toLowerCase();
+  const w = Math.round(svg.width ?? 0);
+  const h = Math.round(svg.height ?? 0);
+
+  if (/search|поиск|magnif|lupa/.test(name)) return "search";
+  if (/chevron|caret|arrow-down|expand|plus|minus|toggle/.test(name)) {
+    return "chevron";
+  }
+  if (/arrow|prev|next|slick|swiper/.test(name)) return "arrow";
+  if (
+    /tg|telegram|vk|youtube|insta|instagram|facebook|twitter|whatsapp|viber|linkedin|tiktok|dzen|rutube|soc/.test(
+      name,
+    )
+  ) {
+    return "social";
+  }
+  if (/star|rating/.test(name)) return "star";
+  if (/check|tick/.test(name)) return "check";
+  if (/logo|brand/.test(name)) return "logo";
+
+  // Простая геометрическая эвристика по содержимому
+  if (w <= 42 && h <= 42) {
+    if (content.includes("<circle") && content.includes("<path")) {
+      return "search";
+    }
+    return "icon";
+  }
+
+  return "graphic";
 }
 
 function extractBoxOnlyStyle(
@@ -192,9 +289,18 @@ export async function buildFigmaSectionDonorPools(
     const donorsById: Record<string, FigmaHtmlNode> = {};
     const donorsSnapshotById: Record<string, FigmaDonorSnapshot> = {};
     const containerBoxes: FigmaContainerBox[] = [];
+    const parentFrameByNodeId = new Map<
+      string,
+      { id: string; name?: string }
+    >();
     const seenIds = new Set<string>();
 
-    const walkStruct = (item: FigmaStructureItem, isRoot = false) => {
+    const walkStruct = (
+      item: FigmaStructureItem,
+      isRoot = false,
+      parentFrameId?: string,
+      parentFrameName?: string,
+    ) => {
       const hasChildren =
         Array.isArray(item.children) && item.children.length > 0;
       const text = (item.text || "").trim();
@@ -202,6 +308,13 @@ export async function buildFigmaSectionDonorPools(
       const relY = Math.round((item.y ?? secOriginY) - secOriginY);
       const w = Math.round(item.width ?? 0);
       const h = Math.round(item.height ?? 0);
+
+      if (item.id && parentFrameId) {
+        parentFrameByNodeId.set(item.id, {
+          id: parentFrameId,
+          name: parentFrameName,
+        });
+      }
 
       if (!isRoot && hasChildren && !text) {
         const boxStyle = extractBoxOnlyStyle(item, colorMap);
@@ -224,7 +337,6 @@ export async function buildFigmaSectionDonorPools(
         if (!seenIds.has(id)) {
           seenIds.add(id);
 
-          // Создаём стилизованную ноду-донора через пассивную ветку
           const styledNode = createHtmlNodeFromStructureItem(
             { ...item, children: [] },
             colorMap,
@@ -250,6 +362,9 @@ export async function buildFigmaSectionDonorPools(
             role,
             text: text || undefined,
             fontClass: styledNode.class || undefined,
+            styleSummary: buildCompactStyleSummary(styledNode.style),
+            parentFrameId,
+            parentFrameName,
             hint: item.name || undefined,
             x: relX,
             y: relY,
@@ -274,15 +389,18 @@ export async function buildFigmaSectionDonorPools(
       }
 
       if (hasChildren) {
+        const nextParentId = isRoot ? undefined : item.id || parentFrameId;
+        const nextParentName = isRoot
+          ? undefined
+          : item.name || parentFrameName;
         for (const ch of item.children!) {
-          walkStruct(ch, false);
+          walkStruct(ch, false, nextParentId, nextParentName);
         }
       }
     };
 
     walkStruct(sec, true);
 
-    // Картинки секции (со сжатием WebP)
     const secImages = rawImages.filter(
       (img) => !img.sectionId || img.sectionId === secId,
     );
@@ -343,10 +461,14 @@ export async function buildFigmaSectionDonorPools(
         colorMap,
       );
 
+      const pFrame = parentFrameByNodeId.get(id);
       const nextAiNode: AiLayoutInputNode = {
         id,
         tag: "img",
         role: "image",
+        styleSummary: buildCompactStyleSummary(imgNode.style),
+        parentFrameId: pFrame?.id,
+        parentFrameName: pFrame?.name,
         hint: raw.name || "image",
         x: relX,
         y: relY,
@@ -374,7 +496,6 @@ export async function buildFigmaSectionDonorPools(
       };
     }
 
-    // SVG-иконки секции
     const secSvgs = rawSvgs.filter(
       (svg) => !svg.sectionId || svg.sectionId === secId,
     );
@@ -406,10 +527,14 @@ export async function buildFigmaSectionDonorPools(
         sectionId: secId,
       };
 
+      const pFrame = parentFrameByNodeId.get(id);
       const nextAiNode: AiLayoutInputNode = {
         id,
         tag: "svg",
         role: "svg",
+        svgKind: classifySvgKind(svg),
+        parentFrameId: pFrame?.id,
+        parentFrameName: pFrame?.name,
         hint: svg.name || "icon",
         x: relX,
         y: relY,
@@ -440,29 +565,87 @@ export async function buildFigmaSectionDonorPools(
       };
     }
 
-    // Привязываем к каждому snapshot ближайший обнимающий containerBox (для переноса стилей в библиотечные слоты)
+    // Привязываем к каждому snapshot (и к aiNode) ближайший обнимающий containerBox
     if (containerBoxes.length > 0) {
       for (const n of aiNodes) {
         const enclosing = containerBoxes
           .filter((b) => isPointInsideBox(n.x, n.y, n.w, n.h, b))
           .sort((a, b) => a.width * a.height - b.width * b.height);
-        if (enclosing[0] && donorsSnapshotById[n.id]) {
-          donorsSnapshotById[n.id].boxStyle = enclosing[0].style;
-          donorsSnapshotById[n.id].boxClassName = enclosing[0].className;
+        if (enclosing[0]) {
+          if (!n.parentFrameId) {
+            n.parentFrameId = enclosing[0].id;
+            n.parentFrameName = enclosing[0].name;
+          }
+          const boxSummary = buildCompactStyleSummary(enclosing[0].style);
+          if (boxSummary) {
+            n.styleSummary = [n.styleSummary, `box(${boxSummary})`]
+              .filter(Boolean)
+              .join(" ");
+          }
+          if (donorsSnapshotById[n.id]) {
+            donorsSnapshotById[n.id].boxStyle = enclosing[0].style;
+            donorsSnapshotById[n.id].boxClassName = enclosing[0].className;
+          }
         }
       }
     }
 
+    // Проставляем сквозные метки mark для Set-of-Mark разметки
+    aiNodes.forEach((n, index) => {
+      n.mark = index + 1;
+    });
+
+    const secWidth = Math.round(sec.width ?? 1440);
+    const secHeight = Math.round(sec.height ?? 600);
+
+    const aiContainerBoxes: RefineContainerBox[] = containerBoxes.map((cb) => ({
+      id: cb.id,
+      name: cb.name,
+      x: cb.x,
+      y: cb.y,
+      w: cb.width,
+      h: cb.height,
+      styleSummary: buildCompactStyleSummary(cb.style),
+    }));
+
+    const annotatedPreviewImage = await annotateFigmaPreview({
+      previewDataUrl: sec.preview,
+      sectionWidth: secWidth,
+      sectionHeight: secHeight,
+      nodes: aiNodes.map((n) => ({
+        mark: n.mark!,
+        role: n.role,
+        x: n.x,
+        y: n.y,
+        w: n.w,
+        h: n.h,
+      })),
+      boxes: aiContainerBoxes.map((b) => ({
+        x: b.x,
+        y: b.y,
+        w: b.w,
+        h: b.h,
+      })),
+    }).catch(() => undefined);
+
     pools.push({
       sectionId: secId,
       sectionName: sec.name || `Section ${idx + 1}`,
-      width: Math.round(sec.width ?? 1440),
-      height: Math.round(sec.height ?? 600),
+      width: secWidth,
+      height: secHeight,
       previewImage: sec.preview,
-      suggestedContext: guessSectionContext(sec.name),
+      annotatedPreviewImage,
+      suggestedContext: guessSectionContext(
+        sec.name,
+        secHeight,
+        aiNodes,
+        idx,
+        sectionsToProcess.length,
+      ),
       sectionStyle: extractBoxOnlyStyle(sec, colorMap),
       sectionClass: (sec.className || "").trim(),
       aiNodes,
+      aiContainerBoxes,
       donorsById,
       donorsSnapshotById,
       containerBoxes,
