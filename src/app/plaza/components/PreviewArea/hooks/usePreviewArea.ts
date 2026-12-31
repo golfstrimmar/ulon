@@ -46,6 +46,8 @@ import {
   injectBundleScripts,
 } from "@/app/plaza/components/PreviewArea/models/previewAreaUtils";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
+import type { LiveContainerDraft } from "@/app/plaza/components/CanvasArea/store/canvasStore.types";
+import { LIVE_CONTAINER_STYLE_ID } from "@/app/plaza/components/CanvasArea/constants/theme";
 import {
   THEME_MAPPING_STYLE_ID,
   THEME_MAPPING_UPDATED_EVENT,
@@ -57,6 +59,25 @@ import {
   buildUlonMotionScript,
   ULON_MOTION_COMPONENT_NAME,
 } from "@/actions/ai/motionPresets";
+
+function buildLiveContainerCss(draft: LiveContainerDraft): string {
+  const breakpoint = draft.maxWidth + draft.vwOffset;
+  return [
+    ".container {",
+    `  max-width: ${draft.maxWidth}px !important;`,
+    "  margin: 0 auto !important;",
+    `  width: calc(100vw - ${draft.vwOffset}px) !important;`,
+    "  box-sizing: border-box !important;",
+    "}",
+    `@media (max-width: ${breakpoint}px) {`,
+    "  .container {",
+    "    width: 100% !important;",
+    `    padding-right: ${draft.sidePadding}px !important;`,
+    `    padding-left: ${draft.sidePadding}px !important;`,
+    "  }",
+    "}",
+  ].join("\n");
+}
 
 function restoreMissingFontFacesInScss(
   scss: string,
@@ -339,6 +360,14 @@ export function usePreviewAreaProviderState() {
         injectStyleTag(doc, "compiled-classes-styles", compiledCssRef.current);
       }
       renderedCssInDocRef.current = compiledCssRef.current;
+
+      const liveDraft = useCanvasStore.getState().liveContainerDraft;
+      const liveContainerCss = liveDraft ? buildLiveContainerCss(liveDraft) : "";
+      const existingLiveContainerCss =
+        doc.getElementById(LIVE_CONTAINER_STYLE_ID)?.textContent || "";
+      if (liveContainerCss !== existingLiveContainerCss) {
+        injectStyleTag(doc, LIVE_CONTAINER_STYLE_ID, liveContainerCss);
+      }
     }
 
     let bodyChanged = false;
@@ -902,7 +931,49 @@ export function usePreviewAreaProviderState() {
     window.addEventListener("plaza-scripts-updated", handleScriptsUpdate);
     window.addEventListener("plaza-fonts-updated", handleFontsSync);
 
+    const applyLiveContainerDraft = (draft: LiveContainerDraft | null) => {
+      const css = draft ? buildLiveContainerCss(draft) : "";
+      const patchDoc = (targetDoc: Document | null | undefined) => {
+        if (!targetDoc?.head) return;
+        let tag = targetDoc.getElementById(
+          LIVE_CONTAINER_STYLE_ID,
+        ) as HTMLStyleElement | null;
+        if (!css) {
+          tag?.remove();
+          return;
+        }
+        if (!tag) {
+          tag = targetDoc.createElement("style");
+          tag.id = LIVE_CONTAINER_STYLE_ID;
+          targetDoc.head.appendChild(tag);
+        }
+        if (tag.textContent !== css) {
+          tag.textContent = css;
+        }
+      };
+
+      patchDoc(iframeRef.current?.contentDocument);
+      document.querySelectorAll("iframe").forEach((iframe) => {
+        try {
+          if (
+            iframe.contentDocument &&
+            iframe.contentDocument !== iframeRef.current?.contentDocument
+          ) {
+            patchDoc(iframe.contentDocument);
+          }
+        } catch {}
+      });
+    };
+
+    applyLiveContainerDraft(useCanvasStore.getState().liveContainerDraft);
+    const unsubLiveContainer = useCanvasStore.subscribe((state, prevState) => {
+      if (state.liveContainerDraft !== prevState.liveContainerDraft) {
+        applyLiveContainerDraft(state.liveContainerDraft);
+      }
+    });
+
     return () => {
+      unsubLiveContainer();
       window.removeEventListener("plaza-styles-updated", handleStylesUpdate);
       window.removeEventListener("figma_colors:saved", handleColorsUpdate);
       window.removeEventListener(

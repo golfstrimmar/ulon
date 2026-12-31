@@ -1,3 +1,5 @@
+// @file: src/app/design/components/FigmaLibraryMatchPanel.tsx
+
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -7,6 +9,7 @@ import {
   BoltIcon,
   ArrowPathIcon,
   ChevronDownIcon,
+  RocketLaunchIcon,
 } from "@heroicons/react/24/outline";
 import {
   generateWireframeLayoutAction,
@@ -15,6 +18,8 @@ import {
 import { composeFigmaSectionAction } from "@/actions/composeFigmaSectionAction";
 import { buildFigmaSectionDonorPools } from "@/app/design/models/figmaDonorPool.model";
 import { appendNodesToTree } from "@/app/design/models/figmaTreeAppender";
+import { extractStructureFromJson } from "@/app/design/models/figmaTextNode.model";
+import { composeFigmaPreviewImage } from "@/app/design/utils/composeFigmaPreview";
 import { extractSectionsForAiMatching } from "@/app/design/utils/figmaWireframeMapper";
 import { setPixelPerfectImage } from "@/app/plaza/components/PreviewArea/hooks/usePixelPerfect";
 
@@ -26,7 +31,7 @@ interface LibraryTemplateOption {
   id: string;
   label: string;
   title: string;
-  group: "Общие" | "Для шапки";
+  group: "Для шапки" | "Общие";
 }
 
 const LIBRARY_TEMPLATE_OPTIONS: readonly LibraryTemplateOption[] = [
@@ -67,6 +72,12 @@ const LIBRARY_TEMPLATE_OPTIONS: readonly LibraryTemplateOption[] = [
     group: "Общие",
   },
   {
+    id: "features/row-img-left",
+    label: "row-img-left",
+    title: "Картинка слева + текст справа",
+    group: "Общие",
+  },
+  {
     id: "features/header-menu",
     label: "header-menu",
     title: "Меню шапки + встроенный мобильный бургер",
@@ -86,6 +97,8 @@ const LIBRARY_TEMPLATE_OPTIONS: readonly LibraryTemplateOption[] = [
   },
 ];
 
+const ALL_LIBRARY_TEMPLATE_IDS = LIBRARY_TEMPLATE_OPTIONS.map((t) => t.id);
+
 export function FigmaLibraryMatchPanel({
   parsedJson,
 }: FigmaLibraryMatchPanelProps) {
@@ -99,6 +112,7 @@ export function FigmaLibraryMatchPanel({
   const [selectedTemplates, setSelectedTemplates] = useState<string[]>([]);
   const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
   const [isComposingPipeline, setIsComposingPipeline] = useState(false);
+  const [isBatchComposing, setIsBatchComposing] = useState(false);
   const [pipelineTrace, setPipelineTrace] =
     useState<WireframeLayoutDebugTrace | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -109,8 +123,16 @@ export function FigmaLibraryMatchPanel({
   const [totalCount, setTotalCount] = useState(0);
   const progressCeilingRef = useRef(0);
   const templatesDropdownRef = useRef<HTMLDivElement | null>(null);
+  const isMountedRef = useRef(true);
 
-  const isBusy = isComposingPipeline;
+  const isBusy = isComposingPipeline || isBatchComposing;
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!isTemplatesOpen) return;
@@ -202,16 +224,18 @@ export function FigmaLibraryMatchPanel({
   };
 
   /**
-   * Полный 3-этапный движок:
+   * Полный 3-этапный движок для одной выбранной секции:
    * Этап 2 (пул стилизованных нод с классами и координатами)
    * -> Этап 1 (AI-группировка + распознавание библиотечных паттернов по ID и картинке)
    * -> Этап 3 (Composer: объединение в единый HtmlNode[] и сохранение в Plaza)
    */
   const handleRunUnifiedEngine = async () => {
-    if (!parsedJson || !activeSection) {
-      setError(
-        "Для полного конвейера нужен Figma JSON с хотя бы одной секцией",
-      );
+    if (!parsedJson || !activeSection || isBusy) {
+      if (!parsedJson || !activeSection) {
+        setError(
+          "Для полного конвейера нужен Figma JSON с хотя бы одной секцией",
+        );
+      }
       return;
     }
 
@@ -220,12 +244,7 @@ export function FigmaLibraryMatchPanel({
     setError(null);
     setStatusMessage(null);
     setPipelineTrace(null);
-    startProgress(
-      4,
-      "Этап 2: извлечение нод-доноров и стилей Figma...",
-      8,
-      24,
-    );
+    startProgress(4, "Этап 2: извлечение нод-доноров и стилей Figma...", 8, 24);
 
     try {
       // Этап 2: пул нод-доноров в памяти
@@ -304,13 +323,221 @@ export function FigmaLibraryMatchPanel({
       setStatusMessage(
         `Секция "${pool.sectionName}" собрана (custom-групп: ${composed.stats?.customGroupsCount ?? 0}, библиотека: ${libs}) и добавлена в Plaza!${fallbackNote}`,
       );
-      router.push("/plaza");
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Ошибка 3-этапного конвейера",
       );
     } finally {
-      setIsComposingPipeline(false);
+      if (isMountedRef.current) {
+        setIsComposingPipeline(false);
+      }
+    }
+  };
+
+  /**
+   * Последовательный прогон всех загруженных секций через весь 3-этапный пайплайн
+   * со всеми включёнными шаблонами библиотеки, сохранением по одной на канвас
+   * и переходом на /plaza только после последней секции.
+   */
+  const handleRunAllSectionsToPlaza = async () => {
+    if (!parsedJson || sections.length === 0 || isBusy) {
+      if (!parsedJson || sections.length === 0) {
+        setError("Нет загруженных секций для пакетной сборки");
+      }
+      return;
+    }
+
+    const allTemplates = [...ALL_LIBRARY_TEMPLATE_IDS];
+    setSelectedTemplates(allTemplates);
+    setIsTemplatesOpen(false);
+    setIsBatchComposing(true);
+    setError(null);
+    setStatusMessage(null);
+    setPipelineTrace(null);
+
+    const totalSections = sections.length;
+    const stepsPerSection = 4;
+    const totalSteps = totalSections * stepsPerSection;
+
+    startProgress(
+      totalSteps,
+      `Подготовка пакетной сборки (${totalSections} секц.)...`,
+      4,
+      10,
+    );
+
+    let lastPreviewFallback: { src: string; name: string } | null = null;
+    const fallbackSections: string[] = [];
+
+    try {
+      for (let i = 0; i < totalSections; i++) {
+        if (!isMountedRef.current) return;
+
+        const sec = sections[i];
+        setSelectedIdx(i);
+
+        const baseStep = i * stepsPerSection;
+        const pct = (offset: number) =>
+          Math.min(
+            98,
+            Math.max(5, Math.round(((baseStep + offset) / totalSteps) * 95)),
+          );
+        const ceil = (offset: number) =>
+          Math.min(
+            99,
+            Math.max(
+              pct(offset) + 4,
+              Math.round(((baseStep + offset + 0.9) / totalSteps) * 95),
+            ),
+          );
+
+        advanceProgress(
+          baseStep,
+          `[${i + 1}/${totalSections}] Этап 2: извлечение "${sec.sectionName}"...`,
+          pct(0.2),
+          ceil(0.8),
+        );
+
+        const pools = await buildFigmaSectionDonorPools(
+          parsedJson,
+          sec.sectionId,
+        );
+        const pool = pools[0];
+        if (!pool || pool.aiNodes.length === 0) {
+          throw new Error(
+            `[${i + 1}/${totalSections}] Не удалось извлечь ноды-доноры из секции "${sec.sectionName}"`,
+          );
+        }
+
+        if (pool.previewImage) {
+          lastPreviewFallback = {
+            src: pool.previewImage,
+            name: pool.sectionName,
+          };
+        }
+
+        advanceProgress(
+          baseStep + 1,
+          `[${i + 1}/${totalSections}] Этап 1A/1B: "${sec.sectionName}" (все шаблоны)...`,
+          pct(1),
+          ceil(2.2),
+        );
+
+        const layoutRes = await generateWireframeLayoutAction({
+          nodes: pool.aiNodes,
+          containerWidth: pool.width,
+          previewImage: pool.previewImage,
+          sectionContext: pool.suggestedContext,
+          matchLibrary: true,
+          allowedTemplateIds: allTemplates,
+        });
+
+        if (layoutRes.debugTrace && isMountedRef.current) {
+          setPipelineTrace(layoutRes.debugTrace);
+        }
+
+        if (!layoutRes.success || !layoutRes.groups) {
+          throw new Error(
+            `[${i + 1}/${totalSections}] ${layoutRes.error || `Этап 1 не вернул структуру для "${sec.sectionName}"`}`,
+          );
+        }
+
+        if (layoutRes.usedFallback) {
+          fallbackSections.push(sec.sectionName);
+        }
+
+        advanceProgress(
+          baseStep + 2,
+          `[${i + 1}/${totalSections}] Этап 3: сборка и гидратация "${sec.sectionName}"...`,
+          pct(2.6),
+          ceil(3.4),
+        );
+
+        const composed = await composeFigmaSectionAction({
+          sectionName: pool.sectionName,
+          sectionStyle: pool.sectionStyle,
+          sectionClass: pool.sectionClass,
+          groups: layoutRes.groups,
+          donorsById: pool.donorsById,
+          donorsSnapshotById: pool.donorsSnapshotById,
+          containerBoxes: pool.containerBoxes,
+          allowedTemplateIds: allTemplates,
+        });
+
+        if (!composed.success || !composed.nodes) {
+          throw new Error(
+            `[${i + 1}/${totalSections}] ${composed.error || `Этап 3 не смог собрать "${sec.sectionName}"`}`,
+          );
+        }
+
+        advanceProgress(
+          baseStep + 3,
+          `[${i + 1}/${totalSections}] Отправка "${sec.sectionName}" на канвас...`,
+          pct(3.5),
+          ceil(3.9),
+        );
+
+        await appendNodesToTree(composed.nodes);
+      }
+
+      if (!isMountedRef.current) return;
+
+      advanceProgress(
+        totalSteps,
+        "Сохранение подложки Pixel Perfect и переход на /plaza...",
+        98,
+        100,
+      );
+
+      let savedCompositePreview = false;
+      const structureItems = extractStructureFromJson(parsedJson);
+      if (structureItems.some((s) => Boolean(s.preview))) {
+        const composedPreview = await composeFigmaPreviewImage(
+          structureItems,
+        ).catch(() => null);
+        if (composedPreview) {
+          await setPixelPerfectImage(
+            composedPreview,
+            structureItems[0]?.name || "Figma Full Page Preview",
+          ).catch(() => {});
+          savedCompositePreview = true;
+        }
+      }
+
+      if (!savedCompositePreview && lastPreviewFallback) {
+        await setPixelPerfectImage(
+          lastPreviewFallback.src,
+          lastPreviewFallback.name,
+        ).catch(() => {});
+        savedCompositePreview = true;
+      }
+
+      if (savedCompositePreview) {
+        await new Promise((r) => setTimeout(r, 300));
+      }
+
+      if (!isMountedRef.current) return;
+
+      setProgress(100);
+      const fallbackNote =
+        fallbackSections.length > 0
+          ? ` (геометрический авто-лейаут сработал для: ${fallbackSections.join(", ")})`
+          : "";
+      setStatusMessage(
+        `Все секции (${totalSections}) собраны и отправлены на канвас!${fallbackNote}`,
+      );
+
+      router.push("/plaza");
+    } catch (err) {
+      if (isMountedRef.current) {
+        setError(
+          err instanceof Error ? err.message : "Ошибка пакетной сборки секций",
+        );
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setIsBatchComposing(false);
+      }
     }
   };
 
@@ -333,10 +560,11 @@ export function FigmaLibraryMatchPanel({
           {sections.length > 0 && (
             <select
               value={selectedIdx}
+              disabled={isBusy}
               onChange={(e) => {
                 setSelectedIdx(Number(e.target.value));
               }}
-              className="bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 outline-none"
+              className="bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 outline-none disabled:opacity-50"
             >
               {sections.map((s, idx) => (
                 <option key={s.sectionId} value={idx}>
@@ -351,9 +579,10 @@ export function FigmaLibraryMatchPanel({
               <div ref={templatesDropdownRef} className="relative">
                 <button
                   type="button"
+                  disabled={isBusy}
                   onClick={() => setIsTemplatesOpen((prev) => !prev)}
                   aria-expanded={isTemplatesOpen}
-                  className={`flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg border transition cursor-pointer ${
+                  className={`flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg border transition cursor-pointer disabled:opacity-50 ${
                     selectedTemplates.length > 0
                       ? "bg-emerald-950/60 border-emerald-600/70 text-emerald-200 hover:bg-emerald-950/80"
                       : "bg-zinc-950 border-zinc-700 text-zinc-300 hover:text-zinc-100 hover:border-zinc-600"
@@ -389,9 +618,7 @@ export function FigmaLibraryMatchPanel({
                         <button
                           type="button"
                           onClick={() =>
-                            setSelectedTemplates(
-                              LIBRARY_TEMPLATE_OPTIONS.map((t) => t.id),
-                            )
+                            setSelectedTemplates(ALL_LIBRARY_TEMPLATE_IDS)
                           }
                           className="text-[11px] text-emerald-400 hover:text-emerald-300 cursor-pointer"
                         >
@@ -400,7 +627,7 @@ export function FigmaLibraryMatchPanel({
                       )}
                     </div>
 
-                    {(["Общие", "Для шапки"] as const).map((groupName) => (
+                    {(["Для шапки", "Общие"] as const).map((groupName) => (
                       <div key={groupName} className="flex flex-col gap-1">
                         <span className="px-2 pt-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                           {groupName}
@@ -456,6 +683,26 @@ export function FigmaLibraryMatchPanel({
                   <>
                     <BoltIcon className="w-3.5 h-3.5" />
                     <span>Собрать секцию на канвас</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleRunAllSectionsToPlaza()}
+                disabled={isBusy}
+                title="Включить все шаблоны, последовательно прогнать все секции через пайплайн на канвас и перейти на /plaza"
+                className="flex items-center gap-1.5 text-xs px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold transition cursor-pointer shadow-md shadow-indigo-950/50"
+              >
+                {isBatchComposing ? (
+                  <>
+                    <ArrowPathIcon className="w-3.5 h-3.5 animate-spin" />
+                    <span>Все секции {progress}%...</span>
+                  </>
+                ) : (
+                  <>
+                    <RocketLaunchIcon className="w-3.5 h-3.5" />
+                    <span>Собрать все ({sections.length}) → /plaza</span>
                   </>
                 )}
               </button>
@@ -540,7 +787,9 @@ export function FigmaLibraryMatchPanel({
                     : "Полная библиотека"}
               )
             </span>
-            <span className="text-zinc-400">{pipelineTrace.stage1aSummary}</span>
+            <span className="text-zinc-400">
+              {pipelineTrace.stage1aSummary}
+            </span>
           </div>
           {pipelineTrace.stage1bRefined.length > 0 ? (
             <div className="flex flex-col gap-1">
@@ -571,7 +820,6 @@ export function FigmaLibraryMatchPanel({
           )}
         </div>
       )}
-
     </section>
   );
 }

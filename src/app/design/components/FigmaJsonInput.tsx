@@ -18,6 +18,7 @@ import {
   PhotoIcon,
   BoltIcon,
   RocketLaunchIcon,
+  ClipboardDocumentIcon,
 } from "@heroicons/react/24/outline";
 import {
   getAllFragments,
@@ -268,7 +269,39 @@ export function FigmaJsonInput({
     if (!text || !text.trim()) return;
 
     e.preventDefault();
-    initiateNewFragment(text.trim());
+    const trimmed = text.trim();
+    setActiveFragmentId(null);
+    setImportError(null);
+    onChange(trimmed);
+    initiateNewFragment(trimmed);
+  };
+
+  const handlePasteFromClipboardButton = async () => {
+    setImportError(null);
+    try {
+      if (!navigator.clipboard?.readText) {
+        setImportError(
+          "Браузер не даёт доступ к буферу по кнопке — вставьте JSON вручную через Ctrl+V в поле ниже.",
+        );
+        return;
+      }
+      const text = await navigator.clipboard.readText();
+      if (!isMountedRef.current) return;
+      if (!text || !text.trim()) {
+        setImportError("Буфер обмена пуст.");
+        return;
+      }
+      const trimmed = text.trim();
+      setActiveFragmentId(null);
+      onChange(trimmed);
+      initiateNewFragment(trimmed);
+    } catch {
+      if (isMountedRef.current) {
+        setImportError(
+          "Нет разрешения на чтение буфера — кликните в поле JSON и нажмите Ctrl+V.",
+        );
+      }
+    }
   };
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
@@ -291,15 +324,23 @@ export function FigmaJsonInput({
         if (!isMountedRef.current) return;
         const text = event.target?.result;
         if (typeof text === "string" && text.trim()) {
+          const trimmed = text.trim();
           const suggestedName = file.name.replace(/\.[^/.]+$/, "");
-          initiateNewFragment(text.trim(), suggestedName);
+          setActiveFragmentId(null);
+          setImportError(null);
+          onChange(trimmed);
+          initiateNewFragment(trimmed, suggestedName);
         }
       };
       reader.readAsText(file);
     } else {
       const text = e.dataTransfer.getData("text");
       if (text && text.trim()) {
-        initiateNewFragment(text.trim());
+        const trimmed = text.trim();
+        setActiveFragmentId(null);
+        setImportError(null);
+        onChange(trimmed);
+        initiateNewFragment(trimmed);
       }
     }
   };
@@ -379,8 +420,17 @@ export function FigmaJsonInput({
             )}
             <button
               type="button"
+              onClick={() => void handlePasteFromClipboardButton()}
+              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 hover:text-blue-200 border border-blue-500/40 transition cursor-pointer"
+              title="Вставить JSON из буфера обмена"
+            >
+              <ClipboardDocumentIcon className="w-3.5 h-3.5" />
+              <span>Вставить из буфера</span>
+            </button>
+            <button
+              type="button"
               onClick={handleClear}
-              className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-zinc-100 border border-zinc-700/60 transition"
+              className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-zinc-100 border border-zinc-700/60 transition cursor-pointer"
               title="Create / paste new fragment"
             >
               <PlusIcon className="w-3.5 h-3.5" />
@@ -448,6 +498,11 @@ export function FigmaJsonInput({
             </div>
           )}
         </div>
+        {(error || importError) && (
+          <p className="text-xs text-red-400 bg-red-950/40 border border-red-900/50 rounded-lg p-2.5">
+            ⚠️ {importError || error}
+          </p>
+        )}
       </div>
 
       {previewImage && (
@@ -506,6 +561,15 @@ export function FigmaJsonInput({
           </label>
 
           <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => void handlePasteFromClipboardButton()}
+              className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition cursor-pointer"
+              title="Вставить JSON из буфера обмена"
+            >
+              <ClipboardDocumentIcon className="w-3.5 h-3.5" />
+              <span>Вставить из буфера</span>
+            </button>
             {hasValidJson && importSummary && importSummary.total > 0 && (
               <button
                 type="button"
@@ -609,9 +673,7 @@ export function FigmaJsonInput({
       </div>
       )}
 
-      {section !== "json" && (
-        <>
-          <ModalFigmaImageCrop
+      <ModalFigmaImageCrop
         isOpen={isImagesModalOpen}
         setIsOpen={setIsImagesModalOpen}
         rawImages={images}
@@ -718,8 +780,6 @@ export function FigmaJsonInput({
             </form>
           </div>
         </div>
-      )}
-      </>
       )}
     </section>
   );

@@ -19,6 +19,12 @@ export interface PotentialDrag {
   startY: number;
 }
 
+export interface LiveContainerDraft {
+  maxWidth: number;
+  vwOffset: number;
+  sidePadding: number;
+}
+
 export interface FontsSettingsSnapshot {
   fonts: string[];
   defaultFont: string;
@@ -124,6 +130,9 @@ export interface UiAndDndSlice {
 
   isAsideFloating: boolean;
   isCanvasFloating: boolean;
+
+  liveContainerDraft: LiveContainerDraft | null;
+  setLiveContainerDraft: (draft: LiveContainerDraft | null) => void;
 
   potentialDrag: PotentialDrag | null;
   draggedKeys: string[];

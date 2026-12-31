@@ -41,6 +41,9 @@ export const createUiAndDndSlice: StateCreator<
   isAsideFloating: false,
   isCanvasFloating: false,
 
+  liveContainerDraft: null,
+  setLiveContainerDraft: (draft) => set({ liveContainerDraft: draft }),
+
   potentialDrag: null,
   draggedKeys: [],
   isDragging: false,

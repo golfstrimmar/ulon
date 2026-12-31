@@ -117,7 +117,16 @@ function allOrderedDonors(
   return out;
 }
 
-function pickVisualOnlyStyle(rawStyle?: string): string {
+const TYPOGRAPHY_NO_COLOR_PROPS = new Set([
+  "font-family",
+  "font-size",
+  "font-weight",
+  "line-height",
+  "letter-spacing",
+  "text-align",
+]);
+
+function pickVisualOnlyStyle(rawStyle?: string, includeColor = true): string {
   if (!rawStyle) return "";
   return rawStyle
     .split(";")
@@ -126,9 +135,27 @@ function pickVisualOnlyStyle(rawStyle?: string): string {
       const idx = s.indexOf(":");
       if (idx === -1) return false;
       const prop = s.slice(0, idx).trim().toLowerCase();
-      return TYPOGRAPHY_PROPS.has(prop);
+      return includeColor
+        ? TYPOGRAPHY_PROPS.has(prop)
+        : TYPOGRAPHY_NO_COLOR_PROPS.has(prop);
     })
     .join("; ");
+}
+
+function extractCssDeclValue(rawStyle: string | undefined, propName: string): string {
+  if (!rawStyle) return "";
+  const target = propName.toLowerCase();
+  const parts = rawStyle.split(";");
+  let result = "";
+  for (const part of parts) {
+    const idx = part.indexOf(":");
+    if (idx === -1) continue;
+    const prop = part.slice(0, idx).trim().toLowerCase();
+    if (prop === target) {
+      result = part.slice(idx + 1).trim();
+    }
+  }
+  return result;
 }
 
 function graftTextDonorToNode(
@@ -247,6 +274,7 @@ function hydrateTabs(
     slotBindings,
     donorsById,
     "tab_contents",
+    "tab_pane_nodes",
     "contents",
     "description",
     "descriptions",
@@ -275,6 +303,116 @@ function hydrateTabs(
     activeDonorId ? labels.findIndex((l) => l.id === activeDonorId) : 0,
   );
 
+  const activeLabel = labels[activeIdx];
+  const inactiveIdx = labels.findIndex((_, i) => i !== activeIdx);
+  const inactiveLabel = inactiveIdx >= 0 ? labels[inactiveIdx] : undefined;
+
+  const activeBoxDonor = getSlotDonors(
+    slotBindings,
+    donorsById,
+    `tab_${activeIdx}_box`,
+  )[0];
+  const inactiveBoxDonor =
+    inactiveIdx >= 0
+      ? getSlotDonors(slotBindings, donorsById, `tab_${inactiveIdx}_box`)[0]
+      : undefined;
+
+  const activeBoxStyle = activeBoxDonor?.style || activeLabel.boxStyle || "";
+  const inactiveBoxStyle =
+    inactiveBoxDonor?.style || inactiveLabel?.boxStyle || "";
+
+  const activeTextColor = extractCssDeclValue(activeLabel.style, "color");
+  const inactiveTextColor = extractCssDeclValue(inactiveLabel?.style, "color");
+
+  const activeBgRaw =
+    extractCssDeclValue(activeBoxStyle, "background-color") ||
+    extractCssDeclValue(activeBoxStyle, "background");
+  const inactiveBgRaw =
+    extractCssDeclValue(inactiveBoxStyle, "background-color") ||
+    extractCssDeclValue(inactiveBoxStyle, "background");
+
+  // Если фон у активной и неактивной вкладки одинаковый (например, общий контейнер .tabs__nav),
+  // не считаем его заливкой активной кнопки
+  const hasDistinctActiveBg =
+    Boolean(activeBgRaw) &&
+    activeBgRaw !== "transparent" &&
+    (activeBgRaw !== inactiveBgRaw || Boolean(activeBoxDonor));
+  const hasDistinctInactiveBg =
+    Boolean(inactiveBgRaw) &&
+    inactiveBgRaw !== "transparent" &&
+    (activeBgRaw !== inactiveBgRaw || Boolean(inactiveBoxDonor));
+
+  const activeBorderBottom = extractCssDeclValue(activeBoxStyle, "border-bottom");
+  const activeBorder = extractCssDeclValue(activeBoxStyle, "border");
+  const activeRadius =
+    extractCssDeclValue(activeBoxStyle, "border-radius") ||
+    extractCssDeclValue(inactiveBoxStyle, "border-radius");
+
+  const rootVars: string[] = [];
+  if (containerBoxStyle) {
+    const rootBg = extractCssDeclValue(containerBoxStyle, "background-color");
+    const rootBorder = extractCssDeclValue(containerBoxStyle, "border");
+    if (rootBg) rootVars.push(`--tabs-bg: ${rootBg}`);
+    if (rootBorder) {
+      const borderParts = rootBorder.split(/\s+/);
+      const borderColor = borderParts[borderParts.length - 1];
+      if (borderColor) rootVars.push(`--tabs-border: ${borderColor}`);
+    }
+  }
+  if (activeTextColor) rootVars.push(`--tabs-on-accent: ${activeTextColor}`);
+  if (inactiveTextColor) rootVars.push(`--tabs-muted: ${inactiveTextColor}`);
+  if (hasDistinctActiveBg) {
+    rootVars.push(`--tabs-accent: ${activeBgRaw}`);
+  } else if (activeTextColor || activeBorderBottom) {
+    rootVars.push(`--tabs-accent: transparent`);
+  }
+  if (rootVars.length > 0) {
+    visualRoot.style = mergeInlineStyleWithNested(
+      visualRoot.style,
+      `${rootVars.join("; ")};`,
+    );
+  }
+
+  const iconDonorsByIdx = labels.map(
+    (_, idx) => getSlotDonors(slotBindings, donorsById, `tab_${idx}_icon`)[0],
+  );
+  const hasAnyIcon = iconDonorsByIdx.some(Boolean);
+
+  const activeWeight = extractCssDeclValue(activeLabel.style, "font-weight");
+  const inactiveWeight = extractCssDeclValue(
+    inactiveLabel?.style,
+    "font-weight",
+  );
+  const btnTypo = pickVisualOnlyStyle(
+    inactiveLabel?.style || activeLabel.style,
+    false,
+  );
+  const btnPatchParts: string[] = [];
+  if (btnTypo) btnPatchParts.push(btnTypo);
+  if (activeRadius) btnPatchParts.push(`border-radius: ${activeRadius}`);
+  if (hasDistinctInactiveBg) {
+    btnPatchParts.push(`background-color: ${inactiveBgRaw}`);
+  }
+  if (!hasDistinctActiveBg && (activeTextColor || activeBorderBottom)) {
+    btnPatchParts.push(
+      `&._is-active { color: var(--tabs-on-accent); background-color: transparent; border-color: transparent; ${
+        activeBorderBottom ? `border-bottom: ${activeBorderBottom};` : ""
+      } }`,
+    );
+  } else if (activeBorder) {
+    btnPatchParts.push(`&._is-active { border: ${activeBorder}; }`);
+  }
+  if (activeWeight && activeWeight !== inactiveWeight) {
+    btnPatchParts.push(`&._is-active { font-weight: ${activeWeight}; }`);
+  }
+  if (hasAnyIcon) {
+    // Пользовательские иконки (звёзды, категории и т.п.) не должны переворачиваться на 180° при клике
+    btnPatchParts.push(
+      `&._is-active { .tabs__icon { transform: none; } .tabsG__icon { transform: none; } }`,
+    );
+  }
+  const btnStylePatch = btnPatchParts.join("; ");
+
   nav.children = labels.map((lbl, idx) => {
     const btn = tplBtn
       ? cloneNodes([tplBtn])[0]
@@ -288,11 +426,65 @@ function hydrateTabs(
         };
     btn.text = lbl.text || `Tab ${idx + 1}`;
     btn.class = idx === activeIdx ? `${btnBase} _is-active` : btnBase;
-    graftTextDonorToNode(btn, lbl, true);
+
+    if (btnStylePatch) {
+      btn.style = mergeInlineStyleWithNested(btn.style, btnStylePatch);
+    }
+
+    const iconDonor = iconDonorsByIdx[idx];
+    if (iconDonor) {
+      const iconWrap =
+        findNodeByClass(btn.children, "tabs__icon") ||
+        findNodeByClass(btn.children, "tabsG__icon") ||
+        findNodeByTag(btn.children, "i");
+      if (iconWrap) {
+        const iconSizePatch: string[] = [];
+        if (iconDonor.w && iconDonor.h) {
+          const w = Math.max(12, Math.min(36, Math.round(iconDonor.w)));
+          const h = Math.max(12, Math.min(36, Math.round(iconDonor.h)));
+          iconSizePatch.push(`width: ${w}px; height: ${h}px;`);
+        }
+        if (
+          typeof iconDonor.x === "number" &&
+          typeof lbl.x === "number" &&
+          iconDonor.x < lbl.x
+        ) {
+          iconSizePatch.push("order: -1;");
+        }
+        if (iconSizePatch.length > 0) {
+          iconWrap.style = mergeInlineStyleWithNested(
+            iconWrap.style,
+            iconSizePatch.join(" "),
+          );
+        }
+        if (iconDonor.svgNode) {
+          iconWrap.children = [cloneNodes([iconDonor.svgNode])[0]];
+        } else if (iconDonor.src) {
+          iconWrap.children = [
+            {
+              tag: "img",
+              text: "",
+              class: "",
+              style:
+                "width: 100%; height: 100%; object-fit: contain; display: block;",
+              attributes: {
+                src: iconDonor.src,
+                alt: iconDonor.alt || "",
+              },
+              children: [],
+            },
+          ];
+        }
+      }
+    } else {
+      // Если у кнопки в Figma нет иконки — убираем шаблонную стрелку
+      btn.children = [];
+    }
+
     return btn;
   });
 
-  contentWrap.children = labels.map((_, idx) => {
+  contentWrap.children = labels.map((lbl, idx) => {
     const pane = tplPane
       ? cloneNodes([tplPane])[0]
       : {
@@ -307,14 +499,21 @@ function hydrateTabs(
     const inner =
       findNodeByClass([pane], "tabs__pane-inner") ||
       findNodeByClass([pane], "tabsG__pane-inner");
-    const targetDonor = contents[idx];
-    if (inner && targetDonor?.text) {
-      inner.text = targetDonor.text;
-      graftTextDonorToNode(inner, targetDonor, true);
-    } else if (targetDonor?.text) {
-      pane.text = targetDonor.text;
-      graftTextDonorToNode(pane, targetDonor, true);
+
+    if (idx === activeIdx) {
+      const firstTextDonor = contents.find((c) => Boolean(c.text?.trim()));
+      if (inner && firstTextDonor?.text) {
+        inner.text = firstTextDonor.text;
+        graftTextDonorToNode(inner, firstTextDonor);
+      } else if (firstTextDonor?.text) {
+        pane.text = firstTextDonor.text;
+        graftTextDonorToNode(pane, firstTextDonor);
+      }
+    } else if (inner) {
+      inner.text = `Содержимое вкладки «${lbl.text || `Tab ${idx + 1}`}»`;
+      inner.children = [];
     }
+
     return pane;
   });
 }
@@ -1027,6 +1226,197 @@ function hydrateReviews(
   }
 }
 
+function hydrateRowImgLeft(
+  visualRoot: HtmlNode,
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+  containerBoxStyle?: string,
+) {
+  const rowBgDonor = getSlotDonors(slotBindings, donorsById, "row_bg")[0];
+  const effectiveBox = rowBgDonor?.style || containerBoxStyle || "";
+  if (effectiveBox) {
+    const bg =
+      extractCssDeclValue(effectiveBox, "background-color") ||
+      extractCssDeclValue(effectiveBox, "background");
+    const radius = extractCssDeclValue(effectiveBox, "border-radius");
+    const rootPatch: string[] = [];
+    if (bg && bg !== "transparent") rootPatch.push(`--row-bg: ${bg}`);
+    if (radius) rootPatch.push(`border-radius: ${radius}`);
+    if (rootPatch.length > 0) {
+      visualRoot.style = mergeInlineStyleWithNested(
+        visualRoot.style,
+        `${rootPatch.join("; ")};`,
+      );
+    }
+  }
+
+  const imgDonor = getSlotDonors(slotBindings, donorsById, "image")[0];
+  const titleDonor = getSlotDonors(slotBindings, donorsById, "title")[0];
+  const descDonors = getSlotDonors(
+    slotBindings,
+    donorsById,
+    "descriptions",
+    "description",
+  );
+  const metaDonor = getSlotDonors(slotBindings, donorsById, "meta")[0];
+  const ctaDonors = getSlotDonors(slotBindings, donorsById, "cta", "action");
+
+  const imgCol = findNodeByClass([visualRoot], "row-img-left__img");
+  const textCol = findNodeByClass([visualRoot], "row-img-left__col");
+
+  const allRightTexts = [
+    ...(titleDonor ? [titleDonor] : []),
+    ...descDonors,
+    ...(metaDonor ? [metaDonor] : []),
+    ...ctaDonors,
+  ];
+
+  if (imgCol && imgDonor) {
+    const imgEl = findNodeByTag([imgCol], "img");
+    if (imgEl && imgDonor.src) {
+      imgEl.attributes = {
+        ...(imgEl.attributes || {}),
+        src: imgDonor.src,
+        alt: imgDonor.alt || titleDonor?.text || "image",
+      };
+    }
+
+    const rowStylePatch: string[] = [];
+    if (imgDonor.w && allRightTexts.length > 0) {
+      const minX = imgDonor.x ?? 0;
+      const maxX = Math.max(
+        imgDonor.x ? imgDonor.x + imgDonor.w : imgDonor.w,
+        ...allRightTexts.map((d) => (d.x ?? 0) + (d.w ?? 0)),
+      );
+      const totalW = maxX - minX;
+      if (totalW > imgDonor.w) {
+        const pct = Math.max(
+          18,
+          Math.min(55, Math.round((imgDonor.w / totalW) * 100)),
+        );
+        rowStylePatch.push(`flex: 0 0 ${pct}%`);
+      }
+    }
+    if (imgDonor.h && imgDonor.h > 40) {
+      const hPx = Math.max(100, Math.min(480, Math.round(imgDonor.h)));
+      rowStylePatch.push(`min-height: ${hPx}px`);
+    }
+    const imgRadius = extractCssDeclValue(imgDonor.style, "border-radius");
+    if (imgRadius) {
+      rowStylePatch.push(`border-radius: ${imgRadius}`);
+    }
+    if (rowStylePatch.length > 0) {
+      imgCol.style = mergeInlineStyleWithNested(
+        imgCol.style,
+        `${rowStylePatch.join("; ")};`,
+      );
+    }
+  }
+
+  if (textCol) {
+    const tplH3 = findNodeByTag([textCol], "h3");
+    const tplP = findNodeByTag([textCol], "p");
+    const tplSpan = findNodeByTag([textCol], "span");
+    const tplBtn = findNodeByTag([textCol], "button");
+
+    interface RightBlockEntry {
+      y: number;
+      node: HtmlNode;
+    }
+    const builtRight: RightBlockEntry[] = [];
+
+    if (titleDonor?.text) {
+      const hNode: HtmlNode = tplH3
+        ? cloneNodes([tplH3])[0]
+        : {
+            tag: "h3",
+            text: "",
+            class: "row-img-left__title",
+            style: "",
+            attributes: {},
+            children: [],
+          };
+      hNode.text = titleDonor.text;
+      graftTextDonorToNode(hNode, titleDonor);
+      builtRight.push({ y: titleDonor.y ?? 0, node: hNode });
+    }
+
+    for (const d of descDonors) {
+      if (!d.text?.trim()) continue;
+      const pNode: HtmlNode = tplP
+        ? cloneNodes([tplP])[0]
+        : {
+            tag: "p",
+            text: "",
+            class: "row-img-left__text",
+            style: "",
+            attributes: {},
+            children: [],
+          };
+      pNode.text = d.text;
+      graftTextDonorToNode(pNode, d);
+      builtRight.push({ y: d.y ?? 0, node: pNode });
+    }
+
+    if (metaDonor?.text) {
+      const sNode: HtmlNode = tplSpan
+        ? cloneNodes([tplSpan])[0]
+        : {
+            tag: "span",
+            text: "",
+            class: "row-img-left__meta",
+            style: "",
+            attributes: {},
+            children: [],
+          };
+      sNode.text = metaDonor.text;
+      graftTextDonorToNode(sNode, metaDonor);
+      builtRight.push({ y: metaDonor.y ?? 0, node: sNode });
+    }
+
+    const ctaTextDonor = ctaDonors.find((d) => Boolean(d.text?.trim()));
+    if (ctaTextDonor) {
+      const ctaShapeDonor = ctaDonors.find((d) => d.id !== ctaTextDonor.id);
+      const btnNode: HtmlNode = tplBtn
+        ? cloneNodes([tplBtn])[0]
+        : {
+            tag: "button",
+            text: "",
+            class: "row-img-left__btn",
+            style: "",
+            attributes: { type: "button" },
+            children: [],
+          };
+      btnNode.text = ctaTextDonor.text!;
+      graftTextDonorToNode(btnNode, ctaTextDonor);
+      const btnBox = ctaShapeDonor?.style || ctaTextDonor.boxStyle || "";
+      if (btnBox) {
+        const btnBg =
+          extractCssDeclValue(btnBox, "background-color") ||
+          extractCssDeclValue(btnBox, "background");
+        const btnRadius = extractCssDeclValue(btnBox, "border-radius");
+        const btnPatch: string[] = [];
+        if (btnBg && btnBg !== "transparent") {
+          btnPatch.push(`background-color: ${btnBg}`);
+        }
+        if (btnRadius) btnPatch.push(`border-radius: ${btnRadius}`);
+        if (btnPatch.length > 0) {
+          btnNode.style = mergeInlineStyleWithNested(
+            btnNode.style,
+            `${btnPatch.join("; ")};`,
+          );
+        }
+      }
+      builtRight.push({ y: ctaTextDonor.y ?? 0, node: btnNode });
+    }
+
+    if (builtRight.length > 0) {
+      builtRight.sort((a, b) => a.y - b.y);
+      textCol.children = builtRight.map((b) => b.node);
+    }
+  }
+}
+
 function hydrateGenericTemplate(
   visualRoot: HtmlNode,
   slotBindings: AiSlotBinding[],
@@ -1196,6 +1586,13 @@ export async function hydrateLibraryTemplateInternal(
           visualRoot,
           params.slotBindings,
           params.donorsById,
+        );
+      } else if (id === "features/row-img-left") {
+        hydrateRowImgLeft(
+          visualRoot,
+          params.slotBindings,
+          params.donorsById,
+          params.containerBoxStyle,
         );
       } else if (id === "cards/reviews") {
         hydrateReviews(

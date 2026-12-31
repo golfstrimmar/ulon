@@ -56,6 +56,7 @@ export const COMMON_TAGS = [
 ];
 
 export const LIVE_STYLE_ID = "__plaza_live_quick_style__";
+export const LIVE_CONTAINER_STYLE_ID = "__plaza_live_container_style__";
 
 interface StylePreset {
   name: string;

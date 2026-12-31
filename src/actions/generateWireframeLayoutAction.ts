@@ -139,6 +139,9 @@ function buildSystemPrompt(allowedTemplates: Set<string>): string {
   if (allowedTemplates.has("sections/tabs")) {
     examples.push('horizontal tabs "sections/tabs"');
   }
+  if (allowedTemplates.has("features/row-img-left")) {
+    examples.push('an image-left + text-right row "features/row-img-left"');
+  }
   if (allowedTemplates.has("inputs/search-f")) {
     examples.push('a search input bar "inputs/search-f"');
   }
@@ -152,6 +155,14 @@ function buildSystemPrompt(allowedTemplates: Set<string>): string {
     ? `\n   - For "cards/cards-grid": look for 2+ repeating composite cards (each card has 2+ distinct parts such as image/icon + title + description, or title + description + button, with matching typography/sizes/boxes). Do NOT include section headings above the grid inside the cards-grid group.`
     : "";
 
+  const tabsRule = allowedTemplates.has("sections/tabs")
+    ? `\n   - For "sections/tabs": look for a horizontal row of 2-6 tab buttons at the top (text-only or icon+text, with one button visually active/highlighted by fill, border, underline, or accent color) immediately above ONE visible active tab content panel. Exclude any section heading/subtitle above the tab bar from the tabs group (keep it in the parent section). Inside the active tab panel below the buttons, preserve rich inner structure: if it contains a nested pattern (e.g. "cards/cards-grid" or a "sliders/*" slider) or multi-column/row blocks, keep those as child groups with parentId set to the "sections/tabs" group ID; put the tab button nodes (and any simple pane nodes) directly in the "sections/tabs" group.`
+    : "";
+
+  const rowImgLeftRule = allowedTemplates.has("features/row-img-left")
+    ? `\n   - For "features/row-img-left": look for a horizontal two-column block (standalone, stacked in a list, or inside an open tab panel) with ONE image on the LEFT and a vertical stack of text elements on the RIGHT (heading, description, optional short meta/label, optional CTA button). Group ALL nodes of that single row (the left image + right text/button nodes + optional row background box) into ONE "div" group with "libraryTemplateId": "features/row-img-left", "libraryConfidence": "high". If multiple such rows are stacked vertically, create a separate "features/row-img-left" group for EACH row. Do NOT use this when the image is on the right or on top of the text, and do NOT include any overall section heading above the row(s).`
+    : "";
+
   const searchFLibHint = allowedTemplates.has("inputs/search-f")
     ? ` Also set "libraryTemplateId": "inputs/search-f", "libraryConfidence": "high".`
     : "";
@@ -162,7 +173,7 @@ function buildSystemPrompt(allowedTemplates: Set<string>): string {
   const rule8 = hasLibrary
     ? `8. Internal Library Matching ("libraryTemplateId", "libraryConfidence"):
    - Compare the visual preview image AND the node structure against the provided LIBRARY_CANDIDATES list.
-   - Set "libraryTemplateId" to the matching template ID on the exact container group${examplesNote} ONLY when both visual appearance and expected parts genuinely match.${cardsGridRule}
+   - Set "libraryTemplateId" to the matching template ID on the exact container group${examplesNote} ONLY when both visual appearance and expected parts genuinely match.${cardsGridRule}${tabsRule}${rowImgLeftRule}
    - Set "libraryConfidence" to "high" (unmistakable visual + structural match) or "medium" (strong structural match with minor differences).
    - If no template fits cleanly (for example, standalone logo, copyright text, single phone/email link, divider), set "libraryTemplateId": "none", "libraryConfidence": "none" — NEVER force a template onto standalone single nodes.
    - Do NOT compute detailed slotBindings on this step (a dedicated refinement pass will map slots after grouping). Keep all input donor IDs assigned in "childDonorIds" according to rule 2.`
@@ -711,6 +722,14 @@ ${JSON.stringify(params.nodes)}
             groupNodes = params.nodes.filter(
               (n) => !claimedByLibraries.has(n.id),
             );
+          } else if (tplId === "sections/tabs") {
+            groupNodes = params.nodes.filter(
+              (n) => !claimedByLibraries.has(n.id),
+            );
+          } else if (tplId === "features/row-img-left") {
+            groupNodes = params.nodes.filter(
+              (n) => !claimedByLibraries.has(n.id),
+            );
           }
           recoveredFromPool = groupNodes.length > 0;
         }
@@ -776,6 +795,8 @@ ${JSON.stringify(params.nodes)}
       const RECOVERY_PRIORITY: Record<string, number> = {
         "features/ul-li-ul": 1,
         "cards/cards-grid": 1,
+        "sections/tabs": 2,
+        "features/row-img-left": 2,
         "features/soc": 2,
         soc: 2,
         "features/menu-horisontal": 3,

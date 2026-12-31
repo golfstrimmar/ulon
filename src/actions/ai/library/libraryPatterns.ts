@@ -97,6 +97,18 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
     expectedParts: ["2 to 6 small svg icons in a tight horizontal row"],
     slots: ["icons"],
   },
+  {
+    id: "features/row-img-left",
+    category: "section",
+    contexts: ["auto", "hero", "gallery"],
+    visualCues:
+      "Two-column horizontal feature/split row with 1 image on the left and a vertical stack of text elements (heading, paragraph, optional meta label, optional CTA button) on the right.",
+    expectedParts: [
+      "1 image on the left",
+      "vertical text column (title, description, optional meta/button) on the right",
+    ],
+    slots: ["image", "title", "descriptions", "meta", "cta", "row_bg"],
+  },
 
   // ─── Inputs & Controls ───
   {
@@ -232,9 +244,13 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
     category: "section",
     contexts: ["auto", "faq"],
     visualCues:
-      "Horizontal row of 2-5 tab buttons across the top (one visually active/highlighted) above a single content panel.",
-    expectedParts: ["2-5 tab buttons in a row", "1 content panel below"],
-    slots: ["tab_labels", "tab_contents"],
+      "Horizontal row of 2-6 tab buttons across the top (text-only or icon+text, one visually active/highlighted by fill, border, underline, or accent color) immediately above a single visible active tab content panel (which may hold text, columns, cards, or a slider).",
+    expectedParts: [
+      "2-6 tab buttons in a horizontal row",
+      "optional icons inside tab buttons",
+      "1 visible active content panel below",
+    ],
+    slots: ["tab_labels", "tab_icons", "tab_contents", "tab_pane_nodes"],
   },
   {
     id: "sections/tabs-horisontal",
@@ -656,6 +672,42 @@ export async function selectCandidateLibraryPatterns(
     .size;
   const looksLikeMultiColLinks = shortTexts.length >= 6 && distinctXBands >= 2;
 
+  // Признак горизонтальных табов: вверху ряд из 2..6 коротких кнопок на одном Y, а ниже есть контент
+  let looksLikeHorizontalTabs = false;
+  if (shortTexts.length >= 2 && nodes.length >= 3) {
+    const minY = Math.min(...nodes.map((n) => n.y));
+    const maxY = Math.max(...nodes.map((n) => n.y + Math.max(1, n.h)));
+    const topBandTexts = shortTexts.filter(
+      (n) => n.y - minY <= Math.max(120, (maxY - minY) * 0.45),
+    );
+    for (const anchor of topBandTexts) {
+      const sameRow = topBandTexts.filter(
+        (n) => Math.abs(n.y + n.h / 2 - (anchor.y + anchor.h / 2)) <= 18,
+      );
+      if (sameRow.length >= 2 && sameRow.length <= 7) {
+        const rowBottom = Math.max(...sameRow.map((n) => n.y + n.h));
+        const hasContentBelow = nodes.some((n) => n.y > rowBottom + 6);
+        if (hasContentBelow) {
+          looksLikeHorizontalTabs = true;
+          break;
+        }
+      }
+    }
+  }
+
+  // Признак row-img-left: слева картинка, справа от неё с вертикальным перекрытием текстовый блок
+  const imgNodes = nodes.filter((n) => n.role === "image");
+  const textOrActionNodes = nodes.filter(
+    (n) => (n.role === "text" || n.role === "action") && (n.text || "").trim(),
+  );
+  const looksLikeRowImgLeft = imgNodes.some((img) =>
+    textOrActionNodes.some((txt) => {
+      const verticalOverlap =
+        Math.min(img.y + img.h, txt.y + txt.h) - Math.max(img.y, txt.y);
+      return txt.x >= img.x + img.w * 0.6 && verticalOverlap > -24;
+    }),
+  );
+
   const scored = all.map((pattern) => {
     let score = 0;
 
@@ -731,6 +783,12 @@ export async function selectCandidateLibraryPatterns(
     }
     if (textCount >= 6 && pattern.id === "sections/accordion") {
       score += 3;
+    }
+    if (looksLikeHorizontalTabs && pattern.id === "sections/tabs") {
+      score += 9;
+    }
+    if (looksLikeRowImgLeft && pattern.id === "features/row-img-left") {
+      score += 9;
     }
 
     return { pattern, score };

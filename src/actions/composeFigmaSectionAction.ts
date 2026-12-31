@@ -2,7 +2,7 @@
 
 import type { HtmlNode } from "@/types/HtmlNode";
 import { applySectionScopeModifiers, makeShortUid } from "./ai/themeTokens";
-import { mergeInlineStyleWithNested } from "./ai/nodeHelpers";
+import { findNodeByClass, mergeInlineStyleWithNested } from "./ai/nodeHelpers";
 import type {
   AiLayoutGroup,
   AiSlotBinding,
@@ -333,6 +333,139 @@ export async function composeFigmaSectionAction(
       }
     };
 
+    const layoutItemsIntoBands = (
+      rawLeafNodes: HtmlNode[],
+      prebuiltItems: Array<{ node: HtmlNode; bbox: BBox | null }> = [],
+      rowClass = "figma-band-row",
+    ) => {
+      const contentList: Array<{ node: HtmlNode; bbox: BBox | null }> = [];
+      const bgCandidates: Array<{ node: HtmlNode; bbox: BBox }> = [];
+
+      for (const leaf of rawLeafNodes) {
+        const b = getNodeBBox(leaf);
+        if (
+          isEmptyVisualBoxDonor(leaf) &&
+          b &&
+          (rawLeafNodes.length > 1 || prebuiltItems.length > 0)
+        ) {
+          bgCandidates.push({ node: leaf, bbox: b });
+        } else {
+          contentList.push({ node: leaf, bbox: b });
+        }
+      }
+
+      for (const pre of prebuiltItems) {
+        contentList.push(pre);
+      }
+
+      const contentBoxes = contentList
+        .map((c) => c.bbox)
+        .filter((b): b is BBox => b !== null);
+      const contentUnion = unionBBoxes(contentBoxes);
+
+      let outerBoxStyle = "";
+      let outerBox: BBox | null = null;
+      for (const bg of bgCandidates) {
+        if (
+          contentUnion &&
+          contentUnion.x >= bg.bbox.x - 6 &&
+          contentUnion.y >= bg.bbox.y - 6 &&
+          contentUnion.x + contentUnion.w <= bg.bbox.x + bg.bbox.w + 6 &&
+          contentUnion.y + contentUnion.h <= bg.bbox.y + bg.bbox.h + 6
+        ) {
+          outerBoxStyle = bg.node.style || "";
+          outerBox = bg.bbox;
+        } else {
+          contentList.push({ node: bg.node, bbox: bg.bbox });
+        }
+      }
+
+      const enclosing = findEnclosingContainerBox(contentUnion);
+      if (!outerBox && enclosing) {
+        outerBoxStyle = enclosing.style;
+        outerBox = {
+          x: enclosing.x,
+          y: enclosing.y,
+          w: enclosing.width,
+          h: enclosing.height,
+        };
+      }
+
+      const sorted = [...contentList].sort((a, b) => {
+        if (!a.bbox || !b.bbox) return 0;
+        const dy = a.bbox.y - b.bbox.y;
+        return Math.abs(dy) > 8 ? dy : a.bbox.x - b.bbox.x;
+      });
+
+      const bands: Array<{
+        minY: number;
+        maxY: number;
+        items: Array<{ node: HtmlNode; bbox: BBox | null }>;
+      }> = [];
+
+      for (const item of sorted) {
+        if (!item.bbox) {
+          bands.push({ minY: 0, maxY: 0, items: [item] });
+          continue;
+        }
+        const nTop = item.bbox.y;
+        const nBottom = item.bbox.y + Math.max(1, item.bbox.h);
+        const match = bands.find((b) => {
+          if (b.maxY === 0 && b.minY === 0) return false;
+          const overlap = Math.min(b.maxY, nBottom) - Math.max(b.minY, nTop);
+          return overlap > -4 || Math.abs(b.minY - nTop) <= 8;
+        });
+        if (match) {
+          match.items.push(item);
+          match.minY = Math.min(match.minY, nTop);
+          match.maxY = Math.max(match.maxY, nBottom);
+        } else {
+          bands.push({ minY: nTop, maxY: nBottom, items: [item] });
+        }
+      }
+
+      const bandBoxes: BBox[] = [];
+      const children: HtmlNode[] = bands.map((band) => {
+        band.items.sort((a, b) => (a.bbox?.x ?? 0) - (b.bbox?.x ?? 0));
+        const itemBoxes = band.items
+          .map((i) => i.bbox)
+          .filter((b): b is BBox => b !== null);
+        const bandUnion = unionBBoxes(itemBoxes);
+        if (bandUnion) bandBoxes.push(bandUnion);
+
+        if (band.items.length === 1) {
+          return band.items[0].node;
+        }
+
+        const { gapCss, justifyCss, alignCss } = computeRowColGaps(
+          itemBoxes,
+          "row",
+        );
+        return {
+          tag: "div",
+          text: "",
+          class: rowClass,
+          style: `display: flex; flex-direction: row; flex-wrap: wrap; width: 100%; ${gapCss} ${justifyCss} ${alignCss} box-sizing: border-box;`,
+          attributes: {},
+          children: band.items.map((i) => i.node),
+        };
+      });
+
+      const { gapCss, alignCss } = computeRowColGaps(bandBoxes, "column");
+      const padCss =
+        outerBox && contentUnion ? computePadding(outerBox, contentUnion) : "";
+
+      return {
+        children,
+        outerBox,
+        contentUnion,
+        outerBoxStyle,
+        gapCss,
+        alignCss,
+        padCss,
+      };
+    };
+
     const buildGroupNodes = async (
       group: AiLayoutGroup,
       isRoot = false,
@@ -426,139 +559,22 @@ export async function composeFigmaSectionAction(
                   .filter((n): n is NonNullable<typeof n> => Boolean(n));
                 if (rawCardNodes.length === 0) return liNode;
 
-                const contentList: Array<{ node: HtmlNode; bbox: BBox | null }> =
-                  [];
-                const bgCandidates: Array<{ node: HtmlNode; bbox: BBox }> = [];
-
-                for (const leaf of rawCardNodes) {
-                  const b = getNodeBBox(leaf);
-                  if (
-                    isEmptyVisualBoxDonor(leaf) &&
-                    b &&
-                    rawCardNodes.length > 1
-                  ) {
-                    bgCandidates.push({ node: leaf, bbox: b });
-                  } else {
-                    contentList.push({ node: leaf, bbox: b });
-                  }
-                }
-
-                const contentBoxes = contentList
-                  .map((c) => c.bbox)
-                  .filter((b): b is BBox => b !== null);
-                const contentUnion = unionBBoxes(contentBoxes);
-
-                let cardBgStyle = "";
-                let cardOuterBox: BBox | null = null;
-                for (const bg of bgCandidates) {
-                  if (
-                    contentUnion &&
-                    contentUnion.x >= bg.bbox.x - 6 &&
-                    contentUnion.y >= bg.bbox.y - 6 &&
-                    contentUnion.x + contentUnion.w <=
-                      bg.bbox.x + bg.bbox.w + 6 &&
-                    contentUnion.y + contentUnion.h <= bg.bbox.y + bg.bbox.h + 6
-                  ) {
-                    cardBgStyle = bg.node.style || "";
-                    cardOuterBox = bg.bbox;
-                  } else {
-                    contentList.push({ node: bg.node, bbox: bg.bbox });
-                  }
-                }
-
-                const enclosing = findEnclosingContainerBox(contentUnion);
-                if (!cardOuterBox && enclosing) {
-                  cardBgStyle = enclosing.style;
-                  cardOuterBox = {
-                    x: enclosing.x,
-                    y: enclosing.y,
-                    w: enclosing.width,
-                    h: enclosing.height,
-                  };
-                }
-
-                const effectiveCardBox = cardOuterBox || contentUnion;
+                const builtCard = layoutItemsIntoBands(
+                  rawCardNodes,
+                  [],
+                  "cards-grid__row",
+                );
+                const effectiveCardBox =
+                  builtCard.outerBox || builtCard.contentUnion;
                 if (effectiveCardBox) {
                   cardBBoxes.push(effectiveCardBox);
                 }
 
-                // Группируем элементы внутри карточки в горизонтальные полосы по Y
-                const sorted = [...contentList].sort((a, b) => {
-                  if (!a.bbox || !b.bbox) return 0;
-                  const dy = a.bbox.y - b.bbox.y;
-                  return Math.abs(dy) > 8 ? dy : a.bbox.x - b.bbox.x;
-                });
-
-                const bands: Array<{
-                  minY: number;
-                  maxY: number;
-                  items: Array<{ node: HtmlNode; bbox: BBox | null }>;
-                }> = [];
-
-                for (const item of sorted) {
-                  if (!item.bbox) {
-                    bands.push({ minY: 0, maxY: 0, items: [item] });
-                    continue;
-                  }
-                  const nTop = item.bbox.y;
-                  const nBottom = item.bbox.y + Math.max(1, item.bbox.h);
-                  const match = bands.find((b) => {
-                    if (b.maxY === 0 && b.minY === 0) return false;
-                    const overlap =
-                      Math.min(b.maxY, nBottom) - Math.max(b.minY, nTop);
-                    return overlap > -4 || Math.abs(b.minY - nTop) <= 8;
-                  });
-                  if (match) {
-                    match.items.push(item);
-                    match.minY = Math.min(match.minY, nTop);
-                    match.maxY = Math.max(match.maxY, nBottom);
-                  } else {
-                    bands.push({ minY: nTop, maxY: nBottom, items: [item] });
-                  }
-                }
-
-                const bandBoxes: BBox[] = [];
-                const liChildren: HtmlNode[] = bands.map((band) => {
-                  band.items.sort(
-                    (a, b) => (a.bbox?.x ?? 0) - (b.bbox?.x ?? 0),
-                  );
-                  const itemBoxes = band.items
-                    .map((i) => i.bbox)
-                    .filter((b): b is BBox => b !== null);
-                  const bandUnion = unionBBoxes(itemBoxes);
-                  if (bandUnion) bandBoxes.push(bandUnion);
-
-                  if (band.items.length === 1) {
-                    return band.items[0].node;
-                  }
-
-                  const { gapCss, justifyCss, alignCss } = computeRowColGaps(
-                    itemBoxes,
-                    "row",
-                  );
-                  return {
-                    tag: "div",
-                    text: "",
-                    class: "cards-grid__row",
-                    style: `display: flex; flex-direction: row; flex-wrap: wrap; width: 100%; ${gapCss} ${justifyCss} ${alignCss} box-sizing: border-box;`,
-                    attributes: {},
-                    children: band.items.map((i) => i.node),
-                  };
-                });
-
-                const { gapCss, alignCss } = computeRowColGaps(
-                  bandBoxes,
-                  "column",
-                );
-                const padCss =
-                  cardOuterBox && contentUnion
-                    ? computePadding(cardOuterBox, contentUnion)
-                    : "";
                 const liPatch = [
-                  cardBgStyle,
-                  gapCss,
-                  alignCss,
-                  padCss ? `padding: ${padCss};` : "",
+                  builtCard.outerBoxStyle,
+                  builtCard.gapCss,
+                  builtCard.alignCss,
+                  builtCard.padCss ? `padding: ${builtCard.padCss};` : "",
                 ]
                   .filter(Boolean)
                   .join(" ");
@@ -568,7 +584,7 @@ export async function composeFigmaSectionAction(
                   style: liPatch
                     ? mergeInlineStyleWithNested(liNode.style, liPatch)
                     : liNode.style,
-                  children: liChildren,
+                  children: builtCard.children,
                 };
               });
 
@@ -622,6 +638,116 @@ export async function composeFigmaSectionAction(
                   ulRoot.style,
                   `gap: ${rowGap}px ${colGap}px;`,
                 );
+              }
+            }
+          }
+
+          // Для sections/tabs наполняем активную вкладку живыми нодами и вложенными группами (карточки, колонки)
+          if (tplId === "sections/tabs" || tplId === "sections/tabs-horisontal") {
+            const tabButtonIds = new Set<string>();
+            for (const b of bindings) {
+              if (
+                b.slot === "tab_labels" ||
+                /^tab_\d+_(?:icon|box)$/.test(b.slot)
+              ) {
+                for (const id of b.donorIds) tabButtonIds.add(id);
+              }
+            }
+
+            const subGroups = childrenByParent.get(group.id) || [];
+            const contentSubGroups = subGroups.filter((sg) => {
+              const sgIds = collectSubtreeDonorIds(sg);
+              return (
+                sgIds.length > 0 &&
+                !sgIds.every((id) => tabButtonIds.has(id))
+              );
+            });
+
+            const consumedBySubgroups = new Set<string>();
+            for (const sg of contentSubGroups) {
+              for (const id of collectSubtreeDonorIds(sg)) {
+                consumedBySubgroups.add(id);
+              }
+            }
+
+            const builtSubGroups = await Promise.all(
+              contentSubGroups.map((sg) => buildGroupNodes(sg, false)),
+            );
+            const prebuiltPaneItems: Array<{ node: HtmlNode; bbox: BBox | null }> =
+              [];
+            for (const sub of builtSubGroups) {
+              for (const n of sub.nodes) {
+                prebuiltPaneItems.push({ node: n, bbox: sub.bbox });
+              }
+            }
+
+            const paneBindingIds = bindings
+              .filter(
+                (b) =>
+                  b.slot === "tab_pane_nodes" || b.slot === "tab_contents",
+              )
+              .flatMap((b) => b.donorIds);
+            const rawPaneIds =
+              paneBindingIds.length > 0
+                ? paneBindingIds
+                : subtreeDonorIds.filter((id) => !tabButtonIds.has(id));
+
+            const leftoverPaneNodes = Array.from(new Set(rawPaneIds))
+              .filter(
+                (id) => !tabButtonIds.has(id) && !consumedBySubgroups.has(id),
+              )
+              .map((id) => donorsById[id])
+              .filter((n): n is NonNullable<typeof n> => Boolean(n));
+
+            if (leftoverPaneNodes.length > 0 || prebuiltPaneItems.length > 0) {
+              const paneLayout = layoutItemsIntoBands(
+                leftoverPaneNodes,
+                prebuiltPaneItems,
+                "tabs__pane-row",
+              );
+
+              const contentWrap =
+                findNodeByClass(visualNodes, "tabs__content") ||
+                findNodeByClass(visualNodes, "tabsG__content");
+              const panes = Array.isArray(contentWrap?.children)
+                ? contentWrap.children.filter(
+                    (c): c is HtmlNode => typeof c !== "string",
+                  )
+                : [];
+              const activePane =
+                panes.find((p) =>
+                  (p.class || "").split(/\s+/).includes("_is-active"),
+                ) || panes[0];
+
+              if (activePane && paneLayout.children.length > 0) {
+                const inner =
+                  findNodeByClass([activePane], "tabs__pane-inner") ||
+                  findNodeByClass([activePane], "tabsG__pane-inner");
+                const targetWrap = inner || activePane;
+                targetWrap.text = "";
+
+                const paneBodyPatch = [
+                  paneLayout.outerBoxStyle,
+                  "display: flex; flex-direction: column; width: 100%; box-sizing: border-box;",
+                  paneLayout.gapCss,
+                  paneLayout.alignCss,
+                  paneLayout.outerBoxStyle && paneLayout.padCss
+                    ? `padding: ${paneLayout.padCss};`
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+
+                targetWrap.children = [
+                  {
+                    tag: "div",
+                    text: "",
+                    class: "tabs__pane-body",
+                    style: paneBodyPatch,
+                    attributes: {},
+                    children: paneLayout.children,
+                  },
+                ];
               }
             }
           }
