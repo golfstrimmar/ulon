@@ -41,6 +41,7 @@ function NodeCardComponent({
     handlePointerDown,
     handleClick,
     handleDoubleClick,
+    handleContextMenu,
     handleToggleCollapseClick,
   } = useNodeCard({ node, depth });
 
@@ -90,7 +91,7 @@ function NodeCardComponent({
   const tooltipText = isArmingMarker
     ? "Click to place marker after this node"
     : isMarker
-      ? "Insert marker: drag where needed and click any button in AsideCanvas (double-click to remove)"
+      ? "Insert marker: drag where needed and click any button in AsideCanvas (right-click or double-click to remove)"
       : [
           isTemplateMode && slotNumber !== null
             ? isSlotFilled
@@ -121,6 +122,7 @@ function NodeCardComponent({
         onPointerDown={handlePointerDown}
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
+        onContextMenu={handleContextMenu}
         title={tooltipText}
         className={`relative flex flex-col items-start select-none group ${
           isArmingMarker

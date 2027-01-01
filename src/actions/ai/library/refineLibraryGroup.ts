@@ -478,229 +478,21 @@ ${JSON.stringify(groupNodes)}
     };
   }
 
-  // ─── 3c. sections/tabs: кнопки табов (с иконками или без), активный таб и содержимое открытой вкладки ───
-  if (templateId === "sections/tabs") {
-    const textNodes = groupNodes.filter(
-      (n) => (n.role === "text" || n.role === "action") && (n.text || "").trim(),
-    );
-    if (textNodes.length < 2) {
-      return {
-        valid: false,
-        slotBindings: [],
-        summary: "Откат tabs: меньше 2 текстовых нод",
-      };
-    }
-
-    const prompt = `
-You are refining a horizontal tabs component ("sections/tabs") from Figma nodes and its visual screenshot.
-${somNote}${buildBoxesNote(containerBoxes)}Below are candidate Figma nodes (with mark, relative x, y, w, h, tag, role, fontClass, styleSummary, parentFrameId, text, hint).
-1. Identify the horizontal row of tab buttons across the top of the tabs component, ordered left-to-right ("tabs"):
-   - "labelDonorId": exact node ID of the tab button text label.
-   - "iconDonorId": exact node ID of the icon (role "svg" or small icon image) inside that same tab button, or "" if the tab button has no icon.
-   - "boxDonorId": exact node ID of an empty background/underline shape node strictly for that single tab button if one exists in the list, otherwise "".
-2. Set "activeTabIndex" (0-based integer into "tabs") to the tab that is visually active/selected in the screenshot (highlighted background, accent color, underline, bold style, or active state).
-3. Collect "paneDonorIds": ALL exact node IDs belonging to the currently open tab content panel directly below the tab bar (headings, paragraphs, images, icons, card elements, slider elements, buttons, inner boxes).
-   - EXCLUDE any overall section heading/intro located ABOVE the tab bar.
-   - EXCLUDE all tab button nodes (labels, tab icons, tab boxes).
-   - EXCLUDE any single huge outer background box that wraps the entire tabs component.
-Use ONLY exact IDs from the provided nodes. Each node ID may appear in at most one place.
-
-Nodes:
-${JSON.stringify(groupNodes)}
-`;
-
-    const body = {
-      contents: [
-        {
-          role: "user",
-          parts: buildUserParts(prompt, previewImagePart, annotatedImagePart),
-        },
-      ],
-      generationConfig: {
-        responseMimeType: "application/json",
-        temperature: 0.1,
-        responseSchema: {
-          type: "OBJECT",
-          properties: {
-            tabs: {
-              type: "ARRAY",
-              items: {
-                type: "OBJECT",
-                properties: {
-                  labelDonorId: { type: "STRING" },
-                  iconDonorId: { type: "STRING" },
-                  boxDonorId: { type: "STRING" },
-                },
-                required: ["labelDonorId", "iconDonorId", "boxDonorId"],
-              },
-            },
-            activeTabIndex: { type: "INTEGER" },
-            paneDonorIds: {
-              type: "ARRAY",
-              items: { type: "STRING" },
-            },
-          },
-          required: ["tabs", "activeTabIndex", "paneDonorIds"],
-        },
-      },
-    };
-
-    const { data } = await callGeminiJson<{
-      tabs?: Array<{
-        labelDonorId: string;
-        iconDonorId: string;
-        boxDonorId: string;
-      }>;
-      activeTabIndex?: number;
-      paneDonorIds?: string[];
-    }>({
-      apiKey,
-      body,
-      timeoutMs: 22000,
-      validate: (res) => Array.isArray(res.tabs),
-    });
-
-    const nodeById = new Map(groupNodes.map((n) => [n.id, n]));
-    const usedIds = new Set<string>();
-    const rawTabs = data?.tabs || [];
-
-    const rawActiveIdx = Number(data?.activeTabIndex);
-    const preferredActiveLabelId =
-      Number.isFinite(rawActiveIdx) &&
-      rawActiveIdx >= 0 &&
-      rawActiveIdx < rawTabs.length
-        ? rawTabs[Math.round(rawActiveIdx)]?.labelDonorId
-        : undefined;
-
-    const validTabs: Array<{
-      labelDonorId: string;
-      iconDonorId: string;
-      boxDonorId: string;
-      x: number;
-    }> = [];
-
-    for (const item of rawTabs) {
-      const lblId = (item.labelDonorId || "").trim();
-      const lblNode = nodeById.get(lblId);
-      if (
-        !lblId ||
-        !lblNode ||
-        usedIds.has(lblId) ||
-        (lblNode.role !== "text" && lblNode.role !== "action")
-      ) {
-        continue;
-      }
-      usedIds.add(lblId);
-
-      let iconId = (item.iconDonorId || "").trim();
-      const iconNode = iconId ? nodeById.get(iconId) : undefined;
-      if (
-        !iconId ||
-        !iconNode ||
-        usedIds.has(iconId) ||
-        (iconNode.role !== "svg" &&
-          !(iconNode.role === "image" && iconNode.w <= 64 && iconNode.h <= 64))
-      ) {
-        iconId = "";
-      } else {
-        usedIds.add(iconId);
-      }
-
-      let boxId = (item.boxDonorId || "").trim();
-      const boxNode = boxId ? nodeById.get(boxId) : undefined;
-      if (!boxId || !boxNode || usedIds.has(boxId)) {
-        boxId = "";
-      } else {
-        usedIds.add(boxId);
-      }
-
-      validTabs.push({
-        labelDonorId: lblId,
-        iconDonorId: iconId,
-        boxDonorId: boxId,
-        x: lblNode.x,
-      });
-    }
-
-    if (validTabs.length < 2) {
-      return {
-        valid: false,
-        slotBindings: [],
-        summary: "Откат tabs: подтверждено меньше 2 вкладок",
-      };
-    }
-
-    validTabs.sort((a, b) => a.x - b.x);
-
-    const activeIdx = preferredActiveLabelId
-      ? Math.max(
-          0,
-          validTabs.findIndex((t) => t.labelDonorId === preferredActiveLabelId),
-        )
-      : 0;
-    const activeDonorId = validTabs[activeIdx].labelDonorId;
-
-    const paneIds: string[] = [];
-    for (const rawPid of data?.paneDonorIds || []) {
-      const pid = (rawPid || "").trim();
-      if (pid && validIds.has(pid) && !usedIds.has(pid)) {
-        usedIds.add(pid);
-        paneIds.push(pid);
-      }
-    }
-
-    const slotBindings: AiSlotBinding[] = [
-      {
-        slot: "tab_labels",
-        donorIds: validTabs.map((t) => t.labelDonorId),
-      },
-    ];
-
-    let iconsCount = 0;
-    validTabs.forEach((t, idx) => {
-      if (t.iconDonorId) {
-        iconsCount += 1;
-        slotBindings.push({
-          slot: `tab_${idx}_icon`,
-          donorIds: [t.iconDonorId],
-        });
-      }
-      if (t.boxDonorId) {
-        slotBindings.push({
-          slot: `tab_${idx}_box`,
-          donorIds: [t.boxDonorId],
-        });
-      }
-    });
-
-    if (paneIds.length > 0) {
-      slotBindings.push({
-        slot: "tab_pane_nodes",
-        donorIds: paneIds,
-      });
-    }
-
-    const iconsNote = iconsCount > 0 ? `иконок: ${iconsCount}` : "без иконок";
-    return {
-      valid: true,
-      slotBindings,
-      activeDonorId,
-      summary: `${validTabs.length} табов (${iconsNote}, активный #${activeIdx + 1}, нод во вкладке: ${paneIds.length})`,
-    };
-  }
-
-  // ─── 3d. features/row-img-left: картинка/визуал слева + колонка контента справа (в т.ч. вложенные подгруппы) ───
+  // ─── 3d. features/row-img-left: картинка/визуал слева + контент любой сложности справа (блоки, 2-3 колонки, плитки) ───
   if (templateId === "features/row-img-left") {
     const visualCandidates = groupNodes.filter(
       (n) =>
         (n.role === "image" && n.w >= 28 && n.h >= 28) ||
-        (n.role === "svg" && n.w >= 40 && n.h >= 40),
+        (n.role === "svg" && n.w >= 36 && n.h >= 36),
     );
     const textNodes = groupNodes.filter(
       (n) => (n.role === "text" || n.role === "action") && (n.text || "").trim(),
     );
 
-    if (visualCandidates.length === 0 || (textNodes.length === 0 && !hasNestedSubgroups)) {
+    if (
+      visualCandidates.length === 0 ||
+      (textNodes.length === 0 && !hasNestedSubgroups && groupNodes.length < 2)
+    ) {
       return {
         valid: false,
         slotBindings: [],
@@ -709,15 +501,15 @@ ${JSON.stringify(groupNodes)}
     }
 
     const prompt = `
-You are refining a two-column "image on the left + content column on the right" block ("features/row-img-left").
-${somNote}${buildBoxesNote(containerBoxes)}Below are candidate Figma nodes directly assigned to this group (with mark, relative x, y, w, h, tag, role, fontClass, styleSummary, parentFrameId, text, hint). Note: there may also be nested child groups on the right side (handled separately).
-1. Pick "imageDonorId": exact node ID of the primary visual/image/logo on the LEFT side of this row (role "image", or a large graphic "svg").
-2. Pick the right-hand column elements located to the RIGHT of that image (exclude any overall section heading above the row):
+You are refining a horizontal split block with an image/visual on the LEFT and arbitrary content on the RIGHT at the same horizontal level ("features/row-img-left").
+${somNote}${buildBoxesNote(containerBoxes)}Below are candidate Figma nodes directly assigned to this group (with mark, relative x, y, w, h, tag, role, fontClass, styleSummary, parentFrameId, text, hint). Note: there may also be nested child groups on the right side (2 columns, 3 columns, tiles, card grids, or stacked blocks — handled separately).
+1. Pick "imageDonorId": exact node ID of the LEFTMOST primary visual/image/illustration/logo on the LEFT side of this row (role "image", or a large graphic "svg").
+2. Collect ALL elements located to the RIGHT of that left image at the same horizontal level (the right side may be a single column, multiple stacked blocks, 2 columns, 3 columns, or a tile grid; exclude any overall section heading above the split):
    - "titleDonorId": exact node ID of the main heading on the right (if a flat heading exists), or "".
    - "descriptionDonorIds": array of paragraph/body text node IDs on the right ordered top-to-bottom, or [].
    - "metaDonorId": optional short meta/eyebrow/label/date/badge text node ID on the right, or "".
    - "ctaDonorIds": optional CTA button node ID(s) on the right, or [].
-   - "otherRightDonorIds": any other leftover node IDs on the right (extra links, small icons, copyright, contact lines) that belong in the right column.
+   - "otherRightDonorIds": ALL other flat node IDs on the right (extra texts, card/tile items, images, icons, links, copyright, contact lines) that belong to the right-hand area.
 3. Pick "rowBgDonorId": optional single empty background shape node ID that encloses the entire row, or "".
 Use ONLY exact IDs from the provided nodes. Each node ID may appear in at most one place.
 
@@ -781,7 +573,7 @@ ${JSON.stringify(groupNodes)}
     if (
       !imgNode ||
       (imgNode.role !== "image" &&
-        !(imgNode.role === "svg" && imgNode.w >= 40 && imgNode.h >= 40))
+        !(imgNode.role === "svg" && imgNode.w >= 36 && imgNode.h >= 36))
     ) {
       return {
         valid: false,
@@ -1073,6 +865,211 @@ ${JSON.stringify(groupNodes)}
       valid: true,
       slotBindings: [{ slot: "icon", donorIds: [svgIcon.id] }],
       summary: "компактная иконка поиска",
+    };
+  }
+
+  // ─── 3g. inputs/range-wrap-js: линия/трек + бегунок любой формы на линии + индикатор значения рядом ───
+  if (templateId === "inputs/range-wrap-js") {
+    const prompt = `
+You are refining a range slider control ("inputs/range-wrap-js") from Figma nodes and its screenshot.
+${somNote}${buildBoxesNote(containerBoxes)}A range slider ALWAYS consists of:
+- a horizontal line / track (1 full track bar, or 2 overlapping bars: background track + active filled segment),
+- a draggable thumb / runner handle sitting ON that line (of ANY shape: circle, square, rounded rectangle, pill, vertical tick, or SVG),
+- a nearby value indicator text (number, price, percentage, or unit positioned ABOVE, BELOW, or BESIDE the line),
+- and optionally a descriptive field label text.
+
+From the candidate nodes below, identify ONLY the nodes belonging to this range slider:
+- "trackDonorIds": array of exact node IDs forming the horizontal track line(s).
+- "thumbDonorId": exact node ID of the thumb/runner handle on the line, or "" if the track+thumb are merged into a single SVG.
+- "valueDonorId": exact node ID of the nearby value indicator text (above, below, or beside the line), or "".
+- "labelDonorId": optional field label text node ID, or "".
+Use ONLY exact IDs from the provided nodes.
+
+Nodes:
+${JSON.stringify(groupNodes)}
+`;
+
+    const body = {
+      contents: [
+        {
+          role: "user",
+          parts: buildUserParts(prompt, previewImagePart, annotatedImagePart),
+        },
+      ],
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.1,
+        responseSchema: {
+          type: "OBJECT",
+          properties: {
+            trackDonorIds: { type: "ARRAY", items: { type: "STRING" } },
+            thumbDonorId: { type: "STRING" },
+            valueDonorId: { type: "STRING" },
+            labelDonorId: { type: "STRING" },
+          },
+          required: [
+            "trackDonorIds",
+            "thumbDonorId",
+            "valueDonorId",
+            "labelDonorId",
+          ],
+        },
+      },
+    };
+
+    const { data } = await callGeminiJson<{
+      trackDonorIds?: string[];
+      thumbDonorId?: string;
+      valueDonorId?: string;
+      labelDonorId?: string;
+    }>({
+      apiKey,
+      body,
+      timeoutMs: 20000,
+    });
+
+    const nodeById = new Map(groupNodes.map((n) => [n.id, n]));
+    const used = new Set<string>();
+
+    const trackIds: string[] = [];
+    for (const rawId of data?.trackDonorIds || []) {
+      const id = (rawId || "").trim();
+      if (id && nodeById.has(id) && !used.has(id)) {
+        used.add(id);
+        trackIds.push(id);
+      }
+    }
+
+    const claimSingle = (rawId?: string): string => {
+      const id = (rawId || "").trim();
+      if (!id || !nodeById.has(id) || used.has(id)) return "";
+      used.add(id);
+      return id;
+    };
+
+    const thumbId = claimSingle(data?.thumbDonorId);
+    const valueId = claimSingle(data?.valueDonorId);
+    const labelId = claimSingle(data?.labelDonorId);
+
+    const hasTrack = trackIds.length > 0;
+    const hasThumb = Boolean(thumbId);
+    const hasSvgCombined =
+      trackIds.some((id) => nodeById.get(id)?.role === "svg") ||
+      groupNodes.some((n) => n.role === "svg" && n.w >= 48);
+
+    if (!hasTrack && !hasThumb) {
+      return {
+        valid: false,
+        slotBindings: [],
+        summary: "Откат range-wrap-js: не найдена линия трека и бегунок",
+      };
+    }
+
+    if (!hasThumb && !hasSvgCombined && !valueId) {
+      return {
+        valid: false,
+        slotBindings: [],
+        summary: "Откат range-wrap-js: голая линия без бегунка и индикатора",
+      };
+    }
+
+    const slotBindings: AiSlotBinding[] = [];
+    if (valueId) slotBindings.push({ slot: "value", donorIds: [valueId] });
+    if (labelId) slotBindings.push({ slot: "label", donorIds: [labelId] });
+    if (trackIds.length > 0) {
+      slotBindings.push({ slot: "track", donorIds: trackIds });
+    }
+    if (thumbId) slotBindings.push({ slot: "thumb", donorIds: [thumbId] });
+
+    const valueText = valueId ? nodeById.get(valueId)?.text : "";
+    return {
+      valid: true,
+      slotBindings,
+      summary: valueText
+        ? `ползунок (значение: "${valueText}")`
+        : "ползунок диапазона",
+    };
+  }
+
+  // ─── 3h. buttons/*: детерминированная проверка и привязка слотов для кнопок ───
+  if (templateId.startsWith("buttons/")) {
+    const textNodes = groupNodes.filter(
+      (n) => (n.role === "text" || n.role === "action") && (n.text || "").trim(),
+    );
+    const iconNodes = groupNodes.filter(
+      (n) =>
+        n.role === "svg" ||
+        (n.role === "image" && n.w <= 48 && n.h <= 48),
+    );
+    const boxNodes = groupNodes.filter(
+      (n) => n.role === "text" && !(n.text || "").trim(),
+    );
+
+    const isIconOnlyTpl =
+      templateId === "buttons/button-svg-l" ||
+      templateId === "buttons/button-svg-r";
+
+    if (textNodes.length > 1 || iconNodes.length > 2) {
+      return {
+        valid: false,
+        slotBindings: [],
+        summary: `Откат ${templateId}: в одной кнопке должен быть максимум 1 текст (смежные кнопки не объединяются)`,
+      };
+    }
+
+    if (textNodes.some((t) => (t.text || "").trim().length > 64)) {
+      return {
+        valid: false,
+        slotBindings: [],
+        summary: `Откат ${templateId}: слишком длинный текст для кнопки`,
+      };
+    }
+
+    if (isIconOnlyTpl) {
+      if (textNodes.length > 0 || iconNodes.length === 0) {
+        return {
+          valid: false,
+          slotBindings: [],
+          summary: `Откат ${templateId}: иконочная кнопка не должна содержать текст`,
+        };
+      }
+      const slotBindings: AiSlotBinding[] = [
+        { slot: "icon", donorIds: [iconNodes[0].id] },
+      ];
+      if (boxNodes[0]) {
+        slotBindings.push({ slot: "box", donorIds: [boxNodes[0].id] });
+      }
+      return {
+        valid: true,
+        slotBindings,
+        summary: "иконочная кнопка",
+      };
+    }
+
+    if (textNodes.length === 0) {
+      return {
+        valid: false,
+        slotBindings: [],
+        summary: `Откат ${templateId}: у текстовой кнопки нет текста`,
+      };
+    }
+
+    const slotBindings: AiSlotBinding[] = [
+      { slot: "label", donorIds: [textNodes[0].id] },
+    ];
+    if (iconNodes[0]) {
+      slotBindings.push({ slot: "icon", donorIds: [iconNodes[0].id] });
+    }
+    if (boxNodes[0]) {
+      slotBindings.push({ slot: "box", donorIds: [boxNodes[0].id] });
+    }
+
+    return {
+      valid: true,
+      slotBindings,
+      summary: iconNodes[0]
+        ? `кнопка "${textNodes[0].text}" + иконка`
+        : `кнопка "${textNodes[0].text}"`,
     };
   }
 

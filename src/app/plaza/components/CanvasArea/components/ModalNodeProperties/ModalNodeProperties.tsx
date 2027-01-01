@@ -181,23 +181,7 @@ export default function ModalNodeProperties({
         </div>
 
         {/* Классы и Текст */}
-        <div className="shrink-0 grid grid-cols-[2fr_1fr] gap-2 items-start">
-          <div>
-            <label className="text-[10px] tracking-widest text-zinc-400 block">
-              Classes
-            </label>
-            <input
-              type="text"
-              value={editClass}
-              onChange={(e) => setEditClass(e.target.value)}
-              onBlur={async (e) => {
-                await handleSaveNodeField("class", e.target.value);
-              }}
-              placeholder="flex items-center gap-2..."
-              className="w-full px-2.5 py-1 rounded-lg bg-zinc-800 border border-zinc-600 text-green-300 text-[14px] placeholder-zinc-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/50 transition"
-            />
-          </div>
-
+        <div className="shrink-0  gap-1 flex flex-col mt-2">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <label className="text-[10px] font-mono  tracking-widest text-zinc-400 block">
@@ -234,6 +218,21 @@ export default function ModalNodeProperties({
               rows={3}
               placeholder="Text content..."
               className="w-full px-2.5 py-1.5 rounded-lg bg-zinc-800 border border-zinc-600 text-zinc-100 text-[12px] font-mono placeholder-zinc-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/50 transition resize-none"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] tracking-widest text-zinc-400 block">
+              Classes
+            </label>
+            <input
+              type="text"
+              value={editClass}
+              onChange={(e) => setEditClass(e.target.value)}
+              onBlur={async (e) => {
+                await handleSaveNodeField("class", e.target.value);
+              }}
+              placeholder="flex items-center gap-2..."
+              className="w-full px-2.5 py-1 rounded-lg bg-zinc-800 border border-zinc-600 text-green-300 text-[14px] placeholder-zinc-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/50 transition"
             />
           </div>
         </div>

@@ -14,6 +14,15 @@ export interface AnnotatablePreviewBox {
   h: number;
 }
 
+export interface AnnotatableManualBox {
+  label: string;
+  hint?: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 const MAX_OUTPUT_SIDE = 2000;
 
 const ROLE_COLORS: Record<AnnotatablePreviewNode["role"], string> = {
@@ -22,6 +31,8 @@ const ROLE_COLORS: Record<AnnotatablePreviewNode["role"], string> = {
   image: "#059669",
   svg: "#d97706",
 };
+
+const MANUAL_BOX_COLOR = "#db2777";
 
 function loadHtmlImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -34,8 +45,9 @@ function loadHtmlImage(src: string): Promise<HTMLImageElement | null> {
 
 /**
  * Создаёт Set-of-Mark (SoM) копию превью секции:
- * наносит поверх скриншота полупрозрачные рамки контейнеров (пунктир)
- * и цветные рамки нод с номерами `mark` (1, 2, 3...) для точного Vision-сопоставления.
+ * наносит поверх скриншота полупрозрачные рамки контейнеров (пунктир),
+ * цветные рамки нод с номерами `mark` (1, 2, 3...) и при наличии —
+ * ручные рамки скелета пользователя (`M1`, `M2`, ...) для точного Vision-сопоставления.
  */
 export async function annotateFigmaPreview(params: {
   previewDataUrl?: string;
@@ -43,6 +55,7 @@ export async function annotateFigmaPreview(params: {
   sectionHeight: number;
   nodes: AnnotatablePreviewNode[];
   boxes?: AnnotatablePreviewBox[];
+  manualBoxes?: AnnotatableManualBox[];
 }): Promise<string | undefined> {
   if (typeof window === "undefined" || !params.previewDataUrl) {
     return undefined;
@@ -71,7 +84,7 @@ export async function annotateFigmaPreview(params: {
   const scaleX = canvasW / Math.max(1, params.sectionWidth);
   const scaleY = canvasH / Math.max(1, params.sectionHeight);
 
-  // 1. Пунктирные рамки контейнеров / плашек
+  // 1. Пунктирные рамки контейнеров / плашек из Figma
   if (Array.isArray(params.boxes) && params.boxes.length > 0) {
     ctx.save();
     ctx.strokeStyle = "rgba(100, 116, 139, 0.65)";
@@ -89,7 +102,10 @@ export async function annotateFigmaPreview(params: {
   }
 
   // 2. Цветные рамки нод и контрастные числовые метки
-  const fontSize = Math.max(10, Math.min(13, Math.round(11 * Math.min(scaleX, 1.25))));
+  const fontSize = Math.max(
+    10,
+    Math.min(13, Math.round(11 * Math.min(scaleX, 1.25))),
+  );
   ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
@@ -116,7 +132,6 @@ export async function annotateFigmaPreview(params: {
     let badgeX = Math.max(0, Math.min(canvasW - badgeW, x));
     let badgeY = y - badgeH >= 0 ? y - badgeH : Math.min(canvasH - badgeH, y);
 
-    // Сдвигаем бейдж при наложении с уже нарисованным
     for (let shift = 0; shift < 4; shift++) {
       const overlaps = placedBadges.some(
         (b) =>
@@ -136,6 +151,47 @@ export async function annotateFigmaPreview(params: {
 
     ctx.fillStyle = "#ffffff";
     ctx.fillText(label, badgeX + badgeW / 2, badgeY + badgeH / 2 + 0.5);
+    ctx.restore();
+  }
+
+  // 3. Ручные рамки скелета пользователя (M1, M2...)
+  if (Array.isArray(params.manualBoxes) && params.manualBoxes.length > 0) {
+    const mFontSize = Math.max(11, fontSize + 1);
+    ctx.save();
+    ctx.font = `800 ${mFontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+
+    for (const mb of params.manualBoxes) {
+      if (mb.w <= 4 || mb.h <= 4) continue;
+      const mx = Math.round(mb.x * scaleX);
+      const my = Math.round(mb.y * scaleY);
+      const mw = Math.max(4, Math.round(mb.w * scaleX));
+      const mh = Math.max(4, Math.round(mb.h * scaleY));
+
+      ctx.strokeStyle = MANUAL_BOX_COLOR;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([8, 4]);
+      ctx.strokeRect(mx + 1, my + 1, Math.max(1, mw - 2), Math.max(1, mh - 2));
+
+      ctx.fillStyle = "rgba(219, 39, 119, 0.06)";
+      ctx.fillRect(mx, my, mw, mh);
+
+      const badgeText = mb.hint ? `${mb.label} (${mb.hint})` : mb.label;
+      const textW = ctx.measureText(badgeText).width;
+      const badgeW = Math.ceil(textW + 10);
+      const badgeH = mFontSize + 6;
+      const bx = Math.max(0, Math.min(canvasW - badgeW, mx));
+      const by = Math.max(0, Math.min(canvasH - badgeH, my));
+
+      ctx.setLineDash([]);
+      ctx.fillStyle = MANUAL_BOX_COLOR;
+      ctx.fillRect(bx, by, badgeW, badgeH);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(badgeText, bx + 5, by + badgeH / 2 + 0.5);
+    }
+
     ctx.restore();
   }
 

@@ -53,6 +53,20 @@ export interface AiSlotBinding {
   donorIds: string[];
 }
 
+export interface ManualSkeletonGroup {
+  id: string;
+  parentId: string;
+  label?: string;
+  hintTag?: string;
+  hintDirection?: "auto" | "row" | "column" | "wrap";
+  hintTemplateId?: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  containedNodeIds: string[];
+}
+
 export interface AiLayoutGroup {
   id: string;
   parentId: string;
@@ -79,6 +93,7 @@ export interface GenerateWireframeLayoutParams {
   previewImage?: string;
   annotatedPreviewImage?: string;
   containerBoxes?: RefineContainerBox[];
+  manualSkeleton?: ManualSkeletonGroup[];
   sectionContext?: TracingSectionContext;
   /** Включить поиск соответствий с внутренней библиотекой public/json (по умолчанию true) */
   matchLibrary?: boolean;
@@ -115,6 +130,17 @@ export interface GenerateWireframeLayoutResult {
   error?: string;
 }
 
+const VALID_GROUP_TAGS = new Set<AiLayoutGroup["tag"]>([
+  "section",
+  "div",
+  "ul",
+  "li",
+  "nav",
+  "header",
+  "footer",
+  "button",
+]);
+
 function parseBase64Image(dataUri: string): InlineImagePart | null {
   const commaIdx = dataUri.indexOf(",");
   if (dataUri.startsWith("data:") && commaIdx !== -1) {
@@ -133,6 +159,7 @@ function parseBase64Image(dataUri: string): InlineImagePart | null {
 function buildSystemPrompt(
   allowedTemplates: Set<string>,
   hasAnnotatedImage: boolean,
+  hasManualSkeleton: boolean,
 ): string {
   const hasLibrary = allowedTemplates.size > 0;
   const examples: string[] = [];
@@ -154,9 +181,6 @@ function buildSystemPrompt(
   if (allowedTemplates.has("sections/accordion")) {
     examples.push('an FAQ accordion "sections/accordion"');
   }
-  if (allowedTemplates.has("sections/tabs")) {
-    examples.push('horizontal tabs "sections/tabs"');
-  }
   if (allowedTemplates.has("features/row-img-left")) {
     examples.push('an image-left + content-right row "features/row-img-left"');
   }
@@ -166,6 +190,12 @@ function buildSystemPrompt(
   if (allowedTemplates.has("inputs/search-small")) {
     examples.push('a compact search trigger "inputs/search-small"');
   }
+  if (allowedTemplates.has("inputs/range-wrap-js")) {
+    examples.push('a range slider with track, thumb, and value "inputs/range-wrap-js"');
+  }
+  if (allowedTemplates.has("buttons/button")) {
+    examples.push('a CTA or icon button "buttons/button" / "buttons/button-primary" / "buttons/button-teal" / "buttons/button-grey" / "buttons/button-svg-l"');
+  }
   const examplesNote =
     examples.length > 0 ? ` (e.g. ${examples.join(", ")})` : "";
 
@@ -173,12 +203,12 @@ function buildSystemPrompt(
     ? `\n   - For "cards/cards-grid": look for 2+ repeating composite cards (each card has 2+ distinct parts such as image/icon + title + description, or title + description + button, with matching typography/sizes/boxes). Do NOT include section headings above the grid inside the cards-grid group.`
     : "";
 
-  const tabsRule = allowedTemplates.has("sections/tabs")
-    ? `\n   - For "sections/tabs": look for a horizontal row of 2-6 tab buttons at the top (text-only or icon+text, with one button visually active/highlighted by fill, border, underline, accent color, or bold font in styleSummary) immediately above ONE visible active tab content panel. Exclude any section heading/subtitle above the tab bar from the tabs group (keep it in the parent section). Inside the active tab panel below the buttons, preserve rich inner structure: if it contains a nested pattern (e.g. "cards/cards-grid", "features/row-img-left", or a slider) or multi-column/row blocks, keep those as child groups with parentId set to the "sections/tabs" group ID; put the tab button nodes (and any simple pane nodes) directly in the "sections/tabs" group.`
+  const rowImgLeftRule = allowedTemplates.has("features/row-img-left")
+    ? `\n   - For "features/row-img-left": look for ANY horizontal two-column split block (standalone, inside a section below a header/title, or in a footer) with ONE image/illustration/logo on the LEFT and ANY right-hand content area on the RIGHT at the same horizontal level — whether single nodes stacked vertically, multiple blocks/sections, 2 columns, 3 columns, a 2D tile/card grid, or link columns + icons. Put the left image node ID directly into "childDonorIds" of ONE "div" group with "libraryTemplateId": "features/row-img-left", "libraryConfidence": "high" (do NOT wrap that single left image in an extra child group), and keep any complex right-side structures (2-col, 3-col, tiles, stacked blocks, nested patterns like "cards/cards-grid", "features/ul-li-ul", "features/soc", "features/menu-horisontal", or inner rows) as child groups with "parentId" pointing to the "features/row-img-left" group ID. If a section has a heading ABOVE the split, keep the heading outside in the parent "section" group. If multiple such rows are stacked vertically, create a separate "features/row-img-left" group for EACH row. Do NOT use when the image is on the right or above the text.`
     : "";
 
-  const rowImgLeftRule = allowedTemplates.has("features/row-img-left")
-    ? `\n   - For "features/row-img-left": look for a horizontal two-column block (standalone, in a footer, stacked in a list, or inside an open tab panel) with ONE image or large visual/logo on the LEFT and a right-hand content column on the RIGHT (which can hold heading/paragraphs/meta/CTA OR nested groups like link columns, social icons, and bottom texts). Put the left image node (and any direct flat right-side nodes) into ONE "div" group with "libraryTemplateId": "features/row-img-left", "libraryConfidence": "high", and keep any nested patterns on the right (like "features/ul-li-ul", "features/soc", "features/menu-horisontal", or inner rows) as child groups with "parentId" pointing to the "features/row-img-left" group ID. If multiple such rows are stacked vertically, create a separate "features/row-img-left" group for EACH row. Do NOT use this when the image is on the right or on top of the text.`
+  const rangeSliderRule = allowedTemplates.has("inputs/range-wrap-js")
+    ? `\n   - For "inputs/range-wrap-js": look for ANY range slider control — it ALWAYS consists of a horizontal track line (1 bar or 2 overlapping track+fill bars) + a thumb/runner element sitting directly ON that line (the thumb can be ANY shape: circle, square, rounded rectangle, pill, vertical tick, or SVG), PLUS a nearby value indicator (number, currency, percentage, or unit positioned above, below, or beside the line; optionally with a field label). Group the track line(s), the thumb/runner, AND the nearby value indicator together into ONE "div" group with "libraryTemplateId": "inputs/range-wrap-js", "libraryConfidence": "high" — never split the value indicator or thumb into an unrelated sibling group.`
     : "";
 
   const searchFLibHint = allowedTemplates.has("inputs/search-f")
@@ -188,22 +218,47 @@ function buildSystemPrompt(
     ? ` Also set "libraryTemplateId": "inputs/search-small", "libraryConfidence": "high".`
     : "";
 
+  const buttonTemplatesRule =
+    allowedTemplates.has("buttons/button") ||
+    allowedTemplates.has("buttons/button-primary") ||
+    allowedTemplates.has("buttons/button-teal") ||
+    allowedTemplates.has("buttons/button-grey") ||
+    allowedTemplates.has("buttons/button-anker") ||
+    allowedTemplates.has("buttons/button-svg-l") ||
+    allowedTemplates.has("buttons/button-svg-r")
+      ? ` Also match each standalone button (not inside a header nav bar) to the closest template in LIBRARY_CANDIDATES: "buttons/button-primary" (accent fill + left icon badge), "buttons/button-teal" (transparent outline with colored border/text), "buttons/button-grey" (light/white/grey rounded or pill button), "buttons/button-anker" (anchor scroll button), "buttons/button-svg-l" / "buttons/button-svg-r" (compact icon-only button with no text), or "buttons/button" (standard CTA button).`
+      : "";
+
   const visionNote = hasAnnotatedImage
-    ? `Two screenshots of the section are provided:
+    ? hasManualSkeleton
+      ? `Two screenshots of the section are provided:
+- Image 1 (clean): shows true colors, backgrounds, borders, active tab highlights, and typography contrast.
+- Image 2 (Set-of-Mark + Manual Skeleton): shows colored bounding boxes with numeric "mark" badges matching each node's "mark" field, PLUS bright labeled manual skeleton boxes ("M1", "M2", ...) drawn by the user.`
+      : `Two screenshots of the section are provided:
 - Image 1 (clean): shows true colors, backgrounds, borders, active tab highlights, and typography contrast.
 - Image 2 (Set-of-Mark): shows colored bounding boxes and exact numeric "mark" badges matching each node's "mark" field in JSON. Always use "mark", "styleSummary", "parentFrameId", "svgKind", and CONTAINER_BOXES together for sharp, unambiguous grouping.`
     : `Inspect the attached screenshot together with each node's "styleSummary", "parentFrameId", "svgKind", coordinates, and CONTAINER_BOXES.`;
 
+  const manualSkeletonRule = hasManualSkeleton
+    ? `\n9. MANUAL_SKELETON Verification Mode (USER HAND-DRAWN SKELETON IS PROVIDED):
+   - The user drew coarse wrapper boxes ("M1", "M2", ...) over the screenshot to define the high-level layout skeleton.
+   - Keep the user's manual group IDs ("M1", "M2", ...) and parent-child hierarchy ("parentId") as the structural backbone.
+   - Respect "hintTag" and "hintDirection" when provided (unless "auto"). When "auto", choose the most accurate semantic tag ("section", "div", "ul", "li", "button", "header", "footer", "nav") and direction ("row", "column", "wrap").
+   - Boundary cleanup: "containedNodeIds" shows which Figma nodes fell inside each rough box. Verify against the screenshot: if a rough box slightly clipped or accidentally caught a neighboring unrelated element, move that node to the proper parent/sibling group; ensure every input node ID is assigned to exactly one group.
+   - Sub-grouping: if a large manual box contains distinct inner rows, columns, or nested patterns inside it, create child groups (e.g. "M1_sub1") with "parentId" pointing to that manual box ID.
+   - Template matching: for EVERY manual box (and any sub-group), evaluate ALL candidates in LIBRARY_CANDIDATES and assign the matching "libraryTemplateId" whenever visual appearance and structure genuinely match (otherwise "none").\n`
+    : "";
+
   const rule8 = hasLibrary
     ? `8. Internal Library Matching ("libraryTemplateId", "libraryConfidence") & Disambiguation:
-   - Compare BOTH screenshots + "styleSummary" + "parentFrameId" + CONTAINER_BOXES against LIBRARY_CANDIDATES.
-   - Set "libraryTemplateId" on the exact container group${examplesNote} ONLY when visual appearance, geometry, and expected parts genuinely match.${cardsGridRule}${tabsRule}${rowImgLeftRule}
+   - Compare BOTH screenshots + "styleSummary" + "parentFrameId" + CONTAINER_BOXES against ALL entries in LIBRARY_CANDIDATES.
+   - Set "libraryTemplateId" on the exact container group${examplesNote} ONLY when visual appearance, geometry, and expected parts genuinely match.${cardsGridRule}${rowImgLeftRule}${rangeSliderRule}
    - DISAMBIGUATION RULES (never confuse these):
-     * "sections/tabs" vs "features/header-menu" / "features/menu-horisontal": "tabs" ALWAYS sits directly above a visible content panel and has 1 active/highlighted tab button; menus have NO content panel beneath them.
      * "features/ul-li-ul" vs "features/menu-horisontal": "ul-li-ul" has 2+ side-by-side columns each with a heading + vertical links underneath; "menu-horisontal" is ONE horizontal row of links on the same Y line.
-     * "cards/cards-grid" vs "features/ul-li-ul" / "sections/tabs" / "features/row-img-left": "cards-grid" has 2+ repeating composite cards of similar size; do NOT classify plain link columns, tab bars, or a single image-left split row as cards-grid.
+     * "cards/cards-grid" vs "features/ul-li-ul" / "features/row-img-left": "cards-grid" has 2+ repeating composite cards of similar size; do NOT classify plain link columns or a split block with an image on the left as cards-grid (unless the cards-grid is nested INSIDE the right side of row-img-left).
      * "inputs/search-f" vs "inputs/search-small": "search-f" MUST have an elongated input box (w >= 90px in CONTAINER_BOXES) or placeholder text; bare magnifying glass icon with no input box is "search-small".
      * "sections/accordion" vs menus/lists: "accordion" has 2+ vertically stacked rows with small chevron/plus SVG icons ("svgKind": "chevron") on the right side.
+     * "inputs/range-wrap-js" vs plain dividers: "range-wrap-js" ALWAYS has BOTH a horizontal track line AND a thumb/runner element sitting on that line (any shape: circle, square, rounded box, pill), usually with a value indicator nearby (above, below, or beside).
    - Set "libraryConfidence" to "high" or "medium", and write a concise 1-sentence "reason" explaining WHY this group got its layout/template.
    - If no template fits cleanly, set "libraryTemplateId": "none", "libraryConfidence": "none" — NEVER force a template onto arbitrary or standalone blocks.`
     : `8. Internal Library Matching ("libraryTemplateId", "libraryConfidence"):
@@ -215,7 +270,7 @@ Your job is to group flat Figma elements (with 1x screen coordinates x, y, w, h,
 ${visionNote}
 
 RULES:
-1. Output a FLAT array "groups" representing containers using "id" (e.g. "g1", "g2") and "parentId" ("" for root).
+1. Output a FLAT array "groups" representing containers using "id" (e.g. ${hasManualSkeleton ? '"M1", "M2", "g_root"' : '"g1", "g2"'}) and "parentId" ("" for root).
 2. Place EVERY input node ID into "childDonorIds" of EXACTLY ONE group. Never invent new donor IDs, never duplicate an ID across groups, and never omit any input node ID.
 3. Pay attention to "parentFrameId" and "CONTAINER_BOXES": nodes sharing the same "parentFrameId" or enclosed inside the same visual container box usually belong together in the same card, button, tab, or column.
 4. Semantic Lists (<ul> / <li>):
@@ -228,12 +283,15 @@ RULES:
    - CRITICAL: Whenever elements sit side-by-side horizontally (e.g. left image/logo + right content, left column + right column, top/bottom rows), reflect the exact 2D layout using nested "row" and "column" groups so side-by-side blocks NEVER collapse into a single vertical stack!
    - Do not create redundant empty wrapper groups that contain nothing and have no child groups.
 6. Keep ordering natural (top-to-bottom, left-to-right).
-7. Buttons (<button>):
-   - When a short label (or icon + text) sits inside a colored/bordered box in CONTAINER_BOXES that differs from the section background, group them into a container with tag "button" and direction "row".
+7. Buttons (<button>) & Button Navigation (<nav>) — NEVER NEST A BUTTON INSIDE ANOTHER BUTTON:
+   - ANY area bounded by a border ("b:" in styleSummary or CONTAINER_BOXES) OR a drop shadow ("sh:" in styleSummary or CONTAINER_BOXES) OR a distinct background fill that encloses short text (1-5 words, <= 48 chars) with inner padding between the text and the border/shadow box MUST be recognized as ONE leaf group with tag "button" and direction "row" — NEVER leave such a bordered/shadowed short-text box as a plain <div> + <p>!${buttonTemplatesRule}
+   - NEVER create a child "button" group inside a parent "button" group.
+   - ADJACENT BUTTONS FORMING NAVIGATION (<nav>): When 2 or more such buttons sit side-by-side or adjacent/tightly grouped together (forming a navigation bar, filter bar, switch bar, or button group), wrap those buttons in ONE parent container with tag "nav" (and direction "row" or "column"), where each button is a separate child <button> group!
+   - Do NOT classify plain unbordered/unshadowed header nav links or multi-part content cards as "buttons/*".
    Search Inputs ("search-f" vs "search-small"):
    - "search-f": search icon paired with an elongated input box in CONTAINER_BOXES and/or placeholder text -> componentPreset "search-f"${searchFLibHint}.
    - "search-small": standalone search icon with NO input box -> componentPreset "search-small"${searchSmallLibHint}.
-${rule8}
+${rule8}${manualSkeletonRule}
 `;
 }
 
@@ -270,7 +328,7 @@ SECTION CONTEXT: HEADER (Website Top Navigation Bar — 1, 2, or 3 Tiers)
     const hints: string[] = [];
     if (allowedTemplates.has("features/row-img-left")) {
       hints.push(
-        `"features/row-img-left" if the footer has an image/logo on the left and a content column on the right (keep nested groups like link columns or social icons as children with parentId pointing to the row-img-left group)`,
+        `"features/row-img-left" if the footer has an image/logo on the left and a content area (columns, tiles, links, social icons, etc.) on the right (keep nested groups like link columns or social icons as children with parentId pointing to the row-img-left group)`,
       );
     }
     if (allowedTemplates.has("features/ul-li-ul")) {
@@ -303,8 +361,8 @@ A footer can have ANY layout — two-column split, asymmetric brand+menus, multi
   }
 
   const staticAddons: Partial<Record<TracingSectionContext, string>> = {
-    faq: `SECTION CONTEXT: FAQ / ACCORDION / TABS. Look closely for vertical collapsible rows with chevron/plus icons on the right ("sections/accordion", "sections/tab-uno") or horizontal/vertical tab switches ("sections/tabs", "sections/tabs-horisontal").`,
-    form: `SECTION CONTEXT: FORM / INPUTS. Identify the outer form ("forms/contact-form", "forms/form-request", "forms/shild") AND nested controls ("inputs/input-field", "inputs/f-check", "inputs/fieldset-radio", "sections/custom-select").`,
+    faq: `SECTION CONTEXT: FAQ / ACCORDION. Look closely for vertical collapsible rows with chevron/plus icons on the right ("sections/accordion", "sections/tab-uno").`,
+    form: `SECTION CONTEXT: FORM / INPUTS. Identify the outer form ("forms/contact-form", "forms/form-request", "forms/shild") AND nested controls ("inputs/input-field", "inputs/input-underline", "inputs/textarea", "inputs/textarea-field", "inputs/range-wrap-js", "inputs/f-check", "inputs/fieldset-radio", "sections/custom-select").`,
     slider: `SECTION CONTEXT: SLIDER / CAROUSEL. Look at the visual preview for arrows, dots, horizontal card strips ("sliders/carousel", "sliders/swiper-center-scale"), main photo + thumbnails ("sliders/double-slider"), or hero banner slides ("sliders/bunner-slider").`,
     gallery: `SECTION CONTEXT: GALLERY / GRID. Look for category filter pills/buttons above cards ("galleryes/gallery", "galleryes/gallery-popup") or a Load More button below cards ("cards/cards-more").`,
   };
@@ -316,9 +374,12 @@ function sanitizeAndReconcileGroups(
   rawGroups: AiLayoutGroup[],
   inputNodes: AiLayoutInputNode[],
   allowedTemplates: Set<string>,
+  manualSkeleton?: ManualSkeletonGroup[],
+  containerBoxes?: RefineContainerBox[],
 ): AiLayoutGroup[] {
   const validInputIds = new Set(inputNodes.map((n) => n.id));
   const seenDonors = new Set<string>();
+  const manualById = new Map((manualSkeleton || []).map((m) => [m.id, m]));
 
   const cleaned = rawGroups.map((g) => {
     const uniqueDonors: string[] = [];
@@ -329,6 +390,7 @@ function sanitizeAndReconcileGroups(
       }
     }
 
+    const manualHint = manualById.get(g.id);
     const rawTpl = (g.libraryTemplateId || "none").trim();
     const isValidTpl = rawTpl !== "none" && allowedTemplates.has(rawTpl);
     const confidence = isValidTpl
@@ -346,14 +408,155 @@ function sanitizeAndReconcileGroups(
           .filter((sb) => sb.donorIds.length > 0)
       : [];
 
+    const nextDirection =
+      manualHint?.hintDirection && manualHint.hintDirection !== "auto"
+        ? manualHint.hintDirection
+        : g.direction;
+
+    const nextTag =
+      manualHint?.hintTag &&
+      manualHint.hintTag !== "auto" &&
+      VALID_GROUP_TAGS.has(manualHint.hintTag as AiLayoutGroup["tag"])
+        ? (manualHint.hintTag as AiLayoutGroup["tag"])
+        : g.tag;
+
     return {
       ...g,
+      tag: nextTag,
+      direction: nextDirection,
       libraryTemplateId: isValidTpl ? rawTpl : "none",
       libraryConfidence: confidence as "high" | "medium" | "none",
       slotBindings,
       childDonorIds: uniqueDonors,
     };
   });
+
+  const groupById = new Map(cleaned.map((g) => [g.id, g]));
+  const hasButtonAncestor = (group: AiLayoutGroup): boolean => {
+    let curPid = group.parentId;
+    const visited = new Set<string>([group.id]);
+    while (curPid && !visited.has(curPid)) {
+      visited.add(curPid);
+      const parent = groupById.get(curPid);
+      if (!parent) break;
+      if (
+        parent.tag === "button" ||
+        (parent.libraryTemplateId || "").startsWith("buttons/")
+      ) {
+        return true;
+      }
+      curPid = parent.parentId;
+    }
+    return false;
+  };
+
+  for (const g of cleaned) {
+    if (
+      (g.tag === "button" || (g.libraryTemplateId || "").startsWith("buttons/")) &&
+      hasButtonAncestor(g)
+    ) {
+      g.tag = "div";
+      if ((g.libraryTemplateId || "").startsWith("buttons/")) {
+        g.libraryTemplateId = "none";
+        g.libraryConfidence = "none";
+        g.slotBindings = [];
+      }
+    }
+  }
+
+  // Продвигаем одиночный короткий текст внутри рамки/тени (border / box-shadow) с отступами в <button>
+  const nodeMap = new Map(inputNodes.map((n) => [n.id, n]));
+  const childCountById = new Map<string, number>();
+  for (const g of cleaned) {
+    if (g.parentId) {
+      childCountById.set(g.parentId, (childCountById.get(g.parentId) ?? 0) + 1);
+    }
+  }
+  const hasBoundedButtonStyle = (summary?: string) =>
+    Boolean(summary && /(?:^|\s)(?:b:|sh:|bg:)/i.test(summary));
+
+  for (const g of cleaned) {
+    if (
+      g.tag !== "div" ||
+      (g.libraryTemplateId && g.libraryTemplateId !== "none") ||
+      (childCountById.get(g.id) ?? 0) > 0 ||
+      hasButtonAncestor(g)
+    ) {
+      continue;
+    }
+
+    const leafNodes = g.childDonorIds
+      .map((id) => nodeMap.get(id))
+      .filter((n): n is AiLayoutInputNode => Boolean(n));
+    const textLeaves = leafNodes.filter(
+      (n) => (n.role === "text" || n.role === "action") && (n.text || "").trim(),
+    );
+    const otherLeaves = leafNodes.filter((n) => !textLeaves.includes(n));
+    const onlySmallIcons = otherLeaves.every(
+      (n) => n.role === "svg" || (n.role === "image" && n.w <= 48 && n.h <= 48),
+    );
+
+    if (
+      textLeaves.length === 1 &&
+      onlySmallIcons &&
+      otherLeaves.length <= 1 &&
+      (textLeaves[0].text || "").trim().length <= 44
+    ) {
+      const t = textLeaves[0];
+      const enclosingBox = (containerBoxes || []).find(
+        (b) =>
+          b.w >= 32 &&
+          b.w <= 360 &&
+          b.h >= 24 &&
+          b.h <= 76 &&
+          t.x >= b.x - 4 &&
+          t.y >= b.y - 4 &&
+          t.x + t.w <= b.x + b.w + 4 &&
+          t.y + t.h <= b.y + b.h + 4 &&
+          (b.w - t.w >= 8 || b.h - t.h >= 6) &&
+          hasBoundedButtonStyle(b.styleSummary),
+      );
+
+      if (
+        enclosingBox ||
+        t.tag === "button" ||
+        /(?:^|\s)box\([^)]*(?:b:|sh:)/i.test(t.styleSummary || "") ||
+        /(?:^|\s)(?:b:|sh:)/i.test(t.styleSummary || "")
+      ) {
+        g.tag = "button";
+        g.direction = "row";
+      }
+    }
+  }
+
+  // Если контейнер содержит >= 2 смежных кнопок (и нет постороннего контента) — это <nav>
+  const childrenMap = new Map<string, AiLayoutGroup[]>();
+  for (const g of cleaned) {
+    if (!g.parentId) continue;
+    const arr = childrenMap.get(g.parentId) || [];
+    arr.push(g);
+    childrenMap.set(g.parentId, arr);
+  }
+  for (const g of cleaned) {
+    if (
+      (g.tag !== "div" && g.tag !== "ul") ||
+      (g.libraryTemplateId && g.libraryTemplateId !== "none") ||
+      g.childDonorIds.length > 0
+    ) {
+      continue;
+    }
+    const children = childrenMap.get(g.id) || [];
+    if (
+      children.length >= 2 &&
+      children.every(
+        (ch) =>
+          ch.tag === "button" ||
+          (ch.libraryTemplateId || "").startsWith("buttons/"),
+      )
+    ) {
+      g.tag = "nav";
+    }
+  }
 
   const missingIds = inputNodes
     .map((n) => n.id)
@@ -365,6 +568,118 @@ function sanitizeAndReconcileGroups(
   }
 
   return cleaned;
+}
+
+function inferDirectionFromNodes(
+  nodes: AiLayoutInputNode[],
+  hintDirection?: ManualSkeletonGroup["hintDirection"],
+): AiLayoutGroup["direction"] {
+  if (hintDirection && hintDirection !== "auto") return hintDirection;
+  if (nodes.length < 2) return "column";
+
+  const sortedByY = [...nodes].sort((a, b) => a.y - b.y || a.x - b.x);
+  const bands: AiLayoutInputNode[][] = [];
+  for (const n of sortedByY) {
+    const nBottom = n.y + Math.max(1, n.h);
+    const match = bands.find((b) => {
+      const bTop = Math.min(...b.map((x) => x.y));
+      const bBot = Math.max(...b.map((x) => x.y + Math.max(1, x.h)));
+      return Math.min(bBot, nBottom) - Math.max(bTop, n.y) > 2;
+    });
+    if (match) match.push(n);
+    else bands.push([n]);
+  }
+
+  if (bands.length === 1 && nodes.length >= 2) return "row";
+  if (bands.length >= 2 && bands.some((b) => b.length >= 2)) return "wrap";
+  return "column";
+}
+
+function buildManualSkeletonFallbackGroups(
+  nodes: AiLayoutInputNode[],
+  manualSkeleton: ManualSkeletonGroup[],
+  sectionContext: TracingSectionContext,
+): AiLayoutGroup[] {
+  const rootTag: AiLayoutGroup["tag"] =
+    sectionContext === "header"
+      ? "header"
+      : sectionContext === "footer"
+        ? "footer"
+        : "section";
+
+  const nodeById = new Map(nodes.map((n) => [n.id, n]));
+  const hasExplicitRoot = manualSkeleton.some((m) => !m.parentId);
+  const seenNodes = new Set<string>();
+
+  const groups: AiLayoutGroup[] = [];
+
+  if (!hasExplicitRoot) {
+    groups.push({
+      id: "g_root",
+      parentId: "",
+      tag: rootTag,
+      direction: "column",
+      listPreset: "none",
+      componentPreset: "none",
+      libraryTemplateId: "none",
+      libraryConfidence: "none",
+      reason: "Root container created around manual skeleton (fallback)",
+      slotBindings: [],
+      activeDonorId: "",
+      childDonorIds: [],
+    });
+  }
+
+  const orderedManual = [...manualSkeleton].sort((a, b) => {
+    if (Math.abs(a.y - b.y) > 10) return a.y - b.y;
+    return a.x - b.x;
+  });
+
+  for (const box of orderedManual) {
+    const validIds: string[] = [];
+    for (const nid of box.containedNodeIds) {
+      if (nodeById.has(nid) && !seenNodes.has(nid)) {
+        seenNodes.add(nid);
+        validIds.push(nid);
+      }
+    }
+
+    const boxNodes = validIds
+      .map((id) => nodeById.get(id))
+      .filter((n): n is AiLayoutInputNode => Boolean(n));
+
+    const resolvedTag: AiLayoutGroup["tag"] =
+      box.hintTag &&
+      box.hintTag !== "auto" &&
+      VALID_GROUP_TAGS.has(box.hintTag as AiLayoutGroup["tag"])
+        ? (box.hintTag as AiLayoutGroup["tag"])
+        : !box.parentId && hasExplicitRoot
+          ? rootTag
+          : "div";
+
+    groups.push({
+      id: box.id,
+      parentId: box.parentId || (hasExplicitRoot ? "" : "g_root"),
+      tag: resolvedTag,
+      direction: inferDirectionFromNodes(boxNodes, box.hintDirection),
+      listPreset: "none",
+      componentPreset: "none",
+      libraryTemplateId: "none",
+      libraryConfidence: "none",
+      reason: "Manual skeleton group (geometric fallback)",
+      slotBindings: [],
+      activeDonorId: "",
+      childDonorIds: validIds,
+    });
+  }
+
+  const remainingNodes = nodes.filter((n) => !seenNodes.has(n.id));
+  if (remainingNodes.length > 0 && groups.length > 0) {
+    const root = groups.find((g) => !g.parentId) || groups[0];
+    root.childDonorIds.push(...remainingNodes.map((n) => n.id));
+  }
+
+  return groups;
 }
 
 function buildGeometricFallbackGroups(
@@ -457,13 +772,16 @@ export async function generateWireframeLayoutAction(
   }
 
   const sectionContext: TracingSectionContext = params.sectionContext || "auto";
+  const manualSkeleton =
+    Array.isArray(params.manualSkeleton) && params.manualSkeleton.length > 0
+      ? params.manualSkeleton
+      : undefined;
+
   const hasExplicitSelection = Array.isArray(params.allowedTemplateIds);
   const explicitTemplates = hasExplicitSelection
     ? Array.from(
         new Set(
-          params.allowedTemplateIds!
-            .map((id) => id.trim())
-            .filter(Boolean),
+          params.allowedTemplateIds!.map((id) => id.trim()).filter(Boolean),
         ),
       )
     : undefined;
@@ -485,7 +803,7 @@ export async function generateWireframeLayoutAction(
     ? await selectCandidateLibraryPatterns(
         params.nodes,
         sectionContext,
-        24,
+        48,
         hasExplicitSelection
           ? explicitTemplates
           : coreOnly
@@ -517,6 +835,7 @@ export async function generateWireframeLayoutAction(
     const systemPrompt = buildSystemPrompt(
       allowedTemplates,
       Boolean(annotatedImagePart),
+      Boolean(manualSkeleton),
     );
     const contextAddon = buildContextAddon(sectionContext, allowedTemplates);
     const libraryPromptBlock =
@@ -533,18 +852,22 @@ export async function generateWireframeLayoutAction(
         ? `\nCONTAINER_BOXES (background shapes, borders, input rectangles, card frames — dashed gray in Set-of-Mark):\n${JSON.stringify(params.containerBoxes.slice(0, 40))}\n`
         : "";
 
+    const manualSkeletonBlock = manualSkeleton
+      ? `\nMANUAL_SKELETON (user hand-drawn wrapper boxes — keep their hierarchy, match against ALL LIBRARY_CANDIDATES where appropriate, and refine boundaries if needed):\n${JSON.stringify(manualSkeleton)}\n`
+      : "";
+
     const userPrompt = `
 Section context: ${sectionContext}.
 Viewport/container width: ${params.containerWidth || 1440}px.
 Total nodes: ${params.nodes.length}.${
       cleanImagePart
         ? annotatedImagePart
-          ? `\nAttached above: (1) clean section screenshot and (2) Set-of-Mark annotated screenshot with numbered boxes matching each node's "mark" field.`
+          ? `\nAttached above: (1) clean section screenshot and (2) Set-of-Mark annotated screenshot with numbered boxes matching each node's "mark" field${manualSkeleton ? ' plus labeled manual skeleton boxes ("M1", "M2", ...)' : ""}.`
           : `\nAttached above: visual preview screenshot of the section.`
         : ""
     }
-${boxesBlock}
-Analyze these Figma nodes and group them into semantic layout containers:
+${boxesBlock}${manualSkeletonBlock}
+Analyze these Figma nodes and ${manualSkeleton ? "verify/refine the manual skeleton into" : "group them into"} semantic layout containers:
 
 ${JSON.stringify(params.nodes)}
 `;
@@ -575,7 +898,7 @@ ${JSON.stringify(params.nodes)}
                 properties: {
                   id: {
                     type: "STRING",
-                    description: "Unique group ID like g1, g2, g3",
+                    description: "Unique group ID like M1, M2, g1, g2",
                   },
                   parentId: {
                     type: "STRING",
@@ -678,16 +1001,24 @@ ${JSON.stringify(params.nodes)}
         parsed.groups,
         params.nodes,
         allowedTemplates,
+        manualSkeleton,
+        params.containerBoxes,
       );
 
       const nodesById = new Map(params.nodes.map((n) => [n.id, n]));
       const childrenByParent = new Map<string, AiLayoutGroup[]>();
-      for (const g of groups) {
-        const pid = g.parentId || "";
-        const list = childrenByParent.get(pid) || [];
-        list.push(g);
-        childrenByParent.set(pid, list);
-      }
+
+      const rebuildChildrenIndex = () => {
+        childrenByParent.clear();
+        for (const g of groups) {
+          const pid = g.parentId || "";
+          const list = childrenByParent.get(pid) || [];
+          list.push(g);
+          childrenByParent.set(pid, list);
+        }
+      };
+
+      rebuildChildrenIndex();
 
       const collectSubtreeIds = (group: AiLayoutGroup): string[] => {
         const ids = [...(group.childDonorIds || [])];
@@ -696,6 +1027,171 @@ ${JSON.stringify(params.nodes)}
         }
         return Array.from(new Set(ids));
       };
+
+      const isLeftVisualNode = (n: AiLayoutInputNode) =>
+        (n.role === "image" && n.w >= 28 && n.h >= 28) ||
+        (n.role === "svg" && n.w >= 36 && n.h >= 36);
+
+      const hoistLeftVisualIntoRowImgLeft = (rowGroup: AiLayoutGroup) => {
+        const directNodes = (rowGroup.childDonorIds || [])
+          .map((id) => nodesById.get(id))
+          .filter((n): n is AiLayoutInputNode => Boolean(n));
+        if (directNodes.some(isLeftVisualNode)) return;
+
+        const subGroups = childrenByParent.get(rowGroup.id) || [];
+        const singleVisualWrapper = subGroups
+          .map((sg) => {
+            const subNodes = collectSubtreeIds(sg)
+              .map((id) => nodesById.get(id))
+              .filter((n): n is AiLayoutInputNode => Boolean(n));
+            if (
+              subNodes.length === 1 &&
+              isLeftVisualNode(subNodes[0]) &&
+              (childrenByParent.get(sg.id) || []).length === 0
+            ) {
+              return { sg, vis: subNodes[0] };
+            }
+            return null;
+          })
+          .filter(
+            (x): x is { sg: AiLayoutGroup; vis: AiLayoutInputNode } =>
+              x !== null,
+          )
+          .sort((a, b) => a.vis.x - b.vis.x)[0];
+
+        if (singleVisualWrapper) {
+          rowGroup.childDonorIds = Array.from(
+            new Set([
+              singleVisualWrapper.vis.id,
+              ...(rowGroup.childDonorIds || []),
+            ]),
+          );
+          const rmIdx = groups.findIndex(
+            (g) => g.id === singleVisualWrapper.sg.id,
+          );
+          if (rmIdx !== -1) groups.splice(rmIdx, 1);
+          rebuildChildrenIndex();
+        }
+      };
+
+      if (
+        allowedTemplates.has("features/row-img-left") &&
+        sectionContext !== "header"
+      ) {
+        const groupById = new Map(groups.map((g) => [g.id, g]));
+        const hasProtectedAncestor = (g: AiLayoutGroup): boolean => {
+          let curPid = g.parentId;
+          while (curPid) {
+            const p = groupById.get(curPid);
+            if (!p) break;
+            if (
+              p.libraryTemplateId === "features/row-img-left" ||
+              p.libraryTemplateId === "cards/cards-grid"
+            ) {
+              return true;
+            }
+            curPid = p.parentId;
+          }
+          return false;
+        };
+
+        for (const g of [...groups]) {
+          if (
+            (g.libraryTemplateId && g.libraryTemplateId !== "none") ||
+            g.direction !== "row" ||
+            (g.tag !== "div" && g.tag !== "section" && g.tag !== "footer") ||
+            hasProtectedAncestor(g)
+          ) {
+            continue;
+          }
+
+          const subGroups = childrenByParent.get(g.id) || [];
+          const directNodes = (g.childDonorIds || [])
+            .map((id) => nodesById.get(id))
+            .filter((n): n is AiLayoutInputNode => Boolean(n));
+
+          let leftVis: AiLayoutInputNode | null = null;
+          let leftWrapperId: string | null = null;
+
+          const directVisuals = directNodes
+            .filter(isLeftVisualNode)
+            .sort((a, b) => a.x - b.x);
+          if (directVisuals.length > 0) {
+            leftVis = directVisuals[0];
+          } else {
+            const wrapperCandidate = subGroups
+              .map((sg) => {
+                const subNodes = collectSubtreeIds(sg)
+                  .map((id) => nodesById.get(id))
+                  .filter((n): n is AiLayoutInputNode => Boolean(n));
+                if (
+                  subNodes.length === 1 &&
+                  isLeftVisualNode(subNodes[0]) &&
+                  (childrenByParent.get(sg.id) || []).length === 0
+                ) {
+                  return { sg, vis: subNodes[0] };
+                }
+                return null;
+              })
+              .filter(
+                (x): x is { sg: AiLayoutGroup; vis: AiLayoutInputNode } =>
+                  x !== null,
+              )
+              .sort((a, b) => a.vis.x - b.vis.x)[0];
+            if (wrapperCandidate) {
+              leftVis = wrapperCandidate.vis;
+              leftWrapperId = wrapperCandidate.sg.id;
+            }
+          }
+
+          if (!leftVis) continue;
+
+          const allIdsInRow = collectSubtreeIds(g);
+          const rightNodes = allIdsInRow
+            .filter((id) => id !== leftVis!.id)
+            .map((id) => nodesById.get(id))
+            .filter((n): n is AiLayoutInputNode => Boolean(n));
+
+          if (rightNodes.length === 0) continue;
+
+          const hasTextRight = rightNodes.some(
+            (n) =>
+              (n.role === "text" || n.role === "action") &&
+              Boolean((n.text || "").trim()),
+          );
+          if (!hasTextRight) continue;
+
+          const rightMinX = Math.min(...rightNodes.map((n) => n.x));
+          const rightMinY = Math.min(...rightNodes.map((n) => n.y));
+          const rightMaxY = Math.max(...rightNodes.map((n) => n.y + n.h));
+          const spanOverlap =
+            Math.min(leftVis.y + leftVis.h + 48, rightMaxY) -
+            Math.max(leftVis.y - 48, rightMinY);
+
+          if (rightMinX >= leftVis.x + leftVis.w * 0.6 && spanOverlap > 0) {
+            g.libraryTemplateId = "features/row-img-left";
+            g.libraryConfidence = "medium";
+            g.reason =
+              "Left visual with right-side content on the same horizontal level";
+            if (leftWrapperId) {
+              g.childDonorIds = Array.from(
+                new Set([leftVis.id, ...(g.childDonorIds || [])]),
+              );
+              const rmIdx = groups.findIndex(
+                (item) => item.id === leftWrapperId,
+              );
+              if (rmIdx !== -1) groups.splice(rmIdx, 1);
+              rebuildChildrenIndex();
+            }
+          }
+        }
+      }
+
+      for (const g of groups) {
+        if (g.libraryTemplateId === "features/row-img-left") {
+          hoistLeftVisualIntoRowImgLeft(g);
+        }
+      }
 
       const stage1aMatched: WireframeLayoutDebugTrace["stage1aMatched"] = [];
       const stage1bRefined: WireframeLayoutDebugTrace["stage1bRefined"] = [];
@@ -733,8 +1229,7 @@ ${JSON.stringify(params.nodes)}
         const hasNestedSubgroups = subGroups.length > 0;
 
         const useDirectIds =
-          hasNestedSubgroups &&
-          (tplId === "features/row-img-left" || tplId === "sections/tabs");
+          hasNestedSubgroups && tplId === "features/row-img-left";
         const baseIds = useDirectIds
           ? group.childDonorIds || []
           : collectSubtreeIds(group);
@@ -769,11 +1264,11 @@ ${JSON.stringify(params.nodes)}
             );
           } else if (
             tplId === "cards/cards-grid" ||
-            tplId === "sections/tabs" ||
             tplId === "features/row-img-left" ||
             tplId === "sections/accordion" ||
             tplId === "inputs/search-f" ||
-            tplId === "inputs/search-small"
+            tplId === "inputs/search-small" ||
+            tplId === "inputs/range-wrap-js"
           ) {
             groupNodes = params.nodes.filter(
               (n) => !claimedByLibraries.has(n.id),
@@ -844,12 +1339,12 @@ ${JSON.stringify(params.nodes)}
       const RECOVERY_PRIORITY: Record<string, number> = {
         "features/ul-li-ul": 1,
         "cards/cards-grid": 1,
-        "sections/tabs": 2,
         "features/row-img-left": 2,
         "sections/accordion": 2,
         "features/soc": 2,
         soc: 2,
         "inputs/search-f": 2,
+        "inputs/range-wrap-js": 2,
         "inputs/search-small": 3,
         "features/menu-horisontal": 3,
         "features/header-menu": 3,
@@ -881,10 +1376,14 @@ ${JSON.stringify(params.nodes)}
           confidence: g.libraryConfidence,
         }));
 
+      const manualNote = manualSkeleton
+        ? `Ручной скелет (${manualSkeleton.length} рам.) → `
+        : "";
+
       const debugTrace: WireframeLayoutDebugTrace = {
         mode: traceMode,
         selectedTemplates: explicitTemplates,
-        stage1aSummary: `Групп: ${groups.length}, кандидатов-паттернов: ${stage1aMatched.length}`,
+        stage1aSummary: `${manualNote}Групп: ${groups.length}, кандидатов-паттернов: ${stage1aMatched.length}`,
         stage1aMatched,
         stage1bRefined,
       };
@@ -901,10 +1400,19 @@ ${JSON.stringify(params.nodes)}
     lastError = "GEMINI_API_KEY is not defined in environment variables (.env)";
   }
 
+  const rawFallbackGroups = manualSkeleton
+    ? buildManualSkeletonFallbackGroups(
+        params.nodes,
+        manualSkeleton,
+        sectionContext,
+      )
+    : buildGeometricFallbackGroups(params.nodes, sectionContext);
+
   const fallbackGroups = sanitizeAndReconcileGroups(
-    buildGeometricFallbackGroups(params.nodes, sectionContext),
+    rawFallbackGroups,
     params.nodes,
     allowedTemplates,
+    manualSkeleton,
   );
 
   return {
@@ -914,7 +1422,9 @@ ${JSON.stringify(params.nodes)}
     debugTrace: {
       mode: traceMode,
       selectedTemplates: explicitTemplates,
-      stage1aSummary: `Fallback (геометрический): ${lastError || "Gemini недоступен"}`,
+      stage1aSummary: manualSkeleton
+        ? `Fallback по ручному скелету (${manualSkeleton.length} рам.): ${lastError || "Gemini недоступен"}`
+        : `Fallback (геометрический): ${lastError || "Gemini недоступен"}`,
       stage1aMatched: [],
       stage1bRefined: [],
     },

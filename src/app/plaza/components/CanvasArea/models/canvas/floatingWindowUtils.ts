@@ -33,11 +33,16 @@ export function computeInitialFloatingBounds(
   isAsideFloating: boolean,
 ): { pos: FloatingPos; size: FloatingSize } {
   const headerTop = getHeaderOffset();
-  const w = Math.min(760, Math.max(MIN_FLOATING_WIDTH, viewportW - 230));
-  const h = Math.min(460, Math.max(240, viewportH - headerTop - 24));
-  const x = isAsideFloating
-    ? Math.min(208, Math.max(8, viewportW - w - 8))
-    : Math.max(8, Math.round((viewportW - w) / 2));
+  const minX = isAsideFloating ? 240 : 12;
+  const maxAvailableW = Math.max(MIN_FLOATING_WIDTH, viewportW - minX - 12);
+  const targetW = Math.min(960, Math.max(780, Math.round(viewportW * 0.6)));
+  const w = Math.min(maxAvailableW, targetW);
+
+  const maxAvailableH = Math.max(MIN_FLOATING_HEIGHT, viewportH - headerTop - 16);
+  const targetH = Math.min(720, Math.max(540, Math.round(maxAvailableH * 0.85)));
+  const h = Math.min(maxAvailableH, targetH);
+
+  const x = Math.max(minX, viewportW - w - 12);
 
   return {
     pos: { x, y: headerTop },

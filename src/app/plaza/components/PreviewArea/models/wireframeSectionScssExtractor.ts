@@ -25,13 +25,55 @@ function buildCanonicalStyleKey(declMap: Map<string, string>): string {
     .join(";");
 }
 
-const FONT_CSS_PROPS = new Set(["font-family", "font-size", "font-weight"]);
+const FONT_CSS_PROPS = new Set([
+  "font-family",
+  "font-size",
+  "font-weight",
+  "line-height",
+  "letter-spacing",
+  "text-align",
+  "color",
+]);
+
 const MARGIN_CSS_PROPS = new Set([
   "margin",
   "margin-top",
   "margin-right",
   "margin-bottom",
   "margin-left",
+]);
+
+const PRESERVED_COMPONENT_CLASSES = new Set([
+  "header-menu",
+  "burger",
+  "burger-span",
+  "burger-span--top",
+  "burger-span--bottom",
+  "header-menu__drawer",
+  "header-menu__list",
+  "menu-active-point",
+  "menu-horisontal",
+  "menu-horisontal-active-point",
+  "menu-vertical",
+  "menu-vertical-active-point",
+  "menu-item",
+  "menu-link",
+  "burger-wrap",
+  "burger-drawer",
+  "search-slot",
+  "search-small",
+  "search-trigger",
+  "svg-search",
+  "search-dropdown",
+  "search-slot-inner",
+  "field-t",
+  "js-container-input",
+  "field-t-legend",
+  "field-t-span",
+  "field-t-input",
+  "field-t-label",
+  "search-f__submit",
+  "input-submit",
 ]);
 
 export function applySectionClassAndExtractScss(
@@ -104,46 +146,18 @@ export function applySectionClassAndExtractScss(
     const clsList = (node.class || "")
       .trim()
       .split(/\s+/)
-      .filter((c) => Boolean(c) && !isSyntheticNodeClass(c));
-    const hasFontClass = clsList.some((c) => c.startsWith("font-"));
+      .filter(
+        (c) =>
+          Boolean(c) && (c.startsWith("font-") || !isSyntheticNodeClass(c)),
+      );
+    const fontClass = clsList.find((c) => c.startsWith("font-"));
+    const hasFontClass = Boolean(fontClass);
     const isServiceIs = clsList.includes("is");
-
-const PRESERVED_COMPONENT_CLASSES = new Set([
-  "header-menu",
-  "burger",
-  "burger-span",
-  "burger-span--top",
-  "burger-span--bottom",
-  "header-menu__drawer",
-  "header-menu__list",
-  "menu-active-point",
-  "menu-horisontal",
-  "menu-horisontal-active-point",
-  "menu-vertical",
-  "menu-vertical-active-point",
-  "menu-item",
-  "menu-link",
-  "burger-wrap",
-  "burger-drawer",
-  "search-slot",
-  "search-small",
-  "search-trigger",
-  "svg-search",
-  "search-dropdown",
-  "search-slot-inner",
-  "field-t",
-  "js-container-input",
-  "field-t-legend",
-  "field-t-span",
-  "field-t-input",
-  "field-t-label",
-  "search-f__submit",
-  "input-submit",
-]);
 
     const bemClass = isServiceIs
       ? "is"
       : clsList.find((c) => c.startsWith(`${sectionClass}__`)) ||
+        clsList.find((c) => c.includes("__")) ||
         clsList.find((c) => c === sectionClass) ||
         clsList.find((c) => c === "container") ||
         clsList.find((c) => PRESERVED_COMPONENT_CLASSES.has(c));
@@ -151,10 +165,10 @@ const PRESERVED_COMPONENT_CLASSES = new Set([
     let nextClassList = clsList;
     let nextStyle = node.style || "";
 
-    if (bemClass && nextStyle.trim()) {
+    if (bemClass || fontClass) {
       const trimmedStyle = nextStyle.trim();
 
-      if (trimmedStyle.includes("{")) {
+      if (trimmedStyle.includes("{") && bemClass) {
         const finalBody = `  ${replaceHexColorsWithVars(trimmedStyle, colorMap)}`;
         if (!classStylesMap.has(bemClass)) {
           classStylesMap.set(bemClass, finalBody);
@@ -166,50 +180,92 @@ const PRESERVED_COMPONENT_CLASSES = new Set([
           const uniqueCls = allocateUniqueFallbackClass(bemClass);
           classStylesMap.set(uniqueCls, finalBody);
           canonicalByClass.set(uniqueCls, finalBody.trim());
-          nextClassList = clsList.map((c) => (c === bemClass ? uniqueCls : c));
+          nextClassList = nextClassList.map((c) =>
+            c === bemClass ? uniqueCls : c,
+          );
         }
         nextStyle = "";
       } else {
+        const fontDeclMap = new Map<string, string>();
         const declMap = new Map<string, string>();
-        for (const rawDecl of trimmedStyle.split(";")) {
-          const trimmed = rawDecl.trim();
-          if (!trimmed) continue;
-          const colonIdx = trimmed.indexOf(":");
-          if (colonIdx === -1) continue;
-          const prop = trimmed.slice(0, colonIdx).trim().toLowerCase();
-          const val = trimmed.slice(colonIdx + 1).trim();
-          if (!prop || !val) continue;
 
-          if (bemClass !== "container" && MARGIN_CSS_PROPS.has(prop)) continue;
-          if (hasFontClass && FONT_CSS_PROPS.has(prop)) continue;
+        if (trimmedStyle) {
+          for (const rawDecl of trimmedStyle.split(";")) {
+            const trimmed = rawDecl.trim();
+            if (!trimmed) continue;
+            const colonIdx = trimmed.indexOf(":");
+            if (colonIdx === -1) continue;
+            const prop = trimmed.slice(0, colonIdx).trim().toLowerCase();
+            const val = trimmed.slice(colonIdx + 1).trim();
+            if (!prop || !val) continue;
 
-          const finalVal = replaceHexColorsWithVars(val, colorMap);
-          declMap.set(prop, finalVal);
+            if (bemClass !== "container" && MARGIN_CSS_PROPS.has(prop)) {
+              continue;
+            }
+
+            const finalVal = replaceHexColorsWithVars(val, colorMap);
+
+            if (hasFontClass && FONT_CSS_PROPS.has(prop)) {
+              fontDeclMap.set(prop, finalVal);
+              continue;
+            }
+
+            declMap.set(prop, finalVal);
+          }
         }
 
-        if (declMap.size > 0) {
-          const scssBody = Array.from(declMap.entries())
+        if (fontClass && fontDeclMap.size > 0) {
+          const fontScssBody = Array.from(fontDeclMap.entries())
             .map(([prop, val]) => `  ${prop}: ${val};`)
             .join("\n");
-          const canonicalKey = buildCanonicalStyleKey(declMap);
+          const fontCanonicalKey = buildCanonicalStyleKey(fontDeclMap);
 
-          if (!classStylesMap.has(bemClass)) {
-            classStylesMap.set(bemClass, scssBody);
-            canonicalByClass.set(bemClass, canonicalKey);
-          } else if (
-            !isServiceIs &&
-            canonicalByClass.get(bemClass) !== canonicalKey
-          ) {
-            // Заменяем класс на уникальный вместо добавления модификатора поверх старого класса
-            const uniqueCls = allocateUniqueFallbackClass(bemClass);
-            classStylesMap.set(uniqueCls, scssBody);
-            canonicalByClass.set(uniqueCls, canonicalKey);
-            nextClassList = clsList.map((c) =>
-              c === bemClass ? uniqueCls : c,
+          if (!classStylesMap.has(fontClass)) {
+            classStylesMap.set(fontClass, fontScssBody);
+            canonicalByClass.set(fontClass, fontCanonicalKey);
+          } else if (canonicalByClass.get(fontClass) !== fontCanonicalKey) {
+            const uniqueFontCls = allocateUniqueFallbackClass(fontClass);
+            classStylesMap.set(uniqueFontCls, fontScssBody);
+            canonicalByClass.set(uniqueFontCls, fontCanonicalKey);
+            nextClassList = nextClassList.map((c) =>
+              c === fontClass ? uniqueFontCls : c,
             );
           }
         }
-        nextStyle = "";
+
+        if (bemClass) {
+          if (declMap.size > 0) {
+            const scssBody = Array.from(declMap.entries())
+              .map(([prop, val]) => `  ${prop}: ${val};`)
+              .join("\n");
+            const canonicalKey = buildCanonicalStyleKey(declMap);
+
+            if (!classStylesMap.has(bemClass)) {
+              classStylesMap.set(bemClass, scssBody);
+              canonicalByClass.set(bemClass, canonicalKey);
+            } else if (
+              !isServiceIs &&
+              canonicalByClass.get(bemClass) !== canonicalKey
+            ) {
+              const uniqueCls = allocateUniqueFallbackClass(bemClass);
+              classStylesMap.set(uniqueCls, scssBody);
+              canonicalByClass.set(uniqueCls, canonicalKey);
+              nextClassList = nextClassList.map((c) =>
+                c === bemClass ? uniqueCls : c,
+              );
+            }
+          } else if (
+            bemClass.includes("__") &&
+            !classStylesMap.has(bemClass)
+          ) {
+            classStylesMap.set(bemClass, "");
+            canonicalByClass.set(bemClass, "");
+          }
+        }
+
+        if (trimmedStyle) {
+          nextStyle = "";
+        }
       }
     }
 

@@ -10,7 +10,10 @@ import {
   getColorVariables,
 } from "@/store/figmaColorStorage";
 import { parseFigmaColors } from "@/app/design/utils/figmaColorParser";
-import { annotateFigmaPreview } from "@/app/design/utils/annotateFigmaPreview";
+import {
+  annotateFigmaPreview,
+  type AnnotatableManualBox,
+} from "@/app/design/utils/annotateFigmaPreview";
 import {
   buildColorMap,
   createHtmlNodeFromStructureItem,
@@ -19,6 +22,7 @@ import {
   formatBorderFromMeta,
   formatBorderRadiusFromMeta,
   formatBoxShadowFromMeta,
+  isTransparentColor,
   resolveColorWithMap,
   type ColorVariableMap,
   type FigmaHtmlNode,
@@ -81,7 +85,6 @@ function guessSectionContext(
   if (/slider|carousel|слайдер/.test(n)) return "slider";
   if (/footer|подвал|футер/.test(n)) return "footer";
 
-  // Эвристика по геометрии и содержимому, если в Figma слой назван нейтрально (Frame 42 и т.п.)
   if (sectionIndex === 0 && height > 0 && height <= 165) {
     return "header";
   }
@@ -123,10 +126,12 @@ function buildCompactStyleSummary(rawStyle?: string): string | undefined {
   const color = map.get("color");
   if (color) parts.push(`c:${color}`);
   const bg = map.get("background-color") || map.get("background");
-  if (bg && bg !== "transparent") parts.push(`bg:${bg}`);
+  if (bg && !isTransparentColor(bg)) parts.push(`bg:${bg}`);
   const border =
     map.get("border") || map.get("border-bottom") || map.get("border-left");
   if (border && border !== "none") parts.push(`b:${border}`);
+  const shadow = map.get("box-shadow");
+  if (shadow && shadow !== "none") parts.push(`sh:${shadow}`);
   const radius = map.get("border-radius");
   if (radius && radius !== "0" && radius !== "0px") parts.push(`r:${radius}`);
 
@@ -155,7 +160,6 @@ function classifySvgKind(svg: FigmaSvgItem): string {
   if (/check|tick/.test(name)) return "check";
   if (/logo|brand/.test(name)) return "logo";
 
-  // Простая геометрическая эвристика по содержимому
   if (w <= 42 && h <= 42) {
     if (content.includes("<circle") && content.includes("<path")) {
       return "search";
@@ -166,14 +170,30 @@ function classifySvgKind(svg: FigmaSvgItem): string {
   return "graphic";
 }
 
+function cleanBoxClassName(raw?: string): string {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return "";
+  const isTextSlug =
+    trimmed.includes("--") ||
+    (/\d/.test(trimmed) &&
+      trimmed.includes("-") &&
+      !trimmed.startsWith("font-"));
+  return isTextSlug ? "" : trimmed;
+}
+
 function extractBoxOnlyStyle(
   item: FigmaStructureItem,
   colorMap: ColorVariableMap,
 ): string {
   const parts: string[] = [];
-  if (item.backgroundColor) {
+  const rawBg =
+    item.backgroundColor ??
+    (item as { fill?: string }).fill ??
+    (item as { background?: string }).background ??
+    undefined;
+  if (rawBg && !isTransparentColor(rawBg)) {
     parts.push(
-      `background-color: ${resolveColorWithMap(item.backgroundColor, colorMap)}`,
+      `background-color: ${resolveColorWithMap(rawBg.trim(), colorMap)}`,
     );
   }
   const borderVal = formatBorderFromMeta(item, colorMap);
@@ -193,6 +213,27 @@ function extractBoxOnlyStyle(
   const shadowVal = formatBoxShadowFromMeta(item, colorMap);
   if (shadowVal) parts.push(`box-shadow: ${shadowVal}`);
   return parts.length > 0 ? `${parts.join("; ")};` : "";
+}
+
+function mergeStyleStrings(base: string, extra: string): string {
+  if (!base) return extra;
+  if (!extra) return base;
+  const map = new Map<string, string>();
+  for (const raw of [base, extra]) {
+    for (const decl of raw.split(";")) {
+      const idx = decl.indexOf(":");
+      if (idx === -1) continue;
+      const prop = decl.slice(0, idx).trim().toLowerCase();
+      const val = decl.slice(idx + 1).trim();
+      if (prop && val && !map.has(prop)) {
+        map.set(prop, val);
+      }
+    }
+  }
+  const joined = Array.from(map.entries())
+    .map(([p, v]) => `${p}: ${v}`)
+    .join("; ");
+  return joined ? `${joined};` : "";
 }
 
 function withTimeout<T>(
@@ -226,6 +267,24 @@ function withTimeout<T>(
   });
 }
 
+function isNodeCenterInsideBox(
+  nx: number,
+  ny: number,
+  nw: number,
+  nh: number,
+  box: { x: number; y: number; width: number; height: number },
+  tol = 6,
+): boolean {
+  const cx = nx + nw / 2;
+  const cy = ny + nh / 2;
+  return (
+    cx >= box.x - tol &&
+    cx <= box.x + box.width + tol &&
+    cy >= box.y - tol &&
+    cy <= box.y + box.height + tol
+  );
+}
+
 function isPointInsideBox(
   nx: number,
   ny: number,
@@ -249,6 +308,7 @@ function isPointInsideBox(
 export async function buildFigmaSectionDonorPools(
   parsedJson: unknown,
   targetSectionId?: string,
+  manualBoxes?: AnnotatableManualBox[],
 ): Promise<FigmaSectionDonorPool[]> {
   if (!parsedJson) return [];
 
@@ -284,11 +344,20 @@ export async function buildFigmaSectionDonorPools(
     const secId = sec.id || `sec-${idx}`;
     const secOriginX = typeof sec.x === "number" ? sec.x : 0;
     const secOriginY = typeof sec.y === "number" ? sec.y : 0;
+    const secWidth = Math.round(sec.width ?? 1440);
+    const secHeight = Math.round(sec.height ?? 600);
 
     const aiNodes: AiLayoutInputNode[] = [];
     const donorsById: Record<string, FigmaHtmlNode> = {};
     const donorsSnapshotById: Record<string, FigmaDonorSnapshot> = {};
     const containerBoxes: FigmaContainerBox[] = [];
+    const pendingEmptyShapes: Array<{
+      id: string;
+      item: FigmaStructureItem;
+      box: FigmaContainerBox;
+      parentFrameId?: string;
+      parentFrameName?: string;
+    }> = [];
     const parentFrameByNodeId = new Map<
       string,
       { id: string; name?: string }
@@ -327,12 +396,41 @@ export async function buildFigmaSectionDonorPools(
             width: w,
             height: h,
             style: boxStyle,
-            className: (item.className || "").trim(),
+            className: cleanBoxClassName(item.className),
           });
         }
       }
 
-      if (!isRoot && (text || !hasChildren)) {
+      if (!isRoot && !hasChildren && !text) {
+        const id = item.id || `shape-${pendingEmptyShapes.length + 1}`;
+        const boxStyle = extractBoxOnlyStyle(item, colorMap);
+        const effW =
+          w === 0 && h > 0 && boxStyle
+            ? Math.max(1, Math.round(item.strokeWeight ?? 2))
+            : w;
+        const effH =
+          h === 0 && w > 0 && boxStyle
+            ? Math.max(1, Math.round(item.strokeWeight ?? 2))
+            : h;
+        if (boxStyle && effW > 0 && effH > 0) {
+          pendingEmptyShapes.push({
+            id,
+            item,
+            box: {
+              id,
+              name: item.name,
+              x: relX,
+              y: relY,
+              width: effW,
+              height: effH,
+              style: boxStyle,
+              className: cleanBoxClassName(item.className),
+            },
+            parentFrameId,
+            parentFrameName,
+          });
+        }
+      } else if (!isRoot && text) {
         const id = item.id || `node-${aiNodes.length + 1}`;
         if (!seenIds.has(id)) {
           seenIds.add(id);
@@ -360,7 +458,7 @@ export async function buildFigmaSectionDonorPools(
             id,
             tag,
             role,
-            text: text || undefined,
+            text,
             fontClass: styledNode.class || undefined,
             styleSummary: buildCompactStyleSummary(styledNode.style),
             parentFrameId,
@@ -429,12 +527,7 @@ export async function buildFigmaSectionDonorPools(
 
     for (const { raw, compressed } of compressedImages) {
       const id = raw.id || `img-${aiNodes.length + 1}`;
-      const existingAiIdx = aiNodes.findIndex((n) => n.id === id);
-      const isEmptyPlaceholder =
-        existingAiIdx !== -1 &&
-        !aiNodes[existingAiIdx].text &&
-        aiNodes[existingAiIdx].role === "text";
-      if (seenIds.has(id) && !isEmptyPlaceholder) continue;
+      if (seenIds.has(id)) continue;
       seenIds.add(id);
 
       const relX = Math.round((raw.x ?? secOriginX) - secOriginX);
@@ -462,7 +555,7 @@ export async function buildFigmaSectionDonorPools(
       );
 
       const pFrame = parentFrameByNodeId.get(id);
-      const nextAiNode: AiLayoutInputNode = {
+      aiNodes.push({
         id,
         tag: "img",
         role: "image",
@@ -474,12 +567,7 @@ export async function buildFigmaSectionDonorPools(
         y: relY,
         w,
         h,
-      };
-      if (existingAiIdx !== -1) {
-        aiNodes[existingAiIdx] = nextAiNode;
-      } else {
-        aiNodes.push(nextAiNode);
-      }
+      });
 
       donorsById[id] = imgNode;
       donorsSnapshotById[id] = {
@@ -501,12 +589,7 @@ export async function buildFigmaSectionDonorPools(
     );
     for (const svg of secSvgs) {
       const id = svg.id || `svg-${aiNodes.length + 1}`;
-      const existingAiIdx = aiNodes.findIndex((n) => n.id === id);
-      const isEmptyPlaceholder =
-        existingAiIdx !== -1 &&
-        !aiNodes[existingAiIdx].text &&
-        aiNodes[existingAiIdx].role === "text";
-      if (seenIds.has(id) && !isEmptyPlaceholder) continue;
+      if (seenIds.has(id)) continue;
 
       const wrapper = buildSvgWrapperNode(svg);
       if (!wrapper) continue;
@@ -528,7 +611,7 @@ export async function buildFigmaSectionDonorPools(
       };
 
       const pFrame = parentFrameByNodeId.get(id);
-      const nextAiNode: AiLayoutInputNode = {
+      aiNodes.push({
         id,
         tag: "svg",
         role: "svg",
@@ -540,12 +623,7 @@ export async function buildFigmaSectionDonorPools(
         y: relY,
         w,
         h,
-      };
-      if (existingAiIdx !== -1) {
-        aiNodes[existingAiIdx] = nextAiNode;
-      } else {
-        aiNodes.push(nextAiNode);
-      }
+      });
 
       donorsById[id] = wrapper;
       const innerSvg = Array.isArray(wrapper.children)
@@ -562,6 +640,102 @@ export async function buildFigmaSectionDonorPools(
         y: relY,
         w,
         h,
+      };
+    }
+
+    // Распределяем пустые фигуры (RECTANGLE / shapes):
+    // 1) полноширинный фон секции -> в sectionStyle
+    // 2) фоновая плашка, внутри которой есть контент -> в containerBoxes
+    // 3) самостоятельный декоративный элемент (разделитель/точка/плашка без текста) -> в aiNodes/donorsById
+    let sectionStyle = extractBoxOnlyStyle(sec, colorMap);
+
+    for (const entry of pendingEmptyShapes) {
+      if (seenIds.has(entry.id)) continue;
+
+      const isFullSectionBg =
+        entry.box.width >= secWidth * 0.92 &&
+        entry.box.height >= secHeight * 0.85 &&
+        entry.box.x <= 16 &&
+        entry.box.y <= 16;
+
+      if (isFullSectionBg) {
+        if (
+          !sectionStyle.includes("background-color") &&
+          entry.box.style.includes("background-color")
+        ) {
+          sectionStyle = mergeStyleStrings(sectionStyle, entry.box.style);
+        }
+        continue;
+      }
+
+      const enclosedCount = aiNodes.filter((n) =>
+        isNodeCenterInsideBox(n.x, n.y, n.w, n.h, entry.box, 6),
+      ).length;
+
+      if (enclosedCount >= 1 && entry.box.width >= 16 && entry.box.height >= 14) {
+        containerBoxes.push(entry.box);
+        continue;
+      }
+
+      seenIds.add(entry.id);
+      const styledNode = createHtmlNodeFromStructureItem(
+        { ...entry.item, children: [] },
+        colorMap,
+        sec.backgroundColor ?? undefined,
+      );
+      const sizeParts: string[] = [];
+      if (entry.box.height <= 6) {
+        sizeParts.push(
+          `width: 100%; max-width: ${entry.box.width}px; height: ${Math.max(1, entry.box.height)}px; flex-shrink: 0;`,
+        );
+      } else if (entry.box.width <= 6) {
+        sizeParts.push(
+          `width: ${Math.max(1, entry.box.width)}px; height: ${entry.box.height}px; flex-shrink: 0;`,
+        );
+      } else {
+        sizeParts.push(
+          `width: ${entry.box.width}px; height: ${entry.box.height}px; flex-shrink: 0;`,
+        );
+      }
+      styledNode.style = mergeStyleStrings(
+        styledNode.style || entry.box.style,
+        sizeParts.join(" "),
+      );
+      styledNode._figma = {
+        ...(styledNode._figma || {}),
+        id: entry.id,
+        x: entry.box.x,
+        y: entry.box.y,
+        width: entry.box.width,
+        height: entry.box.height,
+        sectionId: secId,
+      };
+
+      aiNodes.push({
+        id: entry.id,
+        tag: "div",
+        role: "text",
+        styleSummary: buildCompactStyleSummary(styledNode.style),
+        parentFrameId: entry.parentFrameId,
+        parentFrameName: entry.parentFrameName,
+        hint: entry.item.name || "shape",
+        x: entry.box.x,
+        y: entry.box.y,
+        w: entry.box.width,
+        h: entry.box.height,
+      });
+
+      donorsById[entry.id] = styledNode;
+      donorsSnapshotById[entry.id] = {
+        id: entry.id,
+        tag: "div",
+        role: "text",
+        className: styledNode.class,
+        style: styledNode.style,
+        x: entry.box.x,
+        y: entry.box.y,
+        w: entry.box.width,
+        h: entry.box.height,
       };
     }
 
@@ -585,18 +759,40 @@ export async function buildFigmaSectionDonorPools(
           if (donorsSnapshotById[n.id]) {
             donorsSnapshotById[n.id].boxStyle = enclosing[0].style;
             donorsSnapshotById[n.id].boxClassName = enclosing[0].className;
+            donorsSnapshotById[n.id].boxW = enclosing[0].width;
+            donorsSnapshotById[n.id].boxH = enclosing[0].height;
+            let pt = Math.max(0, Math.round(n.y - enclosing[0].y));
+            let pb = Math.max(
+              0,
+              Math.round(enclosing[0].y + enclosing[0].height - (n.y + n.h)),
+            );
+            let pl = Math.max(0, Math.round(n.x - enclosing[0].x));
+            let pr = Math.max(
+              0,
+              Math.round(enclosing[0].x + enclosing[0].width - (n.x + n.w)),
+            );
+            if (Math.abs(pt - pb) <= 2) pt = pb = Math.round((pt + pb) / 2);
+            if (Math.abs(pl - pr) <= 2) pl = pr = Math.round((pl + pr) / 2);
+            if (pt > 0 || pr > 0 || pb > 0 || pl > 0) {
+              donorsSnapshotById[n.id].boxPadding =
+                pt === pb && pl === pr
+                  ? pt === pl
+                    ? `${pt}px`
+                    : `${pt}px ${pl}px`
+                  : `${pt}px ${pr}px ${pb}px ${pl}px`;
+            }
           }
         }
       }
     }
 
+    // Сортируем ноды в визуальном порядке чтения (сверху вниз, слева направо)
+    aiNodes.sort((a, b) => (Math.abs(a.y - b.y) > 8 ? a.y - b.y : a.x - b.x));
+
     // Проставляем сквозные метки mark для Set-of-Mark разметки
     aiNodes.forEach((n, index) => {
       n.mark = index + 1;
     });
-
-    const secWidth = Math.round(sec.width ?? 1440);
-    const secHeight = Math.round(sec.height ?? 600);
 
     const aiContainerBoxes: RefineContainerBox[] = containerBoxes.map((cb) => ({
       id: cb.id,
@@ -626,6 +822,7 @@ export async function buildFigmaSectionDonorPools(
         w: b.w,
         h: b.h,
       })),
+      manualBoxes,
     }).catch(() => undefined);
 
     pools.push({
@@ -642,8 +839,8 @@ export async function buildFigmaSectionDonorPools(
         idx,
         sectionsToProcess.length,
       ),
-      sectionStyle: extractBoxOnlyStyle(sec, colorMap),
-      sectionClass: (sec.className || "").trim(),
+      sectionStyle,
+      sectionClass: cleanBoxClassName(sec.className),
       aiNodes,
       aiContainerBoxes,
       donorsById,

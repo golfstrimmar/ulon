@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useMemo, useEffect } from "react";
 import type { HtmlNode } from "@/types/HtmlNode";
+import { useWireframeTracer } from "@/features/wireframe-tracer";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
 import {
   collectAllDescendantKeys,
@@ -16,9 +17,7 @@ import {
   saveGlobalJs,
   getPixelPerfectSettings,
 } from "@/store/htmlStorage";
-import {
-  mergeScriptsWithoutDuplicates,
-} from "@/app/plaza/components/CanvasArea/models/canvas/stylesAndScriptsUtils";
+import { mergeScriptsWithoutDuplicates } from "@/app/plaza/components/CanvasArea/models/canvas/stylesAndScriptsUtils";
 import {
   extractClassSnippet,
   updateClassInGlobalScss,
@@ -1017,6 +1016,7 @@ interface UseTracingWireframeParams {
   viewportWidth: number | string;
   boxes: WireframeBox[];
   setBoxes: React.Dispatch<React.SetStateAction<WireframeBox[]>>;
+  isActive?: boolean;
   overlayMetrics?: OverlayMetrics;
   onClose: () => void;
 }
@@ -1026,18 +1026,10 @@ export function useTracingWireframe({
   viewportWidth,
   boxes,
   setBoxes,
+  isActive = true,
   overlayMetrics,
   onClose,
 }: UseTracingWireframeParams) {
-  const [selectedBoxId, setSelectedBoxId] = useState<string | null>(null);
-  const [isDrawing, setIsDrawing] = useState(false);
-  const [currentBox, setCurrentBox] = useState<{
-    startX: number;
-    startY: number;
-    curX: number;
-    curY: number;
-  } | null>(null);
-
   const [isAiTracing, setIsAiTracing] = useState(false);
   const [sectionContext, setSectionContext] =
     useState<TracingSectionContext>("auto");
@@ -1068,102 +1060,16 @@ export function useTracingWireframe({
     return map;
   }, [boxes, currentJson]);
 
-  const handlePointerDown = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (e.button !== 0 || isClassModalOpen) return;
-      const target = e.target as HTMLElement;
-      if (target.closest("[data-wireframe-ui]")) return;
-
-      const container = containerRef.current;
-      if (!container) return;
-
-      try {
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-      } catch {}
-
-      const rect = container.getBoundingClientRect();
-      const x = Math.round(e.clientX - rect.left);
-      const y = Math.round(e.clientY - rect.top);
-
-      setIsDrawing(true);
-      setCurrentBox({ startX: x, startY: y, curX: x, curY: y });
-      setSelectedBoxId(null);
-    },
-    [containerRef, isClassModalOpen],
-  );
-
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!isDrawing || !currentBox || !containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const curX = Math.round(e.clientX - rect.left);
-      const curY = Math.round(e.clientY - rect.top);
-      setCurrentBox((prev) => (prev ? { ...prev, curX, curY } : null));
-    },
-    [containerRef, isDrawing, currentBox],
-  );
-
-  const finishDrawing = useCallback(
-    (e?: React.PointerEvent<HTMLDivElement>) => {
-      if (e) {
-        try {
-          if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
-            e.currentTarget.releasePointerCapture(e.pointerId);
-          }
-        } catch {}
-      }
-
-      if (!isDrawing || !currentBox) return;
-      setIsDrawing(false);
-
-      const x = Math.min(currentBox.startX, currentBox.curX);
-      const y = Math.min(currentBox.startY, currentBox.curY);
-      const width = Math.abs(currentBox.curX - currentBox.startX);
-      const height = Math.abs(currentBox.curY - currentBox.startY);
-
-      setCurrentBox(null);
-
-      if (width >= 16 && height >= 16) {
-        const newBox: WireframeBox = {
-          id: `box_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-          x,
-          y,
-          width,
-          height,
-          tag: "",
-        };
-        setBoxes((prev) => [...prev, newBox]);
-        setSelectedBoxId(newBox.id);
-      }
-    },
-    [isDrawing, currentBox, setBoxes],
-  );
-
-  const handlePointerCancel = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      try {
-        if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
-          e.currentTarget.releasePointerCapture(e.pointerId);
-        }
-      } catch {}
-      setIsDrawing(false);
-      setCurrentBox(null);
-    },
-    [],
-  );
-
-  const deleteBox = useCallback(
-    (id: string, e: React.MouseEvent) => {
-      e.stopPropagation();
+  const handlePlazaDeleteBox = useCallback(
+    (id: string) => {
       setBoxes((prev) =>
         dissolveUlInBoxes(prev, id, true, undefined, donorNodeByKey),
       );
-      setSelectedBoxId((prev) => (prev === id ? null : prev));
     },
     [setBoxes, donorNodeByKey],
   );
 
-  const updateBoxTag = useCallback(
+  const handlePlazaUpdateTag = useCallback(
     (id: string, tag: string) => {
       setBoxes((prev) => {
         const targetBox = prev.find((b) => b.id === id);
@@ -1342,6 +1248,16 @@ export function useTracingWireframe({
     [setBoxes, donorNodeByKey],
   );
 
+  const tracer = useWireframeTracer<WireframeBox>({
+    containerRef,
+    boxes,
+    setBoxes,
+    isActive,
+    isModalOpen: isClassModalOpen,
+    onDeleteBox: handlePlazaDeleteBox,
+    onUpdateTag: handlePlazaUpdateTag,
+  });
+
   const updateBoxListPreset = useCallback(
     (id: string, preset: ListItemPreset) => {
       setBoxes((prev) => {
@@ -1421,8 +1337,8 @@ export function useTracingWireframe({
 
     if (autoBoxes.length === 0) return;
     setBoxes(autoBoxes);
-    setSelectedBoxId(autoBoxes[0].id);
-  }, [containerRef, viewportWidth, currentJson, overlayMetrics, setBoxes]);
+    tracer.setSelectedBoxId(autoBoxes[0].id);
+  }, [containerRef, viewportWidth, currentJson, overlayMetrics, setBoxes, tracer]);
 
   const handleAiTraceFigma = useCallback(async () => {
     if (isAiTracing) return;
@@ -1487,7 +1403,7 @@ export function useTracingWireframe({
       );
 
       setBoxes(aiBoxes);
-      setSelectedBoxId(aiBoxes[0].id);
+      tracer.setSelectedBoxId(aiBoxes[0].id);
       store.showHud(
         hasActiveMenu
           ? `AI разметил ${aiBoxes.length} блоков + меню (header-menu)`
@@ -1509,6 +1425,7 @@ export function useTracingWireframe({
     currentJson,
     overlayMetrics,
     setBoxes,
+    tracer,
   ]);
 
   const executeCommit = useCallback(
@@ -1611,7 +1528,9 @@ export function useTracingWireframe({
               if ((n.tag || "").toLowerCase() === "script") {
                 const code = (n.text || "").trim();
                 if (code) {
-                  const m = /\/\*\s*@component:\s*\.?([a-zA-Z0-9_-]+)/.exec(code);
+                  const m = /\/\*\s*@component:\s*\.?([a-zA-Z0-9_-]+)/.exec(
+                    code,
+                  );
                   extractedScripts.push({
                     name: m ? m[1] : "script",
                     code,
@@ -1761,7 +1680,7 @@ export function useTracingWireframe({
         }
 
         setBoxes([]);
-        setSelectedBoxId(null);
+        tracer.setSelectedBoxId(null);
         setIsClassModalOpen(false);
         setSectionClassInput("");
         await store.persist(nextTree);
@@ -1772,7 +1691,7 @@ export function useTracingWireframe({
         setIsCommitting(false);
       }
     },
-    [boxes, isCommitting, setBoxes, onClose],
+    [boxes, isCommitting, setBoxes, tracer, onClose],
   );
 
   const handleOpenCommitModal = useCallback(() => {
@@ -1783,9 +1702,9 @@ export function useTracingWireframe({
 
   return {
     mounted,
-    selectedBoxId,
-    setSelectedBoxId,
-    currentBox,
+    selectedBoxId: tracer.selectedBoxId,
+    setSelectedBoxId: tracer.setSelectedBoxId,
+    currentBox: tracer.currentBox,
     isAiTracing,
     sectionContext,
     setSectionContext,
@@ -1796,12 +1715,14 @@ export function useTracingWireframe({
     isCommitting,
     figmaNodesCount,
     donorNodeByKey,
-    handlePointerDown,
-    handlePointerMove,
-    finishDrawing,
-    handlePointerCancel,
-    deleteBox,
-    updateBoxTag,
+    handlePointerDown: tracer.handlePointerDown,
+    handlePointerMove: tracer.handlePointerMove,
+    finishDrawing: tracer.finishInteraction,
+    handlePointerCancel: tracer.handlePointerCancel,
+    startMoveBox: tracer.startMoveBox,
+    startResizeBox: tracer.startResizeBox,
+    deleteBox: tracer.deleteBox,
+    updateBoxTag: tracer.updateBoxTag,
     updateBoxListPreset,
     updateBoxListDirection,
     toggleBoxFlex,

@@ -152,7 +152,13 @@ export const createUiAndDndSlice: StateCreator<
   setCanvasFloating: (val) => set({ isCanvasFloating: val }),
 
   toggleAsideFloating: () =>
-    set((state) => ({ isAsideFloating: !state.isAsideFloating })),
+    set((state) => {
+      const next = !(state.isAsideFloating && state.isCanvasFloating);
+      return {
+        isAsideFloating: next,
+        isCanvasFloating: next,
+      };
+    }),
   setAsideFloating: (val) => set({ isAsideFloating: val }),
 
   startDragNode: (key, clientX, clientY) => {

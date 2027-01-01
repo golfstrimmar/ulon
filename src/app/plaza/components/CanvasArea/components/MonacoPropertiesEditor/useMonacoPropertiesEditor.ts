@@ -49,7 +49,9 @@ export function useMonacoPropertiesEditor({
   const [activeModalClass, setActiveModalClass] = useState<string | null>(
     firstCls,
   );
-  const [isCustomStylesOpen, setIsCustomStylesOpen] = useState<boolean>(false);
+  const [isCustomStylesOpen, setIsCustomStylesOpen] = useState<boolean>(() =>
+    Boolean(firstCls),
+  );
   const [activeScope, setActiveScope] = useState<string>("base");
   const userManuallyClosedRef = useRef<boolean>(false);
 
@@ -163,7 +165,7 @@ export function useMonacoPropertiesEditor({
         ? nodeClasses[0].trim().replace(/^\./, "")
         : null;
       setActiveModalClass(newFirstCls);
-      setIsCustomStylesOpen(false);
+      setIsCustomStylesOpen(Boolean(newFirstCls));
       setActiveScope("base");
 
       if (mode === "styles") {
@@ -228,7 +230,7 @@ export function useMonacoPropertiesEditor({
     activeModalClass,
   ]);
 
-  // Автоматически синхронизируем первый класс, но НЕ открываем модалку автоматически
+  // Автоматически синхронизируем первый класс и открываем модалку кастомизации
   useEffect(() => {
     if (
       nodeClasses.length > 0 &&
@@ -238,6 +240,7 @@ export function useMonacoPropertiesEditor({
       const first = nodeClasses[0].trim().replace(/^\./, "");
       if (first) {
         setActiveModalClass(first);
+        setIsCustomStylesOpen(true);
       }
     }
   }, [nodeClasses, activeModalClass]);

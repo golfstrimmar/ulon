@@ -22,6 +22,9 @@ export interface FigmaDonorSnapshot {
   style?: string;
   boxStyle?: string;
   boxClassName?: string;
+  boxPadding?: string;
+  boxW?: number;
+  boxH?: number;
   src?: string;
   alt?: string;
   href?: string;
@@ -39,6 +42,8 @@ export interface HydrateWireframeLibraryParams {
   gridColumns?: number;
   activeDonorId?: string;
   containerBoxStyle?: string;
+  containerBoxPadding?: string;
+  containerBoxRect?: { w: number; h: number };
 }
 
 export interface HydrateWireframeLibraryResult {
@@ -71,6 +76,55 @@ const TYPOGRAPHY_PROPS = new Set([
   "text-align",
   "color",
 ]);
+
+const TYPOGRAPHY_NO_COLOR_PROPS = new Set([
+  "font-family",
+  "font-size",
+  "font-weight",
+  "line-height",
+  "letter-spacing",
+  "text-align",
+]);
+
+function appendClassTokens(
+  node: HtmlNode | null | undefined,
+  ...tokens: Array<string | undefined>
+): void {
+  if (!node) return;
+  const set = new Set((node.class || "").split(/\s+/).filter(Boolean));
+  for (const tok of tokens) {
+    if (!tok) continue;
+    for (const part of tok.split(/\s+/).filter(Boolean)) {
+      set.add(part);
+    }
+  }
+  node.class = Array.from(set).join(" ");
+}
+
+function prependClassTokens(
+  node: HtmlNode | null | undefined,
+  ...tokens: Array<string | undefined>
+): void {
+  if (!node) return;
+  const next: string[] = [];
+  const seen = new Set<string>();
+  for (const tok of tokens) {
+    if (!tok) continue;
+    for (const part of tok.split(/\s+/).filter(Boolean)) {
+      if (!seen.has(part)) {
+        seen.add(part);
+        next.push(part);
+      }
+    }
+  }
+  for (const existing of (node.class || "").split(/\s+/).filter(Boolean)) {
+    if (!seen.has(existing)) {
+      seen.add(existing);
+      next.push(existing);
+    }
+  }
+  node.class = next.join(" ");
+}
 
 function getSlotDonors(
   slotBindings: AiSlotBinding[],
@@ -115,15 +169,6 @@ function allOrderedDonors(
   return out;
 }
 
-const TYPOGRAPHY_NO_COLOR_PROPS = new Set([
-  "font-family",
-  "font-size",
-  "font-weight",
-  "line-height",
-  "letter-spacing",
-  "text-align",
-]);
-
 function pickVisualOnlyStyle(rawStyle?: string, includeColor = true): string {
   if (!rawStyle) return "";
   return rawStyle
@@ -140,7 +185,10 @@ function pickVisualOnlyStyle(rawStyle?: string, includeColor = true): string {
     .join("; ");
 }
 
-function extractCssDeclValue(rawStyle: string | undefined, propName: string): string {
+function extractCssDeclValue(
+  rawStyle: string | undefined,
+  propName: string,
+): string {
   if (!rawStyle) return "";
   const target = propName.toLowerCase();
   const parts = rawStyle.split(";");
@@ -171,11 +219,15 @@ function graftTextDonorToNode(
     node.style = mergeInlineStyleWithNested(node.style, patch);
   }
   if (donor.className) {
-    const existing = new Set((node.class || "").split(/\s+/).filter(Boolean));
-    for (const cls of donor.className.split(/\s+/).filter(Boolean)) {
-      if (!existing.has(cls)) existing.add(cls);
+    const hasNested = (node.style || "").includes("{");
+    const hasAutoFont = donor.className
+      .split(/\s+/)
+      .some((c) => c.startsWith("font-"));
+    if (!hasNested && hasAutoFont) {
+      prependClassTokens(node, donor.className);
+    } else {
+      appendClassTokens(node, donor.className);
     }
-    node.class = Array.from(existing).join(" ");
   }
 }
 
@@ -203,6 +255,7 @@ function setHeaderTextPreservingIcon(
 
   if (textChild) {
     textChild.text = text;
+    appendClassTokens(textChild, "accordion__title");
     graftTextDonorToNode(textChild, donor);
   } else {
     node.text = text;
@@ -238,15 +291,22 @@ function hydrateAccordion(
 
   visualRoot.children = titles.map((tDonor, idx) => {
     const item = cloneNodes([tplItem])[0];
-    item.class = idx === 0 ? "accordion _is-active" : "accordion";
+    item.class =
+      idx === 0
+        ? "accordion accordion__item _is-active"
+        : "accordion accordion__item";
     graftBoxStyleToNode(item, tDonor.boxStyle);
 
     const header = findNodeByClass(item.children, "accordion-header");
     if (header) {
+      appendClassTokens(header, "accordion__header");
       setHeaderTextPreservingIcon(header, tDonor);
+      const iconWrap = findNodeByClass(header.children, "svg-wrapper");
+      if (iconWrap) appendClassTokens(iconWrap, "accordion__icon");
     }
     const bodyText = findNodeByClass(item.children, "accordion-text");
     if (bodyText) {
+      appendClassTokens(bodyText, "accordion__text");
       if (bodies[idx]?.text) {
         bodyText.text = bodies[idx].text!;
         graftTextDonorToNode(bodyText, bodies[idx]);
@@ -424,7 +484,10 @@ function hydrateTabs(
           children: [],
         };
     btn.text = lbl.text || `Tab ${idx + 1}`;
-    btn.class = idx === activeIdx ? `${btnBase} _is-active` : btnBase;
+    btn.class =
+      idx === activeIdx
+        ? `${btnBase} tabs__button _is-active`
+        : `${btnBase} tabs__button`;
 
     if (btnStylePatch) {
       btn.style = mergeInlineStyleWithNested(btn.style, btnStylePatch);
@@ -437,6 +500,7 @@ function hydrateTabs(
         findNodeByClass(btn.children, "tabsG__icon") ||
         findNodeByTag(btn.children, "i");
       if (iconWrap) {
+        appendClassTokens(iconWrap, "tabs__icon");
         const iconSizePatch: string[] = [];
         if (iconDonor.w && iconDonor.h) {
           const w = Math.max(12, Math.min(36, Math.round(iconDonor.w)));
@@ -502,13 +566,16 @@ function hydrateTabs(
       const firstTextDonor = contents.find((c) => Boolean(c.text?.trim()));
       if (inner && firstTextDonor?.text) {
         inner.text = firstTextDonor.text;
+        appendClassTokens(inner, "tabs__text");
         graftTextDonorToNode(inner, firstTextDonor);
       } else if (firstTextDonor?.text) {
         pane.text = firstTextDonor.text;
+        appendClassTokens(pane, "tabs__text");
         graftTextDonorToNode(pane, firstTextDonor);
       }
     } else if (inner) {
       inner.text = `Содержимое вкладки «${lbl.text || `Tab ${idx + 1}`}»`;
+      appendClassTokens(inner, "tabs__text");
       inner.children = [];
     }
 
@@ -520,6 +587,7 @@ function hydrateMenuList(
   visualRoot: HtmlNode,
   slotBindings: AiSlotBinding[],
   donorsById: Record<string, FigmaDonorSnapshot>,
+  menuBlock: string,
   activeDonorId?: string,
 ) {
   const donors = getSlotDonors(
@@ -549,14 +617,21 @@ function hydrateMenuList(
 
   ulNode.children = effective.map((donor, idx) => {
     const li = cloneNodes([tplLi])[0];
+    appendClassTokens(li, `${menuBlock}__item`);
     const link = findNodeByTag([li], "a") || findNodeByTag([li], "button");
     if (link) {
+      const linkTag = (link.tag || "").toLowerCase();
+      appendClassTokens(
+        link,
+        linkTag === "button" ? `${menuBlock}__button` : `${menuBlock}__link`,
+      );
       link.text = donor.text || `Item ${idx + 1}`;
       graftTextDonorToNode(link, donor);
       if (activeDonorId && donor.id === activeDonorId) {
         link.class = `${link.class || ""} _is-active`.trim();
       }
     } else {
+      appendClassTokens(li, `${menuBlock}__link`);
       li.text = donor.text || `Item ${idx + 1}`;
       graftTextDonorToNode(li, donor);
     }
@@ -601,6 +676,7 @@ function hydrateSoc(
 
   ulNode.children = effective.map((donor) => {
     const li = cloneNodes([tplLi])[0];
+    appendClassTokens(li, "soc__item");
     const link = findNodeByTag([li], "a") || findNodeByTag([li], "button");
     const wrapper =
       findNodeByClass([li], "svg-node-wrapper") ||
@@ -608,6 +684,7 @@ function hydrateSoc(
       findNodeByTag([li], "i");
 
     if (link) {
+      appendClassTokens(link, "soc__link");
       if (donor.href) {
         link.attributes = { ...(link.attributes || {}), href: donor.href };
       }
@@ -627,6 +704,7 @@ function hydrateSoc(
     }
 
     if (wrapper) {
+      appendClassTokens(wrapper, "soc__icon");
       if (donor.w && donor.h) {
         wrapper.style = mergeInlineStyleWithNested(
           wrapper.style,
@@ -773,7 +851,7 @@ function hydrateUlLiUl(
   const tplOuterLi = outerUl.children?.[0];
   if (!tplOuterLi) return;
 
-  outerUl.class = outerUl.class ? `${outerUl.class} ul-li-ul` : "ul-li-ul";
+  appendClassTokens(outerUl, "ul-li-ul");
   outerUl.style = mergeInlineStyleWithNested(
     outerUl.style,
     `list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 28px; width: 100%; ${containerBoxStyle || ""}`,
@@ -781,9 +859,7 @@ function hydrateUlLiUl(
 
   outerUl.children = sortedTitles.map((titleDonor, idx) => {
     const colLi = cloneNodes([tplOuterLi])[0];
-    colLi.class = colLi.class
-      ? `${colLi.class} ul-li-ul__col`
-      : "ul-li-ul__col";
+    appendClassTokens(colLi, "ul-li-ul__col");
     colLi.style = mergeInlineStyleWithNested(
       colLi.style,
       "display: flex; flex-direction: column; gap: 12px; min-width: 140px;",
@@ -794,9 +870,7 @@ function hydrateUlLiUl(
       findNodeByTag([colLi], "h3") ||
       findNodeByTag([colLi], "h4");
     if (heading) {
-      heading.class = heading.class
-        ? `${heading.class} ul-li-ul__title`
-        : "ul-li-ul__title";
+      appendClassTokens(heading, "ul-li-ul__title");
       heading.text = titleDonor.text || "";
       heading.style = mergeInlineStyleWithNested(heading.style, "margin: 0;");
       graftTextDonorToNode(heading, titleDonor);
@@ -807,9 +881,7 @@ function hydrateUlLiUl(
     const colLinks = linkBuckets[idx] || [];
 
     if (innerUl && tplInnerLi) {
-      innerUl.class = innerUl.class
-        ? `${innerUl.class} ul-li-ul__list`
-        : "ul-li-ul__list";
+      appendClassTokens(innerUl, "ul-li-ul__list");
       innerUl.style = mergeInlineStyleWithNested(
         innerUl.style,
         "list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;",
@@ -817,13 +889,9 @@ function hydrateUlLiUl(
 
       innerUl.children = colLinks.map((lnkDonor) => {
         const subLi = cloneNodes([tplInnerLi])[0];
-        subLi.class = subLi.class
-          ? `${subLi.class} ul-li-ul__item`
-          : "ul-li-ul__item";
+        appendClassTokens(subLi, "ul-li-ul__item");
         const aNode = findNodeByTag([subLi], "a") || subLi;
-        aNode.class = aNode.class
-          ? `${aNode.class} ul-li-ul__link`
-          : "ul-li-ul__link";
+        appendClassTokens(aNode, "ul-li-ul__link");
         aNode.text = lnkDonor.text || "";
         aNode.style = mergeInlineStyleWithNested(
           aNode.style,
@@ -854,6 +922,7 @@ function hydrateCardsGrid(
   gridColumns?: number,
 ) {
   graftBoxStyleToNode(visualRoot, containerBoxStyle);
+  appendClassTokens(visualRoot, "cards-grid");
 
   const ulNode =
     (visualRoot.tag || "").toLowerCase() === "ul"
@@ -886,6 +955,7 @@ function hydrateCardsGrid(
 
   ulNode.children = cardNodeLists.map((donors) => {
     const li = cloneNodes([tplLi])[0];
+    appendClassTokens(li, "cards-grid__item");
     const fallbackChildren: HtmlNode[] = [];
 
     for (const d of donors) {
@@ -893,7 +963,7 @@ function hydrateCardsGrid(
         fallbackChildren.push({
           tag: "img",
           text: "",
-          class: "",
+          class: "cards-grid__img",
           style: "width: 100%; height: auto; object-fit: cover; display: block;",
           attributes: { src: d.src, alt: d.alt || "Card image" },
           children: [],
@@ -902,7 +972,7 @@ function hydrateCardsGrid(
         fallbackChildren.push({
           tag: "i",
           text: "",
-          class: "svg-node-wrapper",
+          class: "cards-grid__icon svg-node-wrapper",
           style: `display: inline-flex; width: ${Math.max(16, Math.round(d.w || 24))}px; height: ${Math.max(16, Math.round(d.h || 24))}px;`,
           attributes: {},
           children: [cloneNodes([d.svgNode])[0]],
@@ -911,10 +981,17 @@ function hydrateCardsGrid(
         const tag = LEAF_TEXT_TAGS.has((d.tag || "").toLowerCase())
           ? d.tag.toLowerCase()
           : "p";
+        const roleCls = /^h[1-6]$/.test(tag)
+          ? "cards-grid__title"
+          : tag === "button"
+            ? "cards-grid__button"
+            : tag === "a"
+              ? "cards-grid__link"
+              : "cards-grid__text";
         const node: HtmlNode = {
           tag,
           text: d.text,
-          class: "",
+          class: roleCls,
           style: "margin: 0;",
           attributes: {},
           children: [],
@@ -991,6 +1068,7 @@ function hydrateSlider(
 
       const imgNode = findNodeByTag([slide], "img");
       if (imgNode && imgs[idx]?.src) {
+        appendClassTokens(imgNode, "slider__img");
         imgNode.attributes = {
           ...(imgNode.attributes || {}),
           src: imgs[idx].src!,
@@ -1002,11 +1080,13 @@ function hydrateSlider(
         findNodeByTag([slide], "h2") ||
         findNodeByTag([slide], "h1");
       if (hNode && slideTitles[idx]?.text) {
+        appendClassTokens(hNode, "slider__title");
         hNode.text = slideTitles[idx].text!;
         graftTextDonorToNode(hNode, slideTitles[idx]);
       }
       const pNode = findNodeByTag([slide], "p");
       if (pNode && slideTexts[idx]?.text) {
+        appendClassTokens(pNode, "slider__text");
         pNode.text = slideTexts[idx].text!;
         graftTextDonorToNode(pNode, slideTexts[idx]);
       }
@@ -1042,7 +1122,7 @@ function hydrateCardsOrGallery(
     filterNav.children = filterDonors.map((fd, idx) => {
       const btn = cloneNodes([tplBtn])[0];
       btn.text = fd.text || `Filter ${idx + 1}`;
-      btn.class = idx === 0 ? "filter-btn active" : "filter-btn";
+      btn.class = idx === 0 ? "filter-btn gallery__button active" : "filter-btn gallery__button";
       graftTextDonorToNode(btn, fd, true);
       return btn;
     });
@@ -1076,6 +1156,7 @@ function hydrateCardsOrGallery(
 
       const img = findNodeByTag([card], "img");
       if (img && imgs[idx]?.src) {
+        appendClassTokens(img, "gallery__img");
         img.attributes = {
           ...(img.attributes || {}),
           src: imgs[idx].src!,
@@ -1087,11 +1168,13 @@ function hydrateCardsOrGallery(
         findNodeByTag([card], "h4") ||
         findNodeByTag([card], "h2");
       if (hNode && titles[idx]?.text) {
+        appendClassTokens(hNode, "gallery__title");
         hNode.text = titles[idx].text!;
         graftTextDonorToNode(hNode, titles[idx]);
       }
       const pNode = findNodeByTag([card], "p");
       if (pNode && texts[idx]?.text) {
+        appendClassTokens(pNode, "gallery__text");
         pNode.text = texts[idx].text!;
         graftTextDonorToNode(pNode, texts[idx]);
       }
@@ -1145,9 +1228,398 @@ function hydrateCheckboxOrInput(
     if (textDonor?.text) labelEl.text = textDonor.text;
     graftTextDonorToNode(labelEl, textDonor);
   }
-  const legendSpan = findNodeByClass([visualRoot], "field-t-span");
+  const legendSpan =
+    findNodeByClass([visualRoot], "field-t-span") ||
+    findNodeByClass([visualRoot], "field-textarea-span");
   if (legendSpan && textDonor?.text) {
     legendSpan.text = textDonor.text;
+  }
+}
+
+function hydrateRangeWrap(
+  visualRoot: HtmlNode,
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+  containerBoxStyle?: string,
+) {
+  graftBoxStyleToNode(visualRoot, containerBoxStyle);
+
+  const donors = allOrderedDonors(slotBindings, donorsById);
+  const valueDonor =
+    getSlotDonors(slotBindings, donorsById, "value")[0] ||
+    donors.find(
+      (d) =>
+        (d.role === "text" || d.role === "action") &&
+        Boolean(d.text?.trim()) &&
+        /\d/.test(d.text!),
+    ) ||
+    donors.find((d) => (d.role === "text" || d.role === "action") && d.text);
+  const labelDonor = getSlotDonors(slotBindings, donorsById, "label")[0];
+  const trackDonors = getSlotDonors(slotBindings, donorsById, "track");
+  const thumbDonor = getSlotDonors(slotBindings, donorsById, "thumb")[0];
+
+  const valueDisplay = findNodeByClass([visualRoot], "range-value");
+  const rangeInput = findNodeByTag([visualRoot], "input");
+
+  const rootVars: string[] = [];
+  if (thumbDonor) {
+    const thumbColor =
+      extractCssDeclValue(thumbDonor.style, "background-color") ||
+      extractCssDeclValue(thumbDonor.style, "background");
+    if (thumbColor && thumbColor !== "transparent") {
+      rootVars.push(`--range-accent: ${thumbColor}`);
+    }
+  }
+  const trackBgDonor = [...trackDonors].sort(
+    (a, b) => (b.w ?? 0) - (a.w ?? 0),
+  )[0];
+  if (trackBgDonor) {
+    const trackColor =
+      extractCssDeclValue(trackBgDonor.style, "background-color") ||
+      extractCssDeclValue(trackBgDonor.style, "background");
+    if (trackColor && trackColor !== "transparent") {
+      rootVars.push(`--range-track: ${trackColor}`);
+    }
+  }
+  if (valueDonor) {
+    const textColor = extractCssDeclValue(valueDonor.style, "color");
+    if (textColor) {
+      rootVars.push(`--range-text: ${textColor}`);
+    }
+  }
+  if (rootVars.length > 0) {
+    visualRoot.style = mergeInlineStyleWithNested(
+      visualRoot.style,
+      `${rootVars.join("; ")};`,
+    );
+  }
+
+  if (valueDisplay && valueDonor?.text) {
+    valueDisplay.text = valueDonor.text;
+    graftTextDonorToNode(valueDisplay, valueDonor);
+  } else if (valueDisplay && !valueDonor) {
+    valueDisplay.text = "0";
+  }
+
+  if (rangeInput) {
+    const inputPatch: string[] = [];
+    if (trackBgDonor?.h && trackBgDonor.h > 0 && trackBgDonor.h <= 14) {
+      inputPatch.push(`height: ${Math.max(2, Math.round(trackBgDonor.h))}px;`);
+    }
+    if (thumbDonor) {
+      const thumbW = Math.max(10, Math.min(36, Math.round(thumbDonor.w || 16)));
+      const thumbH = Math.max(10, Math.min(36, Math.round(thumbDonor.h || 16)));
+      const thumbRadius =
+        extractCssDeclValue(thumbDonor.style, "border-radius") || "0px";
+      const thumbBg =
+        extractCssDeclValue(thumbDonor.style, "background-color") ||
+        extractCssDeclValue(thumbDonor.style, "background") ||
+        "var(--range-accent)";
+      const thumbBorder = extractCssDeclValue(thumbDonor.style, "border");
+      const borderRule =
+        thumbBorder && thumbBorder !== "none" ? `border: ${thumbBorder};` : "";
+      inputPatch.push(
+        `&::-webkit-slider-thumb { width: ${thumbW}px; height: ${thumbH}px; border-radius: ${thumbRadius}; background-color: ${thumbBg}; ${borderRule} }`,
+        `&::-moz-range-thumb { width: ${thumbW}px; height: ${thumbH}px; border-radius: ${thumbRadius}; background-color: ${thumbBg}; ${borderRule} }`,
+      );
+    }
+    if (inputPatch.length > 0) {
+      rangeInput.style = mergeInlineStyleWithNested(
+        rangeInput.style,
+        inputPatch.join(" "),
+      );
+    }
+
+    if (valueDonor?.text) {
+      const numericMatch = valueDonor.text
+        .replace(/\s+/g, "")
+        .match(/-?\d+(?:[.,]\d+)?/);
+      if (numericMatch) {
+        const parsedVal = Number(numericMatch[0].replace(",", "."));
+        if (Number.isFinite(parsedVal)) {
+          const currentMax = Number(rangeInput.attributes?.max ?? 100);
+          const nextMax =
+            parsedVal > currentMax ? Math.ceil(parsedVal * 1.5) : currentMax;
+          rangeInput.attributes = {
+            ...(rangeInput.attributes || {}),
+            value: String(parsedVal),
+            max: String(nextMax),
+          };
+        }
+      }
+    }
+  }
+
+  // Позиционируем индикатор значения (сверху / снизу / слева / справа от трека)
+  if (valueDisplay && rangeInput && valueDonor && trackBgDonor) {
+    const valY = valueDonor.y ?? 0;
+    const valH = valueDonor.h ?? 0;
+    const valX = valueDonor.x ?? 0;
+    const valW = valueDonor.w ?? 0;
+    const trY = trackBgDonor.y ?? 0;
+    const trH = trackBgDonor.h ?? 0;
+    const trX = trackBgDonor.x ?? 0;
+    const trW = trackBgDonor.w ?? 0;
+
+    const valCy = valY + valH / 2;
+    const trCy = trY + trH / 2;
+    const sameRow = Math.abs(valCy - trCy) <= Math.max(18, trH + 10);
+
+    if (sameRow && (valX + valW <= trX + 8 || valX >= trX + trW - 8)) {
+      const isLeft = valX + valW <= trX + 8;
+      visualRoot.style = mergeInlineStyleWithNested(
+        visualRoot.style,
+        "display: flex; align-items: center; gap: 12px;",
+      );
+      valueDisplay.style = mergeInlineStyleWithNested(
+        valueDisplay.style,
+        "margin-bottom: 0; white-space: nowrap; flex-shrink: 0;",
+      );
+      rangeInput.style = mergeInlineStyleWithNested(
+        rangeInput.style,
+        "flex: 1 1 auto; min-width: 80px; margin: 0;",
+      );
+      visualRoot.children = isLeft
+        ? [valueDisplay, rangeInput]
+        : [rangeInput, valueDisplay];
+    } else if (valY > trY + trH + 2) {
+      valueDisplay.style = mergeInlineStyleWithNested(
+        valueDisplay.style,
+        "margin-bottom: 0; margin-top: 6px;",
+      );
+      visualRoot.children = [rangeInput, valueDisplay];
+    }
+  }
+
+  if (labelDonor?.text && Array.isArray(visualRoot.children)) {
+    const labelNode: HtmlNode = {
+      tag: "span",
+      text: labelDonor.text,
+      class: "range-wrap__label",
+      style: "display: block; margin-bottom: 6px;",
+      attributes: {},
+      children: [],
+    };
+    graftTextDonorToNode(labelNode, labelDonor);
+    visualRoot.children = [labelNode, ...visualRoot.children];
+  }
+}
+
+function hydrateButtonTemplate(
+  visualRoot: HtmlNode,
+  templateId: string,
+  slotBindings: AiSlotBinding[],
+  donorsById: Record<string, FigmaDonorSnapshot>,
+  containerBoxStyle?: string,
+  containerBoxPadding?: string,
+  containerBoxRect?: { w: number; h: number },
+) {
+  const donors = allOrderedDonors(slotBindings, donorsById);
+  const labelDonor =
+    getSlotDonors(slotBindings, donorsById, "label", "title")[0] ||
+    donors.find((d) => (d.role === "text" || d.role === "action") && d.text?.trim());
+  const iconDonor =
+    getSlotDonors(slotBindings, donorsById, "icon")[0] ||
+    donors.find((d) => d.role === "svg" || (d.role === "image" && (d.w ?? 99) <= 48));
+  const boxDonor = getSlotDonors(slotBindings, donorsById, "box")[0];
+
+  const effectiveBox =
+    containerBoxStyle || boxDonor?.style || labelDonor?.boxStyle || "";
+
+  const btnPatch: string[] = [];
+  const bg =
+    extractCssDeclValue(effectiveBox, "background-color") ||
+    extractCssDeclValue(effectiveBox, "background") ||
+    extractCssDeclValue(labelDonor?.style, "background-color") ||
+    extractCssDeclValue(labelDonor?.style, "background");
+  const bgImage =
+    extractCssDeclValue(effectiveBox, "background-image") ||
+    extractCssDeclValue(labelDonor?.style, "background-image");
+  const border =
+    extractCssDeclValue(effectiveBox, "border") ||
+    extractCssDeclValue(labelDonor?.style, "border");
+  const radius =
+    extractCssDeclValue(effectiveBox, "border-radius") ||
+    extractCssDeclValue(labelDonor?.style, "border-radius");
+  const shadow =
+    extractCssDeclValue(effectiveBox, "box-shadow") ||
+    extractCssDeclValue(labelDonor?.style, "box-shadow");
+  const color = extractCssDeclValue(labelDonor?.style, "color");
+
+  if (bgImage) {
+    btnPatch.push(`--btn-bg: ${bgImage}`);
+  } else if (bg && bg !== "transparent") {
+    btnPatch.push(`--btn-bg: ${bg}`, `background-color: ${bg}`);
+  } else if (templateId === "buttons/button-teal" || (border && border !== "none") || (shadow && shadow !== "none")) {
+    btnPatch.push("--btn-bg: transparent", "background-color: transparent");
+  }
+  if (color) {
+    btnPatch.push(`--btn-color: ${color}`, `color: ${color}`);
+  }
+  if (border && border !== "none") {
+    btnPatch.push(`--btn-border: ${border}`, `border: ${border}`);
+  } else if (bg && bg !== "transparent" && templateId !== "buttons/button-teal") {
+    btnPatch.push("--btn-border: transparent");
+  }
+  if (radius) {
+    btnPatch.push(`--btn-radius: ${radius}`, `border-radius: ${radius}`);
+  }
+  if (shadow && shadow !== "none") {
+    btnPatch.push(`box-shadow: ${shadow}`);
+  }
+
+  const isIconOnly =
+    templateId === "buttons/button-svg-l" ||
+    templateId === "buttons/button-svg-r";
+
+  const resolvedPad =
+    containerBoxPadding ||
+    labelDonor?.boxPadding ||
+    extractCssDeclValue(effectiveBox, "padding") ||
+    extractCssDeclValue(labelDonor?.style, "padding") ||
+    "";
+
+  if (isIconOnly) {
+    const sizeW = Math.max(
+      24,
+      Math.round(containerBoxRect?.w || boxDonor?.w || labelDonor?.boxW || iconDonor?.w || 40),
+    );
+    const sizeH = Math.max(
+      24,
+      Math.round(containerBoxRect?.h || boxDonor?.h || labelDonor?.boxH || iconDonor?.h || sizeW),
+    );
+    btnPatch.push(`--btn-size: ${Math.max(sizeW, sizeH)}px`);
+    if (iconDonor?.w && iconDonor?.h) {
+      btnPatch.push(
+        `--btn-icon-size: ${Math.max(12, Math.min(36, Math.round(Math.max(iconDonor.w, iconDonor.h))))}px`,
+      );
+    }
+  } else if (resolvedPad) {
+    btnPatch.push(
+      `--btn-padding: ${resolvedPad}`,
+      `padding: ${resolvedPad}`,
+      "--btn-width: auto",
+      "--btn-height: auto",
+      "width: auto",
+      "height: auto",
+    );
+  } else if (boxDonor?.w && boxDonor?.h && labelDonor?.w && labelDonor?.h) {
+    const padX = Math.max(8, Math.round((boxDonor.w - labelDonor.w) / 2));
+    const padY = Math.max(4, Math.round((boxDonor.h - labelDonor.h) / 2));
+    btnPatch.push(
+      `--btn-padding: ${padY}px ${padX}px`,
+      `padding: ${padY}px ${padX}px`,
+      "--btn-width: auto",
+      "--btn-height: auto",
+    );
+  } else if (containerBoxRect?.w && containerBoxRect?.h && labelDonor?.w && labelDonor?.h) {
+    const padX = Math.max(8, Math.round((containerBoxRect.w - labelDonor.w) / 2));
+    const padY = Math.max(4, Math.round((containerBoxRect.h - labelDonor.h) / 2));
+    btnPatch.push(
+      `--btn-padding: ${padY}px ${padX}px`,
+      `padding: ${padY}px ${padX}px`,
+      "--btn-width: auto",
+      "--btn-height: auto",
+    );
+  }
+
+  if (btnPatch.length > 0) {
+    visualRoot.style = mergeInlineStyleWithNested(
+      visualRoot.style,
+      `${btnPatch.join("; ")};`,
+    );
+  }
+
+  if (labelDonor) {
+    const typoStyle = pickVisualOnlyStyle(labelDonor.style, true);
+    if (typoStyle) {
+      visualRoot.style = mergeInlineStyleWithNested(visualRoot.style, typoStyle);
+    }
+    if (labelDonor.className) {
+      appendClassTokens(visualRoot, labelDonor.className);
+    }
+    if (
+      templateId === "buttons/button-anker" &&
+      labelDonor.href &&
+      labelDonor.href.startsWith("#")
+    ) {
+      const targetId = labelDonor.href.slice(1);
+      visualRoot.attributes = {
+        ...(visualRoot.attributes || {}),
+        href: labelDonor.href,
+        "data-scroll-to": targetId || "target-section",
+      };
+    }
+  }
+
+  const labelText = (labelDonor?.text || "").trim();
+
+  // Обновляем детей: никогда не допускаем вложенный <button>
+  const existingChildren = Array.isArray(visualRoot.children)
+    ? visualRoot.children.filter((c): c is HtmlNode => typeof c !== "string")
+    : [];
+  const tplSvg = existingChildren.find(
+    (c) => (c.tag || "").toLowerCase() === "svg",
+  );
+
+  let builtIconNode: HtmlNode | null = null;
+  if (iconDonor?.svgNode) {
+    const clonedSvg = cloneNodes([iconDonor.svgNode])[0];
+    if (tplSvg?.class) {
+      appendClassTokens(clonedSvg, tplSvg.class);
+    }
+    if (tplSvg?.style) {
+      clonedSvg.style = mergeInlineStyleWithNested(
+        tplSvg.style,
+        `width: ${Math.max(12, Math.min(36, Math.round(iconDonor.w || 20)))}px; height: ${Math.max(12, Math.min(36, Math.round(iconDonor.h || 20)))}px; flex-shrink: 0;`,
+      );
+    }
+    builtIconNode = clonedSvg;
+  } else if (iconDonor?.src) {
+    builtIconNode = {
+      tag: "img",
+      text: "",
+      class: tplSvg?.class || "btn__icon",
+      style: `width: ${Math.max(12, Math.min(36, Math.round(iconDonor.w || 20)))}px; height: ${Math.max(12, Math.min(36, Math.round(iconDonor.h || 20)))}px; object-fit: contain; display: block; flex-shrink: 0;`,
+      attributes: { src: iconDonor.src, alt: iconDonor.alt || "" },
+      children: [],
+    };
+  } else if (isIconOnly && tplSvg) {
+    builtIconNode = tplSvg;
+  }
+
+  if (isIconOnly) {
+    visualRoot.text = "";
+    visualRoot.children = builtIconNode ? [builtIconNode] : [];
+    return;
+  }
+
+  if (builtIconNode) {
+    visualRoot.text = "";
+    const textSpan: HtmlNode = {
+      tag: "span",
+      text: labelText || "Button",
+      class: "btn__text",
+      style: "",
+      attributes: {},
+      children: [],
+    };
+    const iconIsRight =
+      typeof iconDonor?.x === "number" &&
+      typeof labelDonor?.x === "number" &&
+      iconDonor.x > labelDonor.x;
+    visualRoot.children = iconIsRight
+      ? [textSpan, builtIconNode]
+      : [builtIconNode, textSpan];
+  } else {
+    visualRoot.text = labelText || visualRoot.text || "Button";
+    visualRoot.children = [];
+    if (templateId === "buttons/button-primary") {
+      visualRoot.style = mergeInlineStyleWithNested(
+        visualRoot.style,
+        "padding: 8px 18px;",
+      );
+    }
   }
 }
 
@@ -1238,7 +1710,6 @@ function hydrateRowImgLeft(
     if (radius) rootPatch.push(`border-radius: ${radius}`);
     if (border && border !== "none") rootPatch.push(`border: ${border}`);
   } else {
-    // Без собственной плашки строка должна быть прозрачной, чтобы не перебивать фон футера/секции
     rootPatch.push("--row-bg: transparent");
   }
   rootPatch.push("--row-media-bg: transparent");
@@ -1283,7 +1754,7 @@ function hydrateRowImgLeft(
         {
           tag: "i",
           text: "",
-          class: "row-img-left__svg svg-wrapper",
+          class: "row-img-left__icon row-img-left__svg svg-wrapper",
           style: `display: inline-flex; align-items: center; justify-content: center; width: ${svgW}px; height: ${svgH}px; svg { width: 100%; height: 100%; display: block; }`,
           attributes: {},
           children: [cloneNodes([imgDonor.svgNode])[0]],
@@ -1301,33 +1772,60 @@ function hydrateRowImgLeft(
     }
 
     const rowStylePatch: string[] = [];
-    if (imgDonor.w && allRightTexts.length > 0) {
-      const minX = imgDonor.x ?? 0;
-      const maxX = Math.max(
-        imgDonor.x ? imgDonor.x + imgDonor.w : imgDonor.w,
-        ...allRightTexts.map((d) => (d.x ?? 0) + (d.w ?? 0)),
+    if (!imgDonor.svgNode && imgDonor.w && imgDonor.w > 0 && imgDonor.h && imgDonor.h > 0) {
+      const exactW = Math.round(imgDonor.w);
+      const exactH = Math.round(imgDonor.h);
+      rowStylePatch.push(
+        "position: relative",
+        `width: ${exactW}px`,
+        `height: ${exactH}px`,
+        "max-width: 100%",
+        "flex: 0 0 auto",
+        "min-width: 0",
+        "min-height: 0",
       );
-      const totalW = maxX - minX;
-      if (totalW > imgDonor.w) {
-        const pct = Math.max(
-          8,
-          Math.min(55, Math.round((imgDonor.w / totalW) * 100)),
+      (
+        imgCol as HtmlNode & {
+          _figma?: { width?: number; height?: number };
+        }
+      )._figma = {
+        ...((
+          imgCol as HtmlNode & {
+            _figma?: { width?: number; height?: number };
+          }
+        )._figma || {}),
+        width: exactW,
+        height: exactH,
+      };
+    } else {
+      if (imgDonor.w && allRightTexts.length > 0) {
+        const minX = imgDonor.x ?? 0;
+        const maxX = Math.max(
+          imgDonor.x ? imgDonor.x + imgDonor.w : imgDonor.w,
+          ...allRightTexts.map((d) => (d.x ?? 0) + (d.w ?? 0)),
         );
-        rowStylePatch.push(`flex: 0 0 ${pct}%`);
+        const totalW = maxX - minX;
+        if (totalW > imgDonor.w) {
+          const pct = Math.max(
+            8,
+            Math.min(55, Math.round((imgDonor.w / totalW) * 100)),
+          );
+          rowStylePatch.push(`flex: 0 0 ${pct}%`);
+        }
+      } else if (imgDonor.w) {
+        rowStylePatch.push(`flex: 0 0 ${Math.round(imgDonor.w)}px`);
       }
-    } else if (imgDonor.w) {
-      rowStylePatch.push(`flex: 0 0 ${Math.round(imgDonor.w)}px`);
-    }
 
-    if (imgDonor.w && imgDonor.w > 0) {
-      rowStylePatch.push(
-        `min-width: ${Math.max(24, Math.min(200, Math.round(imgDonor.w)))}px`,
-      );
-    }
-    if (imgDonor.h && imgDonor.h > 0) {
-      rowStylePatch.push(
-        `min-height: ${Math.max(24, Math.min(480, Math.round(imgDonor.h)))}px`,
-      );
+      if (imgDonor.w && imgDonor.w > 0) {
+        rowStylePatch.push(
+          `min-width: ${Math.max(24, Math.min(200, Math.round(imgDonor.w)))}px`,
+        );
+      }
+      if (imgDonor.h && imgDonor.h > 0) {
+        rowStylePatch.push(
+          `min-height: ${Math.max(24, Math.min(480, Math.round(imgDonor.h)))}px`,
+        );
+      }
     }
     const imgRadius = extractCssDeclValue(imgDonor.style, "border-radius");
     if (imgRadius) {
@@ -1405,16 +1903,23 @@ function hydrateRowImgLeft(
     const ctaTextDonor = ctaDonors.find((d) => Boolean(d.text?.trim()));
     if (ctaTextDonor) {
       const ctaShapeDonor = ctaDonors.find((d) => d.id !== ctaTextDonor.id);
-      const btnNode: HtmlNode = tplBtn
-        ? cloneNodes([tplBtn])[0]
-        : {
-            tag: "button",
-            text: "",
-            class: "row-img-left__btn",
-            style: "",
-            attributes: { type: "button" },
-            children: [],
-          };
+      const isLink = (ctaTextDonor.tag || "").toLowerCase() === "a";
+      const btnNode: HtmlNode =
+        !isLink && tplBtn
+          ? cloneNodes([tplBtn])[0]
+          : {
+              tag: isLink ? "a" : "button",
+              text: "",
+              class: isLink
+                ? "row-img-left__link"
+                : "row-img-left__button row-img-left__btn",
+              style: "",
+              attributes: isLink ? { href: ctaTextDonor.href || "#!" } : { type: "button" },
+              children: [],
+            };
+      if (!isLink) {
+        appendClassTokens(btnNode, "row-img-left__button");
+      }
       btnNode.text = ctaTextDonor.text!;
       graftTextDonorToNode(btnNode, ctaTextDonor);
       const btnBox = ctaShapeDonor?.style || ctaTextDonor.boxStyle || "";
@@ -1445,23 +1950,31 @@ function hydrateRowImgLeft(
           node: {
             tag: "i",
             text: "",
-            class: "svg-wrapper",
+            class: "row-img-left__icon svg-wrapper",
             style: `display: inline-flex; width: ${Math.max(16, Math.round(extra.w || 24))}px; height: ${Math.max(16, Math.round(extra.h || 24))}px;`,
             attributes: {},
             children: [cloneNodes([extra.svgNode])[0]],
           },
         });
       } else if (extra.text?.trim()) {
-        const pNode: HtmlNode = tplP
-          ? cloneNodes([tplP])[0]
-          : {
-              tag: "p",
-              text: "",
-              class: "row-img-left__text",
-              style: "",
-              attributes: {},
-              children: [],
-            };
+        const extraTag = (extra.tag || "").toLowerCase();
+        const isHeading = /^h[1-6]$/.test(extraTag);
+        const isLink = extraTag === "a";
+        const pNode: HtmlNode =
+          !isHeading && !isLink && tplP
+            ? cloneNodes([tplP])[0]
+            : {
+                tag: isHeading ? extraTag : isLink ? "a" : "p",
+                text: "",
+                class: isHeading
+                  ? "row-img-left__title"
+                  : isLink
+                    ? "row-img-left__link"
+                    : "row-img-left__text",
+                style: "",
+                attributes: isLink ? { href: extra.href || "#!" } : {},
+                children: [],
+              };
         pNode.text = extra.text;
         graftTextDonorToNode(pNode, extra);
         builtRight.push({ y: extra.y ?? 0, node: pNode });
@@ -1605,10 +2118,12 @@ export async function hydrateLibraryTemplateInternal(
         id === "features/menu-horisontal" ||
         id === "features/header-menu"
       ) {
+        const menuBlock = id.split("/").pop() || "menu";
         hydrateMenuList(
           visualRoot,
           params.slotBindings,
           params.donorsById,
+          menuBlock,
           params.activeDonorId,
         );
       } else if (id.startsWith("sliders/")) {
@@ -1636,12 +2151,22 @@ export async function hydrateLibraryTemplateInternal(
       } else if (
         id === "inputs/f-check" ||
         id === "inputs/input-field" ||
+        id === "inputs/input-underline" ||
+        id === "inputs/textarea" ||
+        id === "inputs/textarea-field" ||
         id === "inputs/search-f"
       ) {
         hydrateCheckboxOrInput(
           visualRoot,
           params.slotBindings,
           params.donorsById,
+        );
+      } else if (id === "inputs/range-wrap-js") {
+        hydrateRangeWrap(
+          visualRoot,
+          params.slotBindings,
+          params.donorsById,
+          params.containerBoxStyle,
         );
       } else if (id === "features/row-img-left") {
         hydrateRowImgLeft(
@@ -1656,6 +2181,16 @@ export async function hydrateLibraryTemplateInternal(
           params.slotBindings,
           params.donorsById,
           params.containerBoxStyle,
+        );
+      } else if (id.startsWith("buttons/")) {
+        hydrateButtonTemplate(
+          visualRoot,
+          id,
+          params.slotBindings,
+          params.donorsById,
+          params.containerBoxStyle,
+          params.containerBoxPadding,
+          params.containerBoxRect,
         );
       } else {
         hydrateGenericTemplate(

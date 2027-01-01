@@ -34,6 +34,26 @@ describe("/design figmaTextNode.model", () => {
         fontSize: 32,
       }),
     ).toBe("a");
+
+    expect(
+      resolveSemanticTextTag({
+        rawTag: "p",
+        text: "Catalog",
+        hasChildren: false,
+        hasBorder: true,
+        hasPadding: true,
+      }),
+    ).toBe("button");
+
+    expect(
+      resolveSemanticTextTag({
+        rawTag: "p",
+        text: "Contact us",
+        hasChildren: false,
+        hasShadow: true,
+        hasPadding: true,
+      }),
+    ).toBe("button");
   });
 
   it("maps hex colors to CSS/SCSS variables", () => {

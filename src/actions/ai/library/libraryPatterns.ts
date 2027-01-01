@@ -15,6 +15,7 @@ export type LibraryCategory =
   | "card"
   | "form"
   | "input"
+  | "button"
   | "navigation"
   | "footer";
 
@@ -41,7 +42,7 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
     category: "card",
     contexts: ["auto", "gallery", "footer"],
     visualCues:
-      "Row or 2D grid of 2+ repeating composite cards (each card has 2+ distinct parts such as image/icon + title + description, or title + description + button, with matching typography/sizes/boxes). Do NOT confuse with plain link columns (ul-li-ul), horizontal menus (menu-horisontal), icon-only strips (soc), horizontal tab buttons above a content panel (tabs), or a single wide image-left + content-right split row (row-img-left).",
+      "Row or 2D grid of 2+ repeating composite cards (each card has 2+ distinct parts such as image/icon + title + description, or title + description + button, with matching typography/sizes/boxes). Do NOT confuse with plain link columns (ul-li-ul), horizontal menus (menu-horisontal), icon-only strips (soc), or a single wide image-left + content-right split row (row-img-left).",
     expectedParts: [
       "2+ cards in a horizontal row or 2D grid",
       "each card has repeating title + description (optionally image/icon/button)",
@@ -53,7 +54,7 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
     category: "header",
     contexts: ["header", "auto"],
     visualCues:
-      "Horizontal row of top-level navigation text links in a header (optionally accompanied by a mobile burger icon) with NO tab content panel underneath. Do NOT use in footers or for tabs.",
+      "Horizontal row of top-level navigation text links in a header (optionally accompanied by a mobile burger icon). Do NOT use in footers.",
     expectedParts: ["3 to 8 short nav link items in one row"],
     slots: ["menu_items"],
   },
@@ -101,12 +102,81 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
     category: "section",
     contexts: ["auto", "hero", "gallery", "footer"],
     visualCues:
-      "Two-column horizontal split row (also common in footers, feature rows, or inside tab panes) with ONE image or large visual/logo on the LEFT and a right-hand content column on the RIGHT (which can hold either a vertical stack of heading/paragraphs/meta/button OR nested groups like link columns, social icons, and text). Do NOT use when the image is on the right or above the text, and do NOT confuse a 3-column card grid with row-img-left.",
+      "Two-column horizontal split block (in a section, hero, footer, or feature row) with ONE image, illustration, or large graphic/logo on the LEFT and ANY right-hand content area on the RIGHT at the same horizontal level — whether single nodes in a column, multiple stacked blocks/sections, 2 columns, 3 columns, a 2D grid/tiles of cards, or link columns + icons. Do NOT use when the image is on the right or above the text, and do NOT use for a card grid that has NO standalone visual column on the left.",
     expectedParts: [
-      "1 image or large graphic on the left",
-      "content column (texts, buttons, or nested lists/icons) to the right of that image",
+      "1 image, illustration, or large graphic on the left",
+      "any content (single nodes, stacked blocks, 2-3 columns, tiles, or nested groups) to the right on the same horizontal level",
     ],
     slots: ["image", "title", "descriptions", "meta", "cta", "row_bg", "right_nodes"],
+  },
+
+  // ─── Buttons ───
+  {
+    id: "buttons/button",
+    category: "button",
+    contexts: ["auto", "hero", "form", "header", "footer"],
+    visualCues:
+      "ANY area bounded by a border (b:) OR a drop shadow (sh:) OR solid/gradient fill with a short text label (1-5 words) inside and padding around the text between the text and the outer border/shadow box. Use as the default button when it is NOT outline-teal, NOT soft-gray pill, NOT anchor-scroll, and NOT icon+badge primary.",
+    expectedParts: [
+      "bounding box with border, shadow, or fill + padding around text",
+      "short button label",
+      "optional single icon",
+    ],
+    slots: ["label", "icon", "box"],
+  },
+  {
+    id: "buttons/button-primary",
+    category: "button",
+    contexts: ["auto", "hero", "form", "header"],
+    visualCues:
+      "Primary accent CTA button (fill, border, or shadow with padding around text) containing a short text label AND a distinct small icon badge (square/rounded icon container or colored SVG icon) inside the left side of the button.",
+    expectedParts: ["short button label", "left icon or icon badge", "accent button box"],
+    slots: ["label", "icon", "box"],
+  },
+  {
+    id: "buttons/button-grey",
+    category: "button",
+    contexts: ["auto", "hero", "form", "gallery", "footer"],
+    visualCues:
+      "Soft light-gray or white pill/rounded secondary button bounded by subtle border, light fill, or drop shadow (sh:) with padding around a short dark text label (often border-radius >= 8px).",
+    expectedParts: ["short secondary button label", "light/grey/shadowed rounded button box with padding"],
+    slots: ["label", "icon", "box"],
+  },
+  {
+    id: "buttons/button-teal",
+    category: "button",
+    contexts: ["auto", "hero", "form", "header", "footer"],
+    visualCues:
+      "Outline / ghost button with a transparent or light background, visible border (b:) or shadow (sh:), padding around a short text label, and matching accent/text color.",
+    expectedParts: ["short outline button label", "bordered or shadowed box with padding"],
+    slots: ["label", "icon", "box"],
+  },
+  {
+    id: "buttons/button-anker",
+    category: "button",
+    contexts: ["auto", "hero", "header", "footer"],
+    visualCues:
+      "Anchor scroll button/link (e.g. 'К услугам', 'Вниз', 'Вверх', 'Scroll', 'Подробнее ↓', or button paired with a down/up anchor arrow) designed to jump smoothly to a page section.",
+    expectedParts: ["short anchor label", "optional scroll arrow icon", "button box"],
+    slots: ["label", "icon", "box"],
+  },
+  {
+    id: "buttons/button-svg-l",
+    category: "button",
+    contexts: ["auto", "slider", "gallery", "header"],
+    visualCues:
+      "Compact icon-only square or circular button (<= 56px wide, NO text label inside) containing a single SVG icon — specifically a left arrow/chevron (prev) or standalone square/round icon button.",
+    expectedParts: ["1 compact SVG icon (no text)", "small square/circle button box"],
+    slots: ["icon", "box"],
+  },
+  {
+    id: "buttons/button-svg-r",
+    category: "button",
+    contexts: ["auto", "slider", "gallery", "header"],
+    visualCues:
+      "Compact icon-only square or circular button (<= 56px wide, NO text label inside) containing a right-pointing arrow/chevron SVG icon (next / forward).",
+    expectedParts: ["1 compact right-arrow SVG icon (no text)", "small square/circle button box"],
+    slots: ["icon", "box"],
   },
 
   // ─── Inputs & Controls ───
@@ -140,6 +210,52 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
       "Form text input box with floating label on border or inside field.",
     expectedParts: ["rectangular input container", "label/placeholder text"],
     slots: ["label", "placeholder"],
+  },
+  {
+    id: "inputs/input-underline",
+    category: "input",
+    contexts: ["form", "auto"],
+    visualCues:
+      "Minimalist single-line text input with ONLY a bottom underline border (transparent background, NO top/left/right box borders) and placeholder or label text above the line. Do NOT confuse with a full-bordered input box (input-field) or a standalone divider.",
+    expectedParts: ["bottom-only underline border", "placeholder or label text"],
+    slots: ["placeholder", "label"],
+  },
+  {
+    id: "inputs/textarea",
+    category: "input",
+    contexts: ["form", "auto"],
+    visualCues:
+      "Multi-line bordered/filled rectangular textarea box (height >= 64px) with placeholder text inside and NO floating fieldset label on the border. Do NOT confuse with a single-line text input (input-field/input-underline) or floating-label textarea (textarea-field).",
+    expectedParts: [
+      "tall rectangular textarea container (>= 64px height)",
+      "placeholder text inside",
+    ],
+    slots: ["placeholder"],
+  },
+  {
+    id: "inputs/textarea-field",
+    category: "input",
+    contexts: ["form", "auto"],
+    visualCues:
+      "Multi-line textarea container (height >= 64px) with a floating label on the top border or upper-left inside the bordered fieldset box. Do NOT confuse with a single-line floating-label input (input-field) or plain textarea without floating label (textarea).",
+    expectedParts: [
+      "tall rectangular fieldset container (>= 64px height)",
+      "floating label / legend text",
+    ],
+    slots: ["label", "placeholder"],
+  },
+  {
+    id: "inputs/range-wrap-js",
+    category: "input",
+    contexts: ["form", "auto"],
+    visualCues:
+      "Range slider control that ALWAYS consists of a horizontal line / track (single bar or two overlapping track + active fill bars) with a draggable thumb / runner element sitting directly ON that line (of ANY shape: circle, square, rounded rectangle, pill, vertical tick, or custom SVG/shape), PLUS a nearby value indicator (number, currency, percentage, or unit) positioned above, below, or beside the line (optionally with a field label). Do NOT confuse with a bare divider line (no thumb on it), a progress bar without a thumb, or a search bar.",
+    expectedParts: [
+      "horizontal line / track (single or background+active fill)",
+      "thumb / runner element sitting on the line (circle, square, pill, or any shape)",
+      "nearby value indicator (above, below, or beside the line)",
+    ],
+    slots: ["value", "label", "track", "thumb"],
   },
   {
     id: "inputs/f-check",
@@ -237,28 +353,6 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
       "optional expanded answer text below a row",
     ],
     slots: ["item_titles", "item_bodies"],
-  },
-  {
-    id: "sections/tabs",
-    category: "section",
-    contexts: ["auto", "faq"],
-    visualCues:
-      "Horizontal row of 2-6 tab buttons across the top (text-only or icon+text, ONE visually active/highlighted by fill, border, underline, or accent color) immediately above a single visible active tab content panel. Do NOT confuse with header navigation or cards-grid.",
-    expectedParts: [
-      "2-6 tab buttons in a horizontal row",
-      "optional icons inside tab buttons",
-      "1 visible active content panel below",
-    ],
-    slots: ["tab_labels", "tab_icons", "tab_contents", "tab_pane_nodes"],
-  },
-  {
-    id: "sections/tabs-horisontal",
-    category: "section",
-    contexts: ["auto", "faq"],
-    visualCues:
-      "Vertical navigation column of 2-5 tab buttons on the left (one active) next to a larger content panel on the right.",
-    expectedParts: ["vertical tab buttons on left", "content panel on right"],
-    slots: ["tab_labels", "tab_contents"],
   },
   {
     id: "sections/tab-uno",
@@ -423,6 +517,10 @@ export const LIBRARY_PATTERN_SIGNATURES: LibraryPatternSignature[] = [
 
 const JSON_ROOT = path.resolve(process.cwd(), "public", "json");
 const CACHE_TTL_MS = 10_000;
+const EXCLUDED_AUTO_PATTERN_IDS = new Set([
+  "sections/tabs",
+  "sections/tabs-horisontal",
+]);
 
 let cachedDynamicPatterns: LibraryPatternSignature[] | null = null;
 let cachedAt = 0;
@@ -481,6 +579,7 @@ function collectNodeStats(
 }
 
 function inferCategoryFromPath(relId: string): LibraryCategory {
+  if (relId.startsWith("buttons/")) return "button";
   if (relId.startsWith("sliders/")) return "slider";
   if (relId.startsWith("galleryes/")) return "gallery";
   if (relId.startsWith("cards/")) return "card";
@@ -549,7 +648,7 @@ export async function getAllLibraryPatterns(): Promise<
   const discovered: LibraryPatternSignature[] = [];
 
   for (const file of files) {
-    if (knownIds.has(file.id)) continue;
+    if (knownIds.has(file.id) || EXCLUDED_AUTO_PATTERN_IDS.has(file.id)) continue;
     if (!file.id.includes("/")) continue;
 
     try {
@@ -670,6 +769,71 @@ export async function selectCandidateLibraryPatterns(
     );
   });
 
+  const hasTallInputBox = Boolean(
+    containerBoxes?.some((b) => b.w >= 140 && b.h >= 64),
+  );
+
+  const hasRangeHints = nodes.some((n) =>
+    /range|slider|ползунок|диапазон|стоимост|бюджет|сумм/i.test(
+      `${n.hint || ""} ${n.text || ""}`,
+    ),
+  );
+
+  // Геометрический признак ползунка-рэнджа: горизонтальная линия/трек (w >= 50, h <= 16)
+  // + бегунок любой формы (круг, квадрат, скруглённый прямоугольник, SVG) на этой линии
+  const trackCandidates: Array<{ x: number; y: number; w: number; h: number; id?: string }> = [
+    ...nodes
+      .filter(
+        (n) =>
+          (n.role === "svg" || (n.role === "text" && !(n.text || "").trim())) &&
+          n.w >= 50 &&
+          n.h >= 1 &&
+          n.h <= 16,
+      )
+      .map((n) => ({ x: n.x, y: n.y, w: n.w, h: n.h, id: n.id })),
+    ...(containerBoxes || [])
+      .filter((b) => b.w >= 50 && b.h >= 1 && b.h <= 16)
+      .map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h })),
+  ];
+  const thumbCandidates = nodes.filter(
+    (n) =>
+      (n.role === "svg" || (n.role === "text" && !(n.text || "").trim())) &&
+      n.w >= 6 &&
+      n.w <= 48 &&
+      n.h >= 6 &&
+      n.h <= 48,
+  );
+  const hasGeometricRangeSlider = trackCandidates.some((tr) => {
+    const trCy = tr.y + tr.h / 2;
+    return thumbCandidates.some((th) => {
+      if (tr.id && th.id === tr.id) return false;
+      if (th.w > tr.w * 0.6) return false;
+      const thCx = th.x + th.w / 2;
+      const thCy = th.y + th.h / 2;
+      return (
+        thCx >= tr.x - 16 &&
+        thCx <= tr.x + tr.w + 16 &&
+        Math.abs(thCy - trCy) <= Math.max(22, tr.h + 14)
+      );
+    });
+  });
+
+  const hasButtonNodes =
+    nodes.some(
+      (n) =>
+        n.tag === "button" ||
+        n.role === "action" ||
+        /bg:|b:|sh:|r:/i.test(n.styleSummary || "") ||
+        /btn|button|cta|кнопк/i.test(
+          `${n.hint || ""} ${n.parentFrameName || ""}`,
+        ),
+    ) ||
+    Boolean(
+      containerBoxes?.some(
+        (b) => b.w >= 32 && b.w <= 360 && b.h >= 24 && b.h <= 76,
+      ),
+    );
+
   const hasFormWords = nodes.some((n) =>
     /email|phone|name|submit|send|agree|message|почт|телефон|имя|отправ|соглас/i.test(
       n.text || "",
@@ -686,45 +850,35 @@ export async function selectCandidateLibraryPatterns(
     .size;
   const looksLikeMultiColLinks = shortTexts.length >= 6 && distinctXBands >= 2;
 
-  // Признак горизонтальных табов: вверху ряд из 2..6 коротких кнопок на одном Y, а ниже есть контент
-  let looksLikeHorizontalTabs = false;
-  if (shortTexts.length >= 2 && nodes.length >= 3) {
-    const minY = Math.min(...nodes.map((n) => n.y));
-    const maxY = Math.max(...nodes.map((n) => n.y + Math.max(1, n.h)));
-    const topBandTexts = shortTexts.filter(
-      (n) => n.y - minY <= Math.max(120, (maxY - minY) * 0.45),
-    );
-    for (const anchor of topBandTexts) {
-      const sameRow = topBandTexts.filter(
-        (n) => Math.abs(n.y + n.h / 2 - (anchor.y + anchor.h / 2)) <= 18,
-      );
-      if (sameRow.length >= 2 && sameRow.length <= 7) {
-        const rowBottom = Math.max(...sameRow.map((n) => n.y + n.h));
-        const hasContentBelow = nodes.some((n) => n.y > rowBottom + 6);
-        if (hasContentBelow) {
-          looksLikeHorizontalTabs = true;
-          break;
-        }
-      }
-    }
-  }
-
-  // Признак row-img-left: слева крупная картинка или крупный SVG (>= 44px), справа с перекрытием по Y контент
+  // Признак row-img-left: слева визуал (картинка >= 28px или SVG >= 36px),
+  // справа на том же горизонтальном уровне (индивидуально или по общему Y-диапазону) контент
   const visualLeftNodes = nodes.filter(
     (n) =>
-      (n.role === "image" && n.w >= 36 && n.h >= 36) ||
-      (n.role === "svg" && n.w >= 48 && n.h >= 48),
+      (n.role === "image" && n.w >= 28 && n.h >= 28) ||
+      (n.role === "svg" && n.w >= 36 && n.h >= 36),
   );
   const textOrActionNodes = nodes.filter(
     (n) => (n.role === "text" || n.role === "action") && (n.text || "").trim(),
   );
   const looksLikeRowImgLeft = visualLeftNodes.some((vis) => {
-    const rightSideTexts = textOrActionNodes.filter((txt) => {
+    const rightSideNodes = nodes.filter(
+      (n) => n.id !== vis.id && n.x >= vis.x + vis.w * 0.55,
+    );
+    if (rightSideNodes.length === 0) return false;
+
+    const hasDirectOverlap = rightSideNodes.some((n) => {
       const verticalOverlap =
-        Math.min(vis.y + vis.h, txt.y + txt.h) - Math.max(vis.y, txt.y);
-      return txt.x >= vis.x + vis.w * 0.6 && verticalOverlap > -24;
+        Math.min(vis.y + vis.h, n.y + n.h) - Math.max(vis.y, n.y);
+      return verticalOverlap > -32;
     });
-    return rightSideTexts.length >= 1;
+    if (hasDirectOverlap) return true;
+
+    const rightMinY = Math.min(...rightSideNodes.map((n) => n.y));
+    const rightMaxY = Math.max(...rightSideNodes.map((n) => n.y + n.h));
+    const spanOverlap =
+      Math.min(vis.y + vis.h + 32, rightMaxY) -
+      Math.max(vis.y - 32, rightMinY);
+    return spanOverlap > 0;
   });
 
   // Признак accordion: >= 2 текстов друг под другом с мелкими SVG справа
@@ -788,11 +942,27 @@ export async function selectCandidateLibraryPatterns(
       }
     }
 
+    if (hasButtonNodes && pattern.category === "button") {
+      score += 8;
+    }
     if (
       hasFormWords &&
       (pattern.category === "form" || pattern.category === "input")
     ) {
       score += 7;
+    }
+    if (
+      hasTallInputBox &&
+      (pattern.id === "inputs/textarea" ||
+        pattern.id === "inputs/textarea-field")
+    ) {
+      score += 5;
+    }
+    if (
+      (hasRangeHints || hasGeometricRangeSlider) &&
+      pattern.id === "inputs/range-wrap-js"
+    ) {
+      score += hasGeometricRangeSlider ? 14 : 7;
     }
     if (
       imgCount >= 2 &&
@@ -828,11 +998,8 @@ export async function selectCandidateLibraryPatterns(
     if (textCount >= 6 && pattern.id === "sections/accordion") {
       score += 3;
     }
-    if (looksLikeHorizontalTabs && pattern.id === "sections/tabs") {
-      score += 9;
-    }
     if (looksLikeRowImgLeft && pattern.id === "features/row-img-left") {
-      score += 9;
+      score += 12;
     }
 
     return { pattern, score };

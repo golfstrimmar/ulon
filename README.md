@@ -6,7 +6,7 @@
    - для HTML/MD: <!-- @file: путь/файл.html -->
 
 
-
+src/app/plaza/components/PreviewArea/PreviewArea.tsx (подключим isActive, onStartMoveBox и onStartResizeBox).
 
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).

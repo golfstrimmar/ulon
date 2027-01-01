@@ -47,6 +47,7 @@ export function CanvasArea() {
   const setClickedKey = useCanvasStore((s) => s.setClickedKey);
   const selectedKeys = useCanvasStore((s) => s.selectedKeys);
   const persist = useCanvasStore((s) => s.persist);
+  const isAsideFloating = useCanvasStore((s) => s.isAsideFloating);
   const isCanvasFloating = useCanvasStore((s) => s.isCanvasFloating);
   const isArmingMarker = useCanvasStore((s) => s.isArmingMarker);
   const activeSectionKey = useCanvasStore((s) => s.activeSectionKey);
@@ -356,8 +357,17 @@ export function CanvasArea() {
     </div>
   );
 
+  const isCollapsedEmptyCanvas =
+    isAsideFloating && isCanvasFloating && mounted;
+
   return (
-    <div className="w-full flex-1 flex gap-1 select-none min-h-[460px]">
+    <div
+      className={
+        isCollapsedEmptyCanvas
+          ? "w-full h-0 min-h-0 flex-none select-none"
+          : "w-full flex-1 flex gap-1 select-none min-h-[460px]"
+      }
+    >
       <AsideCanvas />
 
       {isCanvasFloating && mounted

@@ -26,21 +26,17 @@ import ButtonClear from "@/app/plaza/components/CanvasArea/components/AsideCanva
 export default function AsideCanvas() {
   const {
     openFolders,
-    hasMarker,
-    isArmingMarker,
-    keepMarkerAfterInsert,
     toggleFolder,
     handleAppendFromPath,
     triggerUndo,
     triggerRedo,
     triggerCollapseAll,
-    handleToggleArmMarker,
-    handleRemoveMarker,
-    handleToggleKeepMarker,
   } = useAsideCanvas();
 
   const isAsideFloating = useCanvasStore((s) => s.isAsideFloating);
+  const isCanvasFloating = useCanvasStore((s) => s.isCanvasFloating);
   const toggleAsideFloating = useCanvasStore((s) => s.toggleAsideFloating);
+  const isFloatingBoth = isAsideFloating && isCanvasFloating;
 
   const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<"sections" | "elements">(
@@ -161,15 +157,15 @@ export default function AsideCanvas() {
             type="button"
             onClick={toggleAsideFloating}
             title={
-              isAsideFloating
-                ? "Return panel back to Canvas"
-                : "Float panel on top over Preview"
+              isFloatingBoth
+                ? "Return Tools & Workspace back to Canvas"
+                : "Float Tools & Workspace on top over Preview"
             }
             className={`grey-btn btn flex-1 ${
-              isAsideFloating ? "!border-indigo-500/60 !text-indigo-300" : ""
+              isFloatingBoth ? "!border-indigo-500/60 !text-indigo-300" : ""
             }`}
           >
-            {isAsideFloating ? (
+            {isFloatingBoth ? (
               <ArrowDownCircleIcon className="size-4" />
             ) : (
               <ArrowUpCircleIcon className="size-4" />
@@ -245,53 +241,6 @@ export default function AsideCanvas() {
             <ButtonAddContainer />
             <ButtonAddSwiper />
             <ButtonAddRange />
-            {/* 📍 Маркер места вставки */}
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={hasMarker ? handleRemoveMarker : handleToggleArmMarker}
-                title={
-                  hasMarker
-                    ? "Remove marker from canvas (clicking buttons below replaces the marker)"
-                    : isArmingMarker
-                      ? "Cancel marker placement (Esc)"
-                      : "Place marker: click here, then click any node on the canvas"
-                }
-                className={`flex-1 px-2 py-1 rounded text-[11px] font-mono font-bold border transition cursor-pointer flex items-center justify-center gap-1 ${
-                  hasMarker
-                    ? "bg-rose-950/70 border-rose-400 text-rose-200 shadow-[0_0_10px_rgba(251,113,133,0.35)]"
-                    : isArmingMarker
-                      ? "bg-rose-600 border-rose-300 text-white shadow-[0_0_12px_rgba(244,63,94,0.6)] animate-pulse"
-                      : "bg-zinc-800 hover:bg-zinc-700 border-zinc-700 hover:border-rose-400/60 text-zinc-200"
-                }`}
-              >
-                <span>📍</span>
-                <span>
-                  {hasMarker
-                    ? "Marker ON ✕"
-                    : isArmingMarker
-                      ? "Click node ✕"
-                      : "+ Marker"}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleToggleKeepMarker}
-                title={
-                  keepMarkerAfterInsert
-                    ? "Pinned: marker stays after insert (insert multiple in a row)"
-                    : "One-shot: marker disappears after inserting a node"
-                }
-                className={`px-1.5 py-1 rounded text-[11px] border transition cursor-pointer ${
-                  keepMarkerAfterInsert
-                    ? "bg-amber-950/80 border-amber-400 text-amber-200"
-                    : "bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-zinc-200"
-                }`}
-              >
-                📌
-              </button>
-            </div>
             <div className="space-y-1">
               {mergedFolders.map((folder) => {
                 const isOpen = openFolders.has(folder.name);

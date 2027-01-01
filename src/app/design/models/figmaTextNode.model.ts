@@ -144,6 +144,22 @@ const PRESERVED_NON_HEADING_TAGS = new Set([
   "form",
 ]);
 
+export function isTransparentColor(val?: string | null): boolean {
+  if (!val) return true;
+  const norm = val.trim().toLowerCase();
+  if (!norm || norm === "transparent" || norm === "none") return true;
+  if (/^#[0-9a-f]{6}00$/i.test(norm) || /^#[0-9a-f]{3}0$/i.test(norm)) {
+    return true;
+  }
+  const rgbaMatch = norm.match(
+    /^rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*([\d.]+)\s*\)$/,
+  );
+  if (rgbaMatch && parseFloat(rgbaMatch[1]) <= 0) {
+    return true;
+  }
+  return false;
+}
+
 function parseFontWeightValue(raw?: number | string): number | undefined {
   if (typeof raw === "number" && Number.isFinite(raw)) {
     return raw;
@@ -285,6 +301,9 @@ export function resolveSemanticTextTag(params: {
   color?: string;
   backgroundColor?: string | null;
   sectionBgColor?: string;
+  hasBorder?: boolean;
+  hasShadow?: boolean;
+  hasPadding?: boolean;
 }): string {
   const rawTag = (params.rawTag || "").trim().toLowerCase();
 
@@ -305,17 +324,20 @@ export function resolveSemanticTextTag(params: {
   const colorNorm = (params.color || "").trim().toLowerCase();
   const secBgNorm = (params.sectionBgColor || "").trim().toLowerCase();
   const hasDistinctButtonBg =
-    Boolean(bgNorm) &&
-    bgNorm !== "transparent" &&
-    bgNorm !== "none" &&
+    !isTransparentColor(bgNorm) &&
     (!secBgNorm || bgNorm !== secBgNorm) &&
     (!colorNorm || bgNorm !== colorNorm);
+  const hasButtonBoxBoundary = Boolean(
+    hasDistinctButtonBg ||
+      params.hasBorder ||
+      (params.hasShadow && (params.hasPadding || hasDistinctButtonBg)),
+  );
 
   if (
     !params.hasChildren &&
     trimmedText.length > 0 &&
     trimmedText.length <= 48 &&
-    hasDistinctButtonBg &&
+    hasButtonBoxBoundary &&
     (rawTag === "" || rawTag === "p" || rawTag === "span")
   ) {
     return "button";
@@ -410,12 +432,38 @@ function normalizeAnyColor(
     : str;
 }
 
-function sortByFigmaId(items: FigmaStructureItem[]): FigmaStructureItem[] {
-  return [...items].sort((a, b) => {
-    const idA = parseInt(a.id?.split(":")[1] ?? "0", 10);
-    const idB = parseInt(b.id?.split(":")[1] ?? "0", 10);
-    return idA - idB;
-  });
+function getVisualCoord(
+  item: FigmaStructureItem,
+  axis: "x" | "y",
+): number | null {
+  const pageVal = axis === "y" ? item.pageY : item.pageX;
+  if (typeof pageVal === "number" && Number.isFinite(pageVal)) return pageVal;
+  const localVal = axis === "y" ? item.y : item.x;
+  if (typeof localVal === "number" && Number.isFinite(localVal)) return localVal;
+  return null;
+}
+
+function sortStructureByVisualPosition(
+  items: FigmaStructureItem[],
+): FigmaStructureItem[] {
+  return items
+    .map((item, idx) => ({ item, idx }))
+    .sort((a, b) => {
+      const ay = getVisualCoord(a.item, "y");
+      const by = getVisualCoord(b.item, "y");
+      if (ay !== null && by !== null && Math.abs(ay - by) > 10) {
+        return ay - by;
+      }
+
+      const ax = getVisualCoord(a.item, "x");
+      const bx = getVisualCoord(b.item, "x");
+      if (ax !== null && bx !== null && Math.abs(ax - bx) > 10) {
+        return ax - bx;
+      }
+
+      return a.idx - b.idx;
+    })
+    .map((entry) => entry.item);
 }
 
 function formatLineHeight(lh: number | string): string {
@@ -632,11 +680,19 @@ export function createHtmlNodeFromStructureItem(
 ): FigmaHtmlNode {
   const styles: string[] = [];
   const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+  const rawBg =
+    item.backgroundColor ??
+    (item as { fill?: string }).fill ??
+    (item as { background?: string }).background ??
+    undefined;
+  const cleanBg = !isTransparentColor(rawBg) ? rawBg!.trim() : undefined;
+
+  const cleanSectionBgProp = !isTransparentColor(sectionBgColor)
+    ? sectionBgColor!.trim().toLowerCase()
+    : undefined;
   const effectiveSectionBg =
-    sectionBgColor ??
-    (hasChildren && item.backgroundColor
-      ? item.backgroundColor.trim().toLowerCase()
-      : undefined);
+    cleanSectionBgProp ??
+    (hasChildren && cleanBg ? cleanBg.toLowerCase() : undefined);
 
   if (item.fontFamily) {
     styles.push(`font-family: '${item.fontFamily}', sans-serif`);
@@ -663,12 +719,10 @@ export function createHtmlNodeFromStructureItem(
   const skipRedundantSectionBg =
     isLeafText &&
     effectiveSectionBg &&
-    item.backgroundColor &&
-    item.backgroundColor.trim().toLowerCase() === effectiveSectionBg;
-  if (item.backgroundColor && !skipRedundantSectionBg) {
-    styles.push(
-      `background-color: ${resolveColorWithMap(item.backgroundColor, colorMap)}`,
-    );
+    cleanBg &&
+    cleanBg.toLowerCase() === effectiveSectionBg;
+  if (cleanBg && !skipRedundantSectionBg) {
+    styles.push(`background-color: ${resolveColorWithMap(cleanBg, colorMap)}`);
   }
 
   const borderVal = formatBorderFromMeta(item, colorMap);
@@ -707,7 +761,26 @@ export function createHtmlNodeFromStructureItem(
   if (item.padding) {
     styles.push(`padding: ${item.padding}`);
   }
-  if ((item.tag || "").toLowerCase() === "button") {
+
+  const resolvedTag = resolveSemanticTextTag({
+    rawTag: item.tag,
+    fontWeight: item.fontWeight,
+    fontSize: item.fontSize,
+    className: item.className,
+    hasChildren,
+    text: item.text,
+    color: item.color,
+    backgroundColor: cleanBg,
+    sectionBgColor: effectiveSectionBg,
+    hasBorder: Boolean(borderVal),
+    hasShadow: Boolean(shadowVal),
+    hasPadding: Boolean(item.padding),
+  });
+
+  if (
+    resolvedTag === "button" ||
+    (item.tag || "").toLowerCase() === "button"
+  ) {
     styles.push(
       "display: inline-flex; align-items: center; justify-content: center; cursor: pointer",
     );
@@ -719,7 +792,7 @@ export function createHtmlNodeFromStructureItem(
   const inlineStyles = styles.length > 0 ? styles.join("; ") + ";" : "";
 
   const children: FigmaHtmlNode[] = Array.isArray(item.children)
-    ? sortByFigmaId(item.children).map((child) =>
+    ? sortStructureByVisualPosition(item.children).map((child) =>
         createHtmlNodeFromStructureItem(child, colorMap, effectiveSectionBg),
       )
     : [];
@@ -752,27 +825,6 @@ export function createHtmlNodeFromStructureItem(
     Number.isFinite(item.sectionHeight)
   ) {
     figmaMeta.sectionHeight = item.sectionHeight;
-  }
-
-  const resolvedTag = resolveSemanticTextTag({
-    rawTag: item.tag,
-    fontWeight: item.fontWeight,
-    fontSize: item.fontSize,
-    className: item.className,
-    hasChildren: children.length > 0,
-    text: item.text,
-    color: item.color,
-    backgroundColor: item.backgroundColor,
-    sectionBgColor: effectiveSectionBg,
-  });
-
-  if (resolvedTag === "button" && (item.tag || "").toLowerCase() !== "button") {
-    styles.push(
-      "display: inline-flex; align-items: center; justify-content: center; cursor: pointer",
-    );
-    if (!borderVal && !item.borderBottom && !item.borderLeft) {
-      styles.push("border: none");
-    }
   }
 
   const rawClass = (item.className || "").trim();
@@ -853,7 +905,11 @@ function applyBoxCssToStructureItem(
   box: RawBoxCandidate,
   overwrite: boolean,
 ) {
-  if (box.backgroundColor && (overwrite || !target.backgroundColor)) {
+  if (
+    box.backgroundColor &&
+    !isTransparentColor(box.backgroundColor) &&
+    (overwrite || isTransparentColor(target.backgroundColor))
+  ) {
     target.backgroundColor = box.backgroundColor;
   }
   if (box.border && (overwrite || !target.border)) {
@@ -964,17 +1020,23 @@ function extractShapesCandidates(parsed: unknown): RawBoxCandidate[] {
   const result: RawBoxCandidate[] = [];
   for (const raw of rawShapes) {
     if (!raw || typeof raw !== "object") continue;
-    const sh = raw as FigmaStructureItem & { fill?: string };
+    const sh = raw as FigmaStructureItem & {
+      fill?: string;
+      background?: string;
+    };
     const border = formatBorderFromMeta(sh) || undefined;
     const borderRadius =
       formatBorderRadiusFromMeta(sh.borderRadius, sh) || undefined;
     const boxShadow = formatBoxShadowFromMeta(sh) || undefined;
-    const bg =
+    const rawBg =
       typeof sh.backgroundColor === "string"
         ? sh.backgroundColor
         : typeof sh.fill === "string"
           ? sh.fill
-          : undefined;
+          : typeof sh.background === "string"
+            ? sh.background
+            : undefined;
+    const bg = !isTransparentColor(rawBg) ? rawBg!.trim() : undefined;
     if (!bg && !border && !boxShadow) continue;
     if (
       typeof sh.x !== "number" ||
@@ -1028,6 +1090,12 @@ export function enrichStructureWithSvgAndShapes(
     const extracted = extractCssBoxFromSvgString(svg.content);
     if (!extracted) continue;
 
+    const cleanBg =
+      extracted.backgroundColor &&
+      !isTransparentColor(extracted.backgroundColor)
+        ? extracted.backgroundColor
+        : undefined;
+
     candidates.push({
       id: svg.id,
       name: svg.name,
@@ -1038,7 +1106,7 @@ export function enrichStructureWithSvgAndShapes(
       pageX: svg.pageX,
       pageY: svg.pageY,
       sectionId: svg.sectionId,
-      backgroundColor: extracted.backgroundColor,
+      backgroundColor: cleanBg,
       border: extracted.border,
       borderBottom: extracted.borderBottom,
       borderLeft: extracted.borderLeft,
@@ -1074,20 +1142,32 @@ export function enrichStructureWithSvgAndShapes(
   const consumedIds = new Set<string>();
 
   for (const box of candidates) {
-    const exactMatch = flatNodes.find(({ item, rootId, isContainer }) => {
-      if (!isContainer) return false;
-      if (
-        box.sectionId &&
-        rootId !== box.sectionId &&
-        item.id !== box.sectionId
-      ) {
-        return false;
-      }
-      return isSameRect(item, box, 4);
-    });
+    const exactMatches = flatNodes
+      .filter(({ item, rootId, isContainer }) => {
+        if (!isContainer) return false;
+        if (
+          box.sectionId &&
+          rootId !== box.sectionId &&
+          item.id !== box.sectionId
+        ) {
+          return false;
+        }
+        return isSameRect(item, box, 4);
+      })
+      .sort(
+        (a, b) =>
+          Math.abs(
+            box.width * box.height -
+              (a.item.width ?? 0) * (a.item.height ?? 0),
+          ) -
+          Math.abs(
+            box.width * box.height -
+              (b.item.width ?? 0) * (b.item.height ?? 0),
+          ),
+      );
 
-    if (exactMatch) {
-      applyBoxCssToStructureItem(exactMatch.item, box, true);
+    if (exactMatches[0]) {
+      applyBoxCssToStructureItem(exactMatches[0].item, box, true);
       consumedIds.add(box.id);
     }
   }
@@ -1095,32 +1175,46 @@ export function enrichStructureWithSvgAndShapes(
   for (const box of candidates) {
     if (consumedIds.has(box.id)) continue;
 
-    const nearMatch = flatNodes.find(({ item, rootId, isContainer }) => {
-      if (!isContainer) return false;
-      if (
-        !box.sectionId ||
-        (rootId !== box.sectionId && item.id !== box.sectionId)
-      ) {
-        return false;
-      }
-      if (
-        item.x === undefined ||
-        item.y === undefined ||
-        item.width === undefined ||
-        item.height === undefined
-      ) {
-        return false;
-      }
-      return (
-        Math.abs(box.x - item.x) <= 4 &&
-        Math.abs(box.y - item.y) <= 4 &&
-        box.width >= item.width * 0.88 &&
-        box.height >= item.height * 0.88
+    const nearMatches = flatNodes
+      .filter(({ item, rootId, isContainer }) => {
+        if (!isContainer) return false;
+        if (
+          !box.sectionId ||
+          (rootId !== box.sectionId && item.id !== box.sectionId)
+        ) {
+          return false;
+        }
+        if (
+          item.x === undefined ||
+          item.y === undefined ||
+          item.width === undefined ||
+          item.height === undefined
+        ) {
+          return false;
+        }
+        return (
+          Math.abs(box.x - item.x) <= 4 &&
+          Math.abs(box.y - item.y) <= 4 &&
+          box.width >= item.width * 0.88 &&
+          box.width <= item.width * 1.12 &&
+          box.height >= item.height * 0.88 &&
+          box.height <= item.height * 1.12
+        );
+      })
+      .sort(
+        (a, b) =>
+          Math.abs(
+            box.width * box.height -
+              (a.item.width ?? 0) * (a.item.height ?? 0),
+          ) -
+          Math.abs(
+            box.width * box.height -
+              (b.item.width ?? 0) * (b.item.height ?? 0),
+          ),
       );
-    });
 
-    if (nearMatch) {
-      applyBoxCssToStructureItem(nearMatch.item, box, false);
+    if (nearMatches[0]) {
+      applyBoxCssToStructureItem(nearMatches[0].item, box, false);
       consumedIds.add(box.id);
     }
   }
@@ -1190,14 +1284,14 @@ export function extractStructureFromJson(
           Array.isArray((block as { structure?: unknown }).structure),
         ),
     );
-    return sortByFigmaId(structBlock?.structure ?? []);
+    return sortStructureByVisualPosition(structBlock?.structure ?? []);
   }
 
   if (
     typeof parsed === "object" &&
     Array.isArray((parsed as { structure?: unknown }).structure)
   ) {
-    return sortByFigmaId([
+    return sortStructureByVisualPosition([
       ...(parsed as { structure: FigmaStructureItem[] }).structure,
     ]);
   }

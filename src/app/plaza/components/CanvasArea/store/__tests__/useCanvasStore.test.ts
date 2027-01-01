@@ -126,4 +126,31 @@ describe("useCanvasStore", () => {
     useCanvasStore.getState().setActiveSectionKey(null);
     expect(useCanvasStore.getState().isolatedExtraKeys).toEqual([]);
   });
+
+  it("places and moves insertion marker right after target node via placeMarkerAtNode", async () => {
+    const tree = [makeNode("n1"), makeNode("n2"), makeNode("n3")];
+    useCanvasStore.getState().setCurrentJson(tree);
+
+    await useCanvasStore.getState().placeMarkerAtNode("n1");
+    let keys = useCanvasStore.getState().currentJson.map((n) => n._key);
+    expect(keys).toHaveLength(4);
+    expect(keys[0]).toBe("n1");
+    expect(keys[2]).toBe("n2");
+    const firstMarkerKey = keys[1];
+
+    await useCanvasStore.getState().placeMarkerAtNode("n3");
+    keys = useCanvasStore.getState().currentJson.map((n) => n._key);
+    expect(keys).toHaveLength(4);
+    expect(keys[0]).toBe("n1");
+    expect(keys[1]).toBe("n2");
+    expect(keys[2]).toBe("n3");
+    expect(keys[3]).not.toBe(firstMarkerKey);
+
+    await useCanvasStore.getState().removeMarkerNode();
+    expect(useCanvasStore.getState().currentJson.map((n) => n._key)).toEqual([
+      "n1",
+      "n2",
+      "n3",
+    ]);
+  });
 });

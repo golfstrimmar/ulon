@@ -10,6 +10,7 @@ import {
 
 export type DetectedSectionKind =
   | "header"
+  | "nav"
   | "hero"
   | "features"
   | "services"
@@ -90,7 +91,10 @@ Your ONLY job is to visually inspect the image and recognize which library patte
 RULES:
 1. Visual-First Classification:
    - Determine the overall "sectionKind" ("header", "hero", "features", "faq", "tabs", "testimonials", "pricing", "form", "gallery", "slider", "footer", "cta", etc.) and "layoutVariant" ("centered", "split-left", "split-right", "grid", "rows", "columns", "bento").
-   - Look closely at the visual UI details: chevron/plus arrows (accordion), top vs side tab bars, prev/next slider arrows & dots, thumbnail strips under main photo (double-slider), category filter pills above grids (gallery), Load More button below grid (cards-more), checkboxes/radios/dropdown arrows/search bars/5-star ratings, social icon strips (soc), vertical link columns vs horizontal link bars.
+   - Look closely at the visual UI details:
+     * Buttons ("buttons/*"): ANY area bounded by a visible border OR a drop shadow (even with transparent or white background) that contains short text inside with padding between the text and the border/shadow box MUST be recognized as a button ("buttons/button", "buttons/button-teal", "buttons/button-grey", "buttons/button-primary", "buttons/button-anker", "buttons/button-svg-l", "buttons/button-svg-r").
+     * Button Navigation ("nav"): when 2 or more adjacent buttons stand side-by-side or tightly grouped together (forming a navigation bar, filter bar, or switch strip), recognize them as a <nav> navigation group of buttons (reflect "nav" in sectionKind or visualReason and list the buttons cleanly).
+     * Other UI patterns: chevron/plus arrows (accordion), prev/next slider arrows & dots, thumbnail strips under main photo (double-slider), category filter pills above grids (gallery), Load More button below grid (cards-more), checkboxes/radios/dropdown arrows/search bars/5-star ratings, range sliders ("inputs/range-wrap-js": horizontal line/track with a thumb/runner of any shape on it and a value indicator nearby), social icon strips (soc), vertical link columns vs horizontal link bars.
 2. Recognize Both Whole Sections & Nested Sub-Modules:
    - A single section can contain multiple library modules. For example:
      * A footer screenshot may contain several vertical link columns ("features/menu-vertical"), a social icons row ("soc"), a horizontal legal links row ("features/menu-horisontal"), and/or an inline newsletter bar ("forms/shild").
@@ -104,7 +108,6 @@ RULES:
 4. Content Extraction From Image:
    - Read the visible text directly from the image into "extractedTitle", "extractedSubtitle", and "extractedItems" ({ primary, secondary }) in the same language as shown in the image:
      * Accordion/FAQ: primary = question, secondary = visible answer (or "").
-     * Tabs: primary = tab button label, secondary = visible pane content (or "").
      * Menu / Links: primary = link label, secondary = "".
      * Reviews: primary = author name & role, secondary = quote text.
      * Cards / Slides: primary = card heading, secondary = card description/price.
@@ -189,6 +192,7 @@ export async function detectSectionPatternsByImageAction(
             type: "STRING",
             enum: [
               "header",
+              "nav",
               "hero",
               "features",
               "services",

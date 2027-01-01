@@ -184,6 +184,7 @@ export function PreviewArea() {
     viewportWidth: isFullWidth ? "100%" : effectiveWidthStyle,
     boxes: tracingBoxes,
     setBoxes: setTracingBoxes,
+    isActive: isTracingActive,
     overlayMetrics: {
       hasActiveOverlay: Boolean(hasImage && isOverlayActive),
       imgWidth: naturalImgWidth,
@@ -469,6 +470,8 @@ export function PreviewArea() {
                     handlePointerMove={tracing.handlePointerMove}
                     finishDrawing={tracing.finishDrawing}
                     handlePointerCancel={tracing.handlePointerCancel}
+                    onStartMoveBox={tracing.startMoveBox}
+                    onStartResizeBox={tracing.startResizeBox}
                     onUpdateTag={tracing.updateBoxTag}
                     onUpdateListPreset={tracing.updateBoxListPreset}
                     onUpdateListDirection={tracing.updateBoxListDirection}

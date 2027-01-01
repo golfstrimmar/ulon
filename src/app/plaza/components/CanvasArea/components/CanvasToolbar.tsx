@@ -4,8 +4,6 @@ import React from "react";
 import {
   ArrowLeftCircleIcon,
   ArrowRightCircleIcon,
-  ArrowUpCircleIcon,
-  ArrowDownCircleIcon,
   SparklesIcon,
   Square3Stack3DIcon,
   CloudArrowUpIcon,
@@ -43,7 +41,6 @@ export function CanvasToolbar({
 }: CanvasToolbarProps) {
   const hasNodes = useCanvasStore((s) => s.currentJson.length > 0);
   const isCanvasFloating = useCanvasStore((s) => s.isCanvasFloating);
-  const toggleCanvasFloating = useCanvasStore((s) => s.toggleCanvasFloating);
   const isTemplateMode = useCanvasStore((s) => s.isTemplateMode);
   const toggleTemplateMode = useCanvasStore((s) => s.toggleTemplateMode);
   const templateSlotKeys = useCanvasStore((s) => s.templateSlotKeys);
@@ -66,27 +63,6 @@ export function CanvasToolbar({
         <span className="font-mono !text-[10px]">
           {isCanvasFloating ? "⋮⋮ Workspace" : "Workspace"}
         </span>
-
-        <button
-          type="button"
-          onClick={toggleCanvasFloating}
-          title={
-            isCanvasFloating
-              ? "Return Canvas back to bottom"
-              : "Float Canvas on top over Preview"
-          }
-          className={`p-0.5 rounded transition-colors cursor-pointer hover:bg-zinc-700 ${
-            isCanvasFloating
-              ? "text-indigo-300 bg-indigo-500/20"
-              : "text-zinc-300"
-          }`}
-        >
-          {isCanvasFloating ? (
-            <ArrowDownCircleIcon className="size-4" />
-          ) : (
-            <ArrowUpCircleIcon className="size-4" />
-          )}
-        </button>
 
         {/* MINI ZOOM */}
         <div

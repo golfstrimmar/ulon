@@ -89,7 +89,10 @@ export const createMarkerSlice: StateCreator<
       return {
         rightKeys: nextRight,
         isArmingMarker: false,
-        clickedKey: null,
+        clickedKey:
+          existingMarkerKey && state.clickedKey === existingMarkerKey
+            ? null
+            : state.clickedKey,
       };
     });
 

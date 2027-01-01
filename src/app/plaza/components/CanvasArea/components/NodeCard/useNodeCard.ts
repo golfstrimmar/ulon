@@ -8,6 +8,7 @@ import {
   DEPTH_BORDER,
 } from "@/app/plaza/components/CanvasArea/constants/theme";
 import { useCanvasStore } from "@/app/plaza/components/CanvasArea/store/useCanvasStore";
+import { isMarkerNode } from "@/app/plaza/components/CanvasArea/models/canvasModel";
 
 export interface UseNodeCardOptions {
   node: HtmlNode;
@@ -319,6 +320,29 @@ export function useNodeCard({ node, depth }: UseNodeCardOptions) {
     [key],
   );
 
+  const handleContextMenu = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!key) return;
+
+      if (clickTimeoutRef.current) {
+        clearTimeout(clickTimeoutRef.current);
+        clickTimeoutRef.current = null;
+      }
+
+      const state = useCanvasStore.getState();
+      if (isMarkerNode(node)) {
+        void state.removeMarkerNode();
+        state.showHud("Marker removed", "info");
+        return;
+      }
+
+      void state.placeMarkerAtNode(key);
+    },
+    [key, node],
+  );
+
   const handleToggleCollapseClick = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
@@ -353,6 +377,7 @@ export function useNodeCard({ node, depth }: UseNodeCardOptions) {
     handlePointerDown,
     handleClick,
     handleDoubleClick,
+    handleContextMenu,
     handleToggleCollapseClick,
   };
 }

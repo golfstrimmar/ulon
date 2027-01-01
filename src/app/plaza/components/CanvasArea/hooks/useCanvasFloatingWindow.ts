@@ -99,10 +99,24 @@ export function useCanvasFloatingWindow(isCanvasFloating: boolean) {
       setFloatingPos({ ...posRef.current });
     };
 
-    window.addEventListener("resize", updateTopOnScroll);
+    const updateBoundsOnResize = () => {
+      if (hasManualMoveRef.current) return;
+      const nextAsideFloating = useCanvasStore.getState().isAsideFloating;
+      const next = computeInitialFloatingBounds(
+        window.innerWidth,
+        window.innerHeight,
+        nextAsideFloating,
+      );
+      posRef.current = next.pos;
+      sizeRef.current = next.size;
+      setFloatingPos(next.pos);
+      setFloatingSize(next.size);
+    };
+
+    window.addEventListener("resize", updateBoundsOnResize);
     window.addEventListener("scroll", updateTopOnScroll, { passive: true });
     return () => {
-      window.removeEventListener("resize", updateTopOnScroll);
+      window.removeEventListener("resize", updateBoundsOnResize);
       window.removeEventListener("scroll", updateTopOnScroll);
     };
   }, [isCanvasFloating]);

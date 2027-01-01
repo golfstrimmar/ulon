@@ -1,8 +1,17 @@
 "use server";
 
 import type { HtmlNode } from "@/types/HtmlNode";
+import {
+  ensureIsImgLayoutStyle,
+  hasIsImgConstruction,
+} from "@/lib/isImgWrapperRule";
+import containerJson from "../../public/json/container.json";
 import { applySectionScopeModifiers, makeShortUid } from "./ai/themeTokens";
-import { findNodeByClass, mergeInlineStyleWithNested } from "./ai/nodeHelpers";
+import {
+  cloneNodes,
+  findNodeByClass,
+  mergeInlineStyleWithNested,
+} from "./ai/nodeHelpers";
 import type {
   AiLayoutGroup,
   AiSlotBinding,
@@ -64,12 +73,354 @@ interface BBox {
   h: number;
 }
 
+const DEFAULT_CONTAINER_WIDTH_PX = 1490;
+
 const PRESET_TO_TEMPLATE: Record<string, string> = {
   "header-menu": "features/header-menu",
   "menu-horisontal-active-point": "features/menu-horisontal",
   "search-f": "inputs/search-f",
   "search-small": "inputs/search-small",
 };
+
+const CYRILLIC_TO_LATIN: Record<string, string> = {
+  а: "a",
+  б: "b",
+  в: "v",
+  г: "g",
+  д: "d",
+  е: "e",
+  ё: "yo",
+  ж: "zh",
+  з: "z",
+  и: "i",
+  й: "y",
+  к: "k",
+  л: "l",
+  м: "m",
+  н: "n",
+  о: "o",
+  п: "p",
+  р: "r",
+  с: "s",
+  т: "t",
+  у: "u",
+  ф: "f",
+  х: "kh",
+  ц: "ts",
+  ч: "ch",
+  ш: "sh",
+  щ: "sch",
+  ъ: "",
+  ы: "y",
+  ь: "",
+  э: "e",
+  ю: "yu",
+  я: "ya",
+};
+
+const GENERIC_FIGMA_NAME_RE =
+  /^(?:frame|group|rectangle|ellipse|line|polygon|star|vector|component|instance|slice|text|box|container|auto[-_ ]?layout)[-_ ]?\d*$/i;
+
+function slugifySemanticBlock(raw?: string, fallback = ""): string {
+  const trimmed = (raw || "").trim();
+  if (!trimmed || GENERIC_FIGMA_NAME_RE.test(trimmed)) return fallback;
+
+  let latin = "";
+  for (const ch of trimmed.toLowerCase()) {
+    latin += CYRILLIC_TO_LATIN[ch] ?? ch;
+  }
+
+  const slug = latin
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .replace(/-{2,}/g, "-");
+
+  if (
+    !slug ||
+    /^\d+$/.test(slug) ||
+    slug.length > 28 ||
+    GENERIC_FIGMA_NAME_RE.test(slug)
+  ) {
+    return fallback;
+  }
+  return slug;
+}
+
+const STRUCTURAL_WRAPPER_CLASSES = new Set([
+  "container",
+  "figma-section-inner",
+  "figma-header-inner",
+  "figma-footer-inner",
+  "figma-band-row",
+  "figma-row",
+  "figma-col",
+  "figma-grid",
+  "figma-box",
+  "tabs__pane-inner",
+  "tabs__pane-body",
+  "tabs__content",
+  "tabsG__pane-inner",
+  "tabsG__pane-body",
+  "tabsG__content",
+  "cards-grid__row",
+  "row-img-left__col",
+  "row-img-left__row",
+]);
+
+const COMPONENT_BLOCK_CLASSES = new Set([
+  "cards-grid",
+  "row-img-left",
+  "ul-li-ul",
+  "tabs",
+  "tabsG",
+  "accordion",
+  "header-menu",
+  "menu-horisontal",
+  "menu-vertical",
+  "soc",
+  "carousel-section",
+  "gallery-section",
+  "contact-form",
+  "form-request",
+  "shild",
+]);
+
+const IGNORED_BLOCK_CLASSES = new Set([
+  "container",
+  "is",
+  "img-box",
+  "svg-wrapper",
+  "svg-node-wrapper",
+  "figma-composed-section",
+  "figma-composed-header",
+  "figma-composed-footer",
+  "figma-btn",
+  "figma-list",
+  "figma-item",
+  "figma-row",
+  "figma-col",
+  "figma-grid",
+  "figma-band-row",
+  "figma-box",
+  "swiper",
+  "swiper-wrapper",
+  "swiper-slide",
+]);
+
+function buildContainerStyle(containerWidthPx: number): string {
+  const safeW = Math.max(
+    1,
+    Math.round(containerWidthPx || DEFAULT_CONTAINER_WIDTH_PX),
+  );
+  const breakpointW = safeW + 40;
+  return `max-width: ${safeW}px; margin: 0 auto; width: calc(100vw - 40px); box-sizing: border-box; @media (max-width: ${breakpointW}px) { width: 100%; padding-right: 10px; padding-left: 10px; }`;
+}
+
+function buildContainerFromTemplate(
+  containerWidthPx: number,
+  innerChildren: HtmlNode[],
+): HtmlNode {
+  const tpl = cloneNodes(containerJson)[0];
+  return {
+    ...tpl,
+    tag: tpl?.tag || "div",
+    text: "",
+    class: "container",
+    style: buildContainerStyle(containerWidthPx),
+    attributes: {},
+    children: innerChildren,
+  };
+}
+
+function addBemClassToNode(
+  node: HtmlNode,
+  bemClass: string,
+  preferFirst: boolean,
+): void {
+  const existing = (node.class || "").split(/\s+/).filter(Boolean);
+  if (existing.includes(bemClass)) return;
+  if (preferFirst) {
+    node.class = [bemClass, ...existing].join(" ");
+  } else {
+    node.class = [...existing, bemClass].join(" ");
+  }
+}
+
+function annotateSemanticBemTree(
+  nodes: HtmlNode[],
+  rootBlock: string,
+): HtmlNode[] {
+  const roleCountsByBlock = new Map<string, Map<string, number>>();
+
+  const nextBemElementName = (block: string, role: string): string => {
+    if (role === "item") return `${block}__item`;
+    let roleMap = roleCountsByBlock.get(block);
+    if (!roleMap) {
+      roleMap = new Map();
+      roleCountsByBlock.set(block, roleMap);
+    }
+    const idx = roleMap.get(role) ?? 0;
+    roleMap.set(role, idx + 1);
+    return idx === 0 ? `${block}__${role}` : `${block}__${role}-${idx}`;
+  };
+
+  const walk = (
+    node: HtmlNode,
+    currentBlock: string,
+    ctx: { inButton: boolean; inLink: boolean; isRootLevel: boolean },
+  ): HtmlNode => {
+    const tag = (node.tag || "").toLowerCase();
+    if (tag === "script" || tag === "style") return node;
+
+    const classes = (node.class || "").split(/\s+/).filter(Boolean);
+    const hasNestedStyle = (node.style || "").includes("{");
+    const hasAutoFont = classes.some((c) => c.startsWith("font-"));
+    const hasIsImg = hasIsImgConstruction(node);
+
+    const isIconWrapper =
+      tag === "svg" ||
+      tag === "i" ||
+      classes.includes("svg-wrapper") ||
+      classes.includes("svg-node-wrapper");
+    const isImgWrapper =
+      hasIsImg || classes.includes("img-box") || tag === "img";
+
+    const existingSemanticBem = classes.find(
+      (c) =>
+        c.includes("__") &&
+        !STRUCTURAL_WRAPPER_CLASSES.has(c) &&
+        !c.endsWith("__nav") &&
+        !c.endsWith("__pane"),
+    );
+
+    const isStructuralWrapper = classes.some((c) =>
+      STRUCTURAL_WRAPPER_CLASSES.has(c),
+    );
+
+    let nextBlock = currentBlock;
+    const compClass = classes.find((c) => COMPONENT_BLOCK_CLASSES.has(c));
+    if (compClass) {
+      nextBlock = compClass === "tabsG" ? "tabs" : compClass;
+    } else if (
+      !isStructuralWrapper &&
+      !isIconWrapper &&
+      !isImgWrapper &&
+      !existingSemanticBem &&
+      (tag === "section" ||
+        tag === "header" ||
+        tag === "footer" ||
+        tag === "nav" ||
+        tag === "div" ||
+        tag === "li" ||
+        tag === "article")
+    ) {
+      const customBlock = classes.find(
+        (c) =>
+          !IGNORED_BLOCK_CLASSES.has(c) &&
+          !c.startsWith("font-") &&
+          !c.startsWith("_") &&
+          !c.includes("__"),
+      );
+      if (customBlock) {
+        nextBlock = customBlock;
+      }
+    }
+
+    if (ctx.isRootLevel && !classes.includes(rootBlock)) {
+      addBemClassToNode(node, rootBlock, true);
+    }
+
+    if (ctx.inButton && tag === "button") {
+      node = { ...node, tag: "span" };
+    }
+
+    const updatedClasses = (node.class || "").split(/\s+/).filter(Boolean);
+
+    if (!ctx.isRootLevel && (hasIsImg || (!existingSemanticBem && !isStructuralWrapper))) {
+      if (hasIsImg) {
+        const expectedImgClass = `${currentBlock}__img`;
+        const figmaMeta = (
+          node as { _figma?: { width?: number; height?: number } }
+        )._figma;
+        if (!updatedClasses.includes(expectedImgClass)) {
+          addBemClassToNode(node, expectedImgClass, true);
+        }
+        node.style = ensureIsImgLayoutStyle(node.style, figmaMeta);
+      } else {
+        let role: string | null = null;
+        if (isIconWrapper) {
+          role = ctx.inButton ? "btn-icon" : "icon";
+        } else if (isImgWrapper) {
+          role = "img";
+        } else if (tag === "button") {
+          role = "btn";
+        } else if (tag === "a") {
+          role = "link";
+        } else if (/^h[1-6]$/.test(tag)) {
+          role = "title";
+        } else if (tag === "p" || tag === "span" || tag === "label") {
+          role = ctx.inButton
+            ? "btn-text"
+            : ctx.inLink
+              ? "link-text"
+              : "text";
+        } else if (tag === "ul" || tag === "ol") {
+          role = "list";
+        } else if (tag === "li") {
+          role = "item";
+        } else if (tag === "nav") {
+          role = "nav";
+        } else if (tag === "input" || tag === "textarea" || tag === "select") {
+          role = "input";
+        } else if (
+          tag === "div" &&
+          (!Array.isArray(node.children) || node.children.length === 0)
+        ) {
+          role = "box";
+        }
+
+        if (role) {
+          const bemName = nextBemElementName(currentBlock, role);
+          const hasTemplatePrimary =
+            hasNestedStyle &&
+            updatedClasses.length > 0 &&
+            !updatedClasses[0].startsWith("figma-");
+          const preferFirst = !hasAutoFont && !hasTemplatePrimary;
+          addBemClassToNode(node, bemName, preferFirst);
+        }
+      }
+    }
+
+    if (isIconWrapper || isImgWrapper) {
+      return node;
+    }
+
+    const nextChildren = Array.isArray(node.children)
+      ? node.children.map((ch) =>
+          typeof ch === "string"
+            ? ch
+            : walk(ch, nextBlock, {
+                inButton: ctx.inButton || tag === "button",
+                inLink: ctx.inLink || tag === "a",
+                isRootLevel: false,
+              }),
+        )
+      : node.children;
+
+    return {
+      ...node,
+      children: nextChildren,
+    };
+  };
+
+  return nodes.map((n) =>
+    walk(n, rootBlock, {
+      inButton: false,
+      inLink: false,
+      isRootLevel: true,
+    }),
+  );
+}
 
 function getNodeBBox(node: HtmlNode): BBox | null {
   const f = (
@@ -109,6 +460,34 @@ function unionBBoxes(boxes: BBox[]): BBox | null {
   };
 }
 
+function isCenterInsideRect(
+  b: BBox,
+  rect: { x: number; y: number; width: number; height: number },
+  tol = 6,
+): boolean {
+  const cx = b.x + b.w / 2;
+  const cy = b.y + b.h / 2;
+  return (
+    cx >= rect.x - tol &&
+    cx <= rect.x + rect.width + tol &&
+    cy >= rect.y - tol &&
+    cy <= rect.y + rect.height + tol
+  );
+}
+
+function isBBoxInsideRect(
+  b: BBox,
+  rect: { x: number; y: number; width: number; height: number },
+  tol = 10,
+): boolean {
+  return (
+    b.x >= rect.x - tol &&
+    b.y >= rect.y - tol &&
+    b.x + b.w <= rect.x + rect.width + tol &&
+    b.y + b.h <= rect.y + rect.height + tol
+  );
+}
+
 function computePadding(outer: BBox, inner: BBox): string {
   let pt = Math.max(0, Math.round(inner.y - outer.y));
   let pb = Math.max(0, Math.round(outer.y + outer.h - (inner.y + inner.h)));
@@ -131,6 +510,129 @@ function isEmptyVisualBoxDonor(node: HtmlNode): boolean {
   const cls = (node.class || "").split(/\s+/);
   if (cls.includes("img-box") || cls.includes("svg-wrapper")) return false;
   return Boolean((node.style || "").trim());
+}
+
+function computeSectionContentContainerWidth(params: {
+  donorBBoxEntries: Array<{ id: string; bbox: BBox }>;
+  donorsById: ComposeFigmaSectionParams["donorsById"];
+  donorsSnapshotById: Record<string, FigmaDonorSnapshot>;
+  boxByLeafId: Map<string, ComposeContainerBoxInput>;
+  containerBoxes: ComposeContainerBoxInput[];
+}): number {
+  const {
+    donorBBoxEntries,
+    donorsById,
+    donorsSnapshotById,
+    boxByLeafId,
+    containerBoxes,
+  } = params;
+
+  const allRawRightEdges: number[] = [];
+  for (const entry of donorBBoxEntries) {
+    allRawRightEdges.push(entry.bbox.x + entry.bbox.w);
+  }
+  for (const cb of boxByLeafId.values()) {
+    allRawRightEdges.push(cb.x + cb.width);
+  }
+  for (const cb of containerBoxes) {
+    allRawRightEdges.push(cb.x + cb.width);
+  }
+  const maxSpanRight =
+    allRawRightEdges.length > 0 ? Math.max(...allRawRightEdges) : 0;
+
+  const candidateBoxes: Array<{
+    box: BBox;
+    isTextOrAction: boolean;
+    isEmptyOrDivider: boolean;
+    isMedia: boolean;
+  }> = [];
+
+  for (const entry of donorBBoxEntries) {
+    const snap = donorsSnapshotById[entry.id];
+    const node = donorsById[entry.id];
+    const cb = boxByLeafId.get(entry.id);
+    const effective = cb
+      ? unionBBoxes([
+          entry.bbox,
+          { x: cb.x, y: cb.y, w: cb.width, h: cb.height },
+        ])!
+      : entry.bbox;
+
+    const hasText = Boolean((snap?.text || node?.text || "").trim());
+    const isTextOrAction =
+      hasText && (snap?.role === "text" || snap?.role === "action");
+    const isEmpty = node ? isEmptyVisualBoxDonor(node) : false;
+    const isMedia = snap?.role === "image" || snap?.role === "svg";
+
+    candidateBoxes.push({
+      box: effective,
+      isTextOrAction,
+      isEmptyOrDivider: isEmpty,
+      isMedia,
+    });
+  }
+
+  for (const cb of containerBoxes) {
+    const hasDonorInside = donorBBoxEntries.some((d) =>
+      isCenterInsideRect(d.bbox, cb, 6),
+    );
+    if (!hasDonorInside) continue;
+    candidateBoxes.push({
+      box: { x: cb.x, y: cb.y, w: cb.width, h: cb.height },
+      isTextOrAction: false,
+      isEmptyOrDivider: true,
+      isMedia: false,
+    });
+  }
+
+  const isWideSpan = (box: BBox): boolean =>
+    maxSpanRight > 0 && box.w >= maxSpanRight * 0.85;
+
+  // Опорные контентные объекты: все текстовые/action-ноды + любые не-полноширинные картинки, иконки и блоки
+  const anchorBoxes: BBox[] = candidateBoxes
+    .filter((c) => c.isTextOrAction || !isWideSpan(c.box))
+    .map((c) => c.box);
+
+  const anchorUnion = unionBBoxes(anchorBoxes);
+
+  // Отсеиваем полноширинные фоновые картинки/SVG/плашки/разделители, если внутри них есть более узкий контент
+  const finalBoxes: BBox[] = [];
+  for (const c of candidateBoxes) {
+    if (isWideSpan(c.box) && anchorUnion) {
+      const leftInset = anchorUnion.x - c.box.x;
+      const rightInset =
+        c.box.x + c.box.w - (anchorUnion.x + anchorUnion.w);
+      const isStrictlyWiderThanContent =
+        c.box.w - anchorUnion.w >= 40 &&
+        (leftInset >= 20 || rightInset >= 20);
+
+      if ((c.isMedia || c.isEmptyOrDivider) && isStrictlyWiderThanContent) {
+        continue;
+      }
+    }
+
+    if (c.isEmptyOrDivider && isWideSpan(c.box)) {
+      continue;
+    }
+
+    finalBoxes.push(c.box);
+  }
+
+  const finalUnion = unionBBoxes(finalBoxes);
+  if (finalUnion && finalUnion.w > 0) {
+    return Math.round(finalUnion.w);
+  }
+
+  if (anchorUnion && anchorUnion.w > 0) {
+    return Math.round(anchorUnion.w);
+  }
+
+  const fallbackUnion = unionBBoxes(donorBBoxEntries.map((d) => d.bbox));
+  if (fallbackUnion && fallbackUnion.w > 0) {
+    return Math.round(fallbackUnion.w);
+  }
+
+  return DEFAULT_CONTAINER_WIDTH_PX;
 }
 
 function computeRowColGaps(
@@ -221,16 +723,31 @@ function computeRowColGaps(
 
 function stripTextBgForButton(node: HtmlNode): HtmlNode {
   const tag = (node.tag || "").toLowerCase();
-  const nextTag = tag === "p" || tag.startsWith("h") ? "span" : node.tag;
+  const nextTag =
+    tag === "p" || tag.startsWith("h") || tag === "button" || tag === "a"
+      ? "span"
+      : node.tag;
   const cleanedStyle = (node.style || "")
     .split(";")
     .map((s) => s.trim())
-    .filter((s) => s && !/^(?:background|background-color)\s*:/i.test(s))
+    .filter(
+      (s) =>
+        s &&
+        !/^(?:background|background-color|border|border-radius|cursor|display|align-items|justify-content|padding)\s*:/i.test(
+          s,
+        ),
+    )
     .join("; ");
+  const nextChildren = Array.isArray(node.children)
+    ? node.children.map((ch) =>
+        typeof ch === "string" ? ch : stripTextBgForButton(ch),
+      )
+    : node.children;
   return {
     ...node,
     tag: nextTag,
     style: cleanedStyle ? `${cleanedStyle};` : "",
+    children: nextChildren,
   };
 }
 
@@ -270,7 +787,6 @@ function groupItemsIntoHorizontalBands(
       const sameLineByY = yOverlap > 4 || Math.abs(b.minY - nTop) <= 8;
       if (!sameLineByY) return false;
 
-      // Не объединяем в один ряд элементы, если они перекрываются по X (например, фон/наложение)
       const overlapsX = b.items.some((existing) => {
         if (!existing.bbox) return false;
         const xOv =
@@ -307,11 +823,39 @@ function groupItemsIntoHorizontalBands(
       itemBoxes,
       "row",
     );
+
+    const isMultiColumnBlocks =
+      band.items.length >= 2 &&
+      band.items.every((it) => {
+        const t = (it.node.tag || "").toLowerCase();
+        return (
+          (t === "div" || t === "ul") &&
+          Array.isArray(it.node.children) &&
+          it.node.children.length > 0
+        );
+      });
+
+    if (isMultiColumnBlocks) {
+      const colsTemplate = band.items
+        .map(
+          (it) => `minmax(0, ${Math.max(120, Math.round(it.bbox?.w || 1))}fr)`,
+        )
+        .join(" ");
+      return {
+        tag: "div",
+        text: "",
+        class: rowClass,
+        style: `display: grid; grid-template-columns: ${colsTemplate}; width: 100%; ${gapCss} align-items: start; box-sizing: border-box; @media (max-width: 767px) { grid-template-columns: minmax(0, 1fr); }`,
+        attributes: {},
+        children: band.items.map((i) => i.node),
+      };
+    }
+
     return {
       tag: "div",
       text: "",
       class: rowClass,
-      style: `display: flex; flex-direction: row; flex-wrap: wrap; width: 100%; ${gapCss} ${justifyCss} ${alignCss} box-sizing: border-box;`,
+      style: `display: flex; flex-direction: row; width: 100%; ${gapCss} ${justifyCss} ${alignCss} box-sizing: border-box;`,
       attributes: {},
       children: band.items.map((i) => i.node),
     };
@@ -325,6 +869,7 @@ export async function composeFigmaSectionAction(
 ): Promise<ComposeFigmaSectionResult> {
   try {
     const {
+      sectionName,
       sectionStyle = "",
       sectionClass = "",
       groups,
@@ -355,7 +900,9 @@ export async function composeFigmaSectionAction(
     };
 
     const allowedTemplateSet = Array.isArray(params.allowedTemplateIds)
-      ? new Set(params.allowedTemplateIds.map((id) => id.trim()).filter(Boolean))
+      ? new Set(
+          params.allowedTemplateIds.map((id) => id.trim()).filter(Boolean),
+        )
       : null;
 
     const resolveEffectiveTemplateId = (group: AiLayoutGroup): string => {
@@ -364,7 +911,10 @@ export async function composeFigmaSectionAction(
         group.libraryTemplateId !== "none" &&
         group.libraryConfidence !== "none"
       ) {
-        if (!allowedTemplateSet || allowedTemplateSet.has(group.libraryTemplateId)) {
+        if (
+          !allowedTemplateSet ||
+          allowedTemplateSet.has(group.libraryTemplateId)
+        ) {
           return group.libraryTemplateId;
         }
         return "none";
@@ -378,29 +928,209 @@ export async function composeFigmaSectionAction(
       return "none";
     };
 
+    // ── Детерминированное распределение containerBoxes без гонок между подгруппами и родителем ──
+    const depthByGroupId = new Map<string, number>();
+    const subtreeIdsByGroupId = new Map<string, Set<string>>();
+    const subtreeBBoxByGroupId = new Map<string, BBox | null>();
+
+    const computeGroupMeta = (group: AiLayoutGroup, depth: number) => {
+      depthByGroupId.set(group.id, depth);
+      const ids = new Set(collectSubtreeDonorIds(group));
+      subtreeIdsByGroupId.set(group.id, ids);
+      const bboxes: BBox[] = [];
+      for (const did of ids) {
+        const dn = donorsById[did];
+        const b = dn ? getNodeBBox(dn) : null;
+        if (b) bboxes.push(b);
+      }
+      subtreeBBoxByGroupId.set(group.id, unionBBoxes(bboxes));
+
+      for (const sg of childrenByParent.get(group.id) || []) {
+        computeGroupMeta(sg, depth + 1);
+      }
+    };
+
+    const rootGroups = childrenByParent.get("") || [groups[0]];
+    for (const rg of rootGroups) {
+      computeGroupMeta(rg, 0);
+    }
+
+    const donorBBoxEntries: Array<{ id: string; bbox: BBox }> = [];
+    for (const [did, node] of Object.entries(donorsById)) {
+      const b = getNodeBBox(node);
+      if (b) donorBBoxEntries.push({ id: did, bbox: b });
+    }
+
+    const boxesByGroupId = new Map<string, ComposeContainerBoxInput[]>();
+    const boxByLeafId = new Map<string, ComposeContainerBoxInput>();
     const consumedContainerBoxIds = new Set<string>();
-    const findEnclosingContainerBox = (
+    const sectionHasOwnBg =
+      /(?:^|;)\s*(?:background|background-color|border)\s*:/i.test(
+        sectionStyle,
+      );
+
+    for (const cb of containerBoxes) {
+      const insideIds = donorBBoxEntries
+        .filter((d) => isCenterInsideRect(d.bbox, cb, 6))
+        .map((d) => d.id);
+
+      if (insideIds.length === 0) continue;
+
+      const candidateGroups = groups
+        .filter((g) => {
+          const isRootGroup = !g.parentId;
+          if (isRootGroup && sectionHasOwnBg) return false;
+
+          const subIds = subtreeIdsByGroupId.get(g.id);
+          const subBox = subtreeBBoxByGroupId.get(g.id);
+          if (!subIds || subIds.size === 0 || !subBox) return false;
+          if (!isBBoxInsideRect(subBox, cb, 12)) return false;
+
+          if (insideIds.length === 1) {
+            return subIds.size === 1 && subIds.has(insideIds[0]);
+          }
+
+          let covered = 0;
+          for (const id of insideIds) {
+            if (subIds.has(id)) covered += 1;
+          }
+          return covered / insideIds.length >= 0.85;
+        })
+        .sort((a, b) => {
+          const dDiff =
+            (depthByGroupId.get(b.id) ?? 0) - (depthByGroupId.get(a.id) ?? 0);
+          if (dDiff !== 0) return dDiff;
+          const ba = subtreeBBoxByGroupId.get(a.id);
+          const bb = subtreeBBoxByGroupId.get(b.id);
+          return (ba ? ba.w * ba.h : 0) - (bb ? bb.w * bb.h : 0);
+        });
+
+      const ownerGroup = candidateGroups[0];
+      if (ownerGroup) {
+        const list = boxesByGroupId.get(ownerGroup.id) || [];
+        list.push(cb);
+        boxesByGroupId.set(ownerGroup.id, list);
+        consumedContainerBoxIds.add(cb.id);
+      } else if (insideIds.length === 1) {
+        const leafId = insideIds[0];
+        const prev = boxByLeafId.get(leafId);
+        if (!prev || cb.width * cb.height < prev.width * prev.height) {
+          boxByLeafId.set(leafId, cb);
+          consumedContainerBoxIds.add(cb.id);
+        }
+      }
+    }
+
+    const sectionContainerWidth = computeSectionContentContainerWidth({
+      donorBBoxEntries,
+      donorsById,
+      donorsSnapshotById,
+      boxByLeafId,
+      containerBoxes,
+    });
+
+    const resolveGroupBox = (
+      groupId: string,
+    ): ComposeContainerBoxInput | null => {
+      const list = boxesByGroupId.get(groupId);
+      if (!list || list.length === 0) return null;
+      const sorted = [...list].sort(
+        (a, b) => b.width * b.height - a.width * a.height,
+      );
+      if (sorted.length === 1) return sorted[0];
+
+      let mergedStyle = "";
+      for (const item of sorted) {
+        mergedStyle = mergeInlineStyleWithNested(mergedStyle, item.style);
+      }
+      return {
+        ...sorted[0],
+        style: mergedStyle,
+      };
+    };
+
+    const findResidualEnclosingBox = (
       contentBox: BBox | null,
+      ownerNodeIds: Set<string>,
     ): ComposeContainerBoxInput | null => {
       if (!contentBox) return null;
-      const tol = 8;
       const matches = containerBoxes
         .filter((cb) => {
           if (consumedContainerBoxIds.has(cb.id)) return false;
-          return (
-            contentBox.x >= cb.x - tol &&
-            contentBox.y >= cb.y - tol &&
-            contentBox.x + contentBox.w <= cb.x + cb.width + tol &&
-            contentBox.y + contentBox.h <= cb.y + cb.height + tol
-          );
+          if (!isBBoxInsideRect(contentBox, cb, 10)) return false;
+          const insideIds = donorBBoxEntries
+            .filter((d) => isCenterInsideRect(d.bbox, cb, 6))
+            .map((d) => d.id);
+          if (insideIds.length === 0) return false;
+          const covered = insideIds.filter((id) => ownerNodeIds.has(id)).length;
+          return covered / insideIds.length >= 0.85;
         })
-        .sort((a, b) => a.width * a.height - b.width * b.height);
+        .sort((a, b) => b.width * b.height - a.width * a.height);
 
       if (matches[0]) {
         consumedContainerBoxIds.add(matches[0].id);
         return matches[0];
       }
       return null;
+    };
+
+    const getDecoratedLeafBBox = (
+      donorId: string | undefined,
+      leafBox: BBox | null,
+    ): BBox | null => {
+      if (!donorId) return leafBox;
+      const cb = boxByLeafId.get(donorId);
+      if (!cb) return leafBox;
+      const cbRect: BBox = {
+        x: cb.x,
+        y: cb.y,
+        w: cb.width,
+        h: cb.height,
+      };
+      return leafBox ? unionBBoxes([leafBox, cbRect]) : cbRect;
+    };
+
+    const decorateLeafNode = (donorId: string, leaf: HtmlNode): HtmlNode => {
+      const cb = boxByLeafId.get(donorId);
+      if (!cb || isEmptyVisualBoxDonor(leaf)) return leaf;
+
+      const tag = (leaf.tag || "").toLowerCase();
+      const cls = (leaf.class || "").split(/\s+/);
+      if (tag === "div" && cls.includes("img-box")) {
+        return {
+          ...leaf,
+          style: mergeInlineStyleWithNested(leaf.style, cb.style),
+        };
+      }
+
+      const leafBox = getNodeBBox(leaf);
+      const padCss = leafBox
+        ? computePadding(
+            { x: cb.x, y: cb.y, w: cb.width, h: cb.height },
+            leafBox,
+          )
+        : "";
+      const isIcon = cls.includes("svg-wrapper") || tag === "svg" || tag === "i";
+      const sizeCss = isIcon
+        ? `width: ${Math.max(16, Math.round(cb.width))}px; height: ${Math.max(16, Math.round(cb.height))}px; flex-shrink: 0;`
+        : padCss
+          ? `padding: ${padCss};`
+          : "";
+
+      const boxNameCls = slugifySemanticBlock(cb.name, "");
+      return {
+        tag: "div",
+        text: "",
+        class: [cb.className, boxNameCls, "figma-box"]
+          .filter(Boolean)
+          .join(" "),
+        style: mergeInlineStyleWithNested(
+          `display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; ${sizeCss}`,
+          cb.style,
+        ),
+        attributes: {},
+        children: [leaf],
+      };
     };
 
     const hydratedLibraries: string[] = [];
@@ -423,12 +1153,14 @@ export async function composeFigmaSectionAction(
       rawLeafNodes: HtmlNode[],
       prebuiltItems: Array<{ node: HtmlNode; bbox: BBox | null }> = [],
       rowClass = "figma-band-row",
+      ownerDonorIds?: Set<string>,
     ) => {
       const contentList: Array<{ node: HtmlNode; bbox: BBox | null }> = [];
       const bgCandidates: Array<{ node: HtmlNode; bbox: BBox }> = [];
 
       for (const leaf of rawLeafNodes) {
         const b = getNodeBBox(leaf);
+        const did = (leaf as { _figma?: { id?: string } })._figma?.id;
         if (
           isEmptyVisualBoxDonor(leaf) &&
           b &&
@@ -436,7 +1168,11 @@ export async function composeFigmaSectionAction(
         ) {
           bgCandidates.push({ node: leaf, bbox: b });
         } else {
-          contentList.push({ node: leaf, bbox: b });
+          const decorated = did ? decorateLeafNode(did, leaf) : leaf;
+          contentList.push({
+            node: decorated,
+            bbox: getDecoratedLeafBBox(did, b),
+          });
         }
       }
 
@@ -466,7 +1202,10 @@ export async function composeFigmaSectionAction(
         }
       }
 
-      const enclosing = findEnclosingContainerBox(contentUnion);
+      const enclosing =
+        !outerBox && ownerDonorIds
+          ? findResidualEnclosingBox(contentUnion, ownerDonorIds)
+          : null;
       if (!outerBox && enclosing) {
         outerBoxStyle = enclosing.style;
         outerBox = {
@@ -499,9 +1238,18 @@ export async function composeFigmaSectionAction(
 
     const buildGroupNodes = async (
       group: AiLayoutGroup,
-      isRoot = false,
-    ): Promise<{ nodes: HtmlNode[]; bbox: BBox | null }> => {
-      const tplId = resolveEffectiveTemplateId(group);
+      isSingleRoot = false,
+      inButtonContext = false,
+    ): Promise<{
+      nodes: HtmlNode[];
+      bbox: BBox | null;
+      isWrappedInRootTag?: boolean;
+    }> => {
+      const effectiveGroupTag =
+        inButtonContext && group.tag === "button" ? "div" : group.tag || "div";
+      const tplId = inButtonContext
+        ? "none"
+        : resolveEffectiveTemplateId(group);
 
       // ── Ветка А: Библиотечный шаблон (Stage 1 match + Stage 2 donors/styles) ──
       if (tplId !== "none") {
@@ -522,7 +1270,8 @@ export async function composeFigmaSectionAction(
         for (const did of allSubtreeDonorIds) {
           const dn = donorsById[did];
           const b = dn ? getNodeBBox(dn) : null;
-          if (b) bboxes.push(b);
+          const eff = getDecoratedLeafBBox(did, b);
+          if (eff) bboxes.push(eff);
         }
         for (const did of relevantDonorIds) {
           if (donorsSnapshotById[did]) {
@@ -531,7 +1280,7 @@ export async function composeFigmaSectionAction(
         }
 
         const union = unionBBoxes(bboxes);
-        const enclosingBox = !isRoot ? findEnclosingContainerBox(union) : null;
+        const enclosingBox = !isSingleRoot ? resolveGroupBox(group.id) : null;
 
         let bindings: AiSlotBinding[] = (group.slotBindings || []).filter(
           (sb) => sb.donorIds.length > 0,
@@ -563,6 +1312,19 @@ export async function composeFigmaSectionAction(
           }
         }
 
+        const rawButtonPadding =
+          tplId.startsWith("buttons/") && enclosingBox && union
+            ? computePadding(
+                {
+                  x: enclosingBox.x,
+                  y: enclosingBox.y,
+                  w: enclosingBox.width,
+                  h: enclosingBox.height,
+                },
+                union,
+              )
+            : undefined;
+
         const hydrated = await hydrateLibraryTemplateInternal({
           templateId: tplId,
           slotBindings: bindings,
@@ -570,6 +1332,10 @@ export async function composeFigmaSectionAction(
           gridColumns: group.gridColumns,
           activeDonorId: group.activeDonorId || undefined,
           containerBoxStyle: enclosingBox?.style,
+          containerBoxPadding: rawButtonPadding || undefined,
+          containerBoxRect: enclosingBox
+            ? { w: enclosingBox.width, h: enclosingBox.height }
+            : undefined,
         });
 
         if (hydrated.success && hydrated.nodes && hydrated.nodes.length > 0) {
@@ -578,18 +1344,19 @@ export async function composeFigmaSectionAction(
           const visualNodes = hydrated.nodes.filter(
             (n) => (n.tag || "").toLowerCase() !== "script",
           );
+          const extraEdgeBoxes: BBox[] = [];
 
-          // Для features/row-img-left при наличии вложенных дочерних групп (например ul-li-ul, soc в футере)
-          // монтируем их внутрь правой колонки .row-img-left__col вместе с плоскими правыми элементами.
-          if (tplId === "features/row-img-left" && hasNestedSubgroups) {
+          if (tplId === "features/row-img-left") {
             const leftUsedIds = new Set(
               bindings
                 .filter((b) => b.slot === "image" || b.slot === "row_bg")
                 .flatMap((b) => b.donorIds),
             );
-            const builtSubGroups = await Promise.all(
-              subGroups.map((sg) => buildGroupNodes(sg, false)),
-            );
+            const builtSubGroups = hasNestedSubgroups
+              ? await Promise.all(
+                  subGroups.map((sg) => buildGroupNodes(sg, false)),
+                )
+              : [];
 
             const consumedBySub = new Set<string>();
             for (const sg of subGroups) {
@@ -598,10 +1365,10 @@ export async function composeFigmaSectionAction(
               }
             }
 
-            const flatRightNodes = (group.childDonorIds || [])
-              .filter(
-                (id) => !leftUsedIds.has(id) && !consumedBySub.has(id),
-              )
+            const flatRightIds = (group.childDonorIds || []).filter(
+              (id) => !leftUsedIds.has(id) && !consumedBySub.has(id),
+            );
+            const flatRightNodes = flatRightIds
               .map((id) => donorsById[id])
               .filter((n): n is NonNullable<typeof n> => Boolean(n));
 
@@ -610,38 +1377,54 @@ export async function composeFigmaSectionAction(
               bbox: BBox | null;
             }> = [];
             for (const sub of builtSubGroups) {
+              if (sub.bbox) extraEdgeBoxes.push(sub.bbox);
               for (const n of sub.nodes) {
                 prebuiltSubItems.push({ node: n, bbox: sub.bbox });
               }
             }
 
-            const textCol = findNodeByClass(visualNodes, "row-img-left__col");
-            if (
-              textCol &&
-              (flatRightNodes.length > 0 || prebuiltSubItems.length > 0)
-            ) {
-              const builtRight = layoutItemsIntoBands(
-                flatRightNodes,
-                prebuiltSubItems,
-                "row-img-left__row",
-              );
-              const colPatch = [
-                builtRight.gapCss,
-                "justify-content: flex-start;",
-              ]
-                .filter(Boolean)
-                .join(" ");
-              if (colPatch) {
-                textCol.style = mergeInlineStyleWithNested(
-                  textCol.style,
-                  colPatch,
+            const hasComplexFlatRight =
+              flatRightNodes.some((n) => {
+                const t = (n.tag || "").toLowerCase();
+                const cls = n.class || "";
+                return (
+                  t === "img" ||
+                  t === "svg" ||
+                  cls.includes("img-box") ||
+                  cls.includes("svg-wrapper")
                 );
+              }) || flatRightNodes.length >= 2;
+
+            if (hasNestedSubgroups || hasComplexFlatRight) {
+              const textCol = findNodeByClass(visualNodes, "row-img-left__col");
+              if (
+                textCol &&
+                (flatRightNodes.length > 0 || prebuiltSubItems.length > 0)
+              ) {
+                const builtRight = layoutItemsIntoBands(
+                  flatRightNodes,
+                  prebuiltSubItems,
+                  "row-img-left__row",
+                  new Set(flatRightIds),
+                );
+                if (builtRight.outerBox) extraEdgeBoxes.push(builtRight.outerBox);
+                const colPatch = [
+                  builtRight.gapCss,
+                  "justify-content: flex-start;",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                if (colPatch) {
+                  textCol.style = mergeInlineStyleWithNested(
+                    textCol.style,
+                    colPatch,
+                  );
+                }
+                textCol.children = builtRight.children;
               }
-              textCol.children = builtRight.children;
             }
           }
 
-          // Для cards/cards-grid заполняем каждую пустую <li>-оболочку живыми Figma-нодами этой карточки
           if (tplId === "cards/cards-grid") {
             const cardBindings = bindings.filter((b) =>
               /^card_\d+_nodes$/.test(b.slot),
@@ -668,14 +1451,19 @@ export async function composeFigmaSectionAction(
                   rawCardNodes,
                   [],
                   "cards-grid__row",
+                  new Set(donorIds),
                 );
                 const effectiveCardBox =
                   builtCard.outerBox || builtCard.contentUnion;
                 if (effectiveCardBox) {
                   cardBBoxes.push(effectiveCardBox);
+                  extraEdgeBoxes.push(effectiveCardBox);
                 }
 
+                const resetCardBase =
+                  "background: transparent; background-color: transparent; border: none; box-shadow: none; border-radius: 0; padding: 0;";
                 const liPatch = [
+                  resetCardBase,
                   builtCard.outerBoxStyle,
                   builtCard.gapCss,
                   builtCard.alignCss,
@@ -686,9 +1474,7 @@ export async function composeFigmaSectionAction(
 
                 return {
                   ...liNode,
-                  style: liPatch
-                    ? mergeInlineStyleWithNested(liNode.style, liPatch)
-                    : liNode.style,
+                  style: mergeInlineStyleWithNested(liNode.style, liPatch),
                   children: builtCard.children,
                 };
               });
@@ -753,7 +1539,6 @@ export async function composeFigmaSectionAction(
             }
           }
 
-          // Для sections/tabs наполняем активную вкладку живыми нодами и вложенными группами
           if (
             tplId === "sections/tabs" ||
             tplId === "sections/tabs-horisontal"
@@ -790,6 +1575,7 @@ export async function composeFigmaSectionAction(
               bbox: BBox | null;
             }> = [];
             for (const sub of builtSubGroups) {
+              if (sub.bbox) extraEdgeBoxes.push(sub.bbox);
               for (const n of sub.nodes) {
                 prebuiltPaneItems.push({ node: n, bbox: sub.bbox });
               }
@@ -806,10 +1592,10 @@ export async function composeFigmaSectionAction(
                 ? paneBindingIds
                 : allSubtreeDonorIds.filter((id) => !tabButtonIds.has(id));
 
-            const leftoverPaneNodes = Array.from(new Set(rawPaneIds))
-              .filter(
-                (id) => !tabButtonIds.has(id) && !consumedBySubgroups.has(id),
-              )
+            const leftoverPaneIds = Array.from(new Set(rawPaneIds)).filter(
+              (id) => !tabButtonIds.has(id) && !consumedBySubgroups.has(id),
+            );
+            const leftoverPaneNodes = leftoverPaneIds
               .map((id) => donorsById[id])
               .filter((n): n is NonNullable<typeof n> => Boolean(n));
 
@@ -821,7 +1607,9 @@ export async function composeFigmaSectionAction(
                 leftoverPaneNodes,
                 prebuiltPaneItems,
                 "tabs__pane-row",
+                new Set(leftoverPaneIds),
               );
+              if (paneLayout.outerBox) extraEdgeBoxes.push(paneLayout.outerBox);
 
               const contentWrap =
                 findNodeByClass(visualNodes, "tabs__content") ||
@@ -869,7 +1657,26 @@ export async function composeFigmaSectionAction(
             }
           }
 
-          return { nodes: visualNodes, bbox: union };
+          const effectiveBBox = unionBBoxes([
+            ...(union ? [union] : []),
+            ...extraEdgeBoxes,
+            ...(enclosingBox
+              ? [
+                  {
+                    x: enclosingBox.x,
+                    y: enclosingBox.y,
+                    w: enclosingBox.width,
+                    h: enclosingBox.height,
+                  },
+                ]
+              : []),
+          ]);
+
+          return {
+            nodes: visualNodes,
+            bbox: effectiveBBox,
+            isWrappedInRootTag: false,
+          };
         }
       }
 
@@ -877,8 +1684,11 @@ export async function composeFigmaSectionAction(
       customGroupsCount += 1;
 
       const subGroups = childrenByParent.get(group.id) || [];
+      const isButtonGroup = effectiveGroupTag === "button";
       const builtSubGroups = await Promise.all(
-        subGroups.map((sg) => buildGroupNodes(sg, false)),
+        subGroups.map((sg) =>
+          buildGroupNodes(sg, false, inButtonContext || isButtonGroup),
+        ),
       );
 
       const rawLeafNodes = (group.childDonorIds || [])
@@ -890,6 +1700,7 @@ export async function composeFigmaSectionAction(
 
       for (const leaf of rawLeafNodes) {
         const b = getNodeBBox(leaf);
+        const did = (leaf as { _figma?: { id?: string } })._figma?.id;
         if (
           isEmptyVisualBoxDonor(leaf) &&
           b &&
@@ -897,7 +1708,12 @@ export async function composeFigmaSectionAction(
         ) {
           candidateBgLeafs.push({ node: leaf, bbox: b });
         } else {
-          contentItems.push({ node: leaf, bbox: b });
+          const decorated =
+            did && !isButtonGroup ? decorateLeafNode(did, leaf) : leaf;
+          contentItems.push({
+            node: decorated,
+            bbox: getDecoratedLeafBBox(did, b),
+          });
         }
       }
 
@@ -939,9 +1755,14 @@ export async function composeFigmaSectionAction(
         }
       }
 
-      const enclosingBox = !isRoot
-        ? findEnclosingContainerBox(contentUnion)
-        : null;
+      const singleLeafId =
+        isButtonGroup && rawLeafNodes.length === 1
+          ? (rawLeafNodes[0] as { _figma?: { id?: string } })._figma?.id
+          : undefined;
+      const singleLeafBox = singleLeafId
+        ? boxByLeafId.get(singleLeafId)
+        : undefined;
+      const enclosingBox = resolveGroupBox(group.id) || singleLeafBox || null;
       const outerBox =
         absorbedBgBBox ||
         (enclosingBox
@@ -957,14 +1778,17 @@ export async function composeFigmaSectionAction(
       const padCss =
         outerBox && contentUnion ? computePadding(outerBox, contentUnion) : "";
 
-      const tag = group.tag || "div";
+      const tag = effectiveGroupTag;
       const dir = group.direction === "none" ? "column" : group.direction;
 
-      // Для column-контейнеров с 2+ элементами проверяем горизонтальные пары (bands),
-      // чтобы стоящие рядом блоки (картинка слева + контент справа и т.п.) не сваливались в стопку
       let finalChildren: HtmlNode[];
       let effectiveGapBoxes = contentBBoxes;
-      if (dir === "column" && tag !== "button" && tag !== "ul" && contentItems.length >= 2) {
+      if (
+        dir === "column" &&
+        tag !== "button" &&
+        tag !== "ul" &&
+        contentItems.length >= 2
+      ) {
         const banded = groupItemsIntoHorizontalBands(
           contentItems,
           "figma-band-row",
@@ -992,7 +1816,7 @@ export async function composeFigmaSectionAction(
       } else if (dir === "wrap") {
         layoutCss = `display: grid; grid-template-columns: repeat(auto-fit, minmax(min(${gridColMinPx}px, 100%), 1fr)); ${gapCss} ${alignCss} width: 100%; box-sizing: border-box;`;
       } else if (dir === "row") {
-        layoutCss = `display: flex; flex-direction: row; flex-wrap: wrap; ${gapCss} ${justifyCss} ${alignCss} box-sizing: border-box;`;
+        layoutCss = `display: flex; flex-direction: row; ${gapCss} ${justifyCss} ${alignCss} box-sizing: border-box;`;
       } else {
         layoutCss = `display: flex; flex-direction: column; ${gapCss} ${alignCss} box-sizing: border-box;`;
       }
@@ -1001,31 +1825,51 @@ export async function composeFigmaSectionAction(
         layoutCss += " list-style: none; margin: 0; padding: 0;";
       }
 
-      if (tag !== "button" && padCss) {
+      if (tag !== "button" && !isSingleRoot && padCss) {
         layoutCss += ` padding: ${padCss};`;
       }
 
+      let buttonDirectText = "";
+      let buttonTextClass = "";
+      let buttonTextStyle = "";
+
       if (tag === "button") {
-        finalChildren = finalChildren.map(stripTextBgForButton);
+        if (
+          finalChildren.length === 1 &&
+          (!Array.isArray(finalChildren[0].children) ||
+            finalChildren[0].children.length === 0) &&
+          Boolean((finalChildren[0].text || "").trim())
+        ) {
+          const cleanedLeaf = stripTextBgForButton(finalChildren[0]);
+          buttonDirectText = cleanedLeaf.text || "";
+          buttonTextClass = cleanedLeaf.class || "";
+          buttonTextStyle = cleanedLeaf.style || "";
+          finalChildren = [];
+        } else {
+          finalChildren = finalChildren.map(stripTextBgForButton);
+        }
       }
 
       if (
-        isRoot &&
+        isSingleRoot &&
         (tag === "section" || tag === "header" || tag === "footer")
       ) {
-        const innerWrap: HtmlNode = {
+        const innerContentWrap: HtmlNode = {
           tag: "div",
           text: "",
-          class: `figma-${tag}-inner container`,
-          style: `width: 100%; max-width: 1320px; margin: 0 auto; padding: 0 20px; ${layoutCss}`,
+          class: `figma-${tag}-inner`,
+          style: `width: 100%; ${layoutCss}`,
           attributes: {},
           children: finalChildren,
         };
 
-        const rootPad =
-          tag === "section" ? "padding: 56px 0;" : "padding: 16px 0;";
+        const containerNode = buildContainerFromTemplate(sectionContainerWidth, [
+          innerContentWrap,
+        ]);
+
+        const rootPad = tag === "section" ? "" : "padding: 16px 0;";
         const rootStyle = mergeInlineStyleWithNested(
-          `width: 100%; ${rootPad} box-sizing: border-box;`,
+          `width: 100%; ${rootPad ? `${rootPad} ` : ""}box-sizing: border-box;`,
           sectionStyle || boxStyle,
         );
 
@@ -1039,10 +1883,11 @@ export async function composeFigmaSectionAction(
                 .join(" "),
               style: rootStyle,
               attributes: {},
-              children: [innerWrap],
+              children: [containerNode],
             },
           ],
           bbox: outerBox || contentUnion,
+          isWrappedInRootTag: true,
         };
       }
 
@@ -1059,31 +1904,129 @@ export async function composeFigmaSectionAction(
                   ? "figma-grid"
                   : "figma-col";
 
-      const combinedStyle = mergeInlineStyleWithNested(layoutCss, boxStyle);
+      const boxSemanticBlock = slugifySemanticBlock(enclosingBox?.name, "");
+      const combinedStyle = mergeInlineStyleWithNested(
+        mergeInlineStyleWithNested(layoutCss, boxStyle),
+        buttonTextStyle,
+      );
 
       return {
         nodes: [
           {
             tag,
-            text: "",
-            class: [enclosingBox?.className, semanticClass]
+            text: buttonDirectText,
+            class: [
+              enclosingBox?.className,
+              boxSemanticBlock,
+              buttonTextClass,
+              semanticClass,
+            ]
               .filter(Boolean)
               .join(" "),
             style: combinedStyle,
-            attributes: {},
+            attributes: tag === "button" ? { type: "button" } : {},
             children: finalChildren,
           },
         ],
         bbox: outerBox || contentUnion,
+        isWrappedInRootTag: false,
       };
     };
 
-    const rootGroups = childrenByParent.get("") || [groups[0]];
+    const isSingleRoot = rootGroups.length === 1;
     const rootResults = await Promise.all(
-      rootGroups.map((rg) => buildGroupNodes(rg, true)),
+      rootGroups.map((rg) => buildGroupNodes(rg, isSingleRoot)),
     );
 
-    const visualRootNodes = rootResults.flatMap((r) => r.nodes);
+    rootResults.sort((a, b) => {
+      if (!a.bbox || !b.bbox) return 0;
+      const dy = a.bbox.y - b.bbox.y;
+      return Math.abs(dy) > 10 ? dy : a.bbox.x - b.bbox.x;
+    });
+
+    let rawVisualRootNodes: HtmlNode[];
+
+    if (isSingleRoot && rootResults[0]?.isWrappedInRootTag) {
+      rawVisualRootNodes = rootResults[0].nodes;
+    } else {
+      const builtNodes = rootResults.flatMap((r) => r.nodes);
+      const firstBuiltTag = (builtNodes[0]?.tag || "").toLowerCase();
+      const firstGroupTag = rootGroups[0]?.tag;
+      const resolvedRootTag: "section" | "header" | "footer" =
+        firstGroupTag === "header" || firstGroupTag === "footer"
+          ? firstGroupTag
+          : firstBuiltTag === "header" || firstBuiltTag === "footer"
+            ? (firstBuiltTag as "header" | "footer")
+            : "section";
+
+      const existingContainer =
+        builtNodes.length === 1 &&
+        (firstBuiltTag === "section" ||
+          firstBuiltTag === "header" ||
+          firstBuiltTag === "footer")
+          ? findNodeByClass(builtNodes, "container")
+          : null;
+
+      if (existingContainer) {
+        existingContainer.class = "container";
+        existingContainer.style = buildContainerStyle(sectionContainerWidth);
+        if (sectionStyle) {
+          builtNodes[0].style = mergeInlineStyleWithNested(
+            builtNodes[0].style,
+            sectionStyle,
+          );
+        }
+        rawVisualRootNodes = builtNodes;
+      } else {
+        const innerContentWrap: HtmlNode = {
+          tag: "div",
+          text: "",
+          class: `figma-${resolvedRootTag}-inner`,
+          style: "width: 100%; display: flex; flex-direction: column; gap: 24px;",
+          attributes: {},
+          children: builtNodes,
+        };
+        const containerNode = buildContainerFromTemplate(sectionContainerWidth, [
+          innerContentWrap,
+        ]);
+        const rootPad =
+          resolvedRootTag === "section" ? "" : "padding: 16px 0;";
+        const rootStyle = mergeInlineStyleWithNested(
+          `width: 100%; ${rootPad ? `${rootPad} ` : ""}box-sizing: border-box;`,
+          sectionStyle,
+        );
+
+        rawVisualRootNodes = [
+          {
+            tag: resolvedRootTag,
+            text: "",
+            class: [sectionClass, `figma-composed-${resolvedRootTag}`]
+              .filter(Boolean)
+              .join(" "),
+            style: rootStyle,
+            attributes: {},
+            children: [containerNode],
+          },
+        ];
+      }
+    }
+
+    const firstRootTag = (
+      rawVisualRootNodes[0]?.tag || "section"
+    ).toLowerCase();
+    const fallbackRootBlock =
+      firstRootTag === "header" || firstRootTag === "footer"
+        ? firstRootTag
+        : "section";
+    const rootBlockName = slugifySemanticBlock(
+      sectionClass || sectionName,
+      fallbackRootBlock,
+    );
+
+    const visualRootNodes = annotateSemanticBemTree(
+      rawVisualRootNodes,
+      rootBlockName,
+    );
     const combined = [...visualRootNodes, ...hoistedScripts];
     const scoped = applySectionScopeModifiers(combined, makeShortUid());
 
