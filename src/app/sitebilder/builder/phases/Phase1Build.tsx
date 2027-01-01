@@ -7,6 +7,8 @@ import {
   ROOT_TAGS,
   type ElementFolder,
 } from "@/app/plaza/components/CanvasArea/lib/elementsManifest";
+import type { VisualDensity } from "@/actions/generatePageArchitectureAction";
+import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import {
   ARCHETYPE_OPTIONS,
   LANDING_BLOCK_CATALOG,
@@ -19,7 +21,7 @@ import {
   type WorkspaceBlockType,
 } from "../../corporate/corporatePresets";
 import { ECOMMERCE_BLOCK_CATALOG } from "../../ecommerce/ecommercePresets";
-import { BlockMiniPreview } from "../BlockMiniPreview";
+import { SectionThumbnail } from "../SectionThumbnail";
 import { getSemanticInfo } from "../blockSemantic";
 import type { BuilderPanel } from "../panelModel";
 import { useSkeletonLayoutStore } from "../useSkeletonLayoutStore";
@@ -410,6 +412,8 @@ interface Phase1BuildProps {
   selectedAreaId: string | null;
   deletedAreas: Set<string>;
   zoneLayouts: Map<string, ZoneLayoutVariantId>;
+  theme: ThemeMapping;
+  density: VisualDensity;
   onSelectArea: (areaId: string | null) => void;
   onToggleAreaDeleted: (areaId: string) => void;
   onRestoreAllAreas: () => void;
@@ -446,6 +450,8 @@ export function Phase1Build({
   selectedAreaId,
   deletedAreas,
   zoneLayouts,
+  theme,
+  density,
   onSelectArea,
   onToggleAreaDeleted,
   onRestoreAllAreas,
@@ -1140,7 +1146,7 @@ export function Phase1Build({
                       No matching sections found
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       {filteredMonoliths.map((b) => (
                         <MonolithCard
                           key={b.type}
@@ -1148,6 +1154,8 @@ export function Phase1Build({
                           count={inAreaTypes.get(b.type) ?? 0}
                           disabled={!effectiveFillAreaId}
                           highlighted={Boolean(activeAffinity?.has(b.type))}
+                          theme={theme}
+                          density={density}
                           onSelect={() =>
                             onAddBlock(
                               b.type,
@@ -1165,7 +1173,7 @@ export function Phase1Build({
                     );
                     if (!activeGroup) return null;
                     return (
-                      <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                         {activeGroup.items.map((b) => (
                           <MonolithCard
                             key={b.type}
@@ -1173,6 +1181,8 @@ export function Phase1Build({
                             count={inAreaTypes.get(b.type) ?? 0}
                             disabled={!effectiveFillAreaId}
                             highlighted={Boolean(activeAffinity?.has(b.type))}
+                            theme={theme}
+                            density={density}
                             onSelect={() =>
                               onAddBlock(
                                 b.type,
@@ -1965,12 +1975,16 @@ function MonolithCard({
   count,
   disabled,
   highlighted = false,
+  theme,
+  density,
   onSelect,
 }: {
   item: CatalogShape;
   count: number;
   disabled: boolean;
   highlighted?: boolean;
+  theme: ThemeMapping;
+  density: VisualDensity;
   onSelect: () => void;
 }) {
   const semantic = getSemanticInfo(item.type);
@@ -1981,7 +1995,7 @@ function MonolithCard({
       disabled={disabled}
       onClick={onSelect}
       className={[
-        "flex gap-2.5 rounded-lg border p-2 text-left transition-all",
+        "group flex w-full flex-col gap-1.5 rounded-lg border p-1.5 text-left transition-all",
         disabled
           ? highlighted
             ? "cursor-not-allowed border-indigo-400/35 bg-indigo-500/[0.06] opacity-70"
@@ -1991,39 +2005,39 @@ function MonolithCard({
             : "cursor-pointer border-white/20 bg-white/[0.02] hover:border-indigo-400/50 hover:bg-white/[0.05]",
       ].join(" ")}
     >
-      <div className="w-16 shrink-0">
-        <BlockMiniPreview type={item.type} active={highlighted} />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-        <div className="flex items-center justify-between gap-1.5">
-          <span className="flex min-w-0 items-center gap-1.5">
-            {highlighted && (
-              <span
-                className="h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400"
-                title="Recommended for selected site topic"
-              />
-            )}
-            <span className="truncate text-[11px] font-semibold text-white">
-              {item.label}
-            </span>
+      {/* Большое превью — почти вся площадь карточки */}
+      <div className="relative w-full overflow-hidden rounded-md border border-white/10 bg-[#090d16] h-[170px]">
+        <SectionThumbnail
+          type={item.type}
+          theme={theme}
+          density={density}
+          scale={0.42}
+          placeholderHeight={170}
+        />
+        {highlighted && (
+          <span
+            className="absolute left-1.5 top-1.5 h-2 w-2 rounded-full bg-indigo-400 ring-2 ring-indigo-950"
+            title="Recommended for selected site topic"
+          />
+        )}
+        {count > 0 && (
+          <span className="absolute right-1.5 top-1.5 rounded bg-indigo-500/85 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white shadow">
+            ×{count}
           </span>
-          {count > 0 && (
-            <span className="shrink-0 rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-indigo-200">
-              ×{count}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-wider">
+        )}
+      </div>
+
+      {/* Компактная подпись */}
+      <div className="flex min-w-0 flex-col gap-0.5 px-0.5 pb-0.5">
+        <span className="truncate text-[11px] font-semibold text-white">
+          {item.label}
+        </span>
+        <div className="flex items-center gap-1 overflow-hidden font-mono text-[9px] uppercase tracking-wider">
           <span className="truncate rounded bg-indigo-500/15 px-1.5 py-0.5 text-indigo-200">
             {constructLabel}
           </span>
           <span className="shrink-0 text-slate-400">{item.sourceBadge}</span>
         </div>
-        {item.shortDesc && (
-          <span className="line-clamp-2 text-[10px] leading-snug text-slate-400">
-            {item.shortDesc}
-          </span>
-        )}
       </div>
     </button>
   );

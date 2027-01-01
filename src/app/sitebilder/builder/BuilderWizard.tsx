@@ -66,6 +66,8 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
             selectedAreaId={wizard.selectedAreaId}
             deletedAreas={wizard.deletedAreas}
             zoneLayouts={wizard.zoneLayouts}
+            theme={themeMapping}
+            density={builder.density}
             onSelectArea={wizard.selectArea}
             onToggleAreaDeleted={wizard.toggleAreaDeleted}
             onRestoreAllAreas={wizard.restoreAllAreas}
