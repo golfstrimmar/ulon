@@ -11,7 +11,7 @@ import type {
   SkeletonZoneRole,
 } from "../skeletons/pageSkeletonPresets";
 import { useSkeletonLayoutStore } from "./useSkeletonLayoutStore";
-import { zoneIsMulti } from "./zoneModel";
+import { ZONE_LABELS, zoneIsMulti } from "./zoneModel";
 import type { WizardPhase } from "./flowTypes";
 import {
   createDefaultPanels,
@@ -19,7 +19,13 @@ import {
   type BuilderPanel,
 } from "./panelModel";
 import type { ZoneLayoutVariantId } from "./zoneLayoutVariants";
-import { getAreaDepth, getChildrenSpec, resolveBlockSlot } from "./zoneTree";
+import {
+  buildZoneTree,
+  collectLeafIds,
+  getAreaDepth,
+  getChildrenSpec,
+  resolveBlockSlot,
+} from "./zoneTree";
 
 export interface BuilderApiForWizard {
   blueprint: CorporateBlueprintItem[];
@@ -87,7 +93,7 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
   const [zoneLayouts, setZoneLayouts] = useState<
     Map<string, ZoneLayoutVariantId>
   >(new Map());
-  const [selectedAreaId, setSelectedAreaId] = useState<string | null>(null);
+  const [selectedAreaId, setSelectedAreaId] = useState<string | null>("main");
   const [selectedForRefine, setSelectedForRefine] = useState<string | null>(
     null,
   );
@@ -118,7 +124,7 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
 
   const canGoToPhase = useCallback(
     (target: WizardPhase): PhaseGate => {
-      if (target === 1 || target === 2) {
+      if (target === 1) {
         return { allowed: true, reason: null };
       }
       if (blueprint.length === 0) {
@@ -133,18 +139,41 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
     (target: WizardPhase): boolean => {
       const gate = canGoToPhase(target);
       if (!gate.allowed) return false;
-      if (target !== 2) setSelectedAreaId(null);
-      if (target !== 3) setSelectedForRefine(null);
+      if (target !== 2) setSelectedForRefine(null);
       setPhase(target);
       return true;
     },
     [canGoToPhase],
   );
 
+  const resolveTargetLeafId = useCallback(
+    (areaId: string): string | null => {
+      const rootId = areaId.split("/")[0];
+      const panel = panels.find((p) => p.id === rootId);
+      const role = panel?.role ?? getPanelRoleForArea(areaId, panels);
+      const label = panel?.label ?? ZONE_LABELS[role] ?? rootId;
+      const tree = buildZoneTree(
+        rootId,
+        role,
+        label,
+        zoneLayouts,
+        deletedAreas,
+      );
+      if (!tree) return null;
+      const leafIds = collectLeafIds(tree);
+      if (leafIds.length === 0) return null;
+      if (leafIds.includes(areaId)) return areaId;
+      const childMatch = leafIds.find((id) => id.startsWith(`${areaId}/`));
+      return childMatch ?? leafIds[0];
+    },
+    [panels, zoneLayouts, deletedAreas],
+  );
+
   const addPanel = useCallback(() => {
     const seq = panelSeqRef.current++;
+    const newPanelId = `panel-${seq}`;
     const newPanel: BuilderPanel = {
-      id: `panel-${seq}`,
+      id: newPanelId,
       role: "main",
       label: `Panel ${seq}`,
     };
@@ -157,6 +186,7 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
         ...prev.slice(footerIdx),
       ];
     });
+    setSelectedAreaId(newPanelId);
   }, []);
 
   const duplicatePanel = useCallback((panelId: string) => {
@@ -167,7 +197,10 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
       const idx = prev.findIndex((p) => p.id === panelId);
       if (idx === -1) return prev;
       const orig = prev[idx];
-      const baseLabel = orig.label.replace(/\s*\((?:copy|копия)(?:\s+\d+)?\)$/, "");
+      const baseLabel = orig.label.replace(
+        /\s*\((?:copy|копия)(?:\s+\d+)?\)$/,
+        "",
+      );
       const copy: BuilderPanel = {
         id: newId,
         role: orig.role,
@@ -281,6 +314,30 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
       });
 
       if (!wasDeleted) {
+        setSelectedAreaId((prevSel) => {
+          if (
+            !prevSel ||
+            (prevSel !== areaId && !prevSel.startsWith(`${areaId}/`))
+          ) {
+            return prevSel;
+          }
+          const parts = areaId.split("/");
+          if (parts.length <= 1) return null;
+          const parentId = parts.slice(0, -1).join("/");
+          const parentLayout = zoneLayouts.get(parentId) ?? "auto";
+          const specs = getChildrenSpec(parentLayout);
+          const allSiblingsDeleted =
+            specs.length > 0 &&
+            specs.every((sp) => {
+              const childId = `${parentId}/${sp.suffix}`;
+              return childId === areaId || deletedAreas.has(childId);
+            });
+          if (allSiblingsDeleted) {
+            return parts.length > 2 ? parts.slice(0, -2).join("/") : null;
+          }
+          return parentId;
+        });
+
         blueprint
           .filter((b) => {
             const slot = b.zoneSlot ?? b.zoneRole;
@@ -369,8 +426,10 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
   }, []);
 
   const addBlockToSelectedArea = useCallback(
-    (type: WorkspaceBlockType) => {
-      const areaId = selectedAreaId;
+    (type: WorkspaceBlockType, explicitAreaId?: string) => {
+      const rawAreaId = explicitAreaId ?? selectedAreaId;
+      if (!rawAreaId) return;
+      const areaId = resolveTargetLeafId(rawAreaId);
       if (!areaId) return;
       const rootRole = getPanelRoleForArea(areaId, panels);
       const prevUids = new Set(blueprint.map((b) => b.uid));
@@ -389,12 +448,24 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
       });
       handleAddBlock(type, { zoneRole: rootRole, zoneSlot: areaId });
     },
-    [selectedAreaId, panels, blueprint, handleRemoveBlock, handleAddBlock],
+    [
+      selectedAreaId,
+      resolveTargetLeafId,
+      panels,
+      blueprint,
+      handleRemoveBlock,
+      handleAddBlock,
+    ],
   );
 
   const addLibraryNodeToSelectedArea = useCallback(
-    (node: { name: string; path: string; category: string }) => {
-      const areaId = selectedAreaId;
+    (
+      node: { name: string; path: string; category: string },
+      explicitAreaId?: string,
+    ) => {
+      const rawAreaId = explicitAreaId ?? selectedAreaId;
+      if (!rawAreaId) return;
+      const areaId = resolveTargetLeafId(rawAreaId);
       if (!areaId) return;
       const rootRole = getPanelRoleForArea(areaId, panels);
       const prevUids = new Set(blueprint.map((b) => b.uid));
@@ -413,7 +484,13 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
         libraryNodeCategory: node.category,
       });
     },
-    [selectedAreaId, panels, blueprint, handleAddBlock],
+    [
+      selectedAreaId,
+      resolveTargetLeafId,
+      panels,
+      blueprint,
+      handleAddBlock,
+    ],
   );
 
   const removeBlock = useCallback(
@@ -479,7 +556,7 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
 
       handleRemoveBlock(uid);
       setPendingAdd({ type: newType, zoneRole, zoneSlot, prevUids });
-      handleAddBlock(newType);
+      handleAddBlock(newType, { zoneRole, zoneSlot });
     },
     [blueprint, handleRemoveBlock, handleAddBlock],
   );
@@ -508,7 +585,7 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
     setMixedTopics([]);
     setDeletedAreas(new Set());
     setZoneLayouts(new Map());
-    setSelectedAreaId(null);
+    setSelectedAreaId("main");
     setSelectedForRefine(null);
     setPendingAdd(null);
     handleClearBlueprint();

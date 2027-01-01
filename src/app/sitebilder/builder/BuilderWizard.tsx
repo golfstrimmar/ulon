@@ -9,8 +9,7 @@ import { Sparkles } from "../builderIcons";
 import type { useModalAiSiteBuilder } from "../useModalAiSiteBuilder";
 import { useBuilderWizard, type PhaseGate } from "./useBuilderWizard";
 import { WIZARD_PHASES, type WizardPhase } from "./flowTypes";
-import { Phase3Customize } from "./phases/Phase3Customize";
-import { Phase4FillZones } from "./phases/Phase4FillZones";
+import { Phase1Build } from "./phases/Phase1Build";
 import { Phase5Refine } from "./phases/Phase5Refine";
 import { Phase6Generate } from "./phases/Phase6Generate";
 
@@ -59,10 +58,15 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
 
       <main className="w-full flex-1 px-4 py-5 sm:px-6 lg:px-8">
         {wizard.phase === 1 && (
-          <Phase3Customize
+          <Phase1Build
             panels={wizard.panels}
+            topicId={topicId}
+            topicSelected={wizard.topicSelected}
+            blueprint={builder.blueprint}
+            selectedAreaId={wizard.selectedAreaId}
             deletedAreas={wizard.deletedAreas}
             zoneLayouts={wizard.zoneLayouts}
+            onSelectArea={wizard.selectArea}
             onToggleAreaDeleted={wizard.toggleAreaDeleted}
             onRestoreAllAreas={wizard.restoreAllAreas}
             onSetAreaLayout={wizard.setAreaLayout}
@@ -70,20 +74,6 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
             onDuplicatePanel={wizard.duplicatePanel}
             onMovePanel={wizard.movePanel}
             onReset={wizard.resetWizard}
-          />
-        )}
-
-        {wizard.phase === 2 && (
-          <Phase4FillZones
-            panels={wizard.panels}
-            topicId={topicId}
-            topicSelected={wizard.topicSelected}
-            mixedTopics={wizard.mixedTopics}
-            blueprint={builder.blueprint}
-            selectedAreaId={wizard.selectedAreaId}
-            deletedAreas={wizard.deletedAreas}
-            zoneLayouts={wizard.zoneLayouts}
-            onSelectArea={wizard.selectArea}
             onPickTopic={wizard.pickTopic}
             onResetTopic={wizard.resetTopic}
             onAddBlock={wizard.addBlockToSelectedArea}
@@ -91,11 +81,10 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
             onRemoveBlock={wizard.removeBlock}
             onMoveBlockToArea={wizard.moveBlockToArea}
             onMoveBlockInArea={wizard.moveBlockInArea}
-            onToggleMixedTopic={wizard.toggleMixedTopic}
           />
         )}
 
-        {wizard.phase === 3 && (
+        {wizard.phase === 2 && (
           <Phase5Refine
             panels={wizard.panels}
             blueprint={builder.blueprint}
@@ -114,7 +103,7 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
           />
         )}
 
-        {wizard.phase === 4 && (
+        {wizard.phase === 3 && (
           <Phase6Generate
             topicId={topicId}
             onlyLibraryNodes={
