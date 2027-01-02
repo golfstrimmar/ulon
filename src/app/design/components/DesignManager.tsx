@@ -11,6 +11,7 @@ import { FigmaJsonInput } from "@/app/design/components/FigmaJsonInput";
 import { FigmaColorsViewer } from "@/app/design/components/FigmaColorsViewer";
 import { FigmaTextsViewer } from "@/app/design/components/FigmaTextsViewer";
 import { FigmaLibraryMatchPanel } from "@/app/design/components/FigmaLibraryMatchPanel";
+import { HtmlSourceInput } from "@/app/design/components/HtmlSourceInput";
 import { parseFigmaJsonSafe } from "@/app/design/utils/figmaCssUtils";
 import {
   computePagePreviewBounds,
@@ -31,6 +32,7 @@ import { setPixelPerfectImage } from "@/app/plaza/components/PreviewArea/hooks/u
 
 export function DesignManager() {
   const router = useRouter();
+  const [activeSource, setActiveSource] = useState<"figma" | "html">("figma");
   const [rawJson, setRawJson] = useState("");
   const [showRawInspector, setShowRawInspector] = useState(false);
 
@@ -529,8 +531,34 @@ export function DesignManager() {
 
   return (
     <div className="flex flex-col gap-8 mx-auto p-6 pt-3">
+      {/* Source switcher: Figma JSON vs HTML / Screenshot */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveSource("figma")}
+          className={`px-4 py-2 rounded-lg text-xs font-medium border transition cursor-pointer ${
+            activeSource === "figma"
+              ? "bg-indigo-600 border-indigo-400 text-white font-bold shadow-md shadow-indigo-950/40"
+              : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+          }`}
+        >
+          📐 Figma JSON
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSource("html")}
+          className={`px-4 py-2 rounded-lg text-xs font-medium border transition cursor-pointer ${
+            activeSource === "html"
+              ? "bg-indigo-600 border-indigo-400 text-white font-bold shadow-md shadow-indigo-950/40"
+              : "bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+          }`}
+        >
+          🌐 HTML / Screenshot
+        </button>
+      </div>
+
       {/* Прогресс-бар над самым верхним краем — отображает прогресс по всему процессу */}
-      {isRunningPipeline && (
+      {activeSource === "figma" && isRunningPipeline && (
         <div
           role="progressbar"
           aria-valuenow={progress}
@@ -569,69 +597,77 @@ export function DesignManager() {
         </div>
       )}
 
-      <FigmaJsonInput
-        section="top"
-        value={rawJson}
-        parsedJson={parsedJson}
-        onChange={setRawJson}
-        onClear={() => setRawJson("")}
-        manualBoxes={manualBoxes}
-        onChangeManualBoxes={setManualBoxes}
-        onCanvasSizeChange={setMainCanvasSize}
-        onRunAllSections={() => void handleRunAllSectionsToPlaza()}
-        isRunningPipeline={isRunningPipeline}
-        pipelineProgress={progress}
-        sectionsCount={sections.length}
-        pipelineError={pipelineError}
-        pipelineStatus={pipelineStatus}
-      />
+      {/* ── FIGMA JSON SOURCE ─────────────────────────────────────────── */}
+      {activeSource === "figma" && (
+        <>
+          <FigmaJsonInput
+            section="top"
+            value={rawJson}
+            parsedJson={parsedJson}
+            onChange={setRawJson}
+            onClear={() => setRawJson("")}
+            manualBoxes={manualBoxes}
+            onChangeManualBoxes={setManualBoxes}
+            onCanvasSizeChange={setMainCanvasSize}
+            onRunAllSections={() => void handleRunAllSectionsToPlaza()}
+            isRunningPipeline={isRunningPipeline}
+            pipelineProgress={progress}
+            sectionsCount={sections.length}
+            pipelineError={pipelineError}
+            pipelineStatus={pipelineStatus}
+          />
 
-      <FigmaLibraryMatchPanel
-        parsedJson={parsedJson}
-        manualBoxes={manualBoxes}
-        mainCanvasSize={mainCanvasSize}
-        isBusy={isRunningPipeline}
-        pipelineTrace={pipelineTrace}
-        error={pipelineError}
-        statusMessage={pipelineStatus}
-        selectedIdx={selectedIdx}
-        onChangeSelectedIdx={setSelectedIdx}
-        onRunSingleSection={handleRunSingleSection}
-      />
+          <FigmaLibraryMatchPanel
+            parsedJson={parsedJson}
+            manualBoxes={manualBoxes}
+            mainCanvasSize={mainCanvasSize}
+            isBusy={isRunningPipeline}
+            pipelineTrace={pipelineTrace}
+            error={pipelineError}
+            statusMessage={pipelineStatus}
+            selectedIdx={selectedIdx}
+            onChangeSelectedIdx={setSelectedIdx}
+            onRunSingleSection={handleRunSingleSection}
+          />
 
-      <div className="border border-zinc-800 rounded-2xl bg-zinc-900/50 overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setShowRawInspector((prev) => !prev)}
-          className="w-full flex items-center justify-between px-4 py-3 text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/80 transition cursor-pointer"
-        >
-          <span className="flex items-center gap-2">
-            {showRawInspector ? (
-              <ChevronDownIcon className="w-4 h-4" />
-            ) : (
-              <ChevronRightIcon className="w-4 h-4" />
+          <div className="border border-zinc-800 rounded-2xl bg-zinc-900/50 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowRawInspector((prev) => !prev)}
+              className="w-full flex items-center justify-between px-4 py-3 text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/80 transition cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                {showRawInspector ? (
+                  <ChevronDownIcon className="w-4 h-4" />
+                ) : (
+                  <ChevronRightIcon className="w-4 h-4" />
+                )}
+                <span>Figma Plugin JSON, Colors & Texts (инспектор)</span>
+              </span>
+              <span className="text-[11px] text-zinc-500">
+                {showRawInspector ? "Скрыть" : "Показать"}
+              </span>
+            </button>
+
+            {showRawInspector && (
+              <div className="flex flex-col gap-8 p-4 pt-2 border-t border-zinc-800/80">
+                <FigmaJsonInput
+                  section="json"
+                  value={rawJson}
+                  parsedJson={parsedJson}
+                  onChange={setRawJson}
+                  onClear={() => setRawJson("")}
+                />
+                <FigmaColorsViewer rawJson={rawJson} parsedJson={parsedJson} />
+                <FigmaTextsViewer rawJson={rawJson} parsedJson={parsedJson} />
+              </div>
             )}
-            <span>Figma Plugin JSON, Colors & Texts (инспектор)</span>
-          </span>
-          <span className="text-[11px] text-zinc-500">
-            {showRawInspector ? "Скрыть" : "Показать"}
-          </span>
-        </button>
-
-        {showRawInspector && (
-          <div className="flex flex-col gap-8 p-4 pt-2 border-t border-zinc-800/80">
-            <FigmaJsonInput
-              section="json"
-              value={rawJson}
-              parsedJson={parsedJson}
-              onChange={setRawJson}
-              onClear={() => setRawJson("")}
-            />
-            <FigmaColorsViewer rawJson={rawJson} parsedJson={parsedJson} />
-            <FigmaTextsViewer rawJson={rawJson} parsedJson={parsedJson} />
           </div>
-        )}
-      </div>
+        </>
+      )}
+
+      {/* ── HTML / SCREENSHOT SOURCE ──────────────────────────────────── */}
+      {activeSource === "html" && <HtmlSourceInput />}
     </div>
   );
 }
