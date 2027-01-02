@@ -146,8 +146,7 @@ function getScriptComponentTag(body: string): string | null {
 
 function getScriptDedupKey(node: Record<string, unknown>): string | null {
   const attrs = (node.attrs ?? node.attributes) as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
   const src = typeof attrs?.src === "string" ? attrs.src.trim() : "";
   if (src) return `src:${src}`;
 
@@ -436,10 +435,7 @@ export function useModalAiSiteBuilder(
       setBlueprint((prev) => {
         const hasType = prev.some((item) => item.type === type);
         if (hasType) return prev.filter((item) => item.type !== type);
-        const created = createBlockForSkeleton(
-          type,
-          skeletonConfig.skeletonId,
-        );
+        const created = createBlockForSkeleton(type, skeletonConfig.skeletonId);
         const insertIndex = getSmartInsertIndex(prev, type);
         const next = [...prev];
         next.splice(insertIndex, 0, created);
@@ -454,11 +450,12 @@ export function useModalAiSiteBuilder(
     (
       type: WorkspaceBlockType,
       overrides?: Partial<CorporateBlueprintItem>,
+      allowDuplicate?: boolean,
     ) => {
       setError(null);
       setHighlightedBlockType(null);
       setBlueprint((prev) => {
-        if (SINGLETON_CHROME_TYPES.has(type)) {
+        if (!allowDuplicate && SINGLETON_CHROME_TYPES.has(type)) {
           const existing = prev.find((item) => item.type === type);
           if (existing) {
             setSelectedBlockUid(existing.uid);
@@ -490,10 +487,7 @@ export function useModalAiSiteBuilder(
           setSelectedBlockUid(existing.uid);
           return prev;
         }
-        const created = createBlockForSkeleton(
-          type,
-          skeletonConfig.skeletonId,
-        );
+        const created = createBlockForSkeleton(type, skeletonConfig.skeletonId);
         const insertIndex = getSmartInsertIndex(prev, type);
         const next = [...prev];
         next.splice(insertIndex, 0, created);
@@ -520,10 +514,7 @@ export function useModalAiSiteBuilder(
             return next;
           }
         }
-        const created = createBlockForSkeleton(
-          type,
-          skeletonConfig.skeletonId,
-        );
+        const created = createBlockForSkeleton(type, skeletonConfig.skeletonId);
         const next = [...prev];
         next.splice(clamped, 0, created);
         setSelectedBlockUid(created.uid);
@@ -717,7 +708,7 @@ export function useModalAiSiteBuilder(
             const slot = slotByUid.get(item.uid);
             const label =
               item.type === "library-node"
-                ? item.libraryNodeName ?? "Нода"
+                ? (item.libraryNodeName ?? "Нода")
                 : getBlockLabel(item.type);
             const blockPrompt = buildBlockPrompt(trimmedPrompt, item);
 
@@ -908,7 +899,9 @@ export function useModalAiSiteBuilder(
           }
         };
 
-        await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
+        await Promise.all(
+          Array.from({ length: concurrency }, () => runWorker()),
+        );
 
         const activeSkeleton = getPageSkeletonById(skeletonConfig.skeletonId);
         const areaWidths = useSkeletonLayoutStore.getState().areaWidths;

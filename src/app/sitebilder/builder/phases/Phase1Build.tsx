@@ -11,20 +11,31 @@ import type { VisualDensity } from "@/actions/generatePageArchitectureAction";
 import type { ThemeMapping } from "@/app/plaza/components/ThemeMapping/models/themeMappingModel";
 import {
   ARCHETYPE_OPTIONS,
+  BLOCK_DISPLAY_MODES,
+  HERO_LAYOUT_OPTIONS,
   LANDING_BLOCK_CATALOG,
+  SECTION_LAYOUT_OPTIONS,
   type ArchetypeId,
 } from "../../aiSiteBuilderPresets";
-import { CONTENT_BLOCK_CATALOG } from "../../content/contentPresets";
+import {
+  CONTENT_BLOCK_CATALOG,
+  CONTENT_DISPLAY_MODES,
+} from "../../content/contentPresets";
 import {
   CORPORATE_BLOCK_CATALOG,
+  CORPORATE_DISPLAY_MODES,
   type CorporateBlueprintItem,
   type WorkspaceBlockType,
 } from "../../corporate/corporatePresets";
-import { ECOMMERCE_BLOCK_CATALOG } from "../../ecommerce/ecommercePresets";
+import {
+  ECOMMERCE_BLOCK_CATALOG,
+  ECOMMERCE_DISPLAY_MODES,
+} from "../../ecommerce/ecommercePresets";
 import { SectionThumbnail } from "../SectionThumbnail";
 import { getSemanticInfo } from "../blockSemantic";
 import type { BuilderPanel } from "../panelModel";
 import { useSkeletonLayoutStore } from "../useSkeletonLayoutStore";
+import type { VariantPick } from "../useBuilderWizard";
 import {
   ZONE_LAYOUT_VARIANTS,
   getZoneLayoutLabel,
@@ -357,12 +368,65 @@ const TOPIC_MONOLITH_AFFINITY: Partial<Record<ArchetypeId, Set<string>>> = {
   ]),
 };
 
+type CatalogVariant = {
+  id: string;
+  label: string;
+  desc: string;
+  hideLayoutPicker?: boolean;
+};
+
 type CatalogShape = {
   type: WorkspaceBlockType;
   label: string;
   shortDesc?: string;
   sourceBadge: string;
+  displayModes: CatalogVariant[];
+  defaultDisplayMode?: string;
+  layoutOptions: CatalogVariant[];
+  defaultLayout?: string;
 };
+
+function pickDisplayModes(type: string): CatalogVariant[] {
+  const fromLanding = BLOCK_DISPLAY_MODES[type as keyof typeof BLOCK_DISPLAY_MODES];
+  if (fromLanding && fromLanding.length > 0) return fromLanding;
+  const fromCorp = CORPORATE_DISPLAY_MODES[type as keyof typeof CORPORATE_DISPLAY_MODES];
+  if (fromCorp && fromCorp.length > 0) return fromCorp;
+  const fromContent = CONTENT_DISPLAY_MODES[type as keyof typeof CONTENT_DISPLAY_MODES];
+  if (fromContent && fromContent.length > 0) return fromContent;
+  const fromEcom = ECOMMERCE_DISPLAY_MODES[type as keyof typeof ECOMMERCE_DISPLAY_MODES];
+  if (fromEcom && fromEcom.length > 0) return fromEcom;
+  return [];
+}
+
+function pickLayoutOptions(
+  type: string,
+  displayModes: CatalogVariant[],
+): CatalogVariant[] {
+  if (displayModes.some((m) => m.hideLayoutPicker)) return [];
+  const base = type === "hero" ? HERO_LAYOUT_OPTIONS : SECTION_LAYOUT_OPTIONS;
+  return base.map((o) => ({
+    id: o.id,
+    label: o.name ?? o.id,
+    desc: o.desc ?? "",
+  }));
+}
+
+function pickDefaultDisplayMode(type: string): string | undefined {
+  const fromLanding = BLOCK_DISPLAY_MODES[type as keyof typeof BLOCK_DISPLAY_MODES];
+  if (fromLanding && fromLanding.length > 0) return fromLanding[0].id;
+  const fromCorp = CORPORATE_DISPLAY_MODES[type as keyof typeof CORPORATE_DISPLAY_MODES];
+  if (fromCorp && fromCorp.length > 0) return fromCorp[0].id;
+  const fromContent = CONTENT_DISPLAY_MODES[type as keyof typeof CONTENT_DISPLAY_MODES];
+  if (fromContent && fromContent.length > 0) return fromContent[0].id;
+  const fromEcom = ECOMMERCE_DISPLAY_MODES[type as keyof typeof ECOMMERCE_DISPLAY_MODES];
+  if (fromEcom && fromEcom.length > 0) return fromEcom[0].id;
+  const cat =
+    LANDING_BLOCK_CATALOG.find((b) => b.type === type) ??
+    CORPORATE_BLOCK_CATALOG.find((b) => b.type === type) ??
+    CONTENT_BLOCK_CATALOG.find((b) => b.type === type) ??
+    ECOMMERCE_BLOCK_CATALOG.find((b) => b.type === type);
+  return (cat as { defaultDisplayMode?: string } | undefined)?.defaultDisplayMode;
+}
 
 const ALL_MONOLITH_BLOCKS: CatalogShape[] = (() => {
   const seen = new Set<string>();
@@ -380,11 +444,18 @@ const ALL_MONOLITH_BLOCKS: CatalogShape[] = (() => {
     for (const item of src.items) {
       if (seen.has(item.type)) continue;
       seen.add(item.type);
+      const displayModes = pickDisplayModes(item.type);
+      const layoutOptions = pickLayoutOptions(item.type, displayModes);
       result.push({
         type: item.type as WorkspaceBlockType,
         label: item.label,
         shortDesc: item.shortDesc,
         sourceBadge: src.badge,
+        displayModes,
+        defaultDisplayMode: pickDefaultDisplayMode(item.type),
+        layoutOptions,
+        defaultLayout:
+          (item as { defaultLayout?: string }).defaultLayout ?? "auto",
       });
     }
   }
@@ -404,6 +475,15 @@ function getBlockLabel(block: CorporateBlueprintItem): string {
   );
 }
 
+interface SelectedVariant {
+  displayMode?: string;
+  layoutVariant?: string;
+  headerArrangement?: string;
+  headerLayoutMode?: string;
+  footerLayoutMode?: string;
+  heroAsSlider?: boolean;
+}
+
 interface Phase1BuildProps {
   panels: BuilderPanel[];
   topicId: ArchetypeId;
@@ -414,6 +494,8 @@ interface Phase1BuildProps {
   zoneLayouts: Map<string, ZoneLayoutVariantId>;
   theme: ThemeMapping;
   density: VisualDensity;
+  /** Выбранные варианты по типу блока в целевой area (для подсветки активного чипа). */
+  selectedVariants: Map<string, SelectedVariant>;
   onSelectArea: (areaId: string | null) => void;
   onToggleAreaDeleted: (areaId: string) => void;
   onRestoreAllAreas: () => void;
@@ -440,6 +522,12 @@ interface Phase1BuildProps {
     beforeUid?: string,
   ) => void;
   onMoveBlockInArea: (uid: string, direction: "up" | "down") => void;
+  /** Клик по превью карточки: отправляет блок с выбранным вариантом в area. */
+  onPickVariant: (
+    type: WorkspaceBlockType,
+    variant: VariantPick,
+    explicitAreaId?: string,
+  ) => void;
 }
 
 export function Phase1Build({
@@ -452,6 +540,7 @@ export function Phase1Build({
   zoneLayouts,
   theme,
   density,
+  selectedVariants,
   onSelectArea,
   onToggleAreaDeleted,
   onRestoreAllAreas,
@@ -467,6 +556,7 @@ export function Phase1Build({
   onRemoveBlock,
   onMoveBlockToArea,
   onMoveBlockInArea,
+  onPickVariant,
 }: Phase1BuildProps) {
   const [hoveredAreaId, setHoveredAreaId] = useState<string | null>(null);
   const [layoutOpen, setLayoutOpen] = useState(true);
@@ -1156,9 +1246,11 @@ export function Phase1Build({
                           highlighted={Boolean(activeAffinity?.has(b.type))}
                           theme={theme}
                           density={density}
-                          onSelect={() =>
-                            onAddBlock(
+                          selected={selectedVariants.get(b.type) ?? null}
+                          onSelect={(variant) =>
+                            onPickVariant(
                               b.type,
+                              variant,
                               effectiveFillAreaId ?? undefined,
                             )
                           }
@@ -1183,9 +1275,11 @@ export function Phase1Build({
                             highlighted={Boolean(activeAffinity?.has(b.type))}
                             theme={theme}
                             density={density}
-                            onSelect={() =>
-                              onAddBlock(
+                            selected={selectedVariants.get(b.type) ?? null}
+                            onSelect={(variant) =>
+                              onPickVariant(
                                 b.type,
+                                variant,
                                 effectiveFillAreaId ?? undefined,
                               )
                             }
@@ -1977,6 +2071,7 @@ function MonolithCard({
   highlighted = false,
   theme,
   density,
+  selected,
   onSelect,
 }: {
   item: CatalogShape;
@@ -1985,30 +2080,142 @@ function MonolithCard({
   highlighted?: boolean;
   theme: ThemeMapping;
   density: VisualDensity;
-  onSelect: () => void;
+  selected: SelectedVariant | null;
+  onSelect: (variant: VariantPick) => void;
 }) {
   const semantic = getSemanticInfo(item.type);
   const constructLabel = CONSTRUCT_ENTITY_LABEL[item.type] ?? semantic.label;
+
+  const defaultDisplayMode =
+    selected?.displayMode ?? item.defaultDisplayMode ?? "default";
+  const defaultLayout =
+    selected?.layoutVariant ?? item.defaultLayout ?? "auto";
+
+  const [draftDisplayMode, setDraftDisplayMode] =
+    useState<string>(defaultDisplayMode);
+  const [draftLayout, setDraftLayout] = useState<string>(defaultLayout);
+
+  useEffect(() => {
+    setDraftDisplayMode(defaultDisplayMode);
+  }, [defaultDisplayMode]);
+
+  useEffect(() => {
+    setDraftLayout(defaultLayout);
+  }, [defaultLayout]);
+
+  const hasDisplayModes = item.displayModes.length > 1;
+  const hasLayoutOptions = item.layoutOptions.length > 1;
+
+  const isHeader = item.type === "header";
+  const isFooter = item.type === "footer";
+  const isHero = item.type === "hero";
+
+  const HEADER_ARRANGEMENTS: CatalogVariant[] = [
+    { id: "menu-left", label: "Menu Left", desc: "Лого + меню в одной строке" },
+    { id: "centered-logo", label: "Centered Logo", desc: "Лого по центру" },
+    { id: "floating-pill", label: "Floating Pill", desc: "Плавающая пилюля" },
+    { id: "minimal-drawer", label: "Minimal Drawer", desc: "Минимализм с бургером" },
+  ];
+
+  const HEADER_LAYOUT_MODES: CatalogVariant[] = [
+    { id: "one-row", label: "1 Row", desc: "Одна строка" },
+    { id: "two-row", label: "2 Rows", desc: "Верхняя полоса + основная" },
+  ];
+
+  const FOOTER_LAYOUT_MODES: CatalogVariant[] = [
+    { id: "columns", label: "Columns", desc: "Многоколоночная сетка" },
+    { id: "compact", label: "Compact", desc: "Компактная строка" },
+    { id: "centered-editorial", label: "Centered", desc: "Центрированная редакционная" },
+    { id: "bento-cards", label: "Bento", desc: "Карточки-плитки" },
+    { id: "split-asymmetric", label: "Split", desc: "Асимметричный сплит" },
+    { id: "cta-top", label: "CTA Top", desc: "CTA-баннер сверху" },
+  ];
+
+  const [draftHeaderArrangement, setDraftHeaderArrangement] =
+    useState<string>("menu-left");
+  const [draftHeaderLayoutMode, setDraftHeaderLayoutMode] =
+    useState<string>("one-row");
+  const [draftFooterLayoutMode, setDraftFooterLayoutMode] =
+    useState<string>("columns");
+  const [draftHeroAsSlider, setDraftHeroAsSlider] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (isHeader) {
+      setDraftHeaderArrangement(selected?.headerArrangement ?? "menu-left");
+      setDraftHeaderLayoutMode(selected?.headerLayoutMode ?? "one-row");
+    }
+    if (isFooter) {
+      setDraftFooterLayoutMode(selected?.footerLayoutMode ?? "columns");
+    }
+    if (isHero) {
+      setDraftHeroAsSlider(Boolean(selected?.heroAsSlider));
+    }
+  }, [isHeader, isFooter, isHero, selected]);
+
+  const handleSend = () => {
+    if (isHeader) {
+      onSelect({
+        headerArrangement: draftHeaderArrangement,
+        headerLayoutMode: draftHeaderLayoutMode,
+      });
+      return;
+    }
+    if (isFooter) {
+      onSelect({ footerLayoutMode: draftFooterLayoutMode });
+      return;
+    }
+    if (isHero) {
+      onSelect({
+        layoutVariant: hasLayoutOptions ? draftLayout : undefined,
+        heroAsSlider: draftHeroAsSlider,
+      });
+      return;
+    }
+    onSelect({
+      displayMode: hasDisplayModes ? draftDisplayMode : undefined,
+      layoutVariant: hasLayoutOptions ? draftLayout : undefined,
+    });
+  };
+
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onSelect}
+    <div
       className={[
         "group flex w-full flex-col gap-1.5 rounded-lg border p-1.5 text-left transition-all",
         disabled
           ? highlighted
-            ? "cursor-not-allowed border-indigo-400/35 bg-indigo-500/[0.06] opacity-70"
-            : "cursor-not-allowed border-white/10 bg-white/[0.015] opacity-60"
+            ? "border-indigo-400/35 bg-indigo-500/[0.06] opacity-70"
+            : "border-white/10 bg-white/[0.015] opacity-60"
           : highlighted
-            ? "cursor-pointer border-indigo-400/55 bg-indigo-500/[0.1] ring-1 ring-indigo-400/25 hover:border-indigo-300 hover:bg-indigo-500/[0.16]"
-            : "cursor-pointer border-white/20 bg-white/[0.02] hover:border-indigo-400/50 hover:bg-white/[0.05]",
+            ? "border-indigo-400/55 bg-indigo-500/[0.1] ring-1 ring-indigo-400/25 hover:border-indigo-300 hover:bg-indigo-500/[0.16]"
+            : "border-white/20 bg-white/[0.02] hover:border-indigo-400/50 hover:bg-white/[0.05]",
       ].join(" ")}
     >
-      {/* Большое превью — почти вся площадь карточки */}
-      <div className="relative w-full overflow-hidden rounded-md border border-white/10 bg-[#090d16] h-[170px]">
+      {/* Превью — клик отправляет блок с выбранным вариантом */}
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={handleSend}
+        className={[
+          "relative w-full overflow-hidden rounded-md border border-white/10 bg-[#090d16] h-[170px] text-left",
+          disabled ? "cursor-not-allowed" : "cursor-pointer",
+        ].join(" ")}
+      >
         <SectionThumbnail
           type={item.type}
+          displayMode={hasDisplayModes ? draftDisplayMode : "default"}
+          layoutVariant={hasLayoutOptions ? draftLayout : "auto"}
+          headerOptions={
+            isHeader
+              ? {
+                  arrangement: draftHeaderArrangement,
+                  layoutMode: draftHeaderLayoutMode,
+                }
+              : undefined
+          }
+          footerOptions={
+            isFooter ? { layoutMode: draftFooterLayoutMode } : undefined
+          }
+          heroAsSlider={isHero ? draftHeroAsSlider : undefined}
           theme={theme}
           density={density}
           scale={0.42}
@@ -2025,9 +2232,9 @@ function MonolithCard({
             ×{count}
           </span>
         )}
-      </div>
+      </button>
 
-      {/* Компактная подпись */}
+      {/* Подпись */}
       <div className="flex min-w-0 flex-col gap-0.5 px-0.5 pb-0.5">
         <span className="truncate text-[11px] font-semibold text-white">
           {item.label}
@@ -2039,7 +2246,237 @@ function MonolithCard({
           <span className="shrink-0 text-slate-400">{item.sourceBadge}</span>
         </div>
       </div>
-    </button>
+
+      {/* Чипы displayMode */}
+      {hasDisplayModes && (
+        <div className="flex flex-col gap-0.5 pt-1 border-t border-white/10">
+          <span className="px-0.5 font-mono text-[8.5px] uppercase tracking-wider text-slate-500">
+            Variant
+          </span>
+          <div className="flex flex-wrap gap-1">
+            {item.displayModes.map((m) => {
+              const isActive = draftDisplayMode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  disabled={disabled}
+                  title={m.desc}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDraftDisplayMode(m.id);
+                  }}
+                  className={[
+                    "rounded border px-1.5 py-0.5 text-[9px] font-mono transition-colors",
+                    disabled
+                      ? "cursor-not-allowed opacity-60"
+                      : "cursor-pointer",
+                    isActive
+                      ? "border-indigo-400 bg-indigo-500/25 text-white font-bold"
+                      : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-indigo-400/60 hover:bg-indigo-500/10 hover:text-white",
+                  ].join(" ")}
+                >
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Чипы layoutVariant */}
+      {hasLayoutOptions && (
+        <div className="flex flex-col gap-0.5 pt-1 border-t border-white/10">
+          <span className="px-0.5 font-mono text-[8.5px] uppercase tracking-wider text-slate-500">
+            Layout
+          </span>
+          <div className="flex flex-wrap gap-1">
+            {item.layoutOptions.map((o) => {
+              const isActive = draftLayout === o.id;
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  disabled={disabled}
+                  title={o.desc}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDraftLayout(o.id);
+                  }}
+                  className={[
+                    "rounded border px-1.5 py-0.5 text-[9px] font-mono transition-colors",
+                    disabled
+                      ? "cursor-not-allowed opacity-60"
+                      : "cursor-pointer",
+                    isActive
+                      ? "border-cyan-400 bg-cyan-500/25 text-white font-bold"
+                      : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-cyan-400/60 hover:bg-cyan-500/10 hover:text-white",
+                  ].join(" ")}
+                >
+                  {o.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Чип Slider для hero */}
+      {isHero && (
+        <div className="flex flex-col gap-0.5 pt-1 border-t border-white/10">
+          <span className="px-0.5 font-mono text-[8.5px] uppercase tracking-wider text-slate-500">
+            Hero Mode
+          </span>
+          <div className="flex flex-wrap gap-1">
+            <button
+              type="button"
+              disabled={disabled}
+              title="Обычный hero-баннер"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDraftHeroAsSlider(false);
+              }}
+              className={[
+                "rounded border px-1.5 py-0.5 text-[9px] font-mono transition-colors",
+                disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+                !draftHeroAsSlider
+                  ? "border-indigo-400 bg-indigo-500/25 text-white font-bold"
+                  : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-indigo-400/60 hover:bg-indigo-500/10 hover:text-white",
+              ].join(" ")}
+            >
+              Banner
+            </button>
+            <button
+              type="button"
+              disabled={disabled}
+              title="3-слайдовый hero-слайдер"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDraftHeroAsSlider(true);
+              }}
+              className={[
+                "rounded border px-1.5 py-0.5 text-[9px] font-mono transition-colors",
+                disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+                draftHeroAsSlider
+                  ? "border-fuchsia-400 bg-fuchsia-500/25 text-white font-bold"
+                  : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-fuchsia-400/60 hover:bg-fuchsia-500/10 hover:text-white",
+              ].join(" ")}
+            >
+              Slider
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Чипы header: arrangement + layoutMode */}
+      {isHeader && (
+        <>
+          <div className="flex flex-col gap-0.5 pt-1 border-t border-white/10">
+            <span className="px-0.5 font-mono text-[8.5px] uppercase tracking-wider text-slate-500">
+              Arrangement
+            </span>
+            <div className="flex flex-wrap gap-1">
+              {HEADER_ARRANGEMENTS.map((m) => {
+                const isActive = draftHeaderArrangement === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    disabled={disabled}
+                    title={m.desc}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDraftHeaderArrangement(m.id);
+                    }}
+                    className={[
+                      "rounded border px-1.5 py-0.5 text-[9px] font-mono transition-colors",
+                      disabled
+                        ? "cursor-not-allowed opacity-60"
+                        : "cursor-pointer",
+                      isActive
+                        ? "border-indigo-400 bg-indigo-500/25 text-white font-bold"
+                        : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-indigo-400/60 hover:bg-indigo-500/10 hover:text-white",
+                    ].join(" ")}
+                  >
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="flex flex-col gap-0.5 pt-1 border-t border-white/10">
+            <span className="px-0.5 font-mono text-[8.5px] uppercase tracking-wider text-slate-500">
+              Rows
+            </span>
+            <div className="flex flex-wrap gap-1">
+              {HEADER_LAYOUT_MODES.map((m) => {
+                const isActive = draftHeaderLayoutMode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    disabled={disabled}
+                    title={m.desc}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDraftHeaderLayoutMode(m.id);
+                    }}
+                    className={[
+                      "rounded border px-1.5 py-0.5 text-[9px] font-mono transition-colors",
+                      disabled
+                        ? "cursor-not-allowed opacity-60"
+                        : "cursor-pointer",
+                      isActive
+                        ? "border-cyan-400 bg-cyan-500/25 text-white font-bold"
+                        : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-cyan-400/60 hover:bg-cyan-500/10 hover:text-white",
+                    ].join(" ")}
+                  >
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Чипы footer: layoutMode */}
+      {isFooter && (
+        <div className="flex flex-col gap-0.5 pt-1 border-t border-white/10">
+          <span className="px-0.5 font-mono text-[8.5px] uppercase tracking-wider text-slate-500">
+            Footer Layout
+          </span>
+          <div className="flex flex-wrap gap-1">
+            {FOOTER_LAYOUT_MODES.map((m) => {
+              const isActive = draftFooterLayoutMode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  disabled={disabled}
+                  title={m.desc}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDraftFooterLayoutMode(m.id);
+                  }}
+                  className={[
+                    "rounded border px-1.5 py-0.5 text-[9px] font-mono transition-colors",
+                    disabled
+                      ? "cursor-not-allowed opacity-60"
+                      : "cursor-pointer",
+                    isActive
+                      ? "border-indigo-400 bg-indigo-500/25 text-white font-bold"
+                      : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-indigo-400/60 hover:bg-indigo-500/10 hover:text-white",
+                  ].join(" ")}
+                >
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

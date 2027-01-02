@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import {
   ButtonThemeMapping,
   useThemeMappingController,
@@ -12,6 +12,7 @@ import { WIZARD_PHASES, type WizardPhase } from "./flowTypes";
 import { Phase1Build } from "./phases/Phase1Build";
 import { Phase5Refine } from "./phases/Phase5Refine";
 import { Phase6Generate } from "./phases/Phase6Generate";
+import { resolveBlockSlot } from "./zoneTree";
 
 interface BuilderWizardProps {
   builder: ReturnType<typeof useModalAiSiteBuilder>;
@@ -21,6 +22,57 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
   const wizard = useBuilderWizard(builder);
   const { mapping: themeMapping } = useThemeMappingController();
   const topicId = wizard.topicId ?? "landing";
+
+  const selectedVariants = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        displayMode?: string;
+        layoutVariant?: string;
+        headerArrangement?: string;
+        headerLayoutMode?: string;
+        footerLayoutMode?: string;
+      }
+    >();
+    const areaId = wizard.selectedAreaId;
+    if (!areaId) return map;
+
+    for (const block of builder.blueprint) {
+      const slot = resolveBlockSlot(
+        block,
+        wizard.zoneLayouts,
+        wizard.deletedAreas,
+        wizard.panels,
+      );
+      const targetSlot = slot ?? block.zoneSlot ?? block.zoneRole;
+      if (!targetSlot) continue;
+      if (targetSlot !== areaId && !targetSlot.startsWith(`${areaId}/`)) {
+        continue;
+      }
+      if (!map.has(block.type)) {
+        const hOpts = block.headerOptions as
+          | { arrangement?: string; layoutMode?: string }
+          | undefined;
+        const fOpts = block.footerOptions as
+          | { layoutMode?: string }
+          | undefined;
+        map.set(block.type, {
+          displayMode: block.displayMode,
+          layoutVariant: block.layoutVariant,
+          headerArrangement: hOpts?.arrangement,
+          headerLayoutMode: hOpts?.layoutMode,
+          footerLayoutMode: fOpts?.layoutMode,
+        });
+      }
+    }
+    return map;
+  }, [
+    builder.blueprint,
+    wizard.selectedAreaId,
+    wizard.zoneLayouts,
+    wizard.deletedAreas,
+    wizard.panels,
+  ]);
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#0d111a]">
@@ -68,6 +120,7 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
             zoneLayouts={wizard.zoneLayouts}
             theme={themeMapping}
             density={builder.density}
+            selectedVariants={selectedVariants}
             onSelectArea={wizard.selectArea}
             onToggleAreaDeleted={wizard.toggleAreaDeleted}
             onRestoreAllAreas={wizard.restoreAllAreas}
@@ -83,6 +136,7 @@ export function BuilderWizard({ builder }: BuilderWizardProps) {
             onRemoveBlock={wizard.removeBlock}
             onMoveBlockToArea={wizard.moveBlockToArea}
             onMoveBlockInArea={wizard.moveBlockInArea}
+            onPickVariant={wizard.pickVariantForSelectedArea}
           />
         )}
 

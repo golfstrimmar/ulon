@@ -36,6 +36,7 @@ export interface BuilderApiForWizard {
   handleAddBlock: (
     type: WorkspaceBlockType,
     overrides?: Partial<CorporateBlueprintItem>,
+    allowDuplicate?: boolean,
   ) => void;
   handleRemoveBlock: (uid: string) => void;
   handleUpdateBlock: (
@@ -58,6 +59,15 @@ interface PendingAdd {
 export interface PhaseGate {
   allowed: boolean;
   reason: string | null;
+}
+
+export interface VariantPick {
+  displayMode?: string;
+  layoutVariant?: string;
+  headerArrangement?: string;
+  headerLayoutMode?: string;
+  footerLayoutMode?: string;
+  heroAsSlider?: boolean;
 }
 
 function isAreaOrChild(
@@ -592,6 +602,84 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
     setSelectedBlockUid(null);
   }, [handleClearBlueprint, setSelectedBlockUid]);
 
+  /**
+   * Клик по превью карточки монолита в фазе 1.
+   * ВСЕГДА добавляет новый блок с выбранным вариантом (многократное добавление).
+   * Для header/footer мержит headerOptions/footerOptions, для hero — heroAsSlider.
+   */
+  const pickVariantForSelectedArea = useCallback(
+    (
+      type: WorkspaceBlockType,
+      variant: VariantPick,
+      explicitAreaId?: string,
+    ) => {
+      const rawAreaId = explicitAreaId ?? selectedAreaId;
+      if (!rawAreaId) return;
+      const areaId = resolveTargetLeafId(rawAreaId);
+      if (!areaId) return;
+
+      const rootRole = getPanelRoleForArea(areaId, panels);
+      const prevUids = new Set(blueprint.map((b) => b.uid));
+
+      if (!zoneIsMulti(rootRole)) {
+        blueprint
+          .filter((b) => (b.zoneSlot ?? b.zoneRole) === areaId)
+          .forEach((b) => handleRemoveBlock(b.uid));
+      }
+
+      const overrides: Partial<CorporateBlueprintItem> = {
+        zoneRole: rootRole,
+        zoneSlot: areaId,
+      };
+
+      if (variant.displayMode !== undefined) {
+        overrides.displayMode =
+          variant.displayMode as CorporateBlueprintItem["displayMode"];
+      }
+      if (variant.layoutVariant !== undefined) {
+        overrides.layoutVariant =
+          variant.layoutVariant as CorporateBlueprintItem["layoutVariant"];
+      }
+      if (
+        variant.headerArrangement !== undefined ||
+        variant.headerLayoutMode !== undefined
+      ) {
+        overrides.headerOptions = {
+          ...(variant.headerArrangement !== undefined
+            ? { arrangement: variant.headerArrangement }
+            : {}),
+          ...(variant.headerLayoutMode !== undefined
+            ? { layoutMode: variant.headerLayoutMode }
+            : {}),
+        } as CorporateBlueprintItem["headerOptions"];
+      }
+      if (variant.footerLayoutMode !== undefined) {
+        overrides.footerOptions = {
+          layoutMode: variant.footerLayoutMode,
+        } as CorporateBlueprintItem["footerOptions"];
+      }
+      if (variant.heroAsSlider !== undefined) {
+        overrides.heroAsSlider = variant.heroAsSlider;
+      }
+
+      setPendingAdd({
+        type,
+        zoneRole: rootRole,
+        zoneSlot: areaId,
+        prevUids,
+      });
+      handleAddBlock(type, overrides, true);
+    },
+    [
+      selectedAreaId,
+      resolveTargetLeafId,
+      blueprint,
+      panels,
+      handleRemoveBlock,
+      handleAddBlock,
+    ],
+  );
+
   return {
     phase,
     panels,
@@ -623,6 +711,7 @@ export function useBuilderWizard(builder: BuilderApiForWizard) {
     toggleMixedTopic,
     selectForRefine,
     resetWizard,
+    pickVariantForSelectedArea,
   };
 }
 
